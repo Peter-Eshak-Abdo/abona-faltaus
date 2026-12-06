@@ -114,7 +114,8 @@ cp .env.example .env.local           # then fill in at least the Supabase values
 npm run dev                          # http://localhost:3000
 ```
 
-Requires **Node ≥ 20** (22 LTS recommended; CI uses 22). Only the Supabase variables are mandatory; every AI/push integration is optional
+Requires **Node ≥ 20** with **npm 11** (Node 24 LTS recommended; CI uses Node 24 + npm 11 because the
+lockfile's overrides are resolved by npm 11). Only the Supabase variables are mandatory; every AI/push integration is optional
 and fails gracefully when its key is missing.
 
 ### Environment variables

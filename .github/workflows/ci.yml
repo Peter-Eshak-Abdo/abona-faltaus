@@ -28,8 +28,12 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
+
+      # package-lock.json (range-scoped overrides) is written by npm 11; npm 10 resolves it differently.
+      - name: Use npm 11
+        run: npm install -g npm@11
 
       - name: Install
         run: npm ci --legacy-peer-deps
