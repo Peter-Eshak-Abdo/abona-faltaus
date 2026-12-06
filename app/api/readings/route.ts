@@ -351,7 +351,7 @@ export async function POST(request: Request) {
     loadBible();
 
     const body = await request.json();
-    const { copticMonth, copticDay, isSunday, gregorianDate } = body;
+    const { copticMonth, copticDay, gregorianDate } = body;
 
     const gDate = gregorianDate ? new Date(gregorianDate) : new Date();
     const liturgicalContext = determineLiturgyDayContext(gDate, copticMonth, copticDay);

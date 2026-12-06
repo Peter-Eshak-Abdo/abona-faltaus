@@ -17,7 +17,6 @@ export default function PresentationPage() {
   const [verses, setVerses] = useState<VerseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [inverted, setInverted] = useState(false);
   const [showHelp, setShowHelp] = useState(true);
 
@@ -51,9 +50,7 @@ export default function PresentationPage() {
   }, [code, router]);
 
   const saveToDb = async (newVerses: VerseItem[]) => {
-    setSaving(true);
     await supabase.from("meeting_days").update({ verses: newVerses }).eq("code", code);
-    setSaving(false);
   };
 
   const moveVerse = (index: number, direction: 1 | -1) => {

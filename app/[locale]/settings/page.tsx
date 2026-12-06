@@ -15,7 +15,6 @@ import OneSignal from 'react-onesignal';
 import { Link } from "@/i18n/navigation";
 import BackButton from "@/components/navigation/BackButton";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { useLocale } from "next-intl";
 
 const PRESET_COLORS = [
   { name: 'افتراضي', primary: '#4a0012', secondary: '#735c00' },
@@ -30,7 +29,6 @@ export default function SettingsView() {
   const tHome = useTranslations("Home");
   const tLang = useTranslations("Language");
   const tCommon = useTranslations("Common");
-  const locale = useLocale();
   const NOTIFICATION_CATEGORIES = useMemo(
     () => [
       { id: 'verse_enabled', name: t("categories.verse.name"), desc: t("categories.verse.desc") },

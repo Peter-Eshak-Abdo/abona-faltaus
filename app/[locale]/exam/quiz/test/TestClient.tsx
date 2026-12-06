@@ -14,8 +14,6 @@ import { errorMessage } from "@/lib/error-message";
 
 export default function FullTestPage() {
   const [log, setLog] = useState<string[]>([]);
-  const [testQuizId, setTestQuizId] = useState<string | null>(null);
-  const [testGroupId, setTestGroupId] = useState<string | null>(null);
 
   const addLog = (msg: string) => {
     const time = new Date().toLocaleTimeString();
@@ -47,7 +45,6 @@ export default function FullTestPage() {
         is_deleted: false
       });
       const quizId = typeof res === "object" ? res.id : res;
-      setTestQuizId(quizId);
       addLog(`✅ تم إنشاء المسابقة! ID: ${quizId}`);
 
       // 2. تعديل المسابقة
@@ -62,7 +59,6 @@ export default function FullTestPage() {
         members: ["بيتر", "أحمد", "مينا"],
         saintName: "مارجرجس",
       });
-      setTestGroupId(groupId);
       addLog(`✅ تم إنشاء الفريق! ID: ${groupId}`);
 
       // إعداد المستمع (Listener) قبل بدء اللعبة

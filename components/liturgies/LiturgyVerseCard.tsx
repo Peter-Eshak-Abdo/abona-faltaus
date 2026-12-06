@@ -35,7 +35,6 @@ interface Props {
 export default function LiturgyVerseCard({
   section,
   enabledLanguages,
-  layoutMode,
   fontSize,
   onPlayHymn,
   onNavigateHyperlink,

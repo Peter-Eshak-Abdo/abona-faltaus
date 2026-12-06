@@ -35,7 +35,6 @@ export default function SelectionToolbar({
   isDayModalOpen,
   setIsDayModalOpen,
   onOpenTranslation,
-  language = "ar",
 }: SelectionToolbarProps) {
   const router = useRouter();
   const t = useTranslations('Bible');

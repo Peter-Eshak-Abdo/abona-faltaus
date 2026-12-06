@@ -224,7 +224,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
         setQuestions(prev => [...prev, ...importedQuestions]);
         alert(`تم استيراد ${importedQuestions.length} سؤال بنجاح`);
-      } catch (err) {
+      } catch {
         alert("فشل في قراءة الملف. تأكد من استخدام الـ Template الصحيح.");
       }
     };

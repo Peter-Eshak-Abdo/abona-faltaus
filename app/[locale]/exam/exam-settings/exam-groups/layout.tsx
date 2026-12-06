@@ -8,7 +8,7 @@ const ROUTE = "/exam/exam-settings/exam-groups" as const;
 type Props = { children: React.ReactNode; params: Promise<Record<string, string>> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, ...rest } = await params;
+  const { locale } = await params;
   return routeMetadata(ROUTE, locale);
 }
 

@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
 
     try {
       audioBuffer = await generateAudioBuffer(text, selectedVoice);
-    } catch (error) {
+    } catch {
       // Fallback voice
       audioBuffer = await generateAudioBuffer(text, "ar-SA-HamedNeural");
     }
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       },
       status: 200,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

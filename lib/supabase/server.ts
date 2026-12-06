@@ -1,8 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
-import { ReadonlyRequestCookies } from 'next/dist/server/web/spec-extension/adapters/request-cookies'
 import { cookies } from 'next/headers'
 
-export async function createClient(p0?: { cookies: () => Promise<ReadonlyRequestCookies> }) {
+export async function createClient() {
   const cookieStore = await cookies()
 
   return createServerClient(

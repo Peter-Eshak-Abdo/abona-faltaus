@@ -25,7 +25,7 @@ export async function loadAllKholagiItems(): Promise<KholagiItem[]> {
         let obj = null;
         try {
           obj = JSON.parse(raw);
-        } catch (e) {
+        } catch {
           obj = null;
         }
         const slug = f.replace(/\.json$/i, "");

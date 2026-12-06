@@ -25,7 +25,6 @@ interface Props {
 export default function LiturgyPresentationMode({
   liturgy,
   enabledLanguages: initialLanguages,
-  fontSize = 'base',
   onClose,
 }: Props) {
   const t = useTranslations('Liturgies');

@@ -24,7 +24,6 @@ import {
 import { COPTIC_SAINTS_REGISTRY } from "@/lib/coptic-saints-database";
 import IconStyleCard from "./IconStyleCard";
 import IconGalleryModal, { GeneratedIconItem } from "./IconGalleryModal";
-import { supabase } from "@/lib/supabase";
 import { errorMessage } from "@/lib/error-message";
 
 const RATIOS: { id: AspectRatioType; label: string; desc: string }[] = [
@@ -62,7 +61,6 @@ export default function IconGeneratorClient() {
   const [gallery, setGallery] = useState<GeneratedIconItem[]>([]);
   const [modalIcon, setModalIcon] = useState<GeneratedIconItem | null>(null);
   const [activeTab, setActiveTab] = useState<"create" | "gallery">("create");
-  const [user, setUser] = useState<any>(null);
 
   // تحميل المعرض المحفوظ في LocalStorage
   useEffect(() => {
@@ -75,9 +73,6 @@ export default function IconGeneratorClient() {
       console.warn("Error loading cached icons:", e);
     }
 
-    supabase.auth.getSession().then(({ data: { session } }: any) => {
-      setUser(session?.user || null);
-    });
   }, []);
 
   // محاكاة مراحل التحميل والأقوال الروحية أثناء التوليد

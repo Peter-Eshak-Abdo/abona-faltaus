@@ -56,7 +56,7 @@ export default function ResetPasswordPage() {
       }
     };
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session: any) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string) => {
       if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") {
         if (mounted) {
           setSessionActive(true);

@@ -216,8 +216,6 @@ export function transliterateCopticToArabized(copticText: string): string {
       while (i < lowerWord.length) {
         // Double letter rules or special combinations
         const twoChar = lowerWord.slice(i, i + 2);
-        const threeChar = lowerWord.slice(i, i + 3);
-
         if (lowerWord.slice(i, i + 3) === "ⲟⲩⲱ") {
           result += "أوو";
           i += 3;

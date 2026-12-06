@@ -120,7 +120,7 @@ export async function exportToPowerPoint(title: string, markdownContent: string)
  * دالة تصدير مستند Word (DOCX)
  */
 export async function exportToWord(title: string, markdownContent: string) {
-  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = await import("docx");
+  const { Document, Packer, Paragraph, TextRun, AlignmentType } = await import("docx");
   const paragraphs: DocxParagraph[] = [
     new Paragraph({
       children: [

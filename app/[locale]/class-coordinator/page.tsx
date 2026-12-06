@@ -47,7 +47,7 @@ export default function ClassCoordinatorPage() {
   const [numberOfWeeks, setNumberOfWeeks] = useState(10);
   const [minSpacingWeeks, setMinSpacingWeeks] = useState(2);
 
-  const [slots, setSlots] = useState<MeetingSlotConfig[]>(INITIAL_SLOTS);
+  const [slots] = useState<MeetingSlotConfig[]>(INITIAL_SLOTS);
   const [servants, setServants] = useState<Servant[]>(INITIAL_SERVANTS);
   const [schedule, setSchedule] = useState<ScheduledMeeting[]>([]);
 

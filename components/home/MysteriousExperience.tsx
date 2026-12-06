@@ -12,7 +12,6 @@ export function MysteriousExperience() {
   const [ephemeralTimer, setEphemeralTimer] = useState<number | null>(null);
   const [ephemeralHidden, setEphemeralHidden] = useState(false);
   const [activeUsers, setActiveUsers] = useState(1);
-  const [soundEnabled, setSoundEnabled] = useState(false);
   const candleBoxRef = useRef<HTMLDivElement>(null);
 
   // تأثير الرسالة المتلاشية (Ephemeral Message)

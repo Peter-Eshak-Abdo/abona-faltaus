@@ -35,7 +35,7 @@ export async function listAvailableDates(): Promise<string[]> {
       if (m) dates.add(m[1]);
     }
     return Array.from(dates).sort();
-  } catch (err) {
+  } catch {
     return [];
   }
 }
@@ -58,7 +58,7 @@ export async function loadReadingByDate(dateStr: string): Promise<any | null> {
       return await readPossibleJsonOrYaml(yamlPath);
     } catch {}
     return null;
-  } catch (err) {
+  } catch {
     return null;
   }
 }

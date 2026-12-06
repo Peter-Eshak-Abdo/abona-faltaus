@@ -67,12 +67,6 @@ export default function Dashboard() {
     localStorage.setItem("my_quizzes_history", JSON.stringify(updated));
   };
 
-  const removeFromHistory = (itemToRemove: QuizHistoryItem) => {
-    const updated = history.filter((h) => h.id !== itemToRemove.id && h.code !== itemToRemove.code);
-    setHistory(updated);
-    localStorage.setItem("my_quizzes_history", JSON.stringify(updated));
-  };
-
   // مراقبة حالة الشبكة
   useEffect(() => {
     const updateOnlineStatus = () => setIsOnline(navigator.onLine);

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
@@ -31,7 +31,6 @@ import BackButton from "@/components/navigation/BackButton";
 
 export default function SarahaPage() {
   const params = useParams();
-  const router = useRouter();
   const slug = params?.slug as string | undefined;
 
   const [user, setUser] = useState<any>(null);
@@ -149,7 +148,7 @@ export default function SarahaPage() {
       } else {
         toast.error(data.error || "فشل إرسال السؤال");
       }
-    } catch (err) {
+    } catch {
       toast.error("حدث خطأ أثناء الإرسال، يرجى المحاولة مرة أخرى");
     } finally {
       setIsSending(false);
@@ -200,7 +199,7 @@ export default function SarahaPage() {
       } else {
         toast.error(data.error || "فشل إنشاء الرابط");
       }
-    } catch (err) {
+    } catch {
       toast.error("حدث خطأ أثناء إنشاء الرابط");
     } finally {
       setIsCreatingLink(false);

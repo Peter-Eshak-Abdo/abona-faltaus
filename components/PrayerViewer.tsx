@@ -61,10 +61,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
     if (!touchStart) return;
 
     const endX = e.changedTouches[0].clientX;
-    const endY = e.changedTouches[0].clientY;
     const diffX = touchStart.x - endX;
-    const diffY = touchStart.y - endY;
-
     // إلغاء السحب إذا كان التمرير عمودياً
     // if (Math.abs(diffY) > Math.abs(diffX)) {
     //   setTouchStart(null);

@@ -48,9 +48,6 @@ export async function POST(req: Request) {
       style = "تفاعلي وروحي",
       mainGoal = "",
       theme = "orthodox-dark",
-      includeVerse = true,
-      includePatristicQuote = true,
-      includeActivity = true,
       customNotes = "",
     } = await req.json();
 

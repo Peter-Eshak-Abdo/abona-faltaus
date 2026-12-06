@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import html2canvas from "html2canvas";
@@ -25,7 +25,6 @@ import {
 } from "@/lib/church-quiz-levels";
 
 function IndividualQuizArena() {
-  const router = useRouter();
   const searchParams = useSearchParams()!;
 
   const levelParam = Number(searchParams.get("level") || 1);
@@ -87,7 +86,7 @@ function IndividualQuizArena() {
       try {
         const parsed = JSON.parse(savedStats);
         if (parsed.userName) setUserName(parsed.userName);
-      } catch (e) {}
+      } catch {}
     }
   }, []);
 

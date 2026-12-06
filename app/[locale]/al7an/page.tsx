@@ -61,7 +61,6 @@ export default function UnifiedAl7anClient() {
   const [showArCopt, setShowArCopt] = useState(true);
 
   const [layoutMode, setLayoutMode] = useState<"rows" | "cols">("cols");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
   const [imageScale, setImageScale] = useState(1);
@@ -175,28 +174,7 @@ export default function UnifiedAl7anClient() {
     }
   };
 
-  const copyToClipboard = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2000);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   // تجميع النص لنسخه بضغطة واحدة
-  const getLyricsText = (type: "ar" | "copt" | "ar_copt") => {
-    if (!selectedHymn) return "";
-    if (selectedHymn.verses && selectedHymn.verses.length > 0) {
-      return selectedHymn.verses.map(v => v[type] || "").filter(Boolean).join("\n");
-    }
-    if (type === "ar") return selectedHymn.lyrics_ar || "";
-    if (type === "copt") return selectedHymn.lyrics_copt || "";
-    if (type === "ar_copt") return selectedHymn.lyrics_ar_copt || "";
-    return "";
-  };
-
   const formatTime = (time: number) => {
     if (!time || isNaN(time)) return "0:00";
     const min = Math.floor(time / 60);

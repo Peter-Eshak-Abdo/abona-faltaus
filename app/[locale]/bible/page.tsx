@@ -22,7 +22,7 @@ export default function BibleReaderPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadingStatus, setLoadingStatus] = useState(t('connectingServer'));
   const [loadProgress, setLoadProgress] = useState(0);
-  const [tipIndex, setTipIndex] = useState(0);
+  const [tipIndex] = useState(0);
 
   // Shared reading state (lifted up so all children stay in sync)
   const [currentBookIdx, setCurrentBookIdx] = useState(0);
@@ -36,15 +36,6 @@ export default function BibleReaderPage() {
   const [isTranslationModalOpen, setIsTranslationModalOpen] = useState(false);
 
   const isInitialized = useRef(false);
-
-  const tips = [
-    t('tips.0'),
-    t('tips.1'),
-    t('tips.2'),
-    t('tips.3'),
-    t('tips.4'),
-    t('tips.5'),
-  ];
 
   // Per-book loading: the reader starts from a tiny skeleton (all books + chapter counts, no verses)
   // and fetches only the book being read. The whole Bible is fetched only when search is opened.

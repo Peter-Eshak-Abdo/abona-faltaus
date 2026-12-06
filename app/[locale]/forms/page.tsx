@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import {
   ClipboardList,
   Plus,
@@ -37,7 +36,6 @@ interface FormField {
 }
 
 export default function ChurchFormsDashboardPage() {
-  const router = useRouter();
   const [user, setUser] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
@@ -45,7 +43,6 @@ export default function ChurchFormsDashboardPage() {
   const [forms, setForms] = useState<any[]>([]);
   const [selectedForm, setSelectedForm] = useState<any | null>(null);
   const [responses, setResponses] = useState<any[]>([]);
-  const [loadingForms, setLoadingForms] = useState(false);
   const [loadingResponses, setLoadingResponses] = useState(false);
   const [dashboardTab, setDashboardTab] = useState<"summary" | "individual">("summary");
   const [individualIndex, setIndividualIndex] = useState(0);
@@ -91,7 +88,6 @@ export default function ChurchFormsDashboardPage() {
 
   const fetchServantForms = async () => {
     if (!user) return;
-    setLoadingForms(true);
     try {
       const res = await fetch(`/api/forms?userId=${user.id}&userEmail=${user.email || ""}`);
       const data = await res.json();
@@ -103,8 +99,6 @@ export default function ChurchFormsDashboardPage() {
       }
     } catch (e) {
       console.error(e);
-    } finally {
-      setLoadingForms(false);
     }
   };
 
@@ -668,7 +662,7 @@ export default function ChurchFormsDashboardPage() {
                 </div>
 
                 <div className="space-y-2">
-                  {fields.map((field, idx) => (
+                  {fields.map((field) => (
                     <div key={field.id} className="flex gap-2 items-center bg-stone-50 dark:bg-zinc-800 p-2 rounded-xl">
                       <Input
                         value={field.label}

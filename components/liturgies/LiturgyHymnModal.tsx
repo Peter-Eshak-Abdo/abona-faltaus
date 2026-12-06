@@ -133,7 +133,7 @@ export default function LiturgyHymnModal({ hymn, onClose }: Props) {
                   autoPlay
                   onTimeUpdate={handleTimeUpdate}
                   onEnded={() => setIsPlaying(false)}
-                  onError={(e) => {
+                  onError={() => {
                     // Fallback to Archive
                     if (audioRef.current) {
                       audioRef.current.src = fallbackAudioSrc(hymn.src!);

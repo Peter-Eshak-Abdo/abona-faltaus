@@ -43,8 +43,8 @@ export default function IndividualQuestionsHub() {
     "rites",
   ]);
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
-  const [timeMode, setTimeMode] = useState<number>(30); // seconds per question or total
-  const [questionCount, setQuestionCount] = useState<number>(10);
+  const [timeMode] = useState<number>(30); // seconds per question or total
+  const [questionCount] = useState<number>(10);
   // Counts come from the server: the question bank (with answers) is not shipped to the browser.
   const [questionCounts, setQuestionCounts] = useState<QuestionCounts>({});
 
@@ -144,8 +144,6 @@ export default function IndividualQuestionsHub() {
             <div className="flex flex-wrap items-center justify-center gap-4 bg-black/40 p-4 rounded-2xl border border-white/10">
               {LEVEL_BADGES.map((badge) => {
                 const isSelected = selectedLevel === badge.level;
-                const isUnlocked = userStats.totalScore >= badge.minScore;
-
                 return (
                   <button
                     key={badge.level}
@@ -190,8 +188,7 @@ export default function IndividualQuestionsHub() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {QUIZ_CATEGORIES.map((cat) => {
               const isChecked = selectedCategories.includes(cat.id);
-              const qCount = questionCounts[`${selectedLevel}:${cat.id}`] || 0;
-
+              const qCount = questionCounts[`${selectedLevel}:${cat.id}`];
               return (
                 <div
                   key={cat.id}
@@ -215,6 +212,9 @@ export default function IndividualQuestionsHub() {
                     <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
                       {cat.description}
                     </p>
+                    {qCount !== undefined && (
+                      <p className="text-[10px] font-bold text-zinc-500">{qCount} سؤال في هذا المستوى</p>
+                    )}
                   </div>
                 </div>
               );

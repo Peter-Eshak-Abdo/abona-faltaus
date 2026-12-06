@@ -35,7 +35,7 @@ export default function ExamPage() {
       } else {
         toast.error("كود الامتحان غير صحيح أو المسابقة غير موجودة");
       }
-    } catch (err) {
+    } catch {
       toast.error("تعذر التحقق من كود الامتحان");
     } finally {
       setIsVerifyingCode(false);

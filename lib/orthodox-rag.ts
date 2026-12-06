@@ -62,7 +62,7 @@ export async function generateOrthodoxEmbedding(text: string): Promise<number[]>
         if (values && Array.isArray(values) && values.length === 768) {
           return values;
         }
-      } catch (err) {
+      } catch {
         continue;
       }
     }

@@ -86,7 +86,7 @@ export default function LiturgiesClient({ summaries, initialLiturgy, initialInde
     if (savedLangs) {
       try {
         setEnabledLanguages(JSON.parse(savedLangs));
-      } catch (e) {}
+      } catch {}
     }
     const savedFont = localStorage.getItem('liturgy_font') as any;
     if (savedFont) setFontSize(savedFont);

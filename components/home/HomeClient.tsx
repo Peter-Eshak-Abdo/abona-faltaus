@@ -187,7 +187,7 @@ export default function HomeClient() {
           count: totalCommits,
           timestamp: Date.now()
         }));
-      } catch (error) {
+      } catch {
         setLastUpdate(t("offlineStatus"));
         setLastMessage(t("offlineMessage"));
       }

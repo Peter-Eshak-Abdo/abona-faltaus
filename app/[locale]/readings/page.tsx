@@ -208,7 +208,7 @@ export default function KatamarosPage() {
         await audioRef.current.play();
         setPlayingKey(key);
       }
-    } catch (err) {
+    } catch {
       toast.error(t('audioError'));
     } finally {
       setAudioLoading(null);
@@ -876,7 +876,6 @@ function SectionBlock({ title, icon, children }: { title: string; icon: React.Re
 }
 
 function ReadingItem({
-  id,
   title,
   content,
   fontSize,

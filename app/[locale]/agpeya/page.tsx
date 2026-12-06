@@ -39,7 +39,6 @@ export default function AgpeyaPage() {
   const [scrollSpeed, setScrollSpeed] = useState<number>(30); // pixels per interval
   const [fontSize, setFontSize] = useState<number>(18);
   const [completedSections, setCompletedSections] = useState<Record<string, boolean>>({});
-  const [bookmarkedHours, setBookmarkedHours] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isReadingSpeech, setIsReadingSpeech] = useState<boolean>(false);
   const [currentSectionTab, setCurrentSectionTab] = useState<string>("all");
@@ -53,9 +52,6 @@ export default function AgpeyaPage() {
     try {
       const savedFontSize = localStorage.getItem("agpeya_font_size");
       if (savedFontSize) setFontSize(Number(savedFontSize));
-
-      const savedBookmarks = localStorage.getItem("agpeya_bookmarks");
-      if (savedBookmarks) setBookmarkedHours(JSON.parse(savedBookmarks));
 
       const savedCompleted = localStorage.getItem("agpeya_completed_sections");
       if (savedCompleted) setCompletedSections(JSON.parse(savedCompleted));
@@ -149,17 +145,6 @@ export default function AgpeyaPage() {
     } else {
       handleCopy("share", `${title}\n\n${text}`);
     }
-  };
-
-  const toggleBookmark = (hourId: string) => {
-    const next = bookmarkedHours.includes(hourId)
-      ? bookmarkedHours.filter((id) => id !== hourId)
-      : [...bookmarkedHours, hourId];
-    setBookmarkedHours(next);
-    localStorage.setItem("agpeya_bookmarks", JSON.stringify(next));
-    toast.success(
-      bookmarkedHours.includes(hourId) ? t('bookmarkRemoved') : t('bookmarkSaved')
-    );
   };
 
   const toggleSectionCompleted = (key: string) => {

@@ -31,6 +31,10 @@ export async function GET(
       .select("*")
       .eq("quiz_id", quizId)
       .maybeSingle();
+    if (gsError) {
+      console.error("play-data: game_state query failed", gsError.message);
+      return NextResponse.json({ error: "خطأ في السيرفر" }, { status: 500 });
+    }
 
     const questions = quizData.questions || [];
     const currentIdx = gameState?.current_question_index ?? 0;
@@ -55,7 +59,7 @@ export async function GET(
       currentQuestion: sanitizedQuestion,
       totalQuestions: questions.length,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "خطأ في السيرفر" }, { status: 500 });
   }
 }

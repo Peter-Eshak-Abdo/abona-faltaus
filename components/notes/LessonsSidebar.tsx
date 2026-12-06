@@ -31,7 +31,6 @@ export default function LessonsSidebar({
   const [lessons, setLessons] = useState<SavedLesson[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<any>(null);
 
   const fetchLessons = async () => {
     try {
@@ -39,7 +38,6 @@ export default function LessonsSidebar({
         data: { session },
       } = await supabase.auth.getSession();
 
-      setUser(session?.user || null);
       if (!session?.user) {
         // إذا لم يكن مسجلاً، جلب من LocalStorage كـ Fallback
         const localSaved = localStorage.getItem("local_saved_lessons");

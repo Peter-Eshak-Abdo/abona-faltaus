@@ -26,7 +26,6 @@ export default function ReadingControlsHeader({
   setCurrentBookIdx,
   currentChapterIdx,
   setCurrentChapterIdx,
-  fontSize,
   setFontSize,
   setIsSearchOpen,
   language = "ar",

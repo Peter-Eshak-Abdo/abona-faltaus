@@ -22,7 +22,7 @@ for (const route of routes) {
     ? ""
     : `
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { locale, ...rest } = await params;
+  ${isDynamic ? "const { locale, ...rest } = await params;" : "const { locale } = await params;"}
   return routeMetadata(ROUTE, locale${isDynamic ? ", rest" : ""});
 }
 `;

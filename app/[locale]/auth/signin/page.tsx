@@ -70,7 +70,7 @@ export default function SignInPage() {
           skipBrowserRedirect: false,
         }
       });
-    } catch (err) {
+    } catch {
       setError("تعذر الاتصال بخدمة Google");
       setGoogleLoading(false);
     }

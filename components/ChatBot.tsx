@@ -43,7 +43,6 @@ export default function ChatBot() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [convId, setConvId] = useState<string | null>(null);
   const [convs, setConvs] = useState<any[]>([]);
-  const [isOnline, setIsOnline] = useState(true);
 
   // إدارة البوت المتخصص المختار
   const [selectedBotId, setSelectedBotId] = useState<string>("general-abona");
@@ -65,18 +64,6 @@ export default function ChatBot() {
       setSelectedBotId(botParam);
     }
   }, [searchParams]);
-
-  // مراقبة حالة الشبكة
-  useEffect(() => {
-    const updateStatus = () => setIsOnline(navigator.onLine);
-    setIsOnline(navigator.onLine);
-    window.addEventListener("online", updateStatus);
-    window.addEventListener("offline", updateStatus);
-    return () => {
-      window.removeEventListener("online", updateStatus);
-      window.removeEventListener("offline", updateStatus);
-    };
-  }, []);
 
   // جلب المحادثات مع كاش محلي للأوفلاين
   const fetchConversations = useCallback(async (userId: string) => {
@@ -255,9 +242,6 @@ export default function ChatBot() {
     toast.success(`تم التبديل إلى: ${bot.name}`);
   };
 
-  const handleMicClick = () => { alert("ميزة التسجيل الصوتي ستتوفر قريباً!"); };
-  const handleAttachmentClick = () => { alert("ميزة إرفاق الملفات ستتوفر قريباً!"); };
-
   return (
     <div className="flex flex-col h-full w-full relative overflow-hidden bg-[#fcf9f850]" dir="rtl" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
 
@@ -406,7 +390,7 @@ export default function ChatBot() {
       <footer className="flex-none bg-[#f6f3f2] dark:bg-zinc-950 px-2 sm:px-4 py-2 border-t border-[#dcc0c1]/30 dark:border-zinc-800 shadow-[0_-4px_20px_rgba(31,31,31,0.02)] z-20 pb-safe">
         <form onSubmit={onFormSubmit} className="max-w-4xl mx-auto">
           <div
-            onClickCapture={(e) => {
+            onClickCapture={() => {
               if (!user) {
                 toast.error("برجاء تسجيل الدخول أولاً");
               }
