@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import OneSignal from 'react-onesignal';
+import { errorMessage } from "@/lib/error-message";
 
 export default function PushNotificationSetup() {
   useEffect(() => {
@@ -38,8 +39,8 @@ export default function PushNotificationSetup() {
             }, 5000);
           }
         }
-      } catch (err: any) {
-        if (err?.message?.includes('already initialized')) {
+      } catch (err) {
+        if (errorMessage(err)?.includes('already initialized')) {
           return;
         }
         console.warn('OneSignal initialization skipped/failed:', err);

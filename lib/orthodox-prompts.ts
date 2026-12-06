@@ -1,4 +1,4 @@
-import { lookupSaintIcon, COPTIC_SAINTS_REGISTRY } from "./coptic-saints-database";
+import { lookupSaintIcon } from "./coptic-saints-database";
 
 export type IconStyleType = "coptic" | "byzantine" | "realistic";
 export type AspectRatioType = "1:1" | "9:16" | "3:4" | "16:9";

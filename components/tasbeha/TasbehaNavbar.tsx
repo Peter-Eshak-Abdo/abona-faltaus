@@ -2,11 +2,8 @@
 
 import { useState } from 'react';
 import {
-  FaMoon,
-  FaSun,
   FaMusic,
   FaChurch,
-  FaUserTie,
   FaUsers,
   FaColumns,
   FaThList,

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
-import { supabase } from "@/lib/supabase";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -84,8 +84,8 @@ export async function POST(request: Request) {
           generatedQuiz = JSON.parse(jsonMatch[0]);
           break;
         }
-      } catch (err: any) {
-        console.warn(`Quiz generation model ${modelName} error:`, err?.message || err);
+      } catch (err) {
+        console.warn(`Quiz generation model ${modelName} error:`, errorMessage(err) || err);
         lastError = err;
       }
     }
@@ -98,8 +98,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ success: true, quiz: generatedQuiz });
-  } catch (err: any) {
+  } catch (err) {
     console.error("Quiz generate API error:", err);
-    return NextResponse.json({ error: err.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(err) || "Internal server error" }, { status: 500 });
   }
 }

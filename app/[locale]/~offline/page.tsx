@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { WifiOff, BookOpen, Music, BookMarked, Home, RefreshCw } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 export default function OfflinePage() {
   const [retrying, setRetrying] = useState(false);

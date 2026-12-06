@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { searchOrthodoxCorpus, buildOrthodoxRAGPrompt } from "@/lib/orthodox-rag";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 
@@ -36,10 +37,10 @@ export async function POST(request: Request) {
       documents,
       ragContextPrompt,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Orthodox RAG API Error:", error);
     return NextResponse.json(
-      { error: error?.message || "Internal server error during RAG retrieval." },
+      { error: errorMessage(error) || "Internal server error during RAG retrieval." },
       { status: 500 }
     );
   }

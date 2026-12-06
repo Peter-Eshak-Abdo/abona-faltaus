@@ -13,7 +13,7 @@ import ReadingControlsHeader from "@/components/bible/ReadingControlsHeader";
 import VerseItem from "@/components/bible/VerseItem";
 import VerseTranslationModal from "@/components/bible/VerseTranslationModal";
 
-import type { BookObj, VerseObj } from "@/lib/bible-utils";
+import type { BookObj } from "@/lib/bible-utils";
 
 export default function BibleReaderPage() {
   const t = useTranslations('Bible');

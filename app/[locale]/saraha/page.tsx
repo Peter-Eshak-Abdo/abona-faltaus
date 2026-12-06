@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   ShieldCheck,
@@ -11,7 +11,6 @@ import {
   Lock,
   HeartHandshake,
   CheckCircle2,
-  Sparkles,
   HelpCircle,
   EyeOff,
   Link as LinkIcon,

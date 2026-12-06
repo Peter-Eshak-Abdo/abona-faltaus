@@ -4,15 +4,16 @@ import { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { supabase } from "@/lib/supabase"
 import { createQuiz, updateQuiz } from "@/lib/supabase-utils"
-import { Plus, Trash2, Check, Clock, X, Upload, Eye, EyeOff, LayoutDashboard, Settings2, WifiOff, Sparkles, Loader2, FileSpreadsheet } from "lucide-react"
+import { Plus, Trash2, Check, Clock, X, Upload, LayoutDashboard, Settings2, Sparkles } from "lucide-react"
 import type { Question, Quiz } from "@/types/quiz"
-import { motion, AnimatePresence } from "framer-motion"
+import { motion } from "framer-motion"
 import * as XLSX from "xlsx"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "../ui/button"
 import { savePendingQuiz } from "@/lib/offline-quiz-store"
 import { toast } from "sonner"
+import { errorMessage } from "@/lib/error-message";
 
 interface CreateQuizDialogProps {
   open: boolean
@@ -305,8 +306,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
           setIsAiModalOpen(false);
         }, 500);
       }
-    } catch (err: any) {
-      toast.error(err.message || "حدث خطأ أثناء التوليد");
+    } catch (err) {
+      toast.error(errorMessage(err) || "حدث خطأ أثناء التوليد");
     } finally {
       clearInterval(interval);
       setIsGeneratingAi(false);

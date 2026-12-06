@@ -6,27 +6,18 @@ import {
   Presentation,
   Plus,
   Trash2,
-  Download,
   Play,
-  Copy,
-  ChevronRight,
-  ChevronLeft,
   Loader2,
-  FileDown,
-  LayoutTemplate,
   Layers,
-  ArrowRight,
-  Share2,
-  Check,
 } from "lucide-react";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
-import { Slide, SlideTheme, PresentationData, SLIDE_THEMES } from "@/lib/slides/types";
+import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
 import SlideEditor from "@/components/slides/SlideEditor";
 import PresentationView from "@/components/slides/PresentationView";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { errorMessage } from "@/lib/error-message";
 
 const DEFAULT_SLIDES: Slide[] = [
   {
@@ -240,8 +231,8 @@ export default function PresentationBuilderClient({
       }
       setIsAiModalOpen(false);
       toast.success(t('generateSuccess'));
-    } catch (err: any) {
-      toast.error(err.message || t('generateError'));
+    } catch (err) {
+      toast.error(errorMessage(err) || t('generateError'));
     } finally {
       setIsGenerating(false);
     }
@@ -276,8 +267,8 @@ export default function PresentationBuilderClient({
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
       toast.success(t('exportSuccess'));
-    } catch (err: any) {
-      toast.error(err.message || t('exportError'));
+    } catch (err) {
+      toast.error(errorMessage(err) || t('exportError'));
     } finally {
       setIsExporting(false);
     }

@@ -10,6 +10,7 @@ import {
   endQuiz,
   subscribeToGameState
 } from "@/lib/supabase-utils";
+import { errorMessage } from "@/lib/error-message";
 
 export default function FullTestPage() {
   const [log, setLog] = useState<string[]>([]);
@@ -92,8 +93,8 @@ export default function FullTestPage() {
       await endQuiz(quizId);
       addLog(`✅ تم إنهاء المسابقة بنجاح! 🏁`);
 
-    } catch (err: any) {
-      addLog(`❌ حدث خطأ فادح: ${err.message}`);
+    } catch (err) {
+      addLog(`❌ حدث خطأ فادح: ${errorMessage(err)}`);
     }
   };
 

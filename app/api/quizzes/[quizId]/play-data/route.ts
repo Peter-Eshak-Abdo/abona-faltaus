@@ -55,7 +55,7 @@ export async function GET(
       currentQuestion: sanitizedQuestion,
       totalQuestions: questions.length,
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json({ error: "خطأ في السيرفر" }, { status: 500 });
   }
 }

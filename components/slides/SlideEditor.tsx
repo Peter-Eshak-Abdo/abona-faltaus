@@ -9,7 +9,6 @@ import {
   FileText,
   Plus,
   Trash2,
-  Image as ImageIcon,
   CheckCircle,
 } from "lucide-react";
 import { Slide, SlideTheme, SlideType, SLIDE_THEMES } from "@/lib/slides/types";

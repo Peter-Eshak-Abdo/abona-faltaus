@@ -11,12 +11,6 @@ import {
   RefreshCw,
   CheckCircle2,
   KeyRound,
-  History,
-  Copy,
-  Trash2,
-  Edit3,
-  Play,
-  ArrowRight,
   Sparkles,
 } from "lucide-react";
 import { QuizCard } from "@/components/quiz/QuizCard";
@@ -28,8 +22,6 @@ import {
 } from "@/lib/offline-quiz-store";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import type { Quiz } from "@/types/quiz";
 import { useTranslations } from "next-intl";
 
 type QuizHistoryItem = { id: string; code: string; title: string };

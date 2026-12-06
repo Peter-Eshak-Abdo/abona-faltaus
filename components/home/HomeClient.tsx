@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   FaMusic,
-  FaBook,
   FaChurch,
   FaFileAlt,
   FaPenFancy,

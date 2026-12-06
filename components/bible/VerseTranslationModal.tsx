@@ -5,7 +5,7 @@ import { FaTimes, FaBook, FaLanguage, FaListUl, FaCopy } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { explainCopticWords, transliterateCopticToArabized, type CopticWordDetail } from "@/lib/coptic-transliterate";
-import { loadBibleBook, type BookObj, type VerseObj } from "@/lib/bible-utils";
+import { loadBibleBook, type BookObj } from "@/lib/bible-utils";
 
 interface VerseTranslationModalProps {
   isOpen: boolean;

@@ -3,6 +3,7 @@ import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { searchOrthodoxCorpus } from "@/lib/orthodox-rag";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -146,9 +147,9 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
             break;
           }
         }
-      } catch (err: any) {
+      } catch (err) {
         lastError = err;
-        console.warn(`Model ${modelName} failed for slides generation:`, err?.message);
+        console.warn(`Model ${modelName} failed for slides generation:`, errorMessage(err));
       }
     }
 
@@ -160,10 +161,10 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
       success: true,
       data: generatedJson,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("AI Slides Generation Error:", error);
     return NextResponse.json(
-      { error: error.message || "حدث خطأ أثناء إعداد العرض التقديمي" },
+      { error: errorMessage(error) || "حدث خطأ أثناء إعداد العرض التقديمي" },
       { status: 500 }
     );
   }

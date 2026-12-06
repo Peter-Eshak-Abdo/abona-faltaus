@@ -1,7 +1,6 @@
 "use client";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function LogoHeader() {
   const t = useTranslations("Common");

@@ -1,15 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import {
   BookOpen,
   Volume2,
   VolumeX,
   Share2,
-  Bookmark,
-  BookmarkCheck,
   ChevronLeft,
   ChevronRight,
   ZoomIn,
@@ -17,25 +14,18 @@ import {
   Copy,
   Check,
   Sparkles,
-  Sun,
-  Moon,
   Clock,
   Play,
   Pause,
-  RotateCcw,
   CheckCircle2,
   Flame,
-  ArrowRight,
-  Sliders,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AGPEYA_HOURS, AgpeyaPrayerHour } from "@/lib/agpeya-data";

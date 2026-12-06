@@ -1,22 +1,17 @@
 "use client";
 
-import React, { useState, useEffect, use, useMemo } from "react";
+import React, { useState, useEffect, use } from "react";
 import { motion } from "framer-motion";
 import {
-  ClipboardList,
   CheckCircle2,
   Send,
   Loader2,
   AlertCircle,
-  Lock,
-  Sparkles,
-  HelpCircle,
-  Cross,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 

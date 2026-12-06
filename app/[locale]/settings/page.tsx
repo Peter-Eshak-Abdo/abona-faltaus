@@ -14,9 +14,7 @@ import { supabase } from "@/lib/supabase";
 import OneSignal from 'react-onesignal';
 import { Link } from "@/i18n/navigation";
 import BackButton from "@/components/navigation/BackButton";
-import { FaArrowRight } from "react-icons/fa";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { isRtlLocale } from "@/i18n/routing";
 import { useLocale } from "next-intl";
 
 const PRESET_COLORS = [

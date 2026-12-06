@@ -5,9 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   FaMusic,
   FaSearch,
-  FaListUl,
-  FaSun,
-  FaMoon,
 } from 'react-icons/fa';
 import {
   TasbehaDocument,

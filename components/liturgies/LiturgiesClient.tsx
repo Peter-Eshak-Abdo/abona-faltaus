@@ -4,22 +4,14 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  FaChurch,
-  FaArrowRight,
   FaSearch,
   FaListUl,
-  FaBookOpen,
   FaCalendarAlt,
   FaScroll,
-  FaChevronRight,
-  FaChevronLeft,
-  FaExpand,
-  FaCompress,
   FaTimes
 } from 'react-icons/fa';
 import {
   LiturgyDocument,
-  LiturgyGroup,
   LiturgyLanguage,
   LiturgyLayoutMode,
   ParticipantRole,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 
@@ -115,8 +116,8 @@ export async function POST(req: Request) {
         "Content-Disposition": `attachment; filename="${encodeURIComponent(title || "lesson")}.pptx"`,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("PPTX Generation Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to generate PPTX" }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(error) || "Failed to generate PPTX" }, { status: 500 });
   }
 }

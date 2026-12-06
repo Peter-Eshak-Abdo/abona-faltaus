@@ -10,23 +10,17 @@ import {
   Sparkles,
   BookOpen,
   Scroll,
-  Fish,
   Flame,
-  Sun,
   Crown,
   Heart,
-  Info,
-  Clock,
-  ExternalLink,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   getMonthCalendarDays,
   get5YearsMajorFeasts,
   CalendarDayInfo,
-  TUNE_NAMES_AR,
   FeastType,
 } from "@/lib/coptic-calendar-5years";
 import { cn } from "@/lib/utils";

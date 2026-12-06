@@ -1,5 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import { supabase } from "@/lib/supabase";
+import { errorMessage } from "@/lib/error-message";
 
 export interface OrthodoxDocument {
   id?: string;
@@ -31,8 +32,8 @@ async function getLocalSearchExtractor() {
     try {
       const { pipeline } = await import("@xenova/transformers");
       localSearchExtractor = await pipeline("feature-extraction", "Xenova/all-mpnet-base-v2");
-    } catch (e: any) {
-      console.warn("Could not load local Xenova transformer:", e.message);
+    } catch (e) {
+      console.warn("Could not load local Xenova transformer:", errorMessage(e));
     }
   }
   return localSearchExtractor;
@@ -61,7 +62,7 @@ export async function generateOrthodoxEmbedding(text: string): Promise<number[]>
         if (values && Array.isArray(values) && values.length === 768) {
           return values;
         }
-      } catch (err: any) {
+      } catch (err) {
         continue;
       }
     }
@@ -77,8 +78,8 @@ export async function generateOrthodoxEmbedding(text: string): Promise<number[]>
         return vec;
       }
     }
-  } catch (localErr: any) {
-    console.warn("Local search embedding error:", localErr.message);
+  } catch (localErr) {
+    console.warn("Local search embedding error:", errorMessage(localErr));
   }
 
   throw new Error("Failed to generate embedding from cloud and local models");

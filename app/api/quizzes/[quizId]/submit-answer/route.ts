@@ -125,7 +125,7 @@ export async function POST(
       pointsAwarded,
       newScore,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Quiz submission server error:", error);
     return NextResponse.json(
       { error: "حدث خطأ أثناء تسجيل الإجابة في السيرفر" },

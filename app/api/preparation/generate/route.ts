@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -70,8 +71,8 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
           generatedText = response.text;
           break;
         }
-      } catch (err: any) {
-        console.warn(`Model ${modelName} in prep assistant failed:`, err?.message || err);
+      } catch (err) {
+        console.warn(`Model ${modelName} in prep assistant failed:`, errorMessage(err) || err);
         lastError = err;
       }
     }
@@ -84,8 +85,8 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
     }
 
     return NextResponse.json({ result: generatedText });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Prep AI generate error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: errorMessage(error) || "Internal server error" }, { status: 500 });
   }
 }

@@ -6,7 +6,6 @@ import { notFound } from "next/navigation";
 import Script from "next/script";
 import LoadingProvider from "../loading-provider";
 import { LoadingProvider as GlobalLoadingProvider } from "../loading-context";
-import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ClientLayoutAnimation from "@/components/ClientLayoutAnimation";
 import { Toaster } from "@/components/ui/sonner";
 import FixProcess from "@/components/FixProcess";
@@ -18,7 +17,6 @@ import OneSignal from "@/components/OneSignal";
 import { Providers } from "../providers";
 import { routing, htmlLang, isRtlLocale } from "@/i18n/routing";
 import { LocaleSync } from "@/components/LocaleSync";
-import UnifiedGlobalHeader from "@/components/navigation/UnifiedGlobalHeader";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],

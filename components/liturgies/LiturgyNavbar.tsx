@@ -5,12 +5,10 @@ import {
   FaChurch,
   FaUserTie,
   FaUsers,
-  FaBookOpen,
   FaColumns,
   FaThList,
   FaSearch,
   FaTv,
-  FaFont,
   FaTimes,
 } from 'react-icons/fa';
 import { useTranslations } from 'next-intl';

@@ -1,26 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import BackButton from "@/components/navigation/BackButton";
 import {
   Users,
   Calendar as CalendarIcon,
-  Sparkles,
   Plus,
   Trash2,
-  Download,
   Share2,
   FileText,
-  FileSpreadsheet,
   Printer,
-  CheckCircle2,
-  AlertTriangle,
-  Settings,
   RefreshCw,
-  Clock,
-  BookOpen,
-  UserCheck,
-  ShieldAlert,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";

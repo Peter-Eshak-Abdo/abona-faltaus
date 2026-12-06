@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { motion } from "framer-motion";
 import {
@@ -15,13 +14,11 @@ import {
   Play,
   Award,
   Layers,
-  CheckCircle2,
-  BookOpen
+  CheckCircle2
 } from "lucide-react";
 import {
   QUIZ_CATEGORIES,
   LEVEL_BADGES,
-  QuizCategoryMeta,
   type QuestionCounts
 } from "@/lib/church-quiz-levels";
 

@@ -1,15 +1,14 @@
 "use client";
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
-import Image from "next/image";
 import { supabase } from "@/lib/supabase";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import { Send, Sparkles, Plus, UserCircle, PanelRight, ScrollText } from "lucide-react";
+import { Send, Sparkles, Plus, PanelRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollArea } from "@radix-ui/react-scroll-area";
 import { Button } from "react-day-picker";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import TextareaAutosize from "react-textarea-autosize";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";

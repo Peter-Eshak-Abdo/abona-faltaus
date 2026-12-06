@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense, useCallback, useMemo } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
@@ -8,7 +8,6 @@ import html2canvas from "html2canvas";
 import Link from "next/link";
 import {
   Trophy,
-  Sparkles,
   Clock,
   HelpCircle,
   ArrowRight,
@@ -16,10 +15,8 @@ import {
   CheckCircle2,
   XCircle,
   Share2,
-  Award,
   Zap,
-  Flame,
-  Volume2
+  Flame
 } from "lucide-react";
 import {
   LEVEL_BADGES,

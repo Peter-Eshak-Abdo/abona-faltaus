@@ -1,26 +1,20 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { useRouter } from "next/navigation";
 import {
   ClipboardList,
   Plus,
   Trash2,
   Share2,
-  Download,
   Users,
   BarChart3,
-  CheckCircle2,
   FileSpreadsheet,
   FileText,
   Loader2,
-  ExternalLink,
   ShieldCheck,
-  Send,
   HelpCircle,
   Clock,
-  Settings,
   ChevronRight,
   ChevronLeft,
   Printer,
@@ -29,7 +23,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";

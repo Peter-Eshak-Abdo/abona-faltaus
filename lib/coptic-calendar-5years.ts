@@ -2,7 +2,7 @@
 // محرك التقويم القبطي الأرثوذكسي لـ 5 سنوات كاملة (2025 - 2030م / 1742 - 1746 للشهداء)
 // مطابق لطقوس الكنيسة القبطية الأرثوذكسية وسنكسار دير السريان وتقويم الأنبا تكلا
 
-import { getCopticDate, copticToGregorian, COPTIC_MONTHS, CopticDate } from "./coptic-date";
+import { getCopticDate, CopticDate } from "./coptic-date";
 import { determineLiturgyDayContext, calculateCopticEasterGregorian } from "./coptic-liturgical-engine";
 
 export type FeastType = 

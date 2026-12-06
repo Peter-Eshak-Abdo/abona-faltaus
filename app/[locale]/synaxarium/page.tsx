@@ -12,7 +12,6 @@ import {
   Loader2,
   Volume2,
   VolumeX,
-  Share2,
   Bookmark,
   BookmarkCheck,
   ChevronLeft,
@@ -21,20 +20,17 @@ import {
   ZoomOut,
   Copy,
   Check,
-  Filter,
   Users,
   Cross,
   Sparkles,
-  ArrowRight,
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
-import { getCopticDate, COPTIC_MONTHS, CopticDate } from "@/lib/coptic-date";
+import { getCopticDate, COPTIC_MONTHS } from "@/lib/coptic-date";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";

@@ -8,7 +8,6 @@ import {
   FaPause,
   FaTimes,
   FaMusic,
-  FaVolumeUp,
   FaFileImage,
   FaExternalLinkAlt,
   FaExpand,

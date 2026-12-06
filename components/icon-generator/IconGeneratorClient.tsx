@@ -5,23 +5,13 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
   Image as ImageIcon,
-  Send,
   Loader2,
-  Bookmark,
-  Download,
   Eye,
-  RefreshCw,
   Sliders,
-  Share2,
-  Info,
   Layers,
   CheckCircle2,
-  Search,
   BookOpen,
-  Crown,
 } from "lucide-react";
-import Link from "next/link";
-import { FaCross } from "react-icons/fa";
 import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import {
@@ -35,6 +25,7 @@ import { COPTIC_SAINTS_REGISTRY } from "@/lib/coptic-saints-database";
 import IconStyleCard from "./IconStyleCard";
 import IconGalleryModal, { GeneratedIconItem } from "./IconGalleryModal";
 import { supabase } from "@/lib/supabase";
+import { errorMessage } from "@/lib/error-message";
 
 const RATIOS: { id: AspectRatioType; label: string; desc: string }[] = [
   { id: "1:1", label: "مربع 1:1", desc: "أيقونة قياسية مربعة" },
@@ -172,9 +163,9 @@ export default function IconGeneratorClient() {
       setCurrentIcon(newIcon);
       saveToGallery(newIcon);
       toast.success("تم توليد الأيقونة بنجاح مع التأمل اللاهوتي!", { id: toastId });
-    } catch (err: any) {
+    } catch (err) {
       console.error("Generation error:", err);
-      toast.error(err.message || "حدث خطأ أثناء التوليد، يرجى المحاولة لاحقاً", { id: toastId });
+      toast.error(errorMessage(err) || "حدث خطأ أثناء التوليد، يرجى المحاولة لاحقاً", { id: toastId });
     } finally {
       setIsGenerating(false);
     }

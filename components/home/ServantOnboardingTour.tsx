@@ -6,17 +6,12 @@ import {
   Sparkles,
   Church,
   BookOpen,
-  Music,
   FileText,
-  HelpCircle,
   X,
   ChevronRight,
   ChevronLeft,
   Check,
-  Flame,
-  ShieldAlert,
   HeartHandshake,
-  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 

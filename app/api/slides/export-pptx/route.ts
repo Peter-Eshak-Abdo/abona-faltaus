@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
 import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 
@@ -253,10 +254,10 @@ export async function POST(req: Request) {
         )}.pptx"`,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Advanced PPTX Export Error:", error);
     return NextResponse.json(
-      { error: error.message || "فشل تصدير العرض التقديمي" },
+      { error: errorMessage(error) || "فشل تصدير العرض التقديمي" },
       { status: 500 }
     );
   }

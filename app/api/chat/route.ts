@@ -61,6 +61,7 @@ async function searchBible(searchTerm: string) {
 
 import { getSubBotById } from "@/lib/orthodox-subbots";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export async function POST(request: Request) {
   const rateLimited = guardRateLimit(request, "chat", 15);
@@ -172,14 +173,10 @@ ${ragContext}
       });
 
       return result.toTextStreamResponse();
-    } catch (err: any) {
-      console.warn(`Model ${modelName} encountered an error:`, err?.message || err);
+    } catch (err) {
+      // Expected when a model is overloaded/rate-limited: fall through to the next model.
+      console.warn(`Model ${modelName} encountered an error:`, errorMessage(err));
       lastError = err;
-      const status = err?.statusCode || err?.status;
-      // إذا لم يكن خطأ في الشبكة أو في حد الطلبات (Rate limit/Overloaded)، نكمل للنموذج التالي
-      if (status && status !== 429 && status !== 503 && status !== 500) {
-        // نتابع المحاولة مع النموذج التالي
-      }
     }
   }
 

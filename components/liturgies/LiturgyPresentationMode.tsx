@@ -6,16 +6,12 @@ import {
   FaTimes,
   FaArrowRight,
   FaArrowLeft,
-  FaExpand,
-  FaCompress,
   FaChurch,
-  FaMusic,
 } from 'react-icons/fa';
 import {
   LiturgyDocument,
   LiturgyLanguage,
   LiturgySection,
-  ParticipantRole,
 } from '@/lib/liturgies/types';
 import { useTranslations } from 'next-intl';
 

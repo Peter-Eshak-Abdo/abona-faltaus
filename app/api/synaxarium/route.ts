@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
 import yaml from "js-yaml";
+import { errorMessage } from "@/lib/error-message";
 
 const DATA_DIR = path.join(process.cwd(), "data");
 const SYNAXARIUM_DIR = path.join(DATA_DIR, "coptish-datastore", "data", "readings", "synaxarium");
@@ -166,10 +167,10 @@ export async function GET(request: Request) {
       total: filtered.length,
       stories: filtered,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Synaxarium API error:", error);
     return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
+      { error: "Internal Server Error", details: errorMessage(error) },
       { status: 500 }
     );
   }

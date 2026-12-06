@@ -8,23 +8,16 @@ import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
 import {
   FaArrowRight,
-  FaHome,
   FaSearch,
-  FaSun,
-  FaMoon,
   FaBars,
   FaTimes,
   FaChurch,
-  FaMusic,
-  FaBook,
   FaFileAlt,
   FaCog,
   FaPenFancy,
-  FaUserCircle,
   FaCalendarAlt,
   FaUsers,
 } from 'react-icons/fa';
-import LanguageSwitcher from '@/components/LanguageSwitcher';
 import GlobalBreadcrumbs from './GlobalBreadcrumbs';
 import GlobalSearchModal from './GlobalSearchModal';
 

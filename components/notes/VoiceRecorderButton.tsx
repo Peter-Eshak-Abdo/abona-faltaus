@@ -89,7 +89,7 @@ export default function VoiceRecorderButton({
         setIsRecording(true);
         setStatusMessage("جاري التسجيل... تحدث الآن");
         return;
-      } catch (err: any) {
+      } catch (err) {
         console.warn("getUserMedia failed or denied, using Web Speech API fallback:", err);
       }
     }
@@ -140,7 +140,7 @@ export default function VoiceRecorderButton({
       recognition.start();
       setIsRecording(true);
       setStatusMessage("جاري الاستماع...");
-    } catch (e: any) {
+    } catch (e) {
       console.error("Speech Recognition start failed:", e);
       toast.error("فشل بدء التعرف الصوتي.");
       setIsRecording(false);

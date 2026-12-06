@@ -2,9 +2,7 @@
 import { useState, useMemo, useRef, useEffect, TouchEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
-import { FaArrowRight } from "react-icons/fa";
 import al7anData from "@/public/al7an-all.json";
 import OfflineAudioButton from "@/components/al7an/OfflineAudioButton";
 import { useTranslations } from "next-intl";

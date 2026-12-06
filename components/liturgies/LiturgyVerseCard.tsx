@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FaChurch,
@@ -9,7 +9,6 @@ import {
   FaBookOpen,
   FaCopy,
   FaCheck,
-  FaShareAlt,
   FaMusic,
   FaChevronDown,
   FaChevronUp

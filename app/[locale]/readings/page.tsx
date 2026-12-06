@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { format } from "date-fns";
 import { arEG } from "date-fns/locale";
@@ -16,7 +15,6 @@ import {
   BookmarkCheck,
   ZoomIn,
   ZoomOut,
-  Cross,
   Sun,
   Moon,
   Flame,
@@ -24,10 +22,8 @@ import {
   Church,
   ChevronLeft,
   ChevronRight,
-  Share2,
   Copy,
-  Check,
-  ArrowRight
+  Check
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {

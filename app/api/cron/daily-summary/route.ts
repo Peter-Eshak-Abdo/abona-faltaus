@@ -42,7 +42,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ sent: false, message: "No new reviews" });
-  } catch (err: any) {
+  } catch (err) {
     console.error("[cron/daily-summary]", err);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }

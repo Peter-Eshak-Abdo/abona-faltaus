@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Flame, Compass, X, Sparkles, Volume2, VolumeX, EyeOff, Radio } from "lucide-react";
+import { Flame, Compass, X, Sparkles, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 

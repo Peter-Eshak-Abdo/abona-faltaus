@@ -2,7 +2,7 @@
 
 import { usePathname } from '@/i18n/navigation';
 import { Link } from '@/i18n/navigation';
-import { FaHome, FaChevronLeft, FaChurch, FaMusic, FaBook, FaFileAlt, FaCog, FaSun, FaMoon, FaPenFancy } from 'react-icons/fa';
+import { FaHome, FaChevronLeft, FaChurch, FaMusic, FaBook, FaFileAlt, FaCog, FaSun, FaPenFancy } from 'react-icons/fa';
 import { useTranslations } from 'next-intl';
 
 const ROUTE_META: Record<string, { labelKey: string; defaultLabel: string; icon?: any }> = {

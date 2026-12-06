@@ -7,13 +7,10 @@ import {
   FaArrowRight,
   FaArrowLeft,
   FaMusic,
-  FaSun,
-  FaMoon,
 } from 'react-icons/fa';
 import {
   TasbehaDocument,
   TasbehaLanguage,
-  TasbehaSection,
   TasbehaVerse,
 } from '@/lib/tasbeha/types';
 

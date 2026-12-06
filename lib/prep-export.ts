@@ -110,7 +110,7 @@ export async function exportToPowerPoint(title: string, markdownContent: string)
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  } catch (err: any) {
+  } catch (err) {
     console.error("PPTX export error:", err);
     throw err;
   }
@@ -332,7 +332,7 @@ export async function exportToPDF(title: string, markdownContent: string) {
       .save();
 
     document.body.removeChild(iframe);
-  } catch (err: any) {
+  } catch (err) {
     console.error("PDF Export error:", err);
     throw err;
   }

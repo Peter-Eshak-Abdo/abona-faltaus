@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export async function GET(request: Request) {
   // حماية الـ API
@@ -206,9 +207,9 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ success: true, result });
-  } catch (err: any) {
+  } catch (err) {
     return NextResponse.json(
-      { success: false, error: err.message },
+      { success: false, error: errorMessage(err) },
       { status: 500 },
     );
   }

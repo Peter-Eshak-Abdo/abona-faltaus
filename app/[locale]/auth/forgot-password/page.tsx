@@ -11,8 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
-import { Mail, Loader2, CheckCircle2, ArrowRight, ArrowLeft } from "lucide-react";
-import { FaArrowRight } from "react-icons/fa";
+import { Mail, Loader2, CheckCircle2 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 
