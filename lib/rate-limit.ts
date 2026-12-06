@@ -1,4 +1,10 @@
 // lib/rate-limit.ts
+// Best-effort, in-memory fixed-window rate limiter.
+//
+// NOTE: on serverless platforms (Vercel) every warm instance has its own Map, so this
+// limits abuse *per instance*. It stops casual scripts and accidental loops; for hard
+// guarantees put a shared store (Upstash/Redis, Vercel KV or a Supabase RPC) behind
+// `checkRateLimit` — the call sites do not need to change.
 import { NextResponse } from "next/server";
 
 interface RateLimitRecord {
@@ -6,17 +12,27 @@ interface RateLimitRecord {
   resetTime: number;
 }
 
+const MAX_TRACKED_KEYS = 5000;
 const rateLimitMap = new Map<string, RateLimitRecord>();
+let lastSweep = 0;
 
-// Cleanup stale rate limit entries every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [key, record] of rateLimitMap.entries()) {
-    if (now > record.resetTime) {
+/** Lazy cleanup (no module-level setInterval, which leaks timers in serverless/test runtimes). */
+function sweep(now: number) {
+  if (now - lastSweep < 60_000 && rateLimitMap.size < MAX_TRACKED_KEYS) return;
+  lastSweep = now;
+  for (const [key, record] of rateLimitMap) {
+    if (now > record.resetTime) rateLimitMap.delete(key);
+  }
+  // Hard cap so an attacker rotating keys cannot grow the Map without bound.
+  if (rateLimitMap.size >= MAX_TRACKED_KEYS) {
+    const overflow = rateLimitMap.size - MAX_TRACKED_KEYS + 1;
+    let i = 0;
+    for (const key of rateLimitMap.keys()) {
       rateLimitMap.delete(key);
+      if (++i >= overflow) break;
     }
   }
-}, 5 * 60 * 1000);
+}
 
 export interface RateLimitOptions {
   limit?: number; // max requests per window
@@ -25,19 +41,17 @@ export interface RateLimitOptions {
 
 export function checkRateLimit(
   identifier: string,
-  options: RateLimitOptions = {}
+  options: RateLimitOptions = {},
 ): { success: boolean; remaining: number; resetTime: number } {
   const limit = options.limit ?? 10;
   const windowMs = options.windowMs ?? 60 * 1000;
   const now = Date.now();
+  sweep(now);
 
   const record = rateLimitMap.get(identifier);
 
   if (!record || now > record.resetTime) {
-    rateLimitMap.set(identifier, {
-      count: 1,
-      resetTime: now + windowMs,
-    });
+    rateLimitMap.set(identifier, { count: 1, resetTime: now + windowMs });
     return { success: true, remaining: limit - 1, resetTime: now + windowMs };
   }
 
@@ -53,16 +67,24 @@ export function checkRateLimit(
   };
 }
 
+const IP_RE = /^[0-9a-fA-F:.]{3,45}$/;
+
+/**
+ * Best-effort client IP. On Vercel `x-forwarded-for` is set by the platform edge; the
+ * left-most entry is the client. Anything that does not look like an IP is ignored so
+ * arbitrary header junk cannot be used to mint unlimited rate-limit buckets.
+ */
 export function getClientIp(request: Request): string {
-  const xForwardedFor = request.headers.get("x-forwarded-for");
-  if (xForwardedFor) {
-    return xForwardedFor.split(",")[0].trim();
+  const candidates = [
+    request.headers.get("x-vercel-forwarded-for"),
+    request.headers.get("x-forwarded-for")?.split(",")[0],
+    request.headers.get("x-real-ip"),
+  ];
+  for (const c of candidates) {
+    const ip = c?.trim();
+    if (ip && IP_RE.test(ip)) return ip;
   }
-  const xRealIp = request.headers.get("x-real-ip");
-  if (xRealIp) {
-    return xRealIp.trim();
-  }
-  return "127.0.0.1";
+  return "unknown";
 }
 
 export function rateLimitResponse(resetTime: number) {
@@ -74,9 +96,13 @@ export function rateLimitResponse(resetTime: number) {
     },
     {
       status: 429,
-      headers: {
-        "Retry-After": retryAfterSec.toString(),
-      },
-    }
+      headers: { "Retry-After": retryAfterSec.toString() },
+    },
   );
+}
+
+/** Test helper. */
+export function __resetRateLimitsForTests() {
+  rateLimitMap.clear();
+  lastSweep = 0;
 }

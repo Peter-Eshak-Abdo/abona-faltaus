@@ -3,6 +3,8 @@ import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { FeedbackInputSchema } from "@/lib/security-validation";
 import { sendAdminNotification } from "@/lib/onesignal";
+import { UUID_RE } from "@/lib/api-guard";
+import { isAdminUser } from "@/lib/api-helpers";
 
 // جلب التقييمات
 export async function GET() {
@@ -11,17 +13,21 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const adminEmail = (process.env.NEXT_PUBLIC_GMAIL!).toLowerCase();
-  const isAdmin = user?.email?.toLowerCase() === adminEmail;
+  const isAdmin = isAdminUser(user);
+
+  // Never `select("*")` for non-admins: rows contain e-mail addresses and user ids.
+  const PUBLIC_COLUMNS = "id, name, feedback_text, rating, is_public, admin_reply, replied_at, created_at";
+  const OWN_COLUMNS = `${PUBLIC_COLUMNS}, user_id`;
 
   let query = supabase
     .from("feedback")
-    .select("*")
-    .order("id", { ascending: false });
+    .select(isAdmin ? "*" : user ? OWN_COLUMNS : PUBLIC_COLUMNS)
+    .order("id", { ascending: false })
+    .limit(500);
 
   if (isAdmin) {
     // Admin sees all feedback
-  } else if (user) {
+  } else if (user && UUID_RE.test(user.id)) {
     query = query.or(`user_id.eq.${user.id},is_public.eq.true`);
   } else {
     query = query.eq("is_public", true);
@@ -30,10 +36,21 @@ export async function GET() {
   const { data, error } = await query;
 
   if (error) {
-    console.error("Feedback query error:", error);
-    return NextResponse.json([]);
+    console.error("Feedback query error:", error.message);
+    return NextResponse.json({ error: "Failed to load feedback" }, { status: 500 });
   }
-  return NextResponse.json(data || []);
+
+  // Strip the owner id from rows that belong to somebody else.
+  const rows = (data || []) as unknown as Array<Record<string, unknown>>;
+  const safe = isAdmin
+    ? rows
+    : rows.map((r) => {
+        if (user && r.user_id === user.id) return r;
+        const { user_id: _omit, ...rest } = r;
+        void _omit;
+        return rest;
+      });
+  return NextResponse.json(safe);
 }
 
 // إرسال تقييم جديد
@@ -92,7 +109,8 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ message: "تم بنجاح", data }, { status: 200 });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error: unknown) {
+    console.error("Feedback insert failed:", error);
+    return NextResponse.json({ error: "تعذر حفظ التقييم، حاول لاحقاً" }, { status: 500 });
   }
 }

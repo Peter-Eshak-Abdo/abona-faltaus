@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createClient } from "@/lib/supabase/server";
+import { guardRateLimit, guardBodySize, UUID_RE } from "@/lib/api-guard";
+import { sanitizeInput } from "@/lib/security-validation";
 
 export const runtime = "nodejs";
 
@@ -16,7 +18,7 @@ export async function GET(request: Request) {
     if (slug) {
       const { data: link, error } = await supabaseAdmin
         .from("saraha_links")
-        .select("id, slug, title, description, is_active, user_id")
+        .select("id, slug, title, description, is_active")
         .eq("slug", slug)
         .eq("is_active", true)
         .single();
@@ -74,12 +76,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
   } catch (error: any) {
     console.error("Saraha GET error:", error);
-    return NextResponse.json({ error: error.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
 
 // POST: إرسال سؤال مجهول جديد من المخدوم أو إنشاء رابط جديد من الخادم
 export async function POST(request: Request) {
+  const rateLimited = guardRateLimit(request, "saraha", 20);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(request, 65536);
+  if (tooLarge) return tooLarge;
   try {
     const body = await request.json();
     const { action } = body;
@@ -100,7 +106,10 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "بيانات الرابط غير مكتملة" }, { status: 400 });
       }
 
-      const cleanSlug = slug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "");
+      const cleanSlug = String(slug).trim().toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 50);
+      if (cleanSlug.length < 3) {
+        return NextResponse.json({ error: "الرابط يجب ألا يقل عن 3 أحرف إنجليزية/أرقام" }, { status: 400 });
+      }
 
       const { data, error } = await supabaseAdmin
         .from("saraha_links")
@@ -126,22 +135,36 @@ export async function POST(request: Request) {
 
     // ب. إرسال رسالة مجهولة تماماً من المخدوم (عام بدون تسجيل دخول)
     if (action === "send_message") {
-      const { linkId, servantId, content } = body;
-      if (!linkId || !servantId || !content?.trim()) {
+      const { linkId, content } = body;
+      const text = typeof content === "string" ? content.trim() : "";
+      if (typeof linkId !== "string" || !UUID_RE.test(linkId) || !text) {
         return NextResponse.json({ error: "يرجى كتابة نص السؤال أو الاستفسار" }, { status: 400 });
+      }
+      if (text.length > 2000) {
+        return NextResponse.json({ error: "النص طويل جداً (الحد الأقصى 2000 حرف)" }, { status: 400 });
+      }
+
+      // The recipient is derived from the (active) link on the server. Trusting a
+      // client-supplied servantId let anyone inject messages into any servant's inbox.
+      const { data: link, error: linkError } = await supabaseAdmin
+        .from("saraha_links")
+        .select("id, user_id")
+        .eq("id", linkId)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (linkError || !link) {
+        return NextResponse.json({ error: "الرابط غير موجود أو تم إيقافه" }, { status: 404 });
       }
 
       // إدراج الرسالة بدون تسجيل أي IP أو User Agent أو بيانات شخصية (مجهولة 100%)
-      const { data, error } = await supabaseAdmin
+      const { error } = await supabaseAdmin
         .from("saraha_messages")
         .insert({
-          link_id: linkId,
-          servant_id: servantId,
-          content: content.trim(),
+          link_id: link.id,
+          servant_id: link.user_id,
+          content: sanitizeInput(text),
           is_read: false,
-        })
-        .select()
-        .single();
+        });
 
       if (error) throw error;
 
@@ -158,6 +181,9 @@ export async function POST(request: Request) {
       }
 
       const { messageId } = body;
+      if (typeof messageId !== "string" || !UUID_RE.test(messageId)) {
+        return NextResponse.json({ error: "معرف الرسالة غير صالح" }, { status: 400 });
+      }
       const { error } = await supabaseAdmin
         .from("saraha_messages")
         .delete()
@@ -171,6 +197,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error: any) {
     console.error("Saraha POST error:", error);
-    return NextResponse.json({ error: error.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

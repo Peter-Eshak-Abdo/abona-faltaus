@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createClient } from "@/lib/supabase/server";
+import { quotePostgrestValue } from "@/lib/arabic-search";
+import { guardRateLimit, guardBodySize, UUID_RE } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 
@@ -18,6 +20,9 @@ export async function GET(request: Request) {
 
     // 1. جلب استبيان محدد
     if (formId) {
+      if (!UUID_RE.test(formId)) {
+        return NextResponse.json({ error: "الاستبيان غير موجود" }, { status: 404 });
+      }
       const { data: form, error } = await supabaseAdmin
         .from("church_forms")
         .select("*")
@@ -79,7 +84,7 @@ export async function GET(request: Request) {
       let query = supabaseAdmin.from("church_forms").select("*");
 
       if (currentUser.id && activeEmail) {
-        query = query.or(`user_id.eq.${currentUser.id},admin_collaborators.cs.{${activeEmail}}`);
+        query = query.or(`user_id.eq.${currentUser.id},admin_collaborators.cs.{${quotePostgrestValue(activeEmail)}}`);
       } else {
         query = query.eq("user_id", currentUser.id);
       }
@@ -93,11 +98,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "معاملات غير صحيحة" }, { status: 400 });
   } catch (error: any) {
     console.error("Forms GET error:", error);
-    return NextResponse.json({ error: error.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
+  const rateLimited = guardRateLimit(request, "forms", 30);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(request, 524288);
+  if (tooLarge) return tooLarge;
   try {
     const body = await request.json();
     const { action } = body;
@@ -114,7 +123,7 @@ export async function POST(request: Request) {
       }
 
       const { title, description, fields, adminCollaborators } = body;
-      if (!title?.trim()) {
+      if (typeof title !== "string" || !title.trim() || title.length > 200) {
         return NextResponse.json({ error: "يرجى تحديد عنوان الاستبيان" }, { status: 400 });
       }
 
@@ -138,8 +147,19 @@ export async function POST(request: Request) {
     // ب. تقديم إجابة استبيان من مخدوم (عام ومفتوح)
     if (action === "submit_response") {
       const { formId, responses } = body;
-      if (!formId || !responses) {
+      if (typeof formId !== "string" || !UUID_RE.test(formId) || !responses || typeof responses !== "object") {
         return NextResponse.json({ error: "بيانات الاستجابة غير مكتملة" }, { status: 400 });
+      }
+      if (JSON.stringify(responses).length > 100_000) {
+        return NextResponse.json({ error: "حجم الإجابة كبير جداً" }, { status: 413 });
+      }
+      const { data: target } = await supabaseAdmin
+        .from("church_forms")
+        .select("id, is_active")
+        .eq("id", formId)
+        .maybeSingle();
+      if (!target || target.is_active === false) {
+        return NextResponse.json({ error: "الاستبيان غير موجود أو مغلق" }, { status: 404 });
       }
 
       const { data, error } = await supabaseAdmin
@@ -162,7 +182,11 @@ export async function POST(request: Request) {
       }
 
       const { formId, newAdminEmail } = body;
-      if (!formId || !newAdminEmail?.trim()) {
+      if (
+        typeof formId !== "string" || !UUID_RE.test(formId) ||
+        typeof newAdminEmail !== "string" ||
+        !/^[^\s@,{}"]+@[^\s@,{}"]+\.[^\s@,{}"]+$/.test(newAdminEmail.trim())
+      ) {
         return NextResponse.json({ error: "بيانات الإضافة غير مكتملة" }, { status: 400 });
       }
 
@@ -196,6 +220,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
   } catch (error: any) {
     console.error("Forms POST error:", error);
-    return NextResponse.json({ error: error.message || "Server error" }, { status: 500 });
+    return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
 }

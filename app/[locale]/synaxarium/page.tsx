@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import {
@@ -612,7 +613,7 @@ export default function SynaxariumPage() {
               <div
                 className="text-stone-800 dark:text-zinc-200 leading-relaxed font-serif text-justify"
                 style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.9}px` }}
-                dangerouslySetInnerHTML={{ __html: activeModalStory.textAr || activeModalStory.textEn }}
+                dangerouslySetInnerHTML={{ __html: sanitizeHtml(activeModalStory.textAr || activeModalStory.textEn) }}
               />
             </div>
 
@@ -748,7 +749,7 @@ function StoryCard({
             !expanded && "line-clamp-4"
           )}
           style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.8}px` }}
-          dangerouslySetInnerHTML={{ __html: story.textAr || story.textEn }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(story.textAr || story.textEn) }}
         />
 
         <div className="flex items-center justify-between pt-2 border-t border-stone-50 dark:border-zinc-800/60">

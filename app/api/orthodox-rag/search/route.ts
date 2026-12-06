@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import { searchOrthodoxCorpus, buildOrthodoxRAGPrompt } from "@/lib/orthodox-rag";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  const rateLimited = guardRateLimit(request, "rag-search", 30);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(request, 65536);
+  if (tooLarge) return tooLarge;
   try {
     const body = await request.json();
     const { query, category, author, limit = 5, threshold = 0.4 } = body;

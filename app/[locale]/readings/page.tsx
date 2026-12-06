@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { format } from "date-fns";
@@ -1033,7 +1034,7 @@ function SynaxariumCard({
             !expanded && "line-clamp-4"
           )}
           style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.8}px` }}
-          dangerouslySetInnerHTML={{ __html: item.textAr || item.textEn }}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.textAr || item.textEn) }}
         />
         {(item.textAr || item.textEn).length > 200 && (
           <button

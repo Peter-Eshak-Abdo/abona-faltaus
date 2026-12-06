@@ -5,7 +5,7 @@ import { routing } from "./i18n/routing";
 
 const handleI18nRouting = createIntlMiddleware(routing);
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = handleI18nRouting(request);
 
   // Skip session refresh on redirects
@@ -13,9 +13,14 @@ export async function middleware(request: NextRequest) {
     return response;
   }
 
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  // Without Supabase config (or when Supabase is down) the public site must still render.
+  if (!supabaseUrl || !supabaseKey) return response;
+
   const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    supabaseKey,
     {
       cookies: {
         getAll() {
@@ -38,7 +43,12 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getUser();
+  try {
+    // Refreshes the auth cookie when needed. Never let an auth-backend hiccup take pages down.
+    await supabase.auth.getUser();
+  } catch (err) {
+    console.warn("[proxy] supabase session refresh failed:", err instanceof Error ? err.message : err);
+  }
 
   return response;
 }

@@ -1,9 +1,14 @@
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 import { withErrorHandling } from "@/lib/api-helpers";
+import { guardRateLimit } from "@/lib/api-guard";
 
 export async function GET(request: Request) {
   return withErrorHandling(async () => {
+    // Admin codes are short: throttle guessing hard (per IP).
+    const limited = guardRateLimit(request, "quiz-admin-code", 10);
+    if (limited) return limited;
+
     const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
     const quizId = searchParams.get("quizId");

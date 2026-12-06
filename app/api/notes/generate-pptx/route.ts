@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const rateLimited = guardRateLimit(req, "notes-pptx", 10);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(req, 2097152);
+  if (tooLarge) return tooLarge;
   try {
     const body = await req.json();
     const { title, slides } = body;

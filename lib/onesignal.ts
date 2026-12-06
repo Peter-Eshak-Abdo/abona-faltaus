@@ -29,7 +29,11 @@ export async function sendAdminNotification({
   message: string;
   url?: string;
 }) {
-  const adminEmail = process.env.NEXT_PUBLIC_GMAIL || "petereshak11@gmail.com";
+  const adminEmail = process.env.NEXT_PUBLIC_GMAIL;
+  if (!adminEmail) {
+    console.warn("sendAdminNotification skipped: NEXT_PUBLIC_GMAIL is not set");
+    return;
+  }
 
   const options = {
     method: "POST",

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { NotesSystemPrompt } from "@/lib/notes-prompt";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -52,6 +53,10 @@ function cleanAIResponse(text: string): string {
 }
 
 export async function POST(request: Request) {
+  const rateLimited = guardRateLimit(request, "notes-generate", 8);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(request, 524288);
+  if (tooLarge) return tooLarge;
   try {
     const body = await request.json();
     const {

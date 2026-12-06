@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { supabase } from "@/lib/supabase";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -15,6 +16,10 @@ const MODELS = [
 ];
 
 export async function POST(request: Request) {
+  const rateLimited = guardRateLimit(request, "quiz-generate", 6);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(request, 32768);
+  if (tooLarge) return tooLarge;
   try {
     const body = await request.json();
     const { topic, count = 5, audience = "عام", type = "mixed", difficulty = "medium" } = body;

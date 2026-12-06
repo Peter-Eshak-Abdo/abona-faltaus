@@ -2,13 +2,12 @@ export const dynamic = "force-dynamic";
 
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
+import { verifyCronAuth } from "@/lib/api-guard";
 
 export async function GET(request: Request) {
   // حماية الـ API
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new NextResponse("Unauthorized", { status: 401 });
-  }
+  const denied = verifyCronAuth(request);
+  if (denied) return denied;
 
   try {
     let { data: poolEntry, error: poolError } = await supabase
