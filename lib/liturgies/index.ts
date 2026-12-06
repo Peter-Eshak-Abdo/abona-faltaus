@@ -1,4 +1,6 @@
-import { LiturgyDocument, LiturgyGroup } from './types';
+// SERVER-ONLY: imports ~55 MB of JSON. Client components import types from ./types and
+// filterLiturgySections from ./filter, and fetch documents from /api/liturgies/[index].
+import { LiturgyDocument, LiturgyGroup, LiturgySummary } from './types';
 import { basilLiturgy } from './data/basil';
 import { gregoryLiturgy } from './data/gregory';
 import { cyrilLiturgy } from './data/cyril';
@@ -116,49 +118,15 @@ export function getLiturgyById(id: string): LiturgyDocument {
   return found || ELNOZHA_ANNUAL_LITURGY;
 }
 
-export function filterLiturgySections(
-  doc: LiturgyDocument,
-  options: {
-    role?: any;
-    searchQuery?: string;
-    groupId?: string;
-  }
-) {
-  const { role = 'all', searchQuery = '', groupId } = options;
-  const normalizedQuery = searchQuery.trim().toLowerCase();
+/** Lightweight list for the selector: everything except the (multi-MB) groups. */
+export const LITURGY_SUMMARIES: LiturgySummary[] = ALL_LITURGIES.map(({ groups: _groups, ...meta }, index) => ({
+  ...meta,
+  index,
+}));
 
-  return doc.groups
-    .filter((group) => !groupId || group.id === groupId)
-    .map((group) => {
-      const filteredSections = group.sections.filter((section) => {
-        if (role !== 'all' && section.speaker !== role && section.speaker !== 'all') {
-          return false;
-        }
-
-        if (normalizedQuery) {
-          const matchTitle =
-            section.title.arabic?.toLowerCase().includes(normalizedQuery) ||
-            section.title.coptic?.toLowerCase().includes(normalizedQuery) ||
-            section.title.english?.toLowerCase().includes(normalizedQuery);
-
-          const matchVerses = section.verses.some(
-            (v) =>
-              v.arabic.toLowerCase().includes(normalizedQuery) ||
-              (v.coptic && v.coptic.toLowerCase().includes(normalizedQuery)) ||
-              (v.coptic_arabic && v.coptic_arabic.toLowerCase().includes(normalizedQuery)) ||
-              (v.english && v.english.toLowerCase().includes(normalizedQuery))
-          );
-
-          return matchTitle || matchVerses;
-        }
-
-        return true;
-      });
-
-      return {
-        ...group,
-        sections: filteredSections,
-      };
-    })
-    .filter((group) => group.sections.length > 0);
+/** One full document by its position in ALL_LITURGIES (served by /api/liturgies/[index]). */
+export function getLiturgyByIndex(index: number): LiturgyDocument | null {
+  return Number.isInteger(index) && index >= 0 && index < ALL_LITURGIES.length ? ALL_LITURGIES[index] : null;
 }
+
+export { filterLiturgySections } from './filter';

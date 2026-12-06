@@ -72,5 +72,8 @@ export interface LiturgyDocument {
   groups: LiturgyGroup[];
 }
 
+/** Selector entry: a document without its groups, plus its position for /api/liturgies/[index]. */
+export type LiturgySummary = Omit<LiturgyDocument, 'groups'> & { index: number };
+
 export type LiturgyLanguage = 'arabic' | 'coptic' | 'coptic_arabic' | 'english';
 export type LiturgyLayoutMode = 'columns' | 'stacked';

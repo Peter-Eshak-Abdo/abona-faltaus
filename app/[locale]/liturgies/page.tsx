@@ -1,5 +1,6 @@
 import { Metadata } from 'next';
 import LiturgiesClient from '@/components/liturgies/LiturgiesClient';
+import { ELNOZHA_ANNUAL_LITURGY, LITURGY_SUMMARIES } from '@/lib/liturgies';
 
 export const metadata: Metadata = {
   title: 'القداسات الإلهية التفاعلية (الخولاجي المقدس) — منصة أبونا فلتاؤس',
@@ -20,5 +21,17 @@ export const metadata: Metadata = {
 };
 
 export default function LiturgiesPage() {
-  return <LiturgiesClient />;
+  // Server-side: the client receives the selector list + the default document only; other
+  // documents are fetched on demand from /api/liturgies/[index].
+  const initialIndex = Math.max(
+    0,
+    LITURGY_SUMMARIES.findIndex((l) => l.id === ELNOZHA_ANNUAL_LITURGY.id),
+  );
+  return (
+    <LiturgiesClient
+      summaries={LITURGY_SUMMARIES}
+      initialLiturgy={ELNOZHA_ANNUAL_LITURGY}
+      initialIndex={initialIndex}
+    />
+  );
 }

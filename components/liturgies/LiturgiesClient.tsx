@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -24,13 +24,8 @@ import {
   LiturgyLayoutMode,
   ParticipantRole,
 } from '@/lib/liturgies/types';
-import {
-  ALL_LITURGIES,
-  filterLiturgySections,
-  getLiturgyById,
-  CANONICAL_BASIL_LITURGY,
-  ELNOZHA_ANNUAL_LITURGY,
-} from '@/lib/liturgies';
+import type { LiturgySummary } from '@/lib/liturgies/types';
+import { filterLiturgySections } from '@/lib/liturgies/filter';
 import LiturgyNavbar from './LiturgyNavbar';
 import LiturgyVerseCard from './LiturgyVerseCard';
 import LiturgyPresentationMode from './LiturgyPresentationMode';
@@ -38,14 +33,44 @@ import { getCopticDate } from '@/lib/coptic-date';
 import { useTranslations } from 'next-intl';
 
 interface Props {
-  initialLiturgy?: LiturgyDocument;
+  /** Selector list (no groups). The full dataset stays on the server. */
+  summaries: LiturgySummary[];
+  initialLiturgy: LiturgyDocument;
+  initialIndex: number;
 }
 
-export default function LiturgiesClient({ initialLiturgy }: Props) {
+export default function LiturgiesClient({ summaries, initialLiturgy, initialIndex }: Props) {
   const t = useTranslations('Liturgies');
-  const [activeLiturgy, setActiveLiturgy] = useState<LiturgyDocument>(
-    initialLiturgy || ELNOZHA_ANNUAL_LITURGY || CANONICAL_BASIL_LITURGY
-  );
+  const [activeLiturgy, setActiveLiturgy] = useState<LiturgyDocument>(initialLiturgy);
+  const [activeIndex, setActiveIndex] = useState(initialIndex);
+  const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const docCache = useRef(new Map<number, LiturgyDocument>([[initialIndex, initialLiturgy]]));
+
+  const selectLiturgy = async (summary: LiturgySummary) => {
+    setLoadError(false);
+    const cached = docCache.current.get(summary.index);
+    if (cached) {
+      setActiveLiturgy(cached);
+      setActiveIndex(summary.index);
+      setActiveGroupId(undefined);
+      return;
+    }
+    setLoadingIndex(summary.index);
+    try {
+      const res = await fetch(`/api/liturgies/${summary.index}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const doc = (await res.json()) as LiturgyDocument;
+      docCache.current.set(summary.index, doc);
+      setActiveLiturgy(doc);
+      setActiveIndex(summary.index);
+      setActiveGroupId(undefined);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoadingIndex(null);
+    }
+  };
   const [activeGroupId, setActiveGroupId] = useState<string | undefined>(undefined);
   const [activeRole, setActiveRole] = useState<ParticipantRole>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -108,11 +133,10 @@ export default function LiturgiesClient({ initialLiturgy }: Props) {
     <div className="min-h-screen bg-neutral-950 text-neutral-100 flex flex-col selection:bg-amber-500/30 selection:text-amber-200" dir="rtl">
       {/* Top Navbar */}
       <LiturgyNavbar
-        activeLiturgy={activeLiturgy}
-        onSelectLiturgy={(l) => {
-          setActiveLiturgy(l);
-          setActiveGroupId(undefined);
-        }}
+        liturgies={summaries}
+        activeIndex={activeIndex}
+        loadingIndex={loadingIndex}
+        onSelectLiturgy={selectLiturgy}
         activeRole={activeRole}
         onSelectRole={setActiveRole}
         enabledLanguages={enabledLanguages}
@@ -233,6 +257,17 @@ export default function LiturgiesClient({ initialLiturgy }: Props) {
               <span>{t('readingsLink')}</span>
             </Link>
           </div>
+
+          {loadError && (
+            <div role="alert" className="rounded-xl border border-red-500/40 bg-red-500/10 p-2 text-sm text-red-200">
+              تعذّر تحميل القداس المختار. تأكد من الاتصال بالإنترنت ثم حاول مرة أخرى.
+            </div>
+          )}
+          {loadingIndex !== null && (
+            <div role="status" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-2 text-sm text-amber-200 animate-pulse">
+              جارٍ تحميل القداس…
+            </div>
+          )}
 
           {/* Render Groups and 3-Column Sections */}
           {filteredGroups.length === 0 ? (

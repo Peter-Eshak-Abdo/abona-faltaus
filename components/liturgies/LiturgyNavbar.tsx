@@ -15,17 +15,18 @@ import {
 } from 'react-icons/fa';
 import { useTranslations } from 'next-intl';
 import BackButton from '@/components/navigation/BackButton';
-import {
-  LiturgyDocument,
+import type {
   LiturgyLanguage,
   LiturgyLayoutMode,
+  LiturgySummary,
   ParticipantRole,
 } from '@/lib/liturgies/types';
-import { ALL_LITURGIES } from '@/lib/liturgies';
 
 interface Props {
-  activeLiturgy: LiturgyDocument;
-  onSelectLiturgy: (l: LiturgyDocument) => void;
+  liturgies: LiturgySummary[];
+  activeIndex: number;
+  loadingIndex: number | null;
+  onSelectLiturgy: (l: LiturgySummary) => void;
   activeRole: ParticipantRole;
   onSelectRole: (r: ParticipantRole) => void;
   enabledLanguages: Record<LiturgyLanguage, boolean>;
@@ -40,7 +41,9 @@ interface Props {
 }
 
 export default function LiturgyNavbar({
-  activeLiturgy,
+  liturgies,
+  activeIndex,
+  loadingIndex,
   onSelectLiturgy,
   activeRole,
   onSelectRole,
@@ -74,19 +77,23 @@ export default function LiturgyNavbar({
             iconSize={16}
             title="الرجوع للصفحة السابقة"
           />
-          {ALL_LITURGIES.map((lit) => {
-            const isActive = activeLiturgy.id === lit.id;
+          {liturgies.map((lit) => {
+            const isActive = activeIndex === lit.index;
+            const isLoading = loadingIndex === lit.index;
             return (
               <button
-                key={lit.id}
+                key={lit.index}
                 onClick={() => onSelectLiturgy(lit)}
+                disabled={loadingIndex !== null}
+                aria-pressed={isActive}
+                aria-busy={isLoading}
                 className={`px-1 py-0.5 rounded-xl text-xs md:text-sm font-bold whitespace-nowrap transition-all duration-200 flex items-center gap-0.5 ${
                   isActive
                     ? 'bg-linear-to-r from-amber-500 to-amber-600 text-neutral-950 shadow-md shadow-amber-500/20 scale-102'
                     : 'bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white border border-neutral-800'
                 }`}
               >
-                <FaChurch className={isActive ? 'text-neutral-950' : 'text-amber-400'} />
+                <FaChurch className={`${isActive ? 'text-neutral-950' : 'text-amber-400'} ${isLoading ? 'animate-pulse' : ''}`} />
                 <span>{lit.title.arabic}</span>
               </button>
             );
