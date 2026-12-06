@@ -167,7 +167,7 @@ for (const vp of VIEWPORTS) {
     });
     await ctx.addInitScript(() => {
       document.addEventListener("securitypolicyviolation", (e) =>
-        console.error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI}`),
+        console.error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI} (from ${e.sourceFile || "?"}:${e.lineNumber})`),
       );
     });
     const page = await ctx.newPage();

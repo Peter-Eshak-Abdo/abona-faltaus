@@ -101,6 +101,7 @@ export default function KatamarosPage() {
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
 
   // Coptic Date selector states
   const [showCopticPicker, setShowCopticPicker] = useState(false);
@@ -168,7 +169,13 @@ export default function KatamarosPage() {
   const stopAudio = () => {
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.src = "";
+      // `src = ""` makes the browser fetch the page URL as media; detach the source instead.
+      audioRef.current.removeAttribute("src");
+      audioRef.current.load();
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current); // free the narration blob
+      audioUrlRef.current = null;
     }
     setPlayingKey(null);
     setAudioLoading(null);
@@ -194,6 +201,7 @@ export default function KatamarosPage() {
 
       const blob = await res.blob();
       const audioUrl = URL.createObjectURL(blob);
+      audioUrlRef.current = audioUrl;
 
       if (audioRef.current) {
         audioRef.current.src = audioUrl;
