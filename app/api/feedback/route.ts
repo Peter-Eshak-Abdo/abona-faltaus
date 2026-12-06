@@ -5,6 +5,7 @@ import { FeedbackInputSchema } from "@/lib/security-validation";
 import { sendAdminNotification } from "@/lib/onesignal";
 import { UUID_RE } from "@/lib/api-guard";
 import { isAdminUser } from "@/lib/api-helpers";
+import { projectFeedbackForViewer, type FeedbackRow } from "@/lib/feedback-privacy";
 
 // جلب التقييمات
 export async function GET() {
@@ -15,13 +16,9 @@ export async function GET() {
 
   const isAdmin = isAdminUser(user);
 
-  // Never `select("*")` for non-admins: rows contain e-mail addresses and user ids.
-  const PUBLIC_COLUMNS = "id, name, feedback_text, rating, is_public, admin_reply, replied_at, created_at";
-  const OWN_COLUMNS = `${PUBLIC_COLUMNS}, user_id`;
-
   let query = supabase
     .from("feedback")
-    .select(isAdmin ? "*" : user ? OWN_COLUMNS : PUBLIC_COLUMNS)
+    .select("*") // columns are projected through an allow-list below (schema-agnostic)
     .order("id", { ascending: false })
     .limit(500);
 
@@ -40,16 +37,8 @@ export async function GET() {
     return NextResponse.json({ error: "Failed to load feedback" }, { status: 500 });
   }
 
-  // Strip the owner id from rows that belong to somebody else.
-  const rows = (data || []) as unknown as Array<Record<string, unknown>>;
-  const safe = isAdmin
-    ? rows
-    : rows.map((r) => {
-        if (user && r.user_id === user.id) return r;
-        const { user_id: _omit, ...rest } = r;
-        void _omit;
-        return rest;
-      });
+  const rows = (data || []) as unknown as FeedbackRow[];
+  const safe = rows.map((r) => projectFeedbackForViewer(r, { isAdmin, userId: user?.id ?? null }));
   return NextResponse.json(safe);
 }
 
@@ -79,20 +68,23 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
 
   try {
-    const { data, error } = await supabase
-      .from("feedback")
-      .insert([
-        {
-          name: name || user?.user_metadata?.full_name || null,
-          email: email || user?.email || null,
-          feedback_text: feedback,
-          rating: rating,
-          is_public: is_public,
-          user_id: user?.id || null,
-        },
-      ])
-      .select()
-      .single();
+    const row = {
+      name: name || user?.user_metadata?.full_name || null,
+      email: email || user?.email || null,
+      feedback_text: feedback,
+      rating: rating,
+      is_public: is_public,
+      user_id: user?.id || null,
+    };
+    let { data, error } = await supabase.from("feedback").insert([row]).select().single();
+
+    // Older databases may not have the optional `name` column yet (PostgREST: PGRST204 / 42703).
+    // Degrade gracefully instead of rejecting the user's review.
+    if (error && (error.code === "PGRST204" || error.code === "42703") && /name/i.test(error.message)) {
+      const { name: _dropped, ...withoutName } = row;
+      void _dropped;
+      ({ data, error } = await supabase.from("feedback").insert([withoutName]).select().single());
+    }
 
     if (error) throw error;
 
