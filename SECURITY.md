@@ -1,54 +1,56 @@
-# Security Policy
+# Security Policy · سياسة الأمان
 
-## Supported Versions
+## Supported versions
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+This is a continuously deployed web app. Only the latest deployment of `main`
+(<https://abona-faltaus.vercel.app>) receives security fixes.
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+## Reporting a vulnerability · الإبلاغ عن ثغرة
 
-## File Protection and Access Rights
+**Please do not open a public issue for security problems.** · **من فضلك لا تفتح Issue عامة.**
 
-### File Access Control
+Report privately through GitHub:
+**[Security → Report a vulnerability](https://github.com/Peter-Eshak-Abdo/abona-faltaus/security/advisories/new)**
+(private vulnerability reporting).
 
-- All sensitive files are protected with appropriate access controls
-- Access to files is granted based on the principle of least privilege
-- Regular audits of file permissions are conducted
-- File encryption is implemented for sensitive data
+Please include:
 
-### User Rights and Permissions
+- the affected URL / API route and what an attacker could do;
+- steps or a minimal proof of concept (please use your own test data and account);
+- any logs, request/response samples, or screenshots.
 
-- Different user roles have specific access levels:
-  - Administrators: Full access to all files
-  - Developers: Access to source code and development files
-  - Users: Limited access to necessary files only
-- All access changes must be approved by the security team
-- Access logs are maintained and regularly reviewed
+What to expect:
 
-### Data Protection
+| Step | Target |
+|---|---|
+| Acknowledgement | within 3 days |
+| Triage & severity | within 7 days |
+| Fix for high/critical issues | as soon as possible, usually within 14 days |
 
-- Sensitive data is encrypted at rest and in transit
-- Regular backups are maintained with proper access controls
-- Data retention policies are strictly enforced
-- Secure file transfer protocols are used for all file operations
+We will credit you in the advisory unless you prefer to stay anonymous.
 
-## Reporting a Vulnerability
+## Scope
 
-Use this section to tell people how to report a vulnerability.
+In scope: the web app and its API routes (`/api/**`), authentication/authorization, Supabase
+row-level-security exposure through the public (anon) key, stored/reflected XSS, quiz-answer
+leakage, rate-limit bypasses on paid endpoints (AI, TTS, STT), open redirects, secrets exposure.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Out of scope: denial of service by volume, social engineering, findings that require a
+compromised device or browser, missing best-practice headers without a concrete impact, and
+third-party services (Supabase, Vercel, OneSignal, Google) themselves.
 
-## Security Best Practices
+Please test responsibly: don't access, modify, or delete other users' data, and don't run
+automated scanners at a volume that disrupts the service.
 
-1. Always use strong authentication methods
-2. Keep all software and dependencies up to date
-3. Follow secure coding practices
-4. Report any security concerns immediately
-5. Never share sensitive credentials or access tokens
+## How the project protects data (for contributors)
+
+The rules every change must keep are listed in
+[`CLAUDE.md` → Critical invariants](./CLAUDE.md#critical-invariants-do-not-break), and the
+latest audit is in [`AUDIT_REPORT.md`](./AUDIT_REPORT.md). In short:
+
+- Only `NEXT_PUBLIC_*` variables reach the browser; the service-role key is used only in route
+  handlers after an auth/ownership check.
+- Every Supabase table has RLS; the Bible table is public read-only.
+- Unauthenticated routes that write data or cost money are rate-limited and body-size-capped.
+- Quiz answers are graded server-side and never sent to players.
+- User-supplied HTML is rendered only through an allow-list sanitizer.
