@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { UUID_RE } from "@/lib/api-guard";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ quizId: string }> }
 ) {
   const { quizId } = await params;
+  if (!UUID_RE.test(quizId)) {
+    return NextResponse.json({ error: "المسابقة غير موجودة" }, { status: 404 });
+  }
 
   try {
     const supabase = await createClient();
@@ -26,7 +30,7 @@ export async function GET(
       .from("game_state")
       .select("*")
       .eq("quiz_id", quizId)
-      .single();
+      .maybeSingle();
 
     const questions = quizData.questions || [];
     const currentIdx = gameState?.current_question_index ?? 0;

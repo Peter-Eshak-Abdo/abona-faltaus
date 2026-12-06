@@ -26,6 +26,20 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
 
+  // The host view needs the answer key; only /host-data returns it (owner session or quiz code).
+  const loadHostQuiz = async (targetQuizId: string, code: string | null) => {
+    try {
+      const res = await fetch(`/api/quizzes/${targetQuizId}/host-data`, {
+        headers: code ? { "x-quiz-code": code } : undefined,
+        cache: "no-store",
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  };
+
   // دالة التحقق من كود الاستضافة
   const verifyHostCode = async (codeToVerify: string, targetQuizId: string) => {
     if (!codeToVerify.trim()) return;
@@ -34,9 +48,11 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
     try {
       const res = await fetch(`/api/quizzes/verify-admin-code?quizId=${targetQuizId}&code=${encodeURIComponent(codeToVerify.trim())}`);
       const data = await res.json();
-      if (data.valid) {
+      const hostQuiz = data.valid ? await loadHostQuiz(targetQuizId, codeToVerify.trim()) : null;
+      if (hostQuiz) {
+        setQuiz(hostQuiz);
         setIsAuthorized(true);
-        sessionStorage.setItem(`quiz_admin_auth_${targetQuizId}`, "true");
+        sessionStorage.setItem(`quiz_host_code_${targetQuizId}`, codeToVerify.trim());
         toast.success("تم التحقق من كود المسؤول بنجاح!");
       } else {
         setVerifyError("كود المسؤول غير صحيح. يرجى المحاولة مرة أخرى.");
@@ -59,12 +75,12 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
         setQuiz(qData);
         const actualQuizId = qData.id;
 
-        // التحقق لو المستخدم هو المنشئ أو تم التحقق منه مسبقاً
-        const { data: userData } = await supabase.auth.getUser();
-        const storedAuth = sessionStorage.getItem(`quiz_admin_auth_${actualQuizId}`);
-        const createdBy = (qData as any).created_by || (qData as any).createdBy;
-        const adminCode = (qData as any).admin_code;
-        if (storedAuth === "true" || (userData?.user?.id && userData.user.id === createdBy) || !adminCode) {
+        // Authorisation is decided by the server (owner session, stored quiz code, or open legacy quiz);
+        // on success it also returns the questions WITH the answer key, which the public read lacks.
+        const storedCode = sessionStorage.getItem(`quiz_host_code_${actualQuizId}`);
+        const hostQuiz = await loadHostQuiz(actualQuizId, storedCode);
+        if (hostQuiz) {
+          setQuiz(hostQuiz);
           setIsAuthorized(true);
         }
 

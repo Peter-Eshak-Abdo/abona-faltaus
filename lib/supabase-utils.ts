@@ -1,5 +1,23 @@
 import { supabase } from "@/lib/supabase"
 import type { Quiz, Group, GameState } from "@/types/quiz";
+import { mergeAnswers, stripAnswers, type AnswerKey } from "@/lib/quiz-answers";
+
+/** Columns any visitor may read. Correct answers are NOT here: they live in quiz_answer_keys. */
+const PUBLIC_QUIZ_COLUMNS =
+  "id, title, description, questions, shuffle_questions, shuffle_choices, created_by, created_at, is_deleted, deleted_at, admin_code";
+
+/**
+ * Owner-only: fetches answer keys for the given quizzes (RLS returns rows only for quizzes the signed-in
+ * user created; everyone else gets []). Tolerates the table not existing yet (pre-migration).
+ */
+async function fetchOwnAnswerKeys(quizIds: string[]): Promise<Map<string, AnswerKey>> {
+  const map = new Map<string, AnswerKey>();
+  if (quizIds.length === 0) return map;
+  const { data, error } = await supabase.from("quiz_answer_keys").select("quiz_id, answers").in("quiz_id", quizIds);
+  if (error || !data) return map;
+  for (const row of data as Array<{ quiz_id: string; answers: AnswerKey }>) map.set(row.quiz_id, row.answers);
+  return map;
+}
 
 /** Cryptographically secure N-digit numeric code (first digit never 0). Math.random() is predictable. */
 function secureRandomDigits(length: number): string {
@@ -73,7 +91,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   if (isNumericCode) {
     // البحث في admin_code
     try {
-      const res = await supabase.from("quizzes").select("*").eq("admin_code", clean).maybeSingle();
+      const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("admin_code", clean).maybeSingle();
       if (res.data) data = res.data;
     } catch {
       // ignore
@@ -83,7 +101,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   // 3. إذا كان UUID صالحاً نبحث في حقل id
   if (!data && isUUID) {
     try {
-      const res = await supabase.from("quizzes").select("*").eq("id", clean).maybeSingle();
+      const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("id", clean).maybeSingle();
       if (res.data) data = res.data;
     } catch {
       // ignore
@@ -93,7 +111,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   // 4. إذا لم يكن كود رقمي ولا UUID نبحث ككود نصي في admin_code
   if (!data && !isNumericCode && !isUUID) {
     try {
-      const res = await supabase.from("quizzes").select("*").eq("admin_code", clean.toUpperCase()).maybeSingle();
+      const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("admin_code", clean.toUpperCase()).maybeSingle();
       if (res.data) data = res.data;
     } catch {
       // ignore
@@ -108,7 +126,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
         const history: any[] = JSON.parse(savedHistory);
         const match = history.find((h) => h.code === clean || h.id === clean);
         if (match && match.id) {
-          const res = await supabase.from("quizzes").select("*").eq("id", match.id).maybeSingle();
+          const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("id", match.id).maybeSingle();
           if (res.data) {
             data = res.data;
             if (!data.code && match.code) data.code = match.code;
@@ -135,7 +153,8 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
     admin_code: data.admin_code,
     title: data.title,
     description: data.description,
-    questions: data.questions,
+    // Public view: never carries answers (the host gets them from /api/quizzes/:id/host-data).
+    questions: stripAnswers(data.questions),
     shuffleQuestions: data.shuffle_questions,
     shuffleChoices: data.shuffle_choices,
     createdAt: new Date(data.created_at || Date.now()),
@@ -170,11 +189,18 @@ export const deleteQuiz = async (quizId: string) => {
     .single();
 
   if (quizData) {
+    // The answer key is deleted with the quiz (ON DELETE CASCADE): keep it inside the trashed copy so
+    // restoreQuiz() brings it back (the DB trigger splits it out again on re-insert).
+    const keys = await fetchOwnAnswerKeys([quizId]);
+    const withAnswers = keys.has(quizId)
+      ? { ...quizData, questions: mergeAnswers(quizData.questions, keys.get(quizId)) }
+      : quizData;
+
     // 2. نقلها للسلة
     await supabase.from("trashed_quizzes").insert([
       {
         original_id: quizId,
-        data: quizData,
+        data: withAnswers,
         created_by: quizData.created_by,
       },
     ]);
@@ -192,13 +218,18 @@ export const getUserQuizzes = async (userId: string): Promise<Quiz[]> => {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
+  // Owner view (dashboard / edit dialog): re-attach the answer keys this user is allowed to read.
+  const keys = await fetchOwnAnswerKeys((data || []).map((q: { id: string }) => q.id));
   return (data || []).map(
     (q: {
+      id: string;
+      questions: Array<Record<string, unknown>>;
       created_at: string | number | Date;
       shuffle_questions: any;
       shuffle_choices: any;
     }) => ({
       ...q,
+      questions: keys.has(q.id) ? mergeAnswers(q.questions, keys.get(q.id)) : q.questions,
       createdAt: new Date(q.created_at),
       shuffleQuestions: q.shuffle_questions,
       shuffleChoices: q.shuffle_choices,

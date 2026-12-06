@@ -21,8 +21,8 @@ import {
 import {
   QUIZ_CATEGORIES,
   LEVEL_BADGES,
-  COMPREHENSIVE_QUESTIONS_BANK,
-  QuizCategoryMeta
+  QuizCategoryMeta,
+  type QuestionCounts
 } from "@/lib/church-quiz-levels";
 
 export default function IndividualQuestionsHub() {
@@ -48,6 +48,15 @@ export default function IndividualQuestionsHub() {
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
   const [timeMode, setTimeMode] = useState<number>(30); // seconds per question or total
   const [questionCount, setQuestionCount] = useState<number>(10);
+  // Counts come from the server: the question bank (with answers) is not shipped to the browser.
+  const [questionCounts, setQuestionCounts] = useState<QuestionCounts>({});
+
+  useEffect(() => {
+    fetch("/api/exam/individual/questions?counts=1")
+      .then((r) => (r.ok ? r.json() : { counts: {} }))
+      .then((d: { counts?: QuestionCounts }) => setQuestionCounts(d.counts || {}))
+      .catch(() => setQuestionCounts({}));
+  }, []);
 
   useEffect(() => {
     try {
@@ -184,9 +193,7 @@ export default function IndividualQuestionsHub() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {QUIZ_CATEGORIES.map((cat) => {
               const isChecked = selectedCategories.includes(cat.id);
-              const qCount = COMPREHENSIVE_QUESTIONS_BANK.filter(
-                (q) => q.category === cat.id && q.level === selectedLevel
-              ).length;
+              const qCount = questionCounts[`${selectedLevel}:${cat.id}`] || 0;
 
               return (
                 <div

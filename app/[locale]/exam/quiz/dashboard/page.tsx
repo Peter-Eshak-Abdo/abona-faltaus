@@ -251,7 +251,8 @@ export default function Dashboard() {
 
       // حفظ في التاريخ المحلي
       saveToHistory(quiz.id, cleanCode, quiz.title);
-      sessionStorage.setItem(`quiz_admin_auth_${quiz.id}`, "true");
+      // The host page sends this code to /api/quizzes/:id/host-data to unlock the answer key.
+      sessionStorage.setItem(`quiz_host_code_${quiz.id}`, cleanCode);
       toast.success(t("quizFound", { title: quiz.title }));
       router.push(`/exam/quiz/quiz/${quiz.id}/host`);
     } catch (err) {
