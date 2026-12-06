@@ -255,9 +255,9 @@ export async function loadBible(onProgress?: (percent: number) => void): Promise
   }
 
   // 2. Fallback to Supabase
-  let allData: any[] = [];
+  const allData: any[] = [];
   let from = 0;
-  let step = 1000;
+  const step = 1000;
   let fetchMore = true;
 
   // تقديرياً عدد آيات الكتاب المقدس بالأسفار القانونية الثانية حوالي 35,000 آية
@@ -289,7 +289,7 @@ export async function loadBible(onProgress?: (percent: number) => void): Promise
 
   allData.forEach((row) => {
     // حل مشكلة Genesis: نستخدم الاسم الإنجليزي كـ Key لو فشل الاختصار
-    let abbrev = DB_NAME_TO_ABBREV[row.book_name] || lookupAbbrevByName(row.book_name) || row.book_name;
+    const abbrev = DB_NAME_TO_ABBREV[row.book_name] || lookupAbbrevByName(row.book_name) || row.book_name;
 
     if (!booksMap.has(abbrev)) {
       booksMap.set(abbrev, {

@@ -41,7 +41,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, onGoToVerse }:
     // استخدام setTimeout عشان الـ UI ميهنجش أثناء البحث في 31 ألف آية
     setTimeout(() => {
       const normalizedSearch = normalizeArabic(searchTerm);
-      let found: any[] = [];
+      const found: any[] = [];
 
       bibleData.forEach((book, bIdx) => {
         // فلترة العهدين (بافتراض أول 46 سفر عهد قديم، والباقي جديد)

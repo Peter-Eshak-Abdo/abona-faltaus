@@ -80,7 +80,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
   const updateQuestion = (index: number, updates: any) => {
     const updated = [...questions];
-    let q = { ...updated[index], ...updates };
+    const q = { ...updated[index], ...updates };
 
     // منطق تحويل النوع (صح/خطأ)
     if (updates.type === "true-false") {
@@ -125,7 +125,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         await updateQuiz(initialData.id, quizData);
         // حفظ في التاريخ المحلي
         const savedHistory = localStorage.getItem("my_quizzes_history");
-        let history = savedHistory ? JSON.parse(savedHistory) : [];
+        const history = savedHistory ? JSON.parse(savedHistory) : [];
         const index = history.findIndex((h: any) => h.id === initialData.id || h.code === initialData.code);
         if (index > -1) {
           history[index] = { ...history[index], title: quizData.title, code: initialData.code || generatedCode };
@@ -147,7 +147,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
         // حفظ في التاريخ المحلي للوصول السريع
         const savedHistory = localStorage.getItem("my_quizzes_history");
-        let history = savedHistory ? JSON.parse(savedHistory) : [];
+        const history = savedHistory ? JSON.parse(savedHistory) : [];
         history.unshift({ id: newId, code: newCode, title: quizData.title });
         localStorage.setItem("my_quizzes_history", JSON.stringify(history));
 

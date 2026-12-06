@@ -54,7 +54,7 @@ export default function BibleSidebar() {
         setLoadProgress(0);
         setLoadingStatus("جاري فحص البيانات المحفوظة...");
 
-        let data = await localforage.getItem<BookObj[]>("offline_bible_data");
+        const data = await localforage.getItem<BookObj[]>("offline_bible_data");
         let shouldRefresh = false;
 
         if (!data || data.length === 0) {

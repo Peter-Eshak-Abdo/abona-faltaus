@@ -69,7 +69,7 @@ export function safeRedirectPath(next: string | null | undefined, fallback = "/"
   if (next.length > 512) return fallback;
   if (!next.startsWith("/")) return fallback;
   if (next.startsWith("//") || next.includes("\\")) return fallback;
-  // eslint-disable-next-line no-control-regex
+   
   if (/[\u0000-\u001f\u007f]/.test(next)) return fallback;
   return next;
 }
