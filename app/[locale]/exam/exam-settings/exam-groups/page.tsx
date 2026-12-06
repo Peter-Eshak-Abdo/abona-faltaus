@@ -104,7 +104,9 @@ function GroupedQuestionsContent() {
         setCategoriesCount(actualCounts);
 
         if (allQuestions.length === 0) {
-          throw new Error("No questions found for selected categories");
+          // Nothing selected / no matches: an expected state, rendered by the empty-pool UI.
+          setQuestionsPool([]);
+          return;
         }
 
         // التصحيح الرئيسي هنا: إنشاء مجموعة أسئلة لكل مجموعة
@@ -116,8 +118,7 @@ function GroupedQuestionsContent() {
         setQuestionsPool(pool); // حفظ كل المجموعات
 
       } catch (error) {
-        // An empty selection is an expected state (handled by the empty pool below), not an error.
-        console.warn("Could not load questions:", error instanceof Error ? error.message : error);
+        console.error("Could not load questions:", error instanceof Error ? error.message : error);
         setQuestionsPool([]);
       } finally {
         setIsLoading(false);

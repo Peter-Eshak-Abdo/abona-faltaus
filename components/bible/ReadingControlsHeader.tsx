@@ -3,7 +3,7 @@ import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { FaPlay, FaStop, FaSearch, FaStar, FaPlusSquare, FaSpinner, FaArrowRight } from "react-icons/fa";
 import { useState, useRef, useEffect } from "react";
-import localforage from "localforage";
+import localforage from "@/lib/kv-store";
 import { useTranslations } from "next-intl";
 import type { BookObj, VerseObj } from "@/lib/bible-utils";
 

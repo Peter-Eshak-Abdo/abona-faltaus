@@ -94,7 +94,6 @@ export default function FullTestPage() {
 
     } catch (err: any) {
       addLog(`❌ حدث خطأ فادح: ${err.message}`);
-      console.error(err);
     }
   };
 

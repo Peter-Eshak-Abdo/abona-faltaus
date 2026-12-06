@@ -1,92 +1,238 @@
-// scripts/e2e-smoke.mjs — headless-browser smoke test of every route.
+// scripts/e2e-smoke.mjs — strict headless-browser sweep of every route, desktop + mobile.
 //
 //   npm run build && npx next start -p 3100 &
 //   BASE_URL=http://localhost:3100 node scripts/e2e-smoke.mjs
 //
 // Uses playwright-core + a locally installed Chrome/Edge (no browser download needed).
-// For each route and viewport it asserts: HTTP < 400, no uncaught page errors, no console
-// errors, no hydration warnings, no failed same-origin requests, no horizontal overflow.
+// A page-load FAILS on any of:
+//   * console.error OR console.warn (from first-party code), uncaught errors, unhandled rejections
+//   * hydration warnings, CSP violations (securitypolicyviolation)
+//   * same-origin responses >= 400 (pages AND /api), same-origin network failures
+//   * media (<audio>/<video>/<source>) whose same-origin file is missing
+//   * HTTP status >= 400 (except the deliberate 404 probe), horizontal overflow, wrong dir
+//   * no <h1>, or a <title> shared with another route of the same locale
+// Plus scripted flows (Bible reader + search, liturgy switching, solo quiz answer, quiz join with
+// a bogus id, 404) and a guarded "safe click" sweep that opens every menu/modal/tab on the page.
+// Env: E2E_ROUTES=/bible,/about (subset)  E2E_VIEWPORTS=desktop  E2E_NO_CLICKS=1  E2E_OUT=file.json
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 
-const BASE = process.env.BASE_URL || "http://localhost:3100";
+const BASE = (process.env.BASE_URL || "http://localhost:3100").replace(/\/$/, "");
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
   "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
 ].filter(Boolean);
 const executablePath = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
 
-const RAW_ROUTES = [
-  "/ar", "/en", "/cop",
-  "/ar/3zat", "/ar/about", "/ar/admin", "/ar/agpeya", "/ar/al7an", "/ar/articles",
-  "/ar/auth/forgot-password", "/ar/auth/login", "/ar/auth/profile", "/ar/auth/reset-password",
-  "/ar/auth/signin", "/ar/auth/signup", "/ar/bible", "/ar/bible/day", "/ar/bible/favorites",
-  "/ar/calendar", "/ar/chat", "/ar/class-coordinator", "/ar/exam", "/ar/exam/exam-settings",
-  "/ar/exam/exam-settings/exam-groups", "/ar/exam/individual-questions",
-  "/ar/exam/individual-questions/exam-individual", "/ar/exam/quiz/dashboard", "/ar/exam/quiz/test",
-  "/ar/forms", "/ar/icon-generator", "/ar/liturgies", "/ar/preparation", "/ar/readings",
-  "/ar/saraha", "/ar/settings", "/ar/slides", "/ar/synaxarium", "/ar/tasbeha", "/ar/tranim",
-  "/ar/privacy", "/ar/terms", "/ar/review", "/ar/prayers", "/ar/admin/reviews",
-  "/ar/~offline", "/en/bible", "/cop/bible",
+const ALL_ROUTES = [
+  "/", "/en", "/cop",
+  "/3zat", "/about", "/admin", "/agpeya", "/al7an", "/articles",
+  "/auth/forgot-password", "/auth/login", "/auth/profile", "/auth/reset-password",
+  "/auth/signin", "/auth/signup", "/bible", "/bible/day", "/bible/favorites",
+  "/calendar", "/chat", "/class-coordinator", "/exam", "/exam/exam-settings",
+  "/exam/exam-settings/exam-groups", "/exam/individual-questions",
+  "/exam/individual-questions/exam-individual?level=1&count=3", "/exam/quiz/dashboard", "/exam/quiz/test",
+  "/forms", "/icon-generator", "/liturgies", "/preparation", "/readings",
+  "/saraha", "/settings", "/slides", "/synaxarium", "/tasbeha", "/tranim",
+  "/privacy", "/terms", "/review", "/prayers", "/admin/reviews",
+  "/~offline", "/en/bible", "/en/about", "/cop/bible",
   // dynamic routes with bogus params -> must degrade gracefully (no crash)
-  "/ar/bible/day/NOPE", "/ar/forms/not-a-uuid", "/ar/saraha/does-not-exist",
-  "/ar/exam/quiz/quiz/00000000-0000-0000-0000-000000000000/join",
+  "/bible/day/NOPE", "/forms/not-a-uuid", "/saraha/does-not-exist",
+  "/exam/quiz/quiz/00000000-0000-0000-0000-000000000000/join",
   // 404
-  "/ar/this-route-does-not-exist",
+  "/this-route-does-not-exist",
 ];
-// Default locale (ar) is served WITHOUT a prefix (localePrefix: "as-needed"); /ar/* 307-redirects.
-const ROUTES = RAW_ROUTES.map((r) => (r === "/ar" ? "/" : r.replace(/^\/ar\//, "/")));
+const ROUTES = process.env.E2E_ROUTES ? process.env.E2E_ROUTES.split(",") : ALL_ROUTES;
 const VIEWPORTS = [
   { name: "desktop", width: 1280, height: 800 },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
-];
+].filter((v) => !process.env.E2E_VIEWPORTS || process.env.E2E_VIEWPORTS.split(",").includes(v.name));
 
-// Noise we deliberately ignore (third-party / environment, not app defects).
-const IGNORE_CONSOLE = [
-  /onesignal/i, /googletagmanager/i, /google-analytics/i, /vercel-scripts|_vercel\/(insights|speed-insights)/i,
-  /Failed to load resource.*(favicon|supabase\.co|onesignal|vercel)/i,
-  /ERR_BLOCKED_BY_CLIENT/i, /net::ERR_(INTERNET_DISCONNECTED|NAME_NOT_RESOLVED|CONNECTION)/i,
-];
+// Routes that deliberately request things that don't exist: the app's own 404/406 lookups are expected.
+const PROBE = /this-route-does-not-exist|not-a-uuid|does-not-exist|\/bible\/day\/NOPE|0000-000000000000/;
+// Third-party SDKs that cannot work on localhost (no domain registration / no network). Matched against
+// the URL of the script that logged or the request that failed — never against first-party code.
+const THIRD_PARTY = /onesignal\.com|googletagmanager|google-analytics|\/_vercel\/(insights|speed-insights)|va\.vercel-scripts/i;
+// Never clicked by the sweep: destructive, auth, outbound or "send" actions.
+const UNSAFE_LABEL =
+  /حذف|delete|remove|خروج|logout|sign ?out|إرسال|ارسال|send|submit|نشر|publish|مسح|clear|reset|إعادة تعيين|تسجيل|دخول|login|signin|sign in|google|دفع|pay|طباعة|print|تحميل|download|مشاركة|share|install|تثبيت|إشعار|notif/i;
 
 const results = [];
-const browser = await chromium.launch({ executablePath, headless: true });
+const titlesByLocale = new Map();
+const browser = await chromium.launch({ executablePath, headless: true, args: ["--autoplay-policy=no-user-gesture-required"] });
+
+function sameOrigin(u) {
+  return u.startsWith(BASE);
+}
+
+async function flowBible(page, note) {
+  await page.waitForFunction(() => (document.querySelector("#reading-canvas")?.textContent || "").length > 300, null, { timeout: 20000 });
+  note("bible: chapter rendered");
+  await page.locator('button[title="بحث"]').first().click();
+  const modal = page.locator("div.fixed.inset-0.z-50");
+  // The full Bible is fetched (per-book chunks) only once search opens; wait until it is ready.
+  await page.waitForFunction(() => !(document.body.textContent || "").includes("جاري تجهيز البحث"), null, { timeout: 60000 });
+  const input = page.locator('input[placeholder*="محبة"]');
+  await input.fill("محبة"); // plain (no tashkeel) query must match vocalized verses
+  await input.press("Enter");
+  // Each hit renders "<book> <chapter> : <verse>"; expect plenty of them.
+  await page.waitForFunction(
+    () => ((document.querySelector("div.fixed.inset-0.z-50")?.textContent || "").match(/\d+ : \d+/g) || []).length >= 20,
+    null,
+    { timeout: 20000 },
+  );
+  const hits = ((await modal.textContent()) || "").match(/\d+ : \d+/g)?.length ?? 0;
+  note(`bible: Arabic search returned ${hits} results`);
+  await page.keyboard.press("Escape");
+}
+
+async function flowLiturgies(page, note) {
+  const tabs = page.locator("button[aria-pressed]");
+  await tabs.first().waitFor({ timeout: 15000 });
+  const target = page.locator('button[aria-pressed="false"]').nth(1);
+  const [res] = await Promise.all([page.waitForResponse((r) => r.url().includes("/api/liturgies/"), { timeout: 20000 }), target.click()]);
+  if (res.status() !== 200) throw new Error(`liturgy fetch ${res.status()}`);
+  await page.waitForSelector('button[aria-pressed="true"]', { timeout: 10000 });
+  note("liturgies: switched document via /api/liturgies");
+}
+
+async function flowSoloExam(page, note) {
+  // Answer the first question: grading must come from the server (/verify), never the client.
+  const option = page.locator('[data-testid="answer-option"]:not([disabled])').first();
+  await option.waitFor({ timeout: 20000 });
+  const [res] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes("/api/exam/individual/verify"), { timeout: 15000 }),
+    option.click(),
+  ]);
+  if (res.status() !== 200) throw new Error(`verify ${res.status()}`);
+  const body = await res.json();
+  if (typeof body.isCorrect !== "boolean") throw new Error("verify response has no boolean isCorrect");
+  await page.locator('[data-testid="answer-option"][disabled]').first().waitFor({ timeout: 5000 });
+  note(`exam: answer graded server-side (isCorrect=${body.isCorrect})`);
+}
+
+const FLOWS = {
+  "/bible": flowBible,
+  "/liturgies": flowLiturgies,
+  "/exam/individual-questions/exam-individual?level=1&count=3": flowSoloExam,
+};
+
+async function safeClickSweep(page, url, note) {
+  const handles = await page.locator("button:visible, [role=button]:visible, [role=tab]:visible, summary:visible").elementHandles();
+  let clicked = 0;
+  for (const h of handles.slice(0, 40)) {
+    if (clicked >= 15) break;
+    const info = await h
+      .evaluate((el) => ({
+        label: [el.textContent, el.getAttribute("aria-label"), el.getAttribute("title")].join(" ").trim().slice(0, 80),
+        type: el.getAttribute("type"),
+        disabled: el.disabled || el.getAttribute("aria-disabled") === "true",
+        inForm: !!el.closest("form"),
+        connected: el.isConnected,
+      }))
+      .catch(() => null);
+    if (!info || !info.connected || info.disabled || info.type === "submit" || info.inForm) continue;
+    if (UNSAFE_LABEL.test(info.label)) continue;
+    try {
+      await h.click({ timeout: 1500, trial: false });
+      clicked++;
+      await page.waitForTimeout(250);
+      await page.keyboard.press("Escape").catch(() => {});
+      if (page.url().split("#")[0] !== url.split("#")[0]) {
+        await page.goto(url, { waitUntil: "load", timeout: 30000 });
+        await page.waitForTimeout(500);
+        break; // handles are stale after navigation
+      }
+    } catch {
+      /* hidden/overlapped/detached elements are fine to skip */
+    }
+  }
+  note(`clicked ${clicked} controls`);
+}
 
 for (const vp of VIEWPORTS) {
   for (const route of ROUTES) {
-    // Fresh context per route: isolates storage/caches (a shared profile accumulates SW caches and
-    // eventually throws QuotaExceededError) and pins an Arabic browser locale so next-intl's
-    // Accept-Language detection serves the default (RTL) locale rather than redirecting to /en.
+    // Fresh context per route: isolates storage/caches and pins an Arabic browser locale so
+    // next-intl's Accept-Language detection serves the default (RTL) locale instead of /en.
     const ctx = await browser.newContext({
       viewport: { width: vp.width, height: vp.height },
-      isMobile: vp.isMobile, hasTouch: vp.hasTouch,
+      isMobile: vp.isMobile,
+      hasTouch: vp.hasTouch,
       locale: "ar-EG",
+    });
+    await ctx.addInitScript(() => {
+      document.addEventListener("securitypolicyviolation", (e) =>
+        console.error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI}`),
+      );
     });
     const page = await ctx.newPage();
     const issues = [];
-    const consoleErrors = [];
-    page.on("pageerror", (e) => issues.push(`pageerror: ${e.message.slice(0, 200)}`));
+    const notes = [];
+    const note = (n) => notes.push(n);
+    const probe = PROBE.test(route);
+    page.on("pageerror", (e) => issues.push(`pageerror: ${String(e.message).slice(0, 200)}`));
     page.on("console", (m) => {
+      const type = m.type();
+      if (type !== "error" && type !== "warning") return;
       const t = m.text();
-      if (m.type() === "error" && !IGNORE_CONSOLE.some((r) => r.test(t) || r.test(m.location().url || ""))) {
-        consoleErrors.push(t.slice(0, 220));
-      }
-      if (/hydrat/i.test(t) && /(mismatch|did not match|error|warning)/i.test(t)) issues.push(`hydration: ${t.slice(0, 200)}`);
+      const src = m.location()?.url || "";
+      if (THIRD_PARTY.test(src) || THIRD_PARTY.test(t)) return;
+      if (probe && /status of (404|406)/.test(t)) return;
+      issues.push(`console.${type}: ${t.slice(0, 220)}${src ? ` @ ${src.replace(BASE, "").slice(0, 100)}` : " @ <no source>"}`);
     });
     page.on("response", (r) => {
       const u = r.url();
-      if (u.startsWith(BASE) && r.status() >= 400 && !u.includes("/api/") && !u.includes("/_vercel/")) issues.push(`HTTP ${r.status()} ${u.replace(BASE, "")}`);
+      if (!sameOrigin(u) || r.status() < 400 || THIRD_PARTY.test(u)) return;
+      if (probe && [404, 406].includes(r.status())) return;
+      issues.push(`HTTP ${r.status()} ${u.replace(BASE, "")}`);
     });
+    page.on("requestfailed", (req) => {
+      const u = req.url();
+      const err = req.failure()?.errorText || "";
+      // Aborted = cancelled by navigation/teardown or media range requests: not a defect.
+      if (!sameOrigin(u) || /ERR_ABORTED/.test(err) || THIRD_PARTY.test(u)) return;
+      issues.push(`requestfailed ${err} ${u.replace(BASE, "")}`);
+    });
+
+    const url = BASE + route;
     let status = 0;
     try {
-      const res = await page.goto(BASE + route, { waitUntil: "load", timeout: 45000 });
+      const res = await page.goto(url, { waitUntil: "load", timeout: 45000 });
       status = res?.status() ?? 0;
     } catch (e) {
       issues.push(`nav: ${String(e.message).slice(0, 120)}`);
     }
     await page.waitForTimeout(1500);
+
+    // Scripted flows: every flow on desktop; the Bible reader also on mobile.
+    if (FLOWS[route] && (vp.name === "desktop" || route === "/bible")) {
+      try {
+        await FLOWS[route](page, note);
+      } catch (e) {
+        issues.push(`flow: ${String(e.message).split("\n")[0].slice(0, 200)}`);
+      }
+    }
+
+    // Media: every same-origin <audio>/<video>/<source> file must exist (preload=none never requests it).
+    try {
+      const media = await page.evaluate(() =>
+        [...document.querySelectorAll("audio[src], video[src], source[src]")].map((e) => e.src).filter(Boolean),
+      );
+      for (const m of [...new Set(media)].filter(sameOrigin).slice(0, 25)) {
+        const r = await page.request.fetch(m, { method: "HEAD" }).catch(() => null);
+        if (!r || r.status() >= 400) issues.push(`media missing (${r?.status() ?? "ERR"}) ${decodeURI(m.replace(BASE, ""))}`);
+      }
+      if (media.length) note(`${media.length} media sources checked`);
+    } catch {}
+
+    if (!process.env.E2E_NO_CLICKS && status < 400) await safeClickSweep(page, url, note).catch(() => {});
+    await page.waitForTimeout(400);
+
     let layout = {};
     try {
       layout = await page.evaluate(() => ({
@@ -98,20 +244,24 @@ for (const vp of VIEWPORTS) {
         imgNoAlt: [...document.images].filter((i) => !i.hasAttribute("alt")).length,
       }));
     } catch {}
-    // Routes that deliberately probe bogus params / missing pages: 404/406 resource noise is expected.
-    const probe = /this-route-does-not-exist|not-a-uuid|does-not-exist|\/bible\/day\/NOPE|0000-000000000000/.test(route);
-    if (probe) {
-      for (let i = issues.length - 1; i >= 0; i--) if (/^HTTP 404/.test(issues[i])) issues.splice(i, 1);
-      for (let i = consoleErrors.length - 1; i >= 0; i--) if (/status of (404|406)/.test(consoleErrors[i])) consoleErrors.splice(i, 1);
-    }
-    // Next preloads a w=3840 srcset candidate the optimizer rejects (framework quirk; the real <img> loads fine).
-    for (let i = issues.length - 1; i >= 0; i--) if (/^HTTP 400 \/_next\/image.*w=3840/.test(issues[i])) issues.splice(i, 1);
+
     const expected404 = route.includes("this-route-does-not-exist");
     if (!expected404 && status >= 400) issues.push(`status ${status}`);
     if (expected404 && status !== 404) issues.push(`expected 404 got ${status}`);
     if (layout.overflowX > 2) issues.push(`horizontal overflow ${layout.overflowX}px`);
     if (!/^\/(en|cop)(\/|$)/.test(route) && layout.dir && layout.dir !== "rtl") issues.push(`dir=${layout.dir}`);
-    results.push({ vp: vp.name, route, status, consoleErrors, issues, layout });
+    if (layout.h1 === 0) issues.push("no <h1>");
+    if (layout.imgNoAlt > 0) issues.push(`${layout.imgNoAlt} <img> without alt`);
+    if (vp.name === "desktop" && !probe && !expected404 && layout.title) {
+      const locale = (route.match(/^\/(en|cop)(?=\/|$)/) || [, "ar"])[1];
+      // Keyed by the FINAL path: auth-gated pages redirect (e.g. /auth/profile -> /auth/signin).
+      const finalPath = new URL(page.url()).pathname;
+      const key = `${locale}|${layout.title}`;
+      const prev = titlesByLocale.get(key);
+      if (prev && prev !== finalPath) issues.push(`duplicate <title> with ${prev}: "${layout.title}"`);
+      else titlesByLocale.set(key, finalPath);
+    }
+    results.push({ vp: vp.name, route, status, issues: [...new Set(issues)], notes, layout });
     await page.close();
     await ctx.close();
   }
@@ -120,13 +270,14 @@ await browser.close();
 
 let bad = 0;
 for (const r of results) {
-  const problems = [...r.issues, ...r.consoleErrors.map((c) => `console.error: ${c}`)];
-  if (problems.length) {
+  if (r.issues.length) {
     bad++;
     console.log(`✗ [${r.vp}] ${r.route} (${r.status})`);
-    problems.slice(0, 6).forEach((p) => console.log(`    - ${p}`));
+    r.issues.slice(0, 8).forEach((p) => console.log(`    - ${p}`));
   }
 }
+const flows = results.flatMap((r) => r.notes.filter((n) => /:/.test(n)).map((n) => `[${r.vp}] ${n}`));
+console.log(flows.map((f) => `  ✓ ${f}`).join("\n"));
 console.log(`\n${results.length - bad}/${results.length} page-loads clean (${ROUTES.length} routes × ${VIEWPORTS.length} viewports)`);
 fs.writeFileSync(process.env.E2E_OUT || "e2e-results.json", JSON.stringify(results, null, 2));
 process.exit(bad ? 1 : 0);

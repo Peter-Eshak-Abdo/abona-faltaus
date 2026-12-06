@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { FaCopy, FaShareAlt, FaStar, FaTimes, FaPlusSquare, FaComments, FaBookOpen, FaLanguage } from "react-icons/fa";
-import localforage from "localforage";
+import localforage from "@/lib/kv-store";
 import { shortBookNames } from "@/lib/books";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";

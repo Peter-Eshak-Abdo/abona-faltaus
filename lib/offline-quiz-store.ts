@@ -4,7 +4,7 @@
  * ويعمل على sync تلقائي عند عودة الاتصال بالإنترنت
  */
 
-import localforage from "localforage";
+import localforage from "@/lib/kv-store";
 import type { Quiz } from "@/types/quiz";
 
 const PENDING_QUIZZES_KEY = "pending_quizzes_upload";

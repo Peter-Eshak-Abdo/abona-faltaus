@@ -442,6 +442,7 @@ function IndividualQuizArena() {
                   return (
                     <button
                       key={idx}
+                      data-testid="answer-option"
                       onClick={() => handleSelectAnswer(option)}
                       disabled={hasAnswered}
                       className={`p-2 sm:p-4 rounded-2xl border-2 text-right transition-all font-bold text-xs sm:text-sm flex items-center justify-between gap-8 min-h-[52px] ${btnStyle}`}

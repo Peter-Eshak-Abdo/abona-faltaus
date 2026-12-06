@@ -21,6 +21,11 @@ const eslintConfig = [
     },
   },
   {
+    // Plain Node maintenance scripts (CommonJS) — `require` is the module system there.
+    files: ["scripts/**/*.js", "scripts/**/*.cjs"],
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  {
     ignores: [
       ".next/**",
       "node_modules/**",

@@ -1,4 +1,5 @@
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from "docx";
+// docx is loaded on demand (it pulls a Node stream polyfill that probes localStorage during SSR).
+import type { Paragraph as DocxParagraph } from "docx";
 
 /**
  * دالة تصدير العرض التقديمي PowerPoint (PPTX) عبر الـ API
@@ -119,7 +120,8 @@ export async function exportToPowerPoint(title: string, markdownContent: string)
  * دالة تصدير مستند Word (DOCX)
  */
 export async function exportToWord(title: string, markdownContent: string) {
-  const paragraphs: Paragraph[] = [
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = await import("docx");
+  const paragraphs: DocxParagraph[] = [
     new Paragraph({
       children: [
         new TextRun({

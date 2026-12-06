@@ -245,7 +245,6 @@ export default async function LocaleLayout({ children, params }: Props) {
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="preload" as="image" href="/images/eagle.webp" type="image/webp" fetchPriority="high" />
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Noto+Sans+Coptic&display=swap"
@@ -301,8 +300,13 @@ export default async function LocaleLayout({ children, params }: Props) {
               </Providers>
             </LoadingProvider>
           </GlobalLoadingProvider>
-          <Analytics />
-          <SpeedInsights />
+          {/* Vercel serves /_vercel/* only on its own platform; elsewhere these 404 and log errors. */}
+          {process.env.VERCEL && (
+            <>
+              <Analytics />
+              <SpeedInsights />
+            </>
+          )}
           <Toaster />
         </NextIntlClientProvider>
       </body>

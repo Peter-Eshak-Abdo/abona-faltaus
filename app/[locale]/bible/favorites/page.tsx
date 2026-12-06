@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import localforage from "localforage";
+import localforage from "@/lib/kv-store";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { FaTrash, FaBookOpen } from "react-icons/fa";
