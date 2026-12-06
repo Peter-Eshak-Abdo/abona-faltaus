@@ -26,13 +26,11 @@ const eslintConfig = [
       "node_modules/**",
       "public/**",
       "functions/**",
-      ".spacing-backup/**",
       ".agents/**",
       "agent_scratch/**",
       "data/**",
       ".claude/**",
       "next-env.d.ts",
-      "tailwind-old.config.ts",
     ],
   },
 ];

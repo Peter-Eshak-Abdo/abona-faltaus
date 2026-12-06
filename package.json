@@ -106,6 +106,7 @@
     "eslint-config-next": "16.2.1",
     "jest": "^30.3.0",
     "next-sitemap": "^4.2.3",
+    "playwright-core": "^1.65.2",
     "postcss": "^8.5.10",
     "sharp": "^0.35.4",
     "tailwindcss": "^4.2.2",
