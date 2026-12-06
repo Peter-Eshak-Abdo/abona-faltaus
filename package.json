@@ -14,7 +14,8 @@
     "postbuild": "next-sitemap",
     "build:no-sitemap": "next build",
     "test": "jest --watchAll=false --passWithNoTests",
-    "bible:chunks": "node scripts/build-bible-chunks.mjs"
+    "bible:chunks": "node scripts/build-bible-chunks.mjs",
+    "routes:layouts": "node scripts/gen-route-layouts.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.18",
