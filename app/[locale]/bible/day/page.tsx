@@ -50,7 +50,7 @@ export default function DayPortalPage() {
 
   const handleEnterDay = async () => {
     if (code.length === 12) {
-      const { data, error: dbError } = await supabase.from('meeting_days').select('title').eq('code', code).single();
+      const { data, error: dbError } = await supabase.from('meeting_days').select('title').eq('code', code).maybeSingle();
       if (dbError || !data) {
         setError("الكود غير صحيح أو اليوم غير موجود");
         return;

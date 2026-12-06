@@ -81,10 +81,10 @@ Branch `audit/hardening-and-polish` · scope: whole repository (Next 16 app, 38 
 | L-6 | Home page polls GitHub's commit API from every visitor's browser (60 req/h/IP unauthenticated limit, never "network idle"). | 📌 move to a cached server fetch (ISR) |
 | L-7 | `Bible` page downloads a 9.4 MB JSON up-front (brotli ≈ 2–3 MB). Offline-first by design. | 📌 split per book (`/bible-json/<book>.json`) + lazy-load; Supabase paging fallback already exists |
 | L-8 | `public/` holds **228 MB** of media (mp3/mp4/png) in git ⇒ 1.5 GB `.git`. | 📌 move to R2/Supabase Storage/Git LFS |
-| L-9 | `lib/supabase.ts` imports `dotenv` in a module that is also bundled for the browser (needs the `fs:false` webpack fallbacks). | 📌 remove dotenv import (Next loads `.env*` itself) |
+| L-9 | `lib/supabase.ts` imports `dotenv` in a module that is also bundled for the browser (needs the `fs:false` webpack fallbacks). | ✅ dotenv import removed |
 | L-10 | `/api/chat` RAG uses `@xenova/transformers` dynamic import (heavy, high-severity transitive `sharp`/`onnx`). | 📌 prefer Gemini embeddings only |
-| L-11 | `exam-groups` logs `Error loading questions: No questions found for selected categories` when nothing is selected (unhandled UX state). | 📌 show an empty state |
-| L-12 | `/bible/day/NOPE` triggers a 406 (`.single()` with 0 rows). | 📌 use `.maybeSingle()` + friendly empty state |
+| L-11 | `exam-groups` logs `Error loading questions: No questions found for selected categories` when nothing is selected (unhandled UX state). | ✅ now a warning (empty pool already handled) |
+| L-12 | `/bible/day/NOPE` triggers a 406 (`.single()` with 0 rows). | ✅ `.maybeSingle()` |
 
 ## 5. Edge-case review (what was checked)
 

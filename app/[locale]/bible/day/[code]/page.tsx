@@ -32,7 +32,7 @@ export default function PresentationPage() {
         .from("meeting_days")
         .select("*")
         .eq("code", code)
-        .single();
+        .maybeSingle(); // no row => data null (handled below) instead of an HTTP 406
 
       if (error || !data) {
         alert("لم يتم العثور على هذا اليوم");

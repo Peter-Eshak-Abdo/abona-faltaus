@@ -1,12 +1,7 @@
 import { createBrowserClient } from "@supabase/ssr";
 import { createClient as createJsClient } from "@supabase/supabase-js";
-import dotenv from "dotenv";
 
-if (typeof window === "undefined" && !process.env.NEXT_PUBLIC_SUPABASE_URL) {
-  dotenv.config({ path: ".env.local" });
-  dotenv.config({ path: ".env" });
-}
-
+// NOTE: Next.js loads .env* itself (server and build). Standalone scripts must call dotenv on their own.
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
