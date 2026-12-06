@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef } from "react";
 import localforage from "localforage";
-import { loadBible, loadCopticBible } from "@/lib/bible-utils";
+import { loadBible, loadCopticBible, loadBibleSkeleton, loadBibleBook, isBookLoaded } from "@/lib/bible-utils";
 import { useTranslations } from "next-intl";
 
 // Components
@@ -46,38 +46,86 @@ export default function BibleReaderPage() {
     t('tips.5'),
   ];
 
+  // Per-book loading: the reader starts from a tiny skeleton (all books + chapter counts, no verses)
+  // and fetches only the book being read. The whole Bible is fetched only when search is opened.
+  const [bookLoading, setBookLoading] = useState(false);
+  const [bookError, setBookError] = useState(false);
+  const [searchReady, setSearchReady] = useState(false);
+
+  /** Skeleton for a language; falls back to the full loader (which falls back to Supabase). */
+  const getSkeleton = async (lang: "ar" | "cop"): Promise<BookObj[]> => {
+    try {
+      return await loadBibleSkeleton(lang);
+    } catch {
+      return lang === "cop" ? await loadCopticBible((p) => setLoadProgress(p)) : await loadBible((p) => setLoadProgress(p));
+    }
+  };
+
   const loadBibleByLanguage = async (targetLang: "ar" | "cop") => {
     try {
       setIsLoading(true);
       setLoadProgress(0);
+      setSearchReady(false);
       setLoadingStatus(targetLang === "cop" ? "جاري تحميل الكتاب المقدس بالقبطية..." : t('loadingData'));
 
-      const cacheKey = targetLang === "cop" ? "offline_coptic_bible_data_v2" : "offline_bible_data";
-      let data = await localforage.getItem<BookObj[]>(cacheKey);
+      const data = await getSkeleton(targetLang);
+      setLoadProgress(100);
 
-      if (!data || data.length === 0) {
-        if (targetLang === "cop") {
-          data = await loadCopticBible((p) => setLoadProgress(p));
-        } else {
-          data = (await loadBible((p) => setLoadProgress(p))) as BookObj[];
-        }
-        if (data && data.length > 0) {
-          await localforage.setItem(cacheKey, data);
-        }
-      } else {
-        setLoadProgress(100);
-      }
-
-      if (data && data.length > 0) {
+      if (data.length > 0) {
         setBibleData(data);
-        setCurrentBookIdx((prev) => Math.min(prev, data!.length - 1));
+        setCurrentBookIdx((prev) => Math.min(prev, data.length - 1));
       }
       setIsLoading(false);
     } catch (error) {
       console.error("Error loading bible language:", error);
-      setIsLoading(false);
+      setLoadingStatus("حدث خطأ، يرجى التأكد من الإنترنت وإعادة المحاولة.");
     }
   };
+
+  // Fetch the book being read when it is still a skeleton.
+  useEffect(() => {
+    const book = bibleData[currentBookIdx];
+    if (!book || isBookLoaded(book)) return;
+    let cancelled = false;
+    setBookLoading(true);
+    setBookError(false);
+    loadBibleBook(language, book.abbrev)
+      .then((full) => {
+        if (cancelled) return;
+        setBibleData((prev) => prev.map((b, i) => (i === currentBookIdx && b.abbrev === full.abbrev ? full : b)));
+      })
+      .catch(() => {
+        if (!cancelled) setBookError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setBookLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bibleData, currentBookIdx, language]);
+
+  // Full-text search needs every book: load them (in parallel, SW-cached) only when search opens.
+  useEffect(() => {
+    if (!isSearchOpen || searchReady || bibleData.length === 0) return;
+    if (bibleData.every(isBookLoaded)) {
+      setSearchReady(true);
+      return;
+    }
+    let cancelled = false;
+    (language === "cop" ? loadCopticBible() : loadBible())
+      .then((full) => {
+        if (cancelled || full.length === 0) return;
+        setBibleData(full);
+        setSearchReady(true);
+      })
+      .catch(() => {
+        if (!cancelled) setSearchReady(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isSearchOpen, searchReady, bibleData, language]);
 
   const handleLanguageChange = (lang: "ar" | "cop") => {
     setLanguage(lang);
@@ -95,22 +143,17 @@ export default function BibleReaderPage() {
         const savedLang = (localStorage.getItem("bible_reader_lang") as "ar" | "cop") || "ar";
         setLanguage(savedLang);
 
-        const cacheKey = savedLang === "cop" ? "offline_coptic_bible_data_v2" : "offline_bible_data";
-        let data = await localforage.getItem<BookObj[]>(cacheKey);
+        // Older versions stored the WHOLE Bible (16 MB) in IndexedDB; the per-book files are now
+        // cached by the service worker instead, so free that space.
+        await Promise.all(
+          ["offline_bible_data", "offline_coptic_bible_data", "offline_coptic_bible_data_v2"].map((k) =>
+            localforage.removeItem(k).catch(() => undefined),
+          ),
+        );
 
-        if (!data || data.length === 0) {
-          setLoadingStatus(savedLang === "cop" ? "جاري تحميل الكتاب المقدس بالقبطية..." : t('loadingData'));
-          if (savedLang === "cop") {
-            data = await loadCopticBible((p) => setLoadProgress(p));
-          } else {
-            data = (await loadBible((p) => setLoadProgress(p))) as BookObj[];
-          }
-          if (data && data.length > 0) {
-            await localforage.setItem(cacheKey, data);
-          }
-        } else {
-          setLoadProgress(100);
-        }
+        setLoadingStatus(savedLang === "cop" ? "جاري تحميل الكتاب المقدس بالقبطية..." : t('loadingData'));
+        const data = await getSkeleton(savedLang);
+        setLoadProgress(100);
 
         if (data && data.length > 0) {
           setBibleData(data);
@@ -142,13 +185,7 @@ export default function BibleReaderPage() {
         isInitialized.current = true;
       } catch (error) {
         console.error("Error during initialization:", error);
-        const fallbackData = await localforage.getItem<BookObj[]>("offline_bible_data");
-        if (fallbackData && fallbackData.length > 0) {
-          setBibleData(fallbackData);
-          setIsLoading(false);
-        } else {
-          setLoadingStatus("حدث خطأ، يرجى التأكد من الإنترنت وإعادة المحاولة.");
-        }
+        setLoadingStatus("حدث خطأ، يرجى التأكد من الإنترنت وإعادة المحاولة.");
       }
     };
 
@@ -234,6 +271,24 @@ export default function BibleReaderPage() {
                 dir={language === "cop" ? "ltr" : "rtl"}
                 style={{ fontSize: `${fontSize}px`, lineHeight: lineHeight || "2.3" }}
               >
+                {!isBookLoaded(bibleData[currentBookIdx]) && (
+                  <div role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-16 text-base opacity-80">
+                    {bookError ? (
+                      <>
+                        <p>تعذر تحميل هذا السفر. تأكد من اتصالك بالإنترنت.</p>
+                        <button
+                          type="button"
+                          onClick={() => setBibleData((prev) => [...prev])}
+                          className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm"
+                        >
+                          إعادة المحاولة
+                        </button>
+                      </>
+                    ) : (
+                      <p>{bookLoading ? "جاري تحميل السفر..." : ""}</p>
+                    )}
+                  </div>
+                )}
                 <VerseItem
                   bibleData={bibleData}
                   currentBookIdx={currentBookIdx}
@@ -292,6 +347,7 @@ export default function BibleReaderPage() {
           isOpen={isSearchOpen}
           onClose={() => setIsSearchOpen(false)}
           bibleData={bibleData}
+          ready={searchReady}
           onGoToVerse={handleGoToVerse}
         />
       </main>

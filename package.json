@@ -4,14 +4,17 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/build-bible-chunks.mjs",
     "dev": "next dev --turbopack",
+    "prebuild": "node scripts/build-bible-chunks.mjs",
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint app components lib i18n proxy.ts",
     "type-check": "tsc --noEmit",
     "postbuild": "next-sitemap",
     "build:no-sitemap": "next build",
-    "test": "jest --watchAll=false --passWithNoTests"
+    "test": "jest --watchAll=false --passWithNoTests",
+    "bible:chunks": "node scripts/build-bible-chunks.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.18",

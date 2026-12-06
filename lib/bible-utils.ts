@@ -218,40 +218,131 @@ const DB_NAME_TO_ABBREV: Record<string, string> = {
   "73-Revelation": "re"
 };
 
-// lib/bible-utils.ts
+// ---------------------------------------------------------------------------------------------
+// Chunked loading (scripts/build-bible-chunks.mjs): index.json (~1 KB gz) + one file per book.
+// The reader renders a "skeleton" (every book with the right number of EMPTY chapters, so all
+// navigation works) and fills in only the books that are actually opened.
+// ---------------------------------------------------------------------------------------------
+export type BibleLang = "ar" | "cop";
+
+type ChunkIndexEntry = { abbrev?: string; key?: string; file: number; chapters: number; v: string };
+type ResolvedEntry = ChunkIndexEntry & { abbrev: string; name: string };
+
+const CANONICAL_ORDER = [...oldTestament, ...newTestament];
+const canonicalRank = (abbrev: string) => {
+  const i = CANONICAL_ORDER.indexOf(abbrev);
+  return i === -1 ? 999 : i;
+};
+
+const chunkIndexCache: Partial<Record<BibleLang, Promise<{ version: string; entries: ResolvedEntry[] }>>> = {};
+const chunkBookCache = new Map<string, Promise<BookObj>>();
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+function resolveEntry(lang: BibleLang, e: ChunkIndexEntry): ResolvedEntry {
+  if (lang === "ar") {
+    const abbrev = e.abbrev || "";
+    return { ...e, abbrev, name: bookNames[abbrev as keyof typeof bookNames] || abbrev };
+  }
+  const key = e.key || "";
+  const mapping = COPTIC_BOOK_NAMES[key] || { coptic: key, arabic: key, abbrev: key.toLowerCase() };
+  return { ...e, abbrev: mapping.abbrev, name: `${mapping.coptic} (${mapping.arabic})` };
+}
+
+function getChunkIndex(lang: BibleLang) {
+  if (!chunkIndexCache[lang]) {
+    chunkIndexCache[lang] = fetchJson<{ version: string; books: ChunkIndexEntry[] }>(
+      `/bible-json/chunks/${lang}/index.json`,
+    )
+      .then(({ version, books }) => ({
+        version,
+        entries: books.map((b) => resolveEntry(lang, b)).sort((a, b) => canonicalRank(a.abbrev) - canonicalRank(b.abbrev)),
+      }))
+      .catch((err) => {
+        delete chunkIndexCache[lang]; // allow a retry after a network error
+        throw err;
+      });
+  }
+  return chunkIndexCache[lang]!;
+}
+
+/** Version of the chunked data (changes whenever any book changes): use it in offline cache keys. */
+export async function getBibleVersion(lang: BibleLang): Promise<string> {
+  return (await getChunkIndex(lang)).version;
+}
+
+/** Every book in canonical order with the right number of (empty) chapters. Tiny download. */
+export async function loadBibleSkeleton(lang: BibleLang): Promise<BookObj[]> {
+  const { entries } = await getChunkIndex(lang);
+  return entries.map((e) => ({
+    abbrev: e.abbrev,
+    name: e.name,
+    chapters: Array.from({ length: e.chapters }, () => [] as VerseObj[]),
+  }));
+}
+
+/** True once a book's verses are present (skeleton books have only empty chapters). */
+export function isBookLoaded(book: BookObj | undefined): boolean {
+  return !!book && book.chapters.some((c) => c.length > 0);
+}
+
+/** Loads one book (memoised per session; the service worker caches the file for offline use). */
+export function loadBibleBook(lang: BibleLang, abbrev: string): Promise<BookObj> {
+  const cacheKey = `${lang}:${abbrev}`;
+  const hit = chunkBookCache.get(cacheKey);
+  if (hit) return hit;
+
+  const p = (async () => {
+    const { entries } = await getChunkIndex(lang);
+    const entry = entries.find((e) => e.abbrev === abbrev);
+    if (!entry) throw new Error(`Unknown book ${lang}/${abbrev}`);
+    const url = `/bible-json/chunks/${lang}/${entry.file}.json?v=${entry.v}`;
+    if (lang === "ar") {
+      const chunk = await fetchJson<{ abbrev: string; chapters: VerseObj[][] }>(url);
+      return { abbrev: entry.abbrev, name: entry.name, chapters: chunk.chapters || [] };
+    }
+    const chunk = await fetchJson<{ key: string; chMap: Record<string, any> }>(url);
+    return processCopticBook(chunk.key, chunk.chMap);
+  })();
+
+  chunkBookCache.set(cacheKey, p);
+  p.catch(() => chunkBookCache.delete(cacheKey)); // allow a retry after a network error
+  return p;
+}
+
+/** Whole Bible from chunks (parallel, cached). Only needed for full-text search. */
+async function loadAllBooks(lang: BibleLang, onProgress?: (percent: number) => void): Promise<BookObj[]> {
+  const { entries } = await getChunkIndex(lang);
+  let done = 0;
+  const books = await Promise.all(
+    entries.map((e) =>
+      loadBibleBook(lang, e.abbrev).then((b) => {
+        done++;
+        if (onProgress) onProgress(Math.min(99, Math.round((done / entries.length) * 100)));
+        return b;
+      }),
+    ),
+  );
+  if (onProgress) onProgress(100);
+  return books;
+}
 
 export async function loadBible(onProgress?: (percent: number) => void): Promise<BookObj[]> {
   if (cachedBible) return cachedBible;
 
-  const canonicalOrder = [...oldTestament, ...newTestament];
-
-  // 1. Try pre-cached local JSON first (instant offline support & zero network delay)
+  // 1. Per-book chunks (same origin, cached by the service worker for offline use)
   try {
-    if (onProgress) onProgress(20);
-    const res = await fetch("/bible-json/bible_fixed.json");
-    if (res.ok) {
-      if (onProgress) onProgress(60);
-      const json: any[] = await res.json();
-      if (Array.isArray(json) && json.length > 0) {
-        const books: BookObj[] = json.map((b) => ({
-          abbrev: b.abbrev,
-          name: bookNames[b.abbrev as keyof typeof bookNames] || b.name || b.abbrev,
-          chapters: b.chapters || [],
-        }));
-
-        books.sort((a, b) => {
-          const indexA = canonicalOrder.indexOf(a.abbrev);
-          const indexB = canonicalOrder.indexOf(b.abbrev);
-          return (indexA === -1 ? 999 : indexA) - (indexB === -1 ? 999 : indexB);
-        });
-
-        if (onProgress) onProgress(100);
-        cachedBible = books;
-        return cachedBible;
-      }
+    const books = await loadAllBooks("ar", onProgress);
+    if (books.length > 0) {
+      cachedBible = books;
+      return cachedBible;
     }
   } catch (err) {
-    console.warn("Could not load local bible_fixed.json, falling back to Supabase:", err);
+    console.warn("Could not load local Bible chunks, falling back to Supabase:", err);
   }
 
   // 2. Fallback to Supabase
@@ -287,6 +378,7 @@ export async function loadBible(onProgress?: (percent: number) => void): Promise
 
   const booksMap = new Map<string, BookObj>();
 
+  const canonicalOrder = CANONICAL_ORDER;
   allData.forEach((row) => {
     // حل مشكلة Genesis: نستخدم الاسم الإنجليزي كـ Key لو فشل الاختصار
     const abbrev = DB_NAME_TO_ABBREV[row.book_name] || lookupAbbrevByName(row.book_name) || row.book_name;
@@ -393,88 +485,59 @@ export const COPTIC_BOOK_NAMES: Record<string, { coptic: string; arabic: string;
   REV: { coptic: "Ϯⲁ̀ⲡⲟⲕⲁⲗⲩⲙⲯⲓⲥ ⲛ̀ⲧⲉ Ⲓⲱⲁⲛⲛⲏⲥ", arabic: "رؤيا يوحنا", abbrev: "re" },
 };
 
-export async function loadCopticBible(onProgress?: (percent: number) => void): Promise<BookObj[]> {
-  if (cachedCopticBible) return cachedCopticBible;
-
-  if (onProgress) onProgress(20);
-
-  const res = await fetch("/bible-json/coptic_bible.json");
-  if (!res.ok) {
-    throw new Error("Failed to load coptic_bible.json");
-  }
-
-  if (onProgress) onProgress(50);
-  const data = await res.json();
-
-  const canonicalOrder = [...oldTestament, ...newTestament];
-  const books: BookObj[] = [];
-
-  const processSection = (sectionObj: Record<string, any>) => {
-    for (const [bookKey, chMap] of Object.entries(sectionObj)) {
-      const mapping = COPTIC_BOOK_NAMES[bookKey] || {
-        coptic: bookKey,
-        arabic: bookKey,
-        abbrev: bookKey.toLowerCase(),
-      };
-
-      const chaptersList: VerseObj[][] = [];
-      const chNums = Object.keys(chMap).map(Number).sort((a, b) => a - b);
-
-      for (const chNum of chNums) {
-        const versesObj = chMap[String(chNum)] || {};
-        const vNums = Object.keys(versesObj).map(Number).sort((a, b) => a - b);
-
-        const vList: VerseObj[] = [];
-        for (const vNum of vNums) {
-          const vData = versesObj[String(vNum)] || {};
-          const copticText = (vData.coptic || "").trim();
-
-          // If verse 0 in Psalms/Lamentations is placeholder '[...]' or empty, skip it
-          if (vNum === 0 && (!copticText || copticText === "[...]")) {
-            continue;
-          }
-
-          // If Psalmi has verse 0 with non-empty text, shift numbering so it starts at 1
-          let displayVerseNum = vNum;
-          if (mapping.abbrev === "ps" && vNums.includes(0)) {
-            // If vNum is 0, it becomes verse 1; following verses shift +1
-            displayVerseNum = vNum + 1;
-          } else if (vNum === 0) {
-            displayVerseNum = 1;
-          }
-
-          const copticArabic = transliterateCopticToArabized(copticText);
-
-          vList.push({
-            verse: displayVerseNum,
-            text_vocalized: copticText,
-            text_plain: copticText,
-            translation: vData.translation || "",
-            text_coptic_arabic: copticArabic,
-          });
-        }
-        chaptersList.push(vList);
-      }
-
-      books.push({
-        abbrev: mapping.abbrev,
-        name: `${mapping.coptic} (${mapping.arabic})`,
-        chapters: chaptersList,
-      });
-    }
+/** Turns one raw Coptic book (chapter -> verse -> {coptic, translation}) into a BookObj. */
+function processCopticBook(bookKey: string, chMap: Record<string, any>): BookObj {
+  const mapping = COPTIC_BOOK_NAMES[bookKey] || {
+    coptic: bookKey,
+    arabic: bookKey,
+    abbrev: bookKey.toLowerCase(),
   };
 
-  if (data.old_testament) processSection(data.old_testament);
-  if (data.old_testament_sahidic_supplements) processSection(data.old_testament_sahidic_supplements);
-  if (data.new_testament) processSection(data.new_testament);
+  const chaptersList: VerseObj[][] = [];
+  const chNums = Object.keys(chMap || {}).map(Number).sort((a, b) => a - b);
 
-  books.sort((a, b) => {
-    const idxA = canonicalOrder.indexOf(a.abbrev);
-    const idxB = canonicalOrder.indexOf(b.abbrev);
-    return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
-  });
+  for (const chNum of chNums) {
+    const versesObj = chMap[String(chNum)] || {};
+    const vNums = Object.keys(versesObj).map(Number).sort((a, b) => a - b);
 
-  if (onProgress) onProgress(100);
-  cachedCopticBible = books;
-  return books;
+    const vList: VerseObj[] = [];
+    for (const vNum of vNums) {
+      const vData = versesObj[String(vNum)] || {};
+      const copticText = (vData.coptic || "").trim();
+
+      // If verse 0 in Psalms/Lamentations is placeholder '[...]' or empty, skip it
+      if (vNum === 0 && (!copticText || copticText === "[...]")) {
+        continue;
+      }
+
+      // If Psalmi has verse 0 with non-empty text, shift numbering so it starts at 1
+      let displayVerseNum = vNum;
+      if (mapping.abbrev === "ps" && vNums.includes(0)) {
+        displayVerseNum = vNum + 1;
+      } else if (vNum === 0) {
+        displayVerseNum = 1;
+      }
+
+      vList.push({
+        verse: displayVerseNum,
+        text_vocalized: copticText,
+        text_plain: copticText,
+        translation: vData.translation || "",
+        text_coptic_arabic: transliterateCopticToArabized(copticText),
+      });
+    }
+    chaptersList.push(vList);
+  }
+
+  return {
+    abbrev: mapping.abbrev,
+    name: `${mapping.coptic} (${mapping.arabic})`,
+    chapters: chaptersList,
+  };
+}
+
+export async function loadCopticBible(onProgress?: (percent: number) => void): Promise<BookObj[]> {
+  if (cachedCopticBible) return cachedCopticBible;
+  cachedCopticBible = await loadAllBooks("cop", onProgress);
+  return cachedCopticBible;
 }

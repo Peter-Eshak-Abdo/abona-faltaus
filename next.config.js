@@ -100,7 +100,18 @@ const withPWA = withPWAInit({
           cacheableResponse: { statuses: [0, 200] },
         },
       },
-      // JSON data (Bible, quotes...): StaleWhileRevalidate so offline works AND content fixes
+      // Per-book Bible chunks are content-addressed (?v=<hash>), so CacheFirst is safe and every book
+      // the user has opened stays available offline. 66 ar + 63 cop books + 2 indexes.
+      {
+        urlPattern: /\/bible-json\/chunks\/[a-z]+\/\d+\.json\?v=/,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "bible-chunks",
+          expiration: { maxEntries: 140, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // JSON data (Bible index, quotes...): StaleWhileRevalidate so offline works AND content fixes
       // reach returning users (CacheFirst for a year meant a corrected verse never re-downloaded).
       {
         urlPattern: /\.json$/,
