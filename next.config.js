@@ -81,11 +81,22 @@ const withPWA = withPWAInit({
       // ===== أصول ثابتة محلية (صور، صوتيات، JSON) =====
       {
         urlPattern:
-          /\.(?:png|jpg|jpeg|svg|gif|ico|webp|avif|mp3|wav|ogg|m4a|json|pdf)$/,
+          /\.(?:png|jpg|jpeg|svg|gif|ico|webp|avif|mp3|wav|ogg|m4a|pdf)$/,
         handler: "CacheFirst",
         options: {
           cacheName: "static-assets-cache",
           expiration: { maxEntries: 300, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // JSON data (Bible, quotes...): StaleWhileRevalidate so offline works AND content fixes
+      // reach returning users (CacheFirst for a year meant a corrected verse never re-downloaded).
+      {
+        urlPattern: /\.json$/,
+        handler: "StaleWhileRevalidate",
+        options: {
+          cacheName: "static-json-cache",
+          expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -258,6 +269,16 @@ const nextConfig = {
         ],
       },
       // ===== Service Worker: لا كاش حتى يُحدَّث دائماً =====
+      {
+        source: "/bible-json/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
       {
         source: "/sw.js",
         headers: [
