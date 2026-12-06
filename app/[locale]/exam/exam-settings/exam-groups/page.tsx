@@ -341,7 +341,8 @@ function GroupedQuestionsContent() {
                   className="mt-20"
                 >
                   <Image
-                    src="/exam/celebration.gif"
+                    src="/exam/celebration.webp"
+                    unoptimized
                     alt="احتفال"
                     width={125}
                     height={125}
