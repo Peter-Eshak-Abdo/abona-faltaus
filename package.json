@@ -130,6 +130,8 @@
     "serialize-javascript": "^7.1.1",
     "sharp": "^0.35.4",
     "socket.io-parser": "^4.2.4",
-    "uuid": "^11.1.0"
+    "uuid": "^11.1.0",
+    "glob@>=7 <14.0.6": "^14.0.7",
+    "minimatch@>=7 <11.0.8": "^11.0.10"
   }
 }
