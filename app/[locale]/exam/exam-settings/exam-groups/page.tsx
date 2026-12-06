@@ -116,7 +116,8 @@ function GroupedQuestionsContent() {
         setQuestionsPool(pool); // حفظ كل المجموعات
 
       } catch (error) {
-        console.error("Error loading questions:", error);
+        // An empty selection is an expected state (handled by the empty pool below), not an error.
+        console.warn("Could not load questions:", error instanceof Error ? error.message : error);
         setQuestionsPool([]);
       } finally {
         setIsLoading(false);

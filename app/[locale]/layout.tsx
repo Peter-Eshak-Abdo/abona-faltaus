@@ -64,14 +64,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
-  title: {
-    default: "أبونا فلتاؤس تفاحة",
-    template: "%s | أبونا فلتاؤس",
-  },
-  alternates: {
-    canonical: "/",
-    languages: { ar: "/", en: "/en", "x-default": "/" },
-  },
+  title: "أبونا فلتاؤس تفاحة",
   description:
     "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
   keywords: [

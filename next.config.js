@@ -17,9 +17,20 @@ const withPWA = withPWAInit({
     document: "/~offline",
   },
 
+  // Do NOT precache media / big datasets: the default precached ~243 MB of mp3/mp4/Bible JSON on first
+  // visit, which blows the browser storage quota ("QuotaExceededError") and wastes mobile data.
+  // They are cached on demand by the runtime strategies below (or by the opt-in "download offline" button).
+  publicExcludes: [
+    "!noprecache/**/*",
+    "!3zat/**/*",
+    "!bible-json/**/*",
+    "!**/*.{mp3,MP3,mp4,wav,ogg,m4a,pdf,gif}",
+    "!*.json",
+  ],
+
   workboxOptions: {
     disableDevLogs: true,
-    maximumFileSizeToCacheInBytes: 150 * 1024 * 1024,
+    maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
     runtimeCaching: [
       // ===== الخطوط من Google Fonts =====
       {
@@ -228,7 +239,6 @@ const nextConfig = {
               "base-uri 'self'",
               "form-action 'self'",
               "frame-ancestors 'none'",
-              "upgrade-insecure-requests",
             ].join("; "),
           },
         ],
