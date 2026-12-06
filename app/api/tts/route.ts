@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MsEdgeTTS } from "msedge-tts";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 function formatTextForDeaconSpeech(rawText: string): string {
   // تنظيف وتجهيز النص للوقف الصحيح عند الفواصل والنقاط كقراءة شماس وقور
@@ -34,6 +35,10 @@ async function generateAudioBuffer(
 }
 
 export async function POST(req: NextRequest) {
+  const rateLimited = guardRateLimit(req, "tts", 20);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(req, 65536);
+  if (tooLarge) return tooLarge;
   try {
     const { text, voice } = await req.json();
 

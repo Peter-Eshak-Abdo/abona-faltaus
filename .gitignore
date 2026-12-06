@@ -80,3 +80,31 @@ scripts/upload_coptic_bible_to_supabase.py
 /agent_scratch/
 
 system-*.md
+
+# ---------------------------------------------------------------------------
+# Added by repo audit
+# ---------------------------------------------------------------------------
+# keep the documented template, ignore every real env file
+!.env.example
+
+# SQL is ignored by default (ad-hoc dumps) but migrations + diagnostics are source code
+!supabase/migrations/*.sql
+!supabase/diagnostics/*.sql
+
+# Generated PWA / service-worker artefacts (rebuilt by `next build`)
+/public/sw.js
+/public/sw.js.map
+/public/swe-worker-*.js
+/public/workbox-*.js
+/public/worker-*.js
+/public/fallback-*.js
+
+# Local data dumps / exports
+/bible_verses_rows.*
+/nota-flutter.md
+*.tsbuildinfo
+.claude/worktrees/
+.claude/settings.local.json
+coverage/
+test-results/
+playwright-report/

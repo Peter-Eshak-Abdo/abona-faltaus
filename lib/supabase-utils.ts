@@ -1,16 +1,25 @@
 import { supabase } from "@/lib/supabase"
 import type { Quiz, Group, GameState } from "@/types/quiz";
 
+/** Cryptographically secure N-digit numeric code (first digit never 0). Math.random() is predictable. */
+function secureRandomDigits(length: number): string {
+  const bytes = new Uint32Array(length);
+  globalThis.crypto.getRandomValues(bytes);
+  let out = String(1 + (bytes[0] % 9));
+  for (let i = 1; i < length; i++) out += String(bytes[i] % 10);
+  return out;
+}
+
 // دالة لتوليد كود رقمي عشوائي فريد من 8 إلى 10 أرقام
 export const generateUniqueQuizCode = async (): Promise<string> => {
   for (let attempt = 0; attempt < 5; attempt++) {
     // توليد كود من 8 أرقام عشوائية تبدأ برقم غير صفري
-    const code = Math.floor(10000000 + Math.random() * 90000000).toString();
+    const code = secureRandomDigits(8);
     const { data } = await supabase.from("quizzes").select("id").eq("code", code).maybeSingle();
     if (!data) return code;
   }
   // في حال وجود تصادم نادر جداً، توليد كود من 10 أرقام
-  return Math.floor(1000000000 + Math.random() * 9000000000).toString();
+  return secureRandomDigits(10);
 };
 
 // --- Quiz Operations ---
@@ -149,7 +158,6 @@ export const updateQuiz = async (quizId: string, updates: any) => {
     throw error;
   }
 
-  console.log("✅ تم التحديث بنجاح، البيانات الجديدة من السيرفر:", data);
   return data as unknown as Quiz;
 };
 

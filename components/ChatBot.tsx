@@ -3,7 +3,7 @@ import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase";
-import DOMPurify from "dompurify";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import { Send, Sparkles, Plus, UserCircle, PanelRight, ScrollText } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
@@ -368,7 +368,7 @@ export default function ChatBot() {
                 {m.role === "user" ? (
                   <p className="text-[15px] leading-relaxed font-medium">{m.content}</p>
                 ) : (
-                  <div className="prose prose-sm md:prose-base prose-p:leading-relaxed max-w-none prose-strong:text-[#4a0012] dark:prose-strong:text-amber-400 prose-blockquote:border-r-4 prose-blockquote:border-amber-400 prose-blockquote:bg-amber-50/50 dark:prose-blockquote:bg-amber-950/20 prose-blockquote:p-8 prose-blockquote:rounded-l-lg" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(m.content) }} />
+                  <div className="prose prose-sm md:prose-base prose-p:leading-relaxed max-w-none prose-strong:text-[#4a0012] dark:prose-strong:text-amber-400 prose-blockquote:border-r-4 prose-blockquote:border-amber-400 prose-blockquote:bg-amber-50/50 dark:prose-blockquote:bg-amber-950/20 prose-blockquote:p-8 prose-blockquote:rounded-l-lg" dangerouslySetInnerHTML={{ __html: sanitizeHtml(m.content) }} />
                 )}
               </div>
             </motion.div>

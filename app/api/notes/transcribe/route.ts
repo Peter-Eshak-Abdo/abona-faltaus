@@ -1,9 +1,14 @@
 import { NextResponse } from "next/server";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const rateLimited = guardRateLimit(req, "notes-transcribe", 6);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(req, 15728640);
+  if (tooLarge) return tooLarge;
   try {
     const formData = await req.formData();
     const audioFile = formData.get("audio") as Blob | null;

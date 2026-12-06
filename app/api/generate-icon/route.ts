@@ -3,6 +3,7 @@ import { GoogleGenAI } from "@google/genai";
 import { buildEnhancedOrthodoxPrompt, IconStyleType, AspectRatioType, ICON_STYLES } from "@/lib/orthodox-prompts";
 import { lookupSaintIcon } from "@/lib/coptic-saints-database";
 import Replicate from "replicate";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -283,6 +284,10 @@ async function generateWithImagen3(
 }
 
 export async function POST(request: Request) {
+  const rateLimited = guardRateLimit(request, "generate-icon", 3);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(request, 32768);
+  if (tooLarge) return tooLarge;
   try {
     const body: GenerateIconRequest = await request.json();
     const { prompt, style = "coptic", aspectRatio = "1:1" } = body;

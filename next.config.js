@@ -17,9 +17,20 @@ const withPWA = withPWAInit({
     document: "/~offline",
   },
 
+  // Do NOT precache media / big datasets: the default precached ~243 MB of mp3/mp4/Bible JSON on first
+  // visit, which blows the browser storage quota ("QuotaExceededError") and wastes mobile data.
+  // They are cached on demand by the runtime strategies below (or by the opt-in "download offline" button).
+  publicExcludes: [
+    "!noprecache/**/*",
+    "!3zat/**/*",
+    "!bible-json/**/*",
+    "!**/*.{mp3,MP3,mp4,wav,ogg,m4a,pdf,gif}",
+    "!*.json",
+  ],
+
   workboxOptions: {
     disableDevLogs: true,
-    maximumFileSizeToCacheInBytes: 150 * 1024 * 1024,
+    maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
     runtimeCaching: [
       // ===== الخطوط من Google Fonts =====
       {
@@ -81,11 +92,22 @@ const withPWA = withPWAInit({
       // ===== أصول ثابتة محلية (صور، صوتيات، JSON) =====
       {
         urlPattern:
-          /\.(?:png|jpg|jpeg|svg|gif|ico|webp|avif|mp3|wav|ogg|m4a|json|pdf)$/,
+          /\.(?:png|jpg|jpeg|svg|gif|ico|webp|avif|mp3|wav|ogg|m4a|pdf)$/,
         handler: "CacheFirst",
         options: {
           cacheName: "static-assets-cache",
           expiration: { maxEntries: 300, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // JSON data (Bible, quotes...): StaleWhileRevalidate so offline works AND content fixes
+      // reach returning users (CacheFirst for a year meant a corrected verse never re-downloaded).
+      {
+        urlPattern: /\.json$/,
+        handler: "StaleWhileRevalidate",
+        options: {
+          cacheName: "static-json-cache",
+          expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -155,8 +177,11 @@ const withPWA = withPWAInit({
 });
 
 
+const isDev = process.env.NODE_ENV !== "production";
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   logging: {
     fetches: {
       fullUrl: true,
@@ -184,7 +209,9 @@ const nextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
-          { key: "X-XSS-Protection", value: "1; mode=block" },
+          { key: "X-XSS-Protection", value: "0" }, // legacy auditor is itself an XSS vector; CSP is the control
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+          { key: "X-DNS-Prefetch-Control", value: "on" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
@@ -196,7 +223,23 @@ const nextConfig = {
           },
           {
             key: "Content-Security-Policy",
-            value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https: wss:; frame-ancestors 'none';",
+            // NOTE: Next.js inline bootstrap scripts + OneSignal/Analytics still need 'unsafe-inline';
+            // moving to nonces is tracked in AUDIT_REPORT.md. 'unsafe-eval' is dropped in production.
+            value: [
+              "default-src 'self'",
+              `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ""}https://cdn.onesignal.com https://onesignal.com https://*.onesignal.com https://va.vercel-scripts.com https://vercel.live https://www.googletagmanager.com https://pagead2.googlesyndication.com blob:`,
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "font-src 'self' data: https://fonts.gstatic.com",
+              "img-src 'self' data: blob: https:",
+              "media-src 'self' data: blob: https:",
+              "connect-src 'self' https: wss:",
+              "worker-src 'self' blob:",
+              "frame-src 'self' https://onesignal.com https://*.onesignal.com https://googleads.g.doubleclick.net https://www.youtube.com",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+              "frame-ancestors 'none'",
+            ].join("; "),
           },
         ],
       },
@@ -236,6 +279,16 @@ const nextConfig = {
         ],
       },
       // ===== Service Worker: لا كاش حتى يُحدَّث دائماً =====
+      {
+        source: "/bible-json/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=604800" },
+        ],
+      },
+      {
+        source: "/api/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex" }],
+      },
       {
         source: "/sw.js",
         headers: [

@@ -27,7 +27,7 @@ export default function DayPortalPage() {
   }, []);
 
   const saveHistory = (newCode: string, newTitle: string, existingHistory: DayHistory[] = history) => {
-    let updated = [...existingHistory];
+    const updated = [...existingHistory];
     const index = updated.findIndex((h) => h.code === newCode);
     if (index > -1) {
       updated[index].title = newTitle;

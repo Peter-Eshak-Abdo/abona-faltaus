@@ -60,8 +60,13 @@ async function searchBible(searchTerm: string) {
 }
 
 import { getSubBotById } from "@/lib/orthodox-subbots";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export async function POST(request: Request) {
+  const rateLimited = guardRateLimit(request, "chat", 15);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(request, 262144);
+  if (tooLarge) return tooLarge;
   // 1. التحقق من صحة الطلب (Request Validation)
   let messages: any[];
   let botId: string | undefined;

@@ -1,15 +1,15 @@
-import { createClient } from "@/lib/supabase/server";
-import { cookies } from "next/headers";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { NextResponse } from "next/server";
+import { verifyCronAuth } from "@/lib/api-guard";
 
 export async function GET(request: Request) {
   // التأكد من وجود الـ Secret Key في الـ Headers
-  const authHeader = request.headers.get("authorization");
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+  const denied = verifyCronAuth(request);
+  if (denied) return denied;
 
-  const supabase = await createClient({ cookies });
+  // Cron has no user session: the cookie-bound anon client is blocked by RLS on
+  // `feedback` and would always report 0 rows, so read with the service-role client.
+  const supabase = supabaseAdmin;
   const last24Hours = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 
   try {
@@ -43,6 +43,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ sent: false, message: "No new reviews" });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    console.error("[cron/daily-summary]", err);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

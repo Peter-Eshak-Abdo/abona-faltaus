@@ -1,34 +1,28 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { safeRedirectPath } from "@/lib/api-guard";
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  // Only same-site relative paths are honoured (blocks //evil.com, @evil.com and backslash tricks).
+  const next = safeRedirectPath(searchParams.get("next"), "/");
 
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error) {
-      const forwardedHost = request.headers.get("x-forwarded-host");
-      const isLocalEnv = process.env.NODE_ENV === "development";
-
-      if (isLocalEnv) {
-        return NextResponse.redirect(`${origin}${next}`);
-      } else if (forwardedHost) {
-        return NextResponse.redirect(`https://${forwardedHost}${next}`);
-      } else {
-        return NextResponse.redirect(`${origin}${next}`);
-      }
+      // Always redirect to our own origin. The previous implementation interpolated the
+      // attacker-controllable x-forwarded-host header into the Location, which allowed
+      // host-header based open redirects.
+      return NextResponse.redirect(new URL(next, origin));
     }
 
-    // إذا حدث خطأ في التبادل
-    console.error("Auth error:", error.message);
-    return NextResponse.redirect(
-      `${origin}/auth/login?error=auth-code-error&message=${error.message}`,
-    );
+    console.error("Auth code exchange failed:", error.message);
+    // Never reflect provider error text into the URL.
+    return NextResponse.redirect(new URL("/auth/login?error=auth-code-error", origin));
   }
 
-  return NextResponse.redirect(`${origin}/auth/login?error=no-code`);
+  return NextResponse.redirect(new URL("/auth/login?error=no-code", origin));
 }

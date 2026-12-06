@@ -42,9 +42,14 @@ const libreCaslon = Libre_Caslon_Text({
   variable: "--font-libre-caslon",
 });
 
-const baseUrl = process.env.VERCEL_URL
-  ? `https://${process.env.VERCEL_URL}`
-  : "http://localhost:3000";
+// Canonical site URL. VERCEL_URL is the per-deployment hostname (changes every deploy and
+// points at preview URLs), so it must not be used for canonical/OpenGraph/sitemap URLs.
+const baseUrl = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (process.env.NODE_ENV === "production"
+    ? "https://abona-faltaus.vercel.app"
+    : "http://localhost:3000")
+).replace(/\/$/, "");
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -90,14 +95,20 @@ export const metadata: Metadata = {
     siteName: "Abona Faltaus",
     images: [
       {
-        url: "/images/icons/favicon.ico",
-        width: 1200,
-        height: 630,
+        url: "/images/logo.webp",
+        width: 512,
+        height: 512,
         alt: "أبونا فلتاؤس تفاحة",
       },
     ],
     locale: "ar_EG",
     type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "أبونا فلتاؤس تفاحة",
+    description: "ألحان وترانيم وعظات والكتاب المقدس وامتحانات دينية.",
+    images: ["/images/logo.webp"],
   },
   robots: {
     index: true,
@@ -226,7 +237,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               "@type": "ReligiousOrganization",
               name: "أبونا فلتاؤس السرياني",
               url: baseUrl,
-              image: "https://abona-faltaus.vercel.app/images/logo.webp",
+              image: `${baseUrl}/images/logo.webp`,
               description:
                 "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
             }),

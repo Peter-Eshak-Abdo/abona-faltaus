@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { searchOrthodoxCorpus } from "@/lib/orthodox-rag";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -34,6 +35,10 @@ export interface SlideItem {
 }
 
 export async function POST(req: Request) {
+  const rateLimited = guardRateLimit(req, "slides-generate", 8);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(req, 262144);
+  if (tooLarge) return tooLarge;
   try {
     const {
       topic,

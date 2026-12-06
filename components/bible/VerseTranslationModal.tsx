@@ -74,7 +74,7 @@ export default function VerseTranslationModal({
 
           let copticText = "";
           let arabicText = "";
-          let englishText = vObj?.translation || "";
+          const englishText = vObj?.translation || "";
           let copticArabicText = vObj?.text_coptic_arabic || "";
 
           if (language === "cop") {

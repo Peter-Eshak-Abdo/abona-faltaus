@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
 import Replicate from "replicate";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 const replicate = new Replicate({
   auth: process.env.REPLICATE_API_TOKEN,
 });
 
 export async function POST(req: Request) {
+  const rateLimited = guardRateLimit(req, "generate-image", 3);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(req, 32768);
+  if (tooLarge) return tooLarge;
   try {
     const { prompt, style = "coptic_icon" } = await req.json();
 

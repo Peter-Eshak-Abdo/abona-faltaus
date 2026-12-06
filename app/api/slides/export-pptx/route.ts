@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
 import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
+import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
+  const rateLimited = guardRateLimit(req, "slides-export", 10);
+  if (rateLimited) return rateLimited;
+  const tooLarge = guardBodySize(req, 2097152);
+  if (tooLarge) return tooLarge;
   try {
     const { title, theme = "orthodox-dark", slides } = (await req.json()) as {
       title: string;

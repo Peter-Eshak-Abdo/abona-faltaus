@@ -64,7 +64,7 @@ export default function Dashboard() {
   }, []);
 
   const saveToHistory = (id: string, code: string, title: string) => {
-    let updated = [...history];
+    const updated = [...history];
     const index = updated.findIndex((h) => h.id === id || h.code === code);
     if (index > -1) {
       updated[index] = { id, code, title };
@@ -149,7 +149,7 @@ export default function Dashboard() {
         const validIds = localHistory.map((h) => h.id).filter((id): id is string => !!id && typeof id === "string" && id.includes("-"));
         const validCodes = localHistory.map((h) => h.code).filter((c): c is string => !!c && typeof c === "string");
 
-        let historyQuizzes: any[] = [];
+        const historyQuizzes: any[] = [];
 
         if (validIds.length > 0) {
           try {

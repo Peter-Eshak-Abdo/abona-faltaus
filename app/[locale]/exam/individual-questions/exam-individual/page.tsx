@@ -200,7 +200,7 @@ function IndividualQuizArena() {
     // Save Score & Progression to LocalStorage
     try {
       const existing = localStorage.getItem("church_quiz_user_profile");
-      let stats = existing
+      const stats = existing
         ? JSON.parse(existing)
         : {
             totalScore: 0,

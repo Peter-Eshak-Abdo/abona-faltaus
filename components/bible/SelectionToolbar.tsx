@@ -47,7 +47,7 @@ export default function SelectionToolbar({
     const chapterNum = currentChapterIdx + 1;
 
     const sorted = [...selectedVerses].sort((a, b) => a - b);
-    let blocks: number[][] = [];
+    const blocks: number[][] = [];
     let temp = [sorted[0]];
 
     for (let i = 1; i < sorted.length; i++) {
@@ -114,8 +114,8 @@ export default function SelectionToolbar({
 
   const toggleFavorite = async () => {
     let newFavs = [...favorites];
-    let addedFavs: { book_idx: number; chapter_idx: number; verse_num: number; user_id?: string }[] = [];
-    let removedFavs: any[] = [];
+    const addedFavs: { book_idx: number; chapter_idx: number; verse_num: number; user_id?: string }[] = [];
+    const removedFavs: any[] = [];
 
     const { data: session } = await supabase.auth.getSession();
     const userId = session?.session?.user?.id;

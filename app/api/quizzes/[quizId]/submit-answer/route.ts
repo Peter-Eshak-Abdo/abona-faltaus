@@ -49,6 +49,19 @@ export async function POST(
       return NextResponse.json({ error: "رقم السؤال غير صالح" }, { status: 400 });
     }
 
+    // 3b. Reject replays: one answer per team per question (otherwise a team can resubmit the
+    // correct choice repeatedly and farm points).
+    const { data: already } = await supabase
+      .from("quiz_responses")
+      .select("id")
+      .eq("quiz_id", quizId)
+      .eq("group_id", teamId)
+      .eq("question_index", questionIndex)
+      .limit(1);
+    if (already && already.length > 0) {
+      return NextResponse.json({ error: "تم تسجيل إجابتك على هذا السؤال مسبقاً" }, { status: 409 });
+    }
+
     // 4. SERVER-SIDE RESULT CALCULATION (Answers are NEVER sent to client beforehand)
     const isCorrect = choiceIndex === question.correctAnswer;
     const timeLimit = question.timeLimit || 20;

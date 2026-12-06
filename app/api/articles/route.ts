@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
-import { withErrorHandling, requireAuth } from "@/lib/api-helpers";
+import { withErrorHandling, requireAuth, isAdminUser } from "@/lib/api-helpers";
 
 // GET /api/articles - جلب المقالات المنشورة
 export async function GET() {
@@ -31,9 +31,11 @@ export async function POST(request: Request) {
     requireAuth(user);
 
     const body = await request.json();
-    const { title, content, category } = body;
+    const title = typeof body?.title === "string" ? body.title : "";
+    const content = typeof body?.content === "string" ? body.content : "";
+    const category = typeof body?.category === "string" ? body.category.trim().slice(0, 60) : "";
 
-    if (!title?.trim() || !content?.trim()) {
+    if (!title.trim() || !content.trim() || title.length > 200 || content.length > 50_000) {
       return NextResponse.json(
         { error: "العنوان والمحتوى مطلوبان لإنشاء المقال" },
         { status: 400 }
@@ -41,7 +43,7 @@ export async function POST(request: Request) {
     }
 
     // إذا كان الكاتب هو الأدمن، يتم نشر المقال تلقائياً
-    const isAdmin = user!.email === process.env.NEXT_PUBLIC_GMAIL;
+    const isAdmin = isAdminUser(user);
 
     const { data, error } = await supabase
       .from("articles")
