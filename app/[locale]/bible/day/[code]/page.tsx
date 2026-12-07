@@ -70,15 +70,15 @@ export default function PresentationPage() {
     saveToDb(newVerses);
   };
 
-  const toggleWordFormat = (verseId: string, wordIdx: number, type: "b" | "c" | "s", value?: any) => {
+  const toggleWordFormat = (verseId: string, wordIdx: number, type: "b" | "c" | "s", value?: string | number) => {
     const newVerses = verses.map((v) => {
       if (v.id === verseId) {
         const currentConf = v.wordsConfig[wordIdx] || {};
         const newConf = { ...currentConf };
 
         if (type === "b") newConf.b = !newConf.b;
-        if (type === "c") newConf.c = value;
-        if (type === "s") {
+        if (type === "c" && typeof value === "string") newConf.c = value;
+        if (type === "s" && typeof value === "number") {
           const currentSize = newConf.s || 1;
           newConf.s = Math.max(0.5, currentSize + value);
         }

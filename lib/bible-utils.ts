@@ -10,9 +10,6 @@ import { transliterateCopticToArabized } from "@/lib/coptic-transliterate";
 // const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 // const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
 // const supabase = createClient(supabaseUrl, supabaseKey);
-// let cachedBible: any = null;
-
-let cachedBible: any = null;
 
 export type VerseObj = {
   verse: number;
@@ -225,6 +222,21 @@ const DB_NAME_TO_ABBREV: Record<string, string> = {
 // ---------------------------------------------------------------------------------------------
 export type BibleLang = "ar" | "cop";
 
+/** Raw Coptic chunk: chapter number -> verse number -> texts. */
+type CopticChapterMap = Record<string, Record<string, { coptic?: string; translation?: string }>>;
+
+/** bible_verses row (Supabase fallback). */
+type BibleVerseRow = {
+  id: number;
+  book_name: string;
+  chapter_number: number;
+  verse_number: number;
+  vocalized_text: string | null;
+  plain_text: string | null;
+};
+
+let cachedBible: BookObj[] | null = null;
+
 type ChunkIndexEntry = { abbrev?: string; key?: string; file: number; chapters: number; v: string };
 type ResolvedEntry = ChunkIndexEntry & { abbrev: string; name: string };
 
@@ -305,7 +317,7 @@ export function loadBibleBook(lang: BibleLang, abbrev: string): Promise<BookObj>
       const chunk = await fetchJson<{ abbrev: string; chapters: VerseObj[][] }>(url);
       return { abbrev: entry.abbrev, name: entry.name, chapters: chunk.chapters || [] };
     }
-    const chunk = await fetchJson<{ key: string; chMap: Record<string, any> }>(url);
+    const chunk = await fetchJson<{ key: string; chMap: CopticChapterMap }>(url);
     return processCopticBook(chunk.key, chunk.chMap);
   })();
 
@@ -346,7 +358,7 @@ export async function loadBible(onProgress?: (percent: number) => void): Promise
   }
 
   // 2. Fallback to Supabase
-  const allData: any[] = [];
+  const allData: BibleVerseRow[] = [];
   let from = 0;
   const step = 1000;
   let fetchMore = true;
@@ -400,8 +412,8 @@ export async function loadBible(onProgress?: (percent: number) => void): Promise
 
     book.chapters[chapterIndex].push({
       verse: row.verse_number,
-      text_vocalized: row.vocalized_text,
-      text_plain: row.plain_text,
+      text_vocalized: row.vocalized_text ?? "",
+      text_plain: row.plain_text ?? "",
     });
   });
 
@@ -486,7 +498,7 @@ export const COPTIC_BOOK_NAMES: Record<string, { coptic: string; arabic: string;
 };
 
 /** Turns one raw Coptic book (chapter -> verse -> {coptic, translation}) into a BookObj. */
-function processCopticBook(bookKey: string, chMap: Record<string, any>): BookObj {
+function processCopticBook(bookKey: string, chMap: CopticChapterMap): BookObj {
   const mapping = COPTIC_BOOK_NAMES[bookKey] || {
     coptic: bookKey,
     arabic: bookKey,

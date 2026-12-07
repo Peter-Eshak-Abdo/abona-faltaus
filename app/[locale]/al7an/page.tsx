@@ -21,11 +21,13 @@ type Hymn = {
   lyrics_copt?: string;
   lyrics_ar_copt?: string;
   verses?: Verse[];
-  [key: string]: any;
+  /** hazatSrc, hazatSrc2, ...: optional score images */
+  [key: `hazatSrc${string}`]: string | undefined;
 };
 
 type HymnMap = Record<string, Hymn[]>;
-const merged = (al7anData as any[]).reduce((acc, c) => ({ ...acc, ...c }), {}) as HymnMap;
+// al7an-all.json is a list of { [occasion]: Hymn[] } objects
+const merged: HymnMap = Object.assign({}, ...(al7anData as unknown as HymnMap[]));
 const monasbatList = Object.keys(merged);
 const allHymnsFlat = Object.values(merged).flat();
 
@@ -182,7 +184,10 @@ export default function UnifiedAl7anClient() {
     return `${min}:${sec < 10 ? "0" : ""}${sec}`;
   };
 
-  const getImages = (hymn: Hymn) => Object.keys(hymn).filter(k => k.startsWith("hazatSrc") && hymn[k]).map(k => hymn[k] as string);
+  const getImages = (hymn: Hymn) =>
+    (Object.keys(hymn).filter((k) => k.startsWith("hazatSrc")) as `hazatSrc${string}`[])
+      .map((k) => hymn[k])
+      .filter((src): src is string => Boolean(src));
 
   // التعامل مع التكبير والتصغير باللمس بأصبعين (Pinch Zoom)
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {

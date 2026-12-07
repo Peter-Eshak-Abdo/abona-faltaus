@@ -133,7 +133,7 @@ export default function KatamarosPage() {
     if (!season) return "";
     try {
       const key = season.toLowerCase();
-      return t.has(`seasons.${key}` as any) ? t(`seasons.${key}` as any) : season;
+      return t.has(`seasons.${key}`) ? t(`seasons.${key}`) : season;
     } catch {
       return season;
     }
@@ -143,7 +143,7 @@ export default function KatamarosPage() {
     if (!tune) return "";
     try {
       const key = tune.toLowerCase();
-      return t.has(`tunes.${key}` as any) ? t(`tunes.${key}` as any) : tune;
+      return t.has(`tunes.${key}`) ? t(`tunes.${key}`) : tune;
     } catch {
       return tune;
     }

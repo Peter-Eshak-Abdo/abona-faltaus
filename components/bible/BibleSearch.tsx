@@ -26,11 +26,13 @@ const normalizeArabic = (text?: string | null) => {
     .toLowerCase();
 };
 
+type SearchHit = { bookIdx: number; chapterIdx: number; verseNum: number; bookName: string; text: string };
+
 export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, onGoToVerse }: BibleSearchProps) {
   const t = useTranslations('Bible');
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all"); // 'all', 'old', 'new'
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<SearchHit[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   if (!isOpen) return null;
@@ -43,7 +45,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, 
     // استخدام setTimeout عشان الـ UI ميهنجش أثناء البحث في 31 ألف آية
     setTimeout(() => {
       const normalizedSearch = normalizeArabic(searchTerm);
-      const found: any[] = [];
+      const found: SearchHit[] = [];
 
       bibleData.forEach((book, bIdx) => {
         // فلترة العهدين (بافتراض أول 46 سفر عهد قديم، والباقي جديد)

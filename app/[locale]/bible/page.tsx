@@ -154,7 +154,7 @@ export default function BibleReaderPage() {
         }
       }
 
-      const favs = await localforage.getItem<any[]>("bible_favorites");
+      const favs = await localforage.getItem<{ bIdx: number; cIdx: number; vNum: number }[]>("bible_favorites");
       if (favs) setFavorites(favs);
 
       const savedSize = localStorage.getItem("bible_font_size");

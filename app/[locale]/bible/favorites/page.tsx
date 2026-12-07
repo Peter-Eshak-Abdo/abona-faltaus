@@ -4,36 +4,53 @@ import { useState, useEffect } from "react";
 import localforage from "@/lib/kv-store";
 import BackButton from "@/components/navigation/BackButton";
 import { FaTrash, FaBookOpen } from "react-icons/fa";
-import { supabase } from "@/lib/supabase"; // تأكد من مسار السوبابيز عندك
+import { supabase } from "@/lib/supabase";
+import { loadBibleSkeleton, loadBibleBook, type BookObj } from "@/lib/bible-utils";
 
 type FavItem = { bIdx: number; cIdx: number; vNum: number };
+type FavRow = { book_idx: number; chapter_idx: number; verse_num: number };
+
+/** Loads only the books that hold favorites (indices match the reader's skeleton order). */
+async function loadFavoriteBooks(favs: FavItem[]): Promise<Record<number, BookObj>> {
+  const skeleton = await loadBibleSkeleton("ar");
+  const indices = [...new Set(favs.map((f) => f.bIdx))].filter((i) => skeleton[i]);
+  const loaded = await Promise.all(
+    indices.map(async (i) => [i, await loadBibleBook("ar", skeleton[i].abbrev)] as const),
+  );
+  return Object.fromEntries(loaded);
+}
 
 export default function FavoritesPage() {
   const [favorites, setFavorites] = useState<FavItem[]>([]);
-  const [bibleData, setBibleData] = useState<any[]>([]);
+  const [books, setBooks] = useState<Record<number, BookObj>>({});
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
-      // 1. جلب الكتاب المقدس عشان نجيب نص الآية
-      const bData = await localforage.getItem<any[]>("offline_bible_data");
-      if (bData) setBibleData(bData);
+      try {
+        // 1. المفضلة من الأوفلاين أولاً للسرعة
+        let favs = (await localforage.getItem<FavItem[]>("bible_favorites")) || [];
+        setFavorites(favs);
 
-      // 2. جلب المفضلة من الأوفلاين أولاً للسرعة
-      const localFavs = await localforage.getItem<FavItem[]>("bible_favorites") || [];
-      setFavorites(localFavs);
-
-      // 3. (اختياري) مزامنة مع Supabase لو المستخدم عامل تسجيل دخول
-      const { data: session } = await supabase.auth.getSession();
-      if (session?.session) {
-        const { data: onlineFavs } = await supabase.from("bible_favorites").select("*");
-        if (onlineFavs) {
-          const syncedFavs = onlineFavs.map((f: { book_idx: any; chapter_idx: any; verse_num: any; }) => ({ bIdx: f.book_idx, cIdx: f.chapter_idx, vNum: f.verse_num }));
-          setFavorites(syncedFavs);
-          await localforage.setItem("bible_favorites", syncedFavs); // تحديث الأوفلاين
+        // 2. مزامنة مع Supabase لو المستخدم مسجل دخول
+        const { data: session } = await supabase.auth.getSession();
+        if (session?.session) {
+          const { data: onlineFavs } = await supabase.from("bible_favorites").select("*");
+          if (onlineFavs) {
+            favs = (onlineFavs as FavRow[]).map((f) => ({ bIdx: f.book_idx, cIdx: f.chapter_idx, vNum: f.verse_num }));
+            setFavorites(favs);
+            await localforage.setItem("bible_favorites", favs); // تحديث الأوفلاين
+          }
         }
+
+        // 3. نص الآيات: الأسفار المطلوبة فقط من ملفات الكتاب المقدس (مخزنة offline بالـ service worker).
+        //    (كانت الصفحة تقرأ نسخة كاملة من IndexedDB لم تعد موجودة.)
+        setBooks(await loadFavoriteBooks(favs));
+      } catch (err) {
+        console.error("Failed to load favorites:", err);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
     loadData();
   }, []);
@@ -73,8 +90,8 @@ export default function FavoritesPage() {
         ) : (
           <div className="space-y-2">
             {favorites.map((fav, i) => {
-              const book = bibleData[fav.bIdx];
-              const verseObj = book?.chapters[fav.cIdx]?.find((v: any) => v.verse === fav.vNum);
+              const book = books[fav.bIdx];
+              const verseObj = book?.chapters[fav.cIdx]?.find((v) => v.verse === fav.vNum);
               if (!book || !verseObj) return null;
 
               return (

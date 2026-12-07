@@ -114,7 +114,7 @@ export default function SelectionToolbar({
   const toggleFavorite = async () => {
     let newFavs = [...favorites];
     const addedFavs: { book_idx: number; chapter_idx: number; verse_num: number; user_id?: string }[] = [];
-    const removedFavs: any[] = [];
+    const removedFavs: number[] = [];
 
     const { data: session } = await supabase.auth.getSession();
     const userId = session?.session?.user?.id;

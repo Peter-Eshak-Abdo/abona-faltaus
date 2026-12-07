@@ -3,8 +3,19 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'sonner';
 
+/** Public feedback as returned by /api/feedback (see lib/feedback-privacy.ts allow-list). */
+type PublicReview = {
+  id: string;
+  name?: string | null;
+  feedback_text: string;
+  rating: number | null;
+  is_public: boolean;
+  admin_reply?: string | null;
+  created_at: string;
+};
+
 export default function ReviewClient() {
-  const [reviews, setReviews] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<PublicReview[]>([]);
   const [feedback, setFeedback] = useState('');
   const [rating, setRating] = useState<number | null>(null);
   const [isPublic, setIsPublic] = useState(true);
