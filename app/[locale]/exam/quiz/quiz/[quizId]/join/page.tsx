@@ -1,4 +1,5 @@
 "use client"
+import Image from "next/image";
 
 import { useState, useEffect, use, useRef } from "react"
 import { useRouter } from "next/navigation"
@@ -117,7 +118,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#46178f] text-white p-4 text-center">
         <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
           <div className="bg-white p-4 rounded-full inline-block shadow-xl top-4">
-            <img src={selectedSaint?.src} className="w-52 h-72 rounded-full object-cover" alt="saint" />
+            {selectedSaint && <Image src={selectedSaint.src} width={208} height={288} className="w-52 h-72 rounded-full object-cover" alt={selectedSaint.name} />}
           </div>
           <h1 className="text-4xl font-black mb-4">عاش يا أبطال فريق
             <p className="font-bold text-5xl mb-2">{selectedSaint?.name}</p>
@@ -178,7 +179,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
                     className={`flex flex-col items-center rounded-2xl transition-all border-2
                       ${isSelected ? 'border-blue-500 bg-blue-50 scale-105 shadow-md' : 'border-transparent opacity-60 hover:opacity-100'}`}
                   >
-                    <img src={saint.src} className="w-20 h-32 rounded-full object-cover mb-2 shadow-sm" alt={saint.name} />
+                    <Image src={saint.src} width={80} height={128} className="w-20 h-32 rounded-full object-cover mb-2 shadow-sm" alt={saint.name} />
                     <span className="text-xs font-black text-center">{saint.name}</span>
                     {isTaken && <span className="text-[10px] text-red-500 font-bold mt-4">محجوز</span>}
                   </button>

@@ -1,7 +1,8 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useStoredState } from "@/lib/use-stored-state";
 
 type Props = {
   slug: string;
@@ -11,18 +12,21 @@ type Props = {
   lines: string[]; // like verses
 };
 
+type FontSize = "sm" | "base" | "lg";
+const FONT_STORAGE = {
+  parse: (raw: string): FontSize => {
+    if (raw === "sm" || raw === "base" || raw === "lg") return raw;
+    throw new Error("invalid kholagiFont");
+  },
+  serialize: String,
+};
+
 export default function KholagiClientViewer({ slug, title, chapter, chaptersCount, lines }: Props) {
   const router = useRouter();
-  const [fontSize, setFontSize] = useState<"sm" | "base" | "lg">("base");
+  const [fontSize, setFontSize] = useStoredState<FontSize>("kholagiFont", "base", FONT_STORAGE);
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
-
-  useEffect(() => {
-    const saved = localStorage.getItem("kholagiFont");
-    if (saved === "sm" || saved === "base" || saved === "lg") setFontSize(saved);
-  }, []);
-  useEffect(() => localStorage.setItem("kholagiFont", fontSize), [fontSize]);
 
   const fontSizeClass = fontSize === "sm" ? "text-lg md:text-xl" : fontSize === "base" ? "text-2xl md:text-2xl" : "text-4xl md:text-3xl";
 

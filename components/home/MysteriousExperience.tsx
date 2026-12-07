@@ -5,39 +5,31 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Flame, Compass, X, Sparkles, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
+import { useStoredState } from "@/lib/use-stored-state";
 
 export function MysteriousExperience() {
   const [activeTab, setActiveTab] = useState<"candle" | "ephemeral" | "compass" | null>(null);
   const [candlePos, setCandlePos] = useState({ x: 150, y: 150 });
   const [ephemeralTimer, setEphemeralTimer] = useState<number | null>(null);
-  const [ephemeralHidden, setEphemeralHidden] = useState(false);
   const [activeUsers, setActiveUsers] = useState(1);
   const candleBoxRef = useRef<HTMLDivElement>(null);
 
-  // تأثير الرسالة المتلاشية (Ephemeral Message)
-  useEffect(() => {
-    const todayKey = `ephemeral_read_${new Date().toISOString().slice(0, 10)}`;
-    const hasReadToday = localStorage.getItem(todayKey);
-    if (hasReadToday) {
-      setEphemeralHidden(true);
-    }
-  }, []);
+  // تأثير الرسالة المتلاشية (Ephemeral Message): تُقرأ مرة واحدة في اليوم
+  const todayKey = `ephemeral_read_${new Date().toISOString().slice(0, 10)}`;
+  const [ephemeralHidden, setEphemeralHidden] = useStoredState<boolean>(todayKey, false);
 
   const startEphemeralExperience = () => {
     setActiveTab("ephemeral");
     setEphemeralTimer(15);
-    const todayKey = `ephemeral_read_${new Date().toISOString().slice(0, 10)}`;
-    localStorage.setItem(todayKey, "true");
 
+    let left = 15;
     const timer = setInterval(() => {
-      setEphemeralTimer((prev) => {
-        if (prev === null || prev <= 1) {
-          clearInterval(timer);
-          setEphemeralHidden(true);
-          return 0;
-        }
-        return prev - 1;
-      });
+      left -= 1;
+      setEphemeralTimer(Math.max(0, left));
+      if (left <= 0) {
+        clearInterval(timer);
+        setEphemeralHidden(true);
+      }
     }, 1000);
   };
 

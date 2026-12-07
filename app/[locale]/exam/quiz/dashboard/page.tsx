@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useEffectEvent, useState, useCallback } from "react";
 import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz } from "@/lib/supabase-utils";
 import { supabase } from "@/lib/supabase";
 import CreateQuizDialog from "@/components/quiz/CreateQuizDialog";
@@ -79,12 +79,6 @@ export default function Dashboard() {
     };
   }, []);
 
-  // عند عودة الإنترنت، ارفع المسابقات المعلقة
-  useEffect(() => {
-    if (!isOnline) return;
-    syncAllPending();
-  }, [isOnline]);
-
   // تحديث عداد المسابقات المعلقة
   const refreshPendingCount = useCallback(async () => {
     const pending = await getPendingQuizzes();
@@ -114,6 +108,13 @@ export default function Dashboard() {
       await refreshPendingCount();
     }
   };
+
+  const syncAllPendingEvent = useEffectEvent(syncAllPending);
+  // عند عودة الإنترنت، ارفع المسابقات المعلقة
+  useEffect(() => {
+    if (!isOnline) return;
+    syncAllPendingEvent();
+  }, [isOnline]);
 
   // جلب البيانات عند فتح الصفحة
   const refreshQuizzes = useCallback(async () => {
@@ -203,10 +204,11 @@ export default function Dashboard() {
       setLoading(false);
       await refreshPendingCount();
     }
-  }, [isOnline]);
+  }, [isOnline, refreshPendingCount]);
 
+  const refreshQuizzesEvent = useEffectEvent(refreshQuizzes);
   useEffect(() => {
-    refreshQuizzes();
+    refreshQuizzesEvent();
   }, []);
 
   // دالة الدخول بالكود (من 8 إلى 10 أرقام)

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -548,7 +549,10 @@ export default function IconGeneratorClient() {
                       </motion.div>
                     ) : currentIcon ? (
                       <>
-                        <img
+                        <Image
+                          unoptimized
+                          width={1024}
+                          height={1024}
                           src={currentIcon.imageUrl}
                           alt={currentIcon.prompt}
                           className="w-full h-auto max-h-[500px] object-contain rounded-2xl shadow-2xl transition-transform duration-500 group-hover:scale-[1.02]"
@@ -657,7 +661,10 @@ export default function IconGeneratorClient() {
                       className="bg-stone-900/70 border border-stone-800 hover:border-amber-500/40 rounded-2xl overflow-hidden cursor-pointer shadow-lg group transition-all"
                     >
                       <div className="relative aspect-square bg-black/50 overflow-hidden">
-                        <img
+                        <Image
+                          unoptimized
+                          width={512}
+                          height={512}
                           src={item.imageUrl}
                           alt={item.prompt}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

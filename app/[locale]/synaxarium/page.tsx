@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useEffectEvent, useRef, useMemo } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
@@ -232,8 +232,9 @@ export default function SynaxariumPage() {
     }
   };
 
+  const fetchStoriesEvent = useEffectEvent(fetchStories);
   useEffect(() => {
-    fetchStories();
+    fetchStoriesEvent();
   }, [selectedMonth, selectedDay, selectedCategory, viewMode]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {

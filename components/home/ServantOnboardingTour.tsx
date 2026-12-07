@@ -84,6 +84,11 @@ export default function ServantOnboardingTour() {
     }
   }, []);
 
+  const handleComplete = () => {
+    localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+    setIsOpen(false);
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -106,11 +111,6 @@ export default function ServantOnboardingTour() {
     if (currentStep > 0) {
       setCurrentStep((prev) => prev - 1);
     }
-  };
-
-  const handleComplete = () => {
-    localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
-    setIsOpen(false);
   };
 
   const handleOpenManually = () => {

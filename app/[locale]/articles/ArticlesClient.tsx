@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { Heart, BookOpen, Clock, Tag, PlusCircle, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
@@ -57,8 +57,9 @@ export default function ArticlesClient() {
     }
   };
 
+  const fetchArticlesEvent = useEffectEvent(fetchArticles);
   useEffect(() => {
-    fetchArticles();
+    fetchArticlesEvent();
 
     // التحقق من تسجيل دخول المستخدم
     const checkUser = async () => {

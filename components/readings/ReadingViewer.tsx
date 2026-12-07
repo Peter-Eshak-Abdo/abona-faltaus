@@ -1,6 +1,7 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useStoredState } from "@/lib/use-stored-state";
 
 type AnyObj = Record<string, any>;
 
@@ -22,17 +23,18 @@ function findSections(obj: AnyObj): AnyObj | null {
   return null;
 }
 
-export default function ReadingViewer({ date, reading }: { date: string; reading: AnyObj }) {
-  const [lang, setLang] = useState<"arabic" | "coptic" | "english">("arabic");
-  const [openSection, setOpenSection] = useState<number | null>(null);
+type ReadingLang = "arabic" | "coptic" | "english";
+const LANG_STORAGE = {
+  parse: (raw: string): ReadingLang => {
+    if (raw === "arabic" || raw === "coptic" || raw === "english") return raw;
+    throw new Error("invalid readingsLang");
+  },
+  serialize: String,
+};
 
-  useEffect(() => {
-    const saved = localStorage.getItem("readingsLang");
-    if (saved === "arabic" || saved === "coptic" || saved === "english") setLang(saved);
-  }, []);
-  useEffect(() => {
-    localStorage.setItem("readingsLang", lang);
-  }, [lang]);
+export default function ReadingViewer({ date, reading }: { date: string; reading: AnyObj }) {
+  const [lang, setLang] = useStoredState<ReadingLang>("readingsLang", "arabic", LANG_STORAGE);
+  const [openSection, setOpenSection] = useState<number | null>(null);
 
   const picked = findSections(reading);
   const titleObj = picked?.title || reading?.title || { arabic: date, english: date };

@@ -29,6 +29,15 @@ import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 
+// Background Theme Definitions
+const SARAHA_THEMES = [
+  { id: "orthodox-parchment", name: "ورق بردي وقور", bgClass: "bg-[#FAF9F5] text-stone-900", cardClass: "bg-white/95 border-[#D4AF37]/40 shadow-xl", accent: "#D4AF37" },
+  { id: "sacred-burgundy", name: "عنابي كنسي ديري", bgClass: "bg-radial from-[#4A0012] via-[#240008] to-stone-950 text-stone-100", cardClass: "bg-[#33000C]/90 border-amber-500/40 text-stone-100 shadow-2xl", accent: "#E5A93C" },
+  { id: "monastery-candle", name: "ضوء شموع ديرية", bgClass: "bg-radial from-amber-950/60 via-stone-950 to-black text-amber-50", cardClass: "bg-stone-900/90 border-amber-600/40 text-amber-100 shadow-2xl", accent: "#F59E0B" },
+  { id: "celestial-blue", name: "سماء الأيقونة الزرقاء", bgClass: "bg-radial from-sky-950 via-slate-950 to-black text-sky-50", cardClass: "bg-slate-900/90 border-sky-500/40 text-sky-100 shadow-2xl", accent: "#38BDF8" },
+  { id: "ancient-mosaic", name: "موزاييك أثري ذهبي", bgClass: "bg-radial from-stone-900 via-stone-950 to-black text-stone-100", cardClass: "bg-stone-900/90 border-[#D4AF37]/50 text-stone-100 shadow-2xl", accent: "#EAB308" }
+];
+
 export default function SarahaPage() {
   const params = useParams();
   const slug = params?.slug as string | undefined;
@@ -56,14 +65,6 @@ export default function SarahaPage() {
   const [isCreatingLink, setIsCreatingLink] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  // Background Theme Definitions
-  const SARAHA_THEMES = [
-    { id: "orthodox-parchment", name: "ورق بردي وقور", bgClass: "bg-[#FAF9F5] text-stone-900", cardClass: "bg-white/95 border-[#D4AF37]/40 shadow-xl", accent: "#D4AF37" },
-    { id: "sacred-burgundy", name: "عنابي كنسي ديري", bgClass: "bg-radial from-[#4A0012] via-[#240008] to-stone-950 text-stone-100", cardClass: "bg-[#33000C]/90 border-amber-500/40 text-stone-100 shadow-2xl", accent: "#E5A93C" },
-    { id: "monastery-candle", name: "ضوء شموع ديرية", bgClass: "bg-radial from-amber-950/60 via-stone-950 to-black text-amber-50", cardClass: "bg-stone-900/90 border-amber-600/40 text-amber-100 shadow-2xl", accent: "#F59E0B" },
-    { id: "celestial-blue", name: "سماء الأيقونة الزرقاء", bgClass: "bg-radial from-sky-950 via-slate-950 to-black text-sky-50", cardClass: "bg-slate-900/90 border-sky-500/40 text-sky-100 shadow-2xl", accent: "#38BDF8" },
-    { id: "ancient-mosaic", name: "موزاييك أثري ذهبي", bgClass: "bg-radial from-stone-900 via-stone-950 to-black text-stone-100", cardClass: "bg-stone-900/90 border-[#D4AF37]/50 text-stone-100 shadow-2xl", accent: "#EAB308" }
-  ];
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }: any) => {

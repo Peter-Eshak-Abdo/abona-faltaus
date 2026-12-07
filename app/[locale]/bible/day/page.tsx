@@ -1,11 +1,13 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import { useStoredState } from "@/lib/use-stored-state";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { FaBookOpen, FaPlus, FaCopy, FaEdit, FaTrash, FaCheck, FaTimes, FaArrowLeft } from "react-icons/fa";
 import BackButton from "@/components/navigation/BackButton";
 
 type DayHistory = { code: string; title: string };
+const NO_HISTORY: DayHistory[] = [];
 
 export default function DayPortalPage() {
   const router = useRouter();
@@ -14,27 +16,17 @@ export default function DayPortalPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [mode, setMode] = useState<"enter" | "create">("enter");
   const [error, setError] = useState("");
-  const [history, setHistory] = useState<DayHistory[]>([]);
+  const [history, setHistory] = useStoredState<DayHistory[]>("my_days_history", NO_HISTORY);
   const [editingCode, setEditingCode] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
 
-  useEffect(() => {
-    const saved = localStorage.getItem("my_days_history");
-    if (saved) {
-      setHistory(JSON.parse(saved));
-    }
-  }, []);
-
   const saveHistory = (newCode: string, newTitle: string, existingHistory: DayHistory[] = history) => {
-    const updated = [...existingHistory];
-    const index = updated.findIndex((h) => h.code === newCode);
-    if (index > -1) {
-      updated[index].title = newTitle;
-    } else {
-      updated.unshift({ code: newCode, title: newTitle });
-    }
-    setHistory(updated);
-    localStorage.setItem("my_days_history", JSON.stringify(updated));
+    const exists = existingHistory.some((h) => h.code === newCode);
+    setHistory(
+      exists
+        ? existingHistory.map((h) => (h.code === newCode ? { ...h, title: newTitle } : h))
+        : [{ code: newCode, title: newTitle }, ...existingHistory],
+    );
   };
 
   const removeFromHistory = async (codeToRemove: string) => {
@@ -42,9 +34,7 @@ export default function DayPortalPage() {
 
     await supabase.from("meeting_days").delete().eq("code", codeToRemove);
 
-    const updated = history.filter((h) => h.code !== codeToRemove);
-    setHistory(updated);
-    localStorage.setItem("my_days_history", JSON.stringify(updated));
+    setHistory(history.filter((h) => h.code !== codeToRemove));
   };
 
   const handleEnterDay = async () => {

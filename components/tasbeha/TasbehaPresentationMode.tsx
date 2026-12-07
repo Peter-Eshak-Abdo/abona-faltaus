@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useEffectEvent, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import {
   FaTimes,
@@ -79,19 +79,21 @@ export default function TasbehaPresentationMode({ tasbeha, onClose }: Props) {
     }
   };
 
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') {
+      handleNext();
+    } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+      handlePrev();
+    } else if (e.key === 'Escape') {
+      onClose();
+    }
+  });
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') {
-        handleNext();
-      } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
-        handlePrev();
-      } else if (e.key === 'Escape') {
-        onClose();
-      }
-    };
+    const handleKeyDown = (e: KeyboardEvent) => onKeyDown(e);
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, presentationSlides.length]);
+  }, []);
 
   return (
     <div

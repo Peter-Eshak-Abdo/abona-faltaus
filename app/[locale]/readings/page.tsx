@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useEffectEvent, useRef } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import BackButton from "@/components/navigation/BackButton";
 import { format } from "date-fns";
@@ -283,8 +283,9 @@ export default function KatamarosPage() {
     }
   };
 
+  const fetchReadingsEvent = useEffectEvent(fetchReadings);
   useEffect(() => {
-    fetchReadings(date);
+    fetchReadingsEvent(date);
   }, [date]);
 
   const changeDateByDays = (days: number) => {

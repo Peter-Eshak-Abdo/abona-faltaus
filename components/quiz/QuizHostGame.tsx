@@ -1,5 +1,6 @@
 "use client"
-import { useState, useEffect, useRef } from "react"
+import Image from "next/image";
+import { useState, useEffect, useEffectEvent, useRef } from "react"
 import { supabase } from "@/lib/supabase"
 import { motion, AnimatePresence, animate } from "framer-motion"
 import { Button } from "@/components/ui/button"
@@ -28,9 +29,29 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
   const [answerDistribution, setAnswerDistribution] = useState<number[]>([0, 0, 0, 0]); // لحفظ توزيع الإجابات
   const [isIntro, setIsIntro] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
-  const [displayGroups, setDisplayGroups] = useState(groups);
+  const [scoreboardRevealed, setScoreboardRevealed] = useState(false);
   const [podiumStep, setPodiumStep] = useState(0);
-  const prevGroupsRef = useRef(groups);
+  // تجميد الاسكور القديم أثناء مقدمة كل سؤال عشان نقارن بيه في السكوربورد
+  // (state يتعدّل أثناء الـ render بدل ref يتقري أثناء الـ render)
+  const [prevGroups, setPrevGroups] = useState(groups);
+  if (gs.phase === 'question' && isIntro && prevGroups !== groups) {
+    setPrevGroups(groups);
+  }
+
+  // بداية مرحلة جديدة: مقدمة 4 ثواني للسؤال، وإعادة أنيميشن السكوربورد (state يتعدّل أثناء الـ render)
+  const phaseKey = `${gs.phase}:${gs.current_question_index}`;
+  const [seenPhaseKey, setSeenPhaseKey] = useState<string | null>(null);
+  if (phaseKey !== seenPhaseKey) {
+    setSeenPhaseKey(phaseKey);
+    setScoreboardRevealed(false);
+    if (gs.phase === 'question') {
+      setIsIntro(true);
+      setTimer(4);
+    }
+  }
+
+  // السكوربورد: نعرض الترتيب القديم أولاً، وبعد ثانية الجديد لتبدأ الحركة
+  const displayGroups = gs.phase === 'scoreboard' && !scoreboardRevealed ? prevGroups : groups;
 
   const currentQuestion = quiz?.questions?.[gs.current_question_index] || null;
   const qTime = currentQuestion?.timeLimit || 20;
@@ -86,43 +107,60 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
     } else stopAllMusic();
   }, [gs.phase, isIntro]);
 
-  // تجميد الاسكور القديم في بداية السؤال فقط عشان نقارن بيه في السكوربورد
-  useEffect(() => {
-    if (gs.phase === 'question' && isIntro) {
-      prevGroupsRef.current = groups;
+  const goToPhase = async (newPhase: string, nextIndex?: number) => {
+    const updateData: any = { phase: newPhase, current_question_index: nextIndex ?? gs.current_question_index };
+    const { data } = await supabase.from("game_state").update(updateData).eq("quiz_id", quiz.id).select().single();
+    if (data) {
+      setGs(data);
+      if (newPhase === 'question') setAnswersCount(0);
     }
-  }, [gs.phase, isIntro, groups]);
+  };
 
-  // إدارة التايمر للسؤال
+  const handlePhaseEnd = () => {
+    stopAllMusic();
+    if (gs.phase === 'question') goToPhase('result');
+    else if (gs.phase === 'result') {
+      if (gs.current_question_index >= quiz.questions.length - 1) goToPhase('final');
+      else goToPhase('scoreboard');
+    } else if (gs.phase === 'scoreboard') {
+      goToPhase('question', gs.current_question_index + 1);
+    }
+  };
+
+  const onPhaseEnd = useEffectEvent(() => handlePhaseEnd());
+  const onTick = useEffectEvent(() => playAudio('/sounds/tick.mp3', false));
+  const readTimer = useEffectEvent(() => timer);
+
+  // إدارة التايمر للسؤال: interval واحد لكل مرحلة (مش كل ثانية)، والأصوات خارج الـ state updater
   useEffect(() => {
     if (gs.phase !== 'question') return;
-    if (timer <= 0 && !isIntro) {
-      handlePhaseEnd();
+    let left = readTimer();
+    if (left <= 0) {
+      if (!isIntro) onPhaseEnd();
       return;
     }
     const interval = setInterval(() => {
-      setTimer((p) => {
-        const newTime = p > 0 ? p - 1 : 0;
-        if (newTime <= 5 && newTime > 0) playAudio('/sounds/tick.mp3', false);
-        return newTime;
-      });
+      left -= 1;
+      setTimer(Math.max(0, left));
+      if (left <= 5 && left > 0) onTick();
+      if (left <= 0) {
+        clearInterval(interval);
+        if (!isIntro) onPhaseEnd();
+      }
     }, 1000);
     return () => clearInterval(interval);
-  }, [timer, gs.phase, isIntro]);
+  }, [gs.phase, isIntro]);
 
   // التخطي التلقائي عند إجابة كل الفرق
   useEffect(() => {
     if (gs.phase === 'question' && !isIntro && groups.length > 0 && answersCount >= groups.length) {
-      handlePhaseEnd();
+      onPhaseEnd();
     }
   }, [answersCount, groups.length, gs.phase, isIntro]);
 
   // إعداد التايمر للمرحلة الجديدة
   useEffect(() => {
     if (gs.phase === 'question') {
-      setIsIntro(true);
-      setTimer(4);
-      // playAudio('/sounds/intro.mp3', false);
       const timeout = setTimeout(() => { setIsIntro(false); setTimer(qTime); }, 4000);
       return () => clearTimeout(timeout);
     }
@@ -132,7 +170,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
   useEffect(() => {
     if (gs.phase === 'result' || gs.phase === 'scoreboard') {
       const autoSkip = setTimeout(() => {
-        handlePhaseEnd();
+        onPhaseEnd();
       }, 5000); // 5 ثواني وتنتقل للمرحلة اللي بعدها
       return () => clearTimeout(autoSkip);
     }
@@ -180,15 +218,10 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
   useEffect(() => {
     if (gs.phase === 'scoreboard') {
       playAudio('/sounds/score-up.mp3', false);
-      setDisplayGroups(prevGroupsRef.current); // عرض الترتيب القديم أولاً
-      const t = setTimeout(() => {
-        setDisplayGroups(groups); // تحديث للترتيب الجديد بعد ثانية لتفعيل الأنيميشن
-      }, 1000);
+      const t = setTimeout(() => setScoreboardRevealed(true), 1000);
       return () => clearTimeout(t);
-    } else {
-      setDisplayGroups(groups);
     }
-  }, [gs.phase, groups]);
+  }, [gs.phase]);
 
   // تتابع المرحلة النهائية (التشويق)
   useEffect(() => {
@@ -221,26 +254,6 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
     return () => { supabase.removeChannel(channel); };
   }, [gs.phase, gs.current_question_index, quiz.id, currentQuestion]);
 
-  const goToPhase = async (newPhase: string, nextIndex?: number) => {
-    const updateData: any = { phase: newPhase, current_question_index: nextIndex ?? gs.current_question_index };
-    const { data } = await supabase.from("game_state").update(updateData).eq("quiz_id", quiz.id).select().single();
-    if (data) {
-      setGs(data);
-      if (newPhase === 'question') setAnswersCount(0);
-    }
-  };
-
-  const handlePhaseEnd = () => {
-    stopAllMusic();
-    if (gs.phase === 'question') goToPhase('result');
-    else if (gs.phase === 'result') {
-      if (gs.current_question_index >= quiz.questions.length - 1) goToPhase('final');
-      else goToPhase('scoreboard');
-    } else if (gs.phase === 'scoreboard') {
-      goToPhase('question', gs.current_question_index + 1);
-    }
-  };
-
   const progress = gs.phase === 'question' ? Math.min(100, (timer / qTime) * 100) : 100;
   const isDanger = timer < 5 && gs.phase === 'question' && !isIntro;
 
@@ -268,7 +281,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
           {winners[2] && (
             <motion.div initial={{ y: "100%" }} animate={{ y: podiumStep >= 1 ? 0 : "100%" }} transition={{ type: "spring", bounce: 0.3 }}
               className="bg-orange-800 w-1/3 p-2 flex flex-col items-center rounded-t-2xl shadow-lg border-t-4 border-orange-500" style={{ height: '50%' }}>
-              <img src={winners[2].saint_image || '/placeholder.png'} className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
+              <Image src={winners[2].saint_image || '/images/logo.webp'} alt={winners[2].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
               <span className="text-[2vw] font-black text-center truncate w-full">{winners[2].group_name}</span>
               <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[2].members?.slice(0, 5).map((m: any, i: number) => <span key={i}>{m}</span>)}</div>
               <div className="mt-auto text-[5vw] font-black text-white/40">3</div>
@@ -280,7 +293,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
           {winners[0] && (
             <motion.div initial={{ y: "100%" }} animate={{ y: podiumStep >= 3 ? 0 : "100%" }} transition={{ type: "spring", bounce: 0.4 }}
               className="bg-yellow-500 w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-[0_0_50px_rgba(234,179,8,0.8)] border-t-8 border-white z-20" style={{ height: '95%' }}>
-              <img src={winners[0].saint_image || '/placeholder.png'} className="w-[9vw] h-[10vw] rounded-full object-cover mb-4 shadow-2xl border-4 border-white" />
+              <Image src={winners[0].saint_image || '/images/logo.webp'} alt={winners[0].group_name} width={360} height={400} sizes="10vw" className="w-[9vw] h-[10vw] rounded-full object-cover mb-4 shadow-2xl border-4 border-white" />
               <span className="text-[4vw] font-black text-center truncate w-full drop-shadow-lg">{winners[0].group_name}</span>
               <div className="flex flex-wrap justify-center gap-4 opacity-90 text-[1.8vw]">{winners[0].members?.slice(0, 5).map((m: any, i: number) => <span key={i}>{m}</span>)}</div>
               <div className="mt-auto text-[8vw] font-black text-white/50 drop-shadow-md">1</div>
@@ -292,7 +305,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
           {winners[1] && (
             <motion.div initial={{ y: "100%" }} animate={{ y: podiumStep >= 2 ? 0 : "100%" }} transition={{ type: "spring", bounce: 0.3 }}
               className="bg-gray-400 w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-lg border-t-4 border-gray-200" style={{ height: '70%' }}>
-              <img src={winners[1].saint_image || '/placeholder.png'} className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
+              <Image src={winners[1].saint_image || '/images/logo.webp'} alt={winners[1].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
               <span className="text-[3.5vw] font-black text-center truncate w-full">{winners[1].group_name}</span>
               <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[1].members?.slice(0, 5).map((m: any, i: number) => <span key={i}>{m}</span>)}</div>
               <div className="mt-auto text-[7vw] font-black text-white/40">2</div>
@@ -407,7 +420,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
             <div className="w-full flex flex-col gap-4 relative">
               <AnimatePresence>
                 {[...displayGroups].sort((a, b) => b.score - a.score).slice(0, 5).map((g, i: number) => {
-                  const oldGroupData = prevGroupsRef.current.find((pg: any) => pg.id === g.id);
+                  const oldGroupData = prevGroups.find((pg: any) => pg.id === g.id);
                   const oldScore = oldGroupData ? oldGroupData.score : 0;
 
                   return (

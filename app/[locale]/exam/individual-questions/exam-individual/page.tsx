@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useEffectEvent, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import { useStoredState } from "@/lib/use-stored-state";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import html2canvas from "html2canvas";
@@ -24,18 +25,13 @@ import {
   type PublicQuizLevelQuestion
 } from "@/lib/church-quiz-levels";
 
+const NO_PROFILE: { userName?: string } = {};
+
 function IndividualQuizArena() {
   const searchParams = useSearchParams()!;
 
   const levelParam = Number(searchParams.get("level") || 1);
-  const categoriesParam = useSearchParams().get("categories")?.split(",") || [
-    "coptic",
-    "hymns",
-    "history",
-    "bible",
-    "dogma",
-    "rites",
-  ];
+  const categoriesKey = searchParams.get("categories") || "coptic,hymns,history,bible,dogma,rites";
   const countParam = Number(searchParams.get("count") || 10);
   const timeLimitParam = Number(searchParams.get("time") || 30);
 
@@ -51,7 +47,6 @@ function IndividualQuizArena() {
   const [isFinished, setIsFinished] = useState(false);
   const [timeLeft, setTimeLeft] = useState(timeLimitParam);
   const [timerRunning, setTimerRunning] = useState(true);
-  const [userName, setUserName] = useState("");
 
   // Load questions matching level and categories. The server picks & shuffles them and never sends
   // the answers (they are revealed per question by /api/exam/individual/verify).
@@ -59,7 +54,7 @@ function IndividualQuizArena() {
     let cancelled = false;
     const qs = new URLSearchParams({
       level: String(levelParam),
-      categories: categoriesParam.join(","),
+      categories: categoriesKey,
       count: String(countParam),
     });
     fetch(`/api/exam/individual/questions?${qs}`, { cache: "no-store" })
@@ -77,49 +72,44 @@ function IndividualQuizArena() {
     return () => {
       cancelled = true;
     };
-  }, [levelParam, categoriesParam.join(","), countParam, timeLimitParam]);
+  }, [levelParam, categoriesKey, countParam, timeLimitParam]);
 
-  // Load User Name if saved
-  useEffect(() => {
-    const savedStats = localStorage.getItem("church_quiz_user_profile");
-    if (savedStats) {
-      try {
-        const parsed = JSON.parse(savedStats);
-        if (parsed.userName) setUserName(parsed.userName);
-      } catch {}
-    }
-  }, []);
+  // User name saved in the quiz profile (if any)
+  const [savedProfile] = useStoredState<{ userName?: string }>("church_quiz_user_profile", NO_PROFILE);
+  const userName = savedProfile.userName ?? "";
 
   const currentQuestion = questions[currentIdx];
 
-  // Timer Countdown
-  useEffect(() => {
-    if (!timerRunning || isFinished || timeLeft <= 0 || !currentQuestion) return;
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleTimeOut();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [timerRunning, isFinished, timeLeft, currentQuestion]);
-
-  const [verifiedAnswers, setVerifiedAnswers] = useState<Record<string, { isCorrect: boolean; correctAnswer: string; explanation: string }>>({});
-
-  const handleTimeOut = () => {
+  const handleTimeOut = useEffectEvent(() => {
     if (!currentQuestion) return;
     if (!selectedAnswers[currentQuestion.id]) {
       setSelectedAnswers((prev) => ({ ...prev, [currentQuestion.id]: "__TIMEOUT__" }));
       setShowExplanation(true);
       setStreak(0);
     }
-  };
+  });
+  const readTimeLeft = useEffectEvent(() => timeLeft);
+
+  // Timer countdown: one interval per question/run (not re-created every tick), and the timeout
+  // side effects run outside the state updater (updaters must stay pure; StrictMode calls them twice).
+  useEffect(() => {
+    if (!timerRunning || isFinished || !currentQuestion) return;
+    let left = readTimeLeft();
+    if (left <= 0) return;
+
+    const timer = setInterval(() => {
+      left -= 1;
+      setTimeLeft(Math.max(0, left));
+      if (left <= 0) {
+        clearInterval(timer);
+        handleTimeOut();
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timerRunning, isFinished, currentQuestion]);
+
+  const [verifiedAnswers, setVerifiedAnswers] = useState<Record<string, { isCorrect: boolean; correctAnswer: string; explanation: string }>>({});
 
   const handleSelectAnswer = async (option: string) => {
     if (selectedAnswers[currentQuestion?.id]) return; // already answered

@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { toast } from 'sonner';
 
 interface AdminReview {
@@ -24,7 +24,10 @@ export default function AdminReviews() {
     setReviews(data);
   };
 
-  useEffect(() => { fetchAll(); }, []);
+  const fetchAllEvent = useEffectEvent(fetchAll);
+  useEffect(() => {
+    fetchAllEvent();
+  }, []);
 
   const sendReply = async (id: string, userId: string | null) => {
     await fetch('/api/admin/reply', {

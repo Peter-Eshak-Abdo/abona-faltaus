@@ -21,18 +21,29 @@ import {
   LEVEL_BADGES,
   type QuestionCounts
 } from "@/lib/church-quiz-levels";
+import { useStoredState } from "@/lib/use-stored-state";
+
+interface UserStats {
+  totalScore: number;
+  currentLevel: number;
+  solvedCount: number;
+  completedBadges: string[];
+  highestStreak: number;
+}
+
+const DEFAULT_STATS: UserStats = {
+  totalScore: 0,
+  currentLevel: 1,
+  solvedCount: 0,
+  completedBadges: ["1"],
+  highestStreak: 0,
+};
 
 export default function IndividualQuestionsHub() {
   const router = useRouter();
 
   // User Profile & Stats from localStorage
-  const [userStats, setUserStats] = useState({
-    totalScore: 0,
-    currentLevel: 1,
-    solvedCount: 0,
-    completedBadges: ["1"],
-    highestStreak: 0,
-  });
+  const [userStats] = useStoredState<UserStats>("church_quiz_user_profile", DEFAULT_STATS);
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     "coptic",
@@ -53,17 +64,6 @@ export default function IndividualQuestionsHub() {
       .then((r) => (r.ok ? r.json() : { counts: {} }))
       .then((d: { counts?: QuestionCounts }) => setQuestionCounts(d.counts || {}))
       .catch(() => setQuestionCounts({}));
-  }, []);
-
-  useEffect(() => {
-    try {
-      const savedStats = localStorage.getItem("church_quiz_user_profile");
-      if (savedStats) {
-        setUserStats(JSON.parse(savedStats));
-      }
-    } catch (e) {
-      console.error(e);
-    }
   }, []);
 
   const toggleCategory = (catId: string) => {

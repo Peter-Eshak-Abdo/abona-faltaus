@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState, use } from "react"
+import { useEffect, useEffectEvent, useState, use } from "react"
 import { supabase } from "@/lib/supabase"
 import { GroupsSection } from "@/components/quiz/GroupsSection"
 import QRCodeSection from "@/components/quiz/QRCodeSection"
@@ -101,9 +101,10 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
 
   const actualQuizId = quiz?.id || quizId;
 
+  const refreshAllDataEvent = useEffectEvent(refreshAllData);
   // الاستدعاء عند فتح الصفحة
   useEffect(() => {
-    refreshAllData();
+    refreshAllDataEvent();
 
     // مراقبة الفرق
     const groupsChannel = supabase.channel(`groups-${actualQuizId}`)

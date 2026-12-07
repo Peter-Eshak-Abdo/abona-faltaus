@@ -1,7 +1,8 @@
 // app/settings/page.tsx
 'use client';
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useEffectEvent, useMemo } from "react";
+import { useIsClient, useOnlineStatus } from "@/lib/use-stored-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,7 +40,8 @@ export default function SettingsView() {
   );
   const [user, setUser] = useState<any>(null);
   const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useIsClient();
+  const isOfflineMode = !useOnlineStatus();
 
   const [isOptedIn, setIsOptedIn] = useState(false);
   const [tags, setTags] = useState<Record<string, string>>({});
@@ -51,11 +53,8 @@ export default function SettingsView() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [isOfflineMode, setIsOfflineMode] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-
+  // One-time load on mount; an effect event so it reads the current `t` without re-running.
+  const loadInitialData = useEffectEvent(() => {
     const initNotifications = async () => {
       if (typeof window === "undefined") return;
 
@@ -101,15 +100,12 @@ export default function SettingsView() {
       setLoading(false);
     };
 
-    const checkOfflineStatus = async () => {
-      setIsOfflineMode(!navigator.onLine);
-      window.addEventListener('offline', () => setIsOfflineMode(true));
-      window.addEventListener('online', () => setIsOfflineMode(false));
-    };
-
     initNotifications();
     loadProfile();
-    checkOfflineStatus();
+  });
+
+  useEffect(() => {
+    loadInitialData();
   }, []);
 
   const toggleMainSubscription = async () => {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FaMusic,
@@ -18,19 +18,33 @@ import TasbehaNavbar from './TasbehaNavbar';
 import TasbehaVerseCard from './TasbehaVerseCard';
 import TasbehaHymnModal from './TasbehaHymnModal';
 import TasbehaPresentationMode from './TasbehaPresentationMode';
+import { useStoredState } from '@/lib/use-stored-state';
+
+type TasbehaFont = 'sm' | 'base' | 'lg' | 'xl';
+const DEFAULT_LANGS: Record<TasbehaLanguage, boolean> = {
+  arabic: true,
+  coptic_arabic: true,
+  coptic: true,
+  english: false,
+};
+const FONT_STORAGE = {
+  parse: (raw: string): TasbehaFont => {
+    if (raw === 'sm' || raw === 'base' || raw === 'lg' || raw === 'xl') return raw;
+    throw new Error('invalid tasbeha_font');
+  },
+  serialize: String,
+};
 
 export default function TasbehaClient() {
   const [activeTasbeha, setActiveTasbeha] = useState<TasbehaDocument>(ALL_TASBEHA[0]);
   const [activeRole, setActiveRole] = useState<ParticipantRole>('all');
   const [activeTone, setActiveTone] = useState<'adam' | 'watos' | 'both'>('both');
-  const [enabledLanguages, setEnabledLanguages] = useState<Record<TasbehaLanguage, boolean>>({
-    arabic: true,
-    coptic_arabic: true,
-    coptic: true,
-    english: false,
-  });
+  const [enabledLanguages, setEnabledLanguages] = useStoredState<Record<TasbehaLanguage, boolean>>(
+    'tasbeha_langs',
+    DEFAULT_LANGS,
+  );
   const [layoutMode, setLayoutMode] = useState<TasbehaLayoutMode>('stacked');
-  const [fontSize, setFontSize] = useState<'sm' | 'base' | 'lg' | 'xl'>('base');
+  const [fontSize, setFontSize] = useStoredState<TasbehaFont>('tasbeha_font', 'base', FONT_STORAGE);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeGroupId, setActiveGroupId] = useState<string | undefined>(undefined);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
@@ -39,38 +53,12 @@ export default function TasbehaClient() {
   const [isPresentationOpen, setIsPresentationOpen] = useState(false);
   const [showIndexDrawer, setShowIndexDrawer] = useState(false);
 
-  // Ensure initial activeTasbeha is never empty or desynced
-  useEffect(() => {
-    if (!activeTasbeha && ALL_TASBEHA.length > 0) {
-      setActiveTasbeha(ALL_TASBEHA[0]);
-    }
-  }, [activeTasbeha]);
-
-  // Persistence in localStorage
-  useEffect(() => {
-    const savedLangs = localStorage.getItem('tasbeha_langs');
-    if (savedLangs) {
-      try {
-        setEnabledLanguages(JSON.parse(savedLangs));
-      } catch {}
-    }
-    const savedFont = localStorage.getItem('tasbeha_font');
-    if (savedFont && ['sm', 'base', 'lg', 'xl'].includes(savedFont)) {
-      setFontSize(savedFont as any);
-    }
-  }, []);
-
   const toggleLanguage = (lang: TasbehaLanguage) => {
-    setEnabledLanguages((prev) => {
-      const updated = { ...prev, [lang]: !prev[lang] };
-      localStorage.setItem('tasbeha_langs', JSON.stringify(updated));
-      return updated;
-    });
+    setEnabledLanguages((prev) => ({ ...prev, [lang]: !prev[lang] }));
   };
 
-  const handleFontSizeChange = (size: 'sm' | 'base' | 'lg' | 'xl') => {
+  const handleFontSizeChange = (size: TasbehaFont) => {
     setFontSize(size);
-    localStorage.setItem('tasbeha_font', size);
   };
 
   // Filter groups and sections

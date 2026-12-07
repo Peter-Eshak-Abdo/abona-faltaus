@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useEffectEvent, useMemo } from "react";
 import {
   ClipboardList,
   Plus,
@@ -102,9 +102,10 @@ export default function ChurchFormsDashboardPage() {
     }
   };
 
+  const fetchServantFormsEvent = useEffectEvent(fetchServantForms);
   useEffect(() => {
     if (user?.id) {
-      fetchServantForms();
+      fetchServantFormsEvent();
     }
   }, [user?.id]);
 

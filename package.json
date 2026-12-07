@@ -108,6 +108,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.2.1",
     "jest": "^30.3.0",
+    "jest-environment-jsdom": "^30.5.2",
     "next-sitemap": "^4.2.3",
     "playwright-core": "^1.65.2",
     "postcss": "^8.5.10",
