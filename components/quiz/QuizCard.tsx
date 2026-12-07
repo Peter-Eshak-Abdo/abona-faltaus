@@ -57,7 +57,7 @@ export function QuizCard({ quiz, onEdit, onDelete, index }: QuizCardProps) {
   const [showPreview, setShowPreview] = useState(false);
 
   // حساب الوقت التقديري: (4 ثواني عرض + وقت السؤال + 5 ثواني إجابة + 3 ثواني ترتيب) * عدد الأسئلة + 20 ثانية للنهاية
-  const estimatedSeconds = quiz.questions?.reduce((acc: number, q: any) => acc + 4 + (q.timeLimit || 20) + 5 + 3, 0) + 20;
+  const estimatedSeconds = quiz.questions?.reduce((acc: number, q) => acc + 4 + (q.timeLimit || 20) + 5 + 3, 0) + 20;
   const mins = Math.floor(estimatedSeconds / 60);
   const secs = estimatedSeconds % 60;
   const rawDate = quiz.created_at || quiz.createdAt;

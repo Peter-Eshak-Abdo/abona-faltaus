@@ -48,7 +48,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
         schema: 'public',
         table: 'quiz_groups',
         filter: `quiz_id=eq.${quizId}`
-      }, (payload: any) => {
+      }, (payload) => {
         setTakenSaints(prev => [...prev, payload.new.group_name]);
         setTakenMembers(prev => [...prev, ...(payload.new.members || [])]);
       })
@@ -56,7 +56,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
 
     const gameChannel = supabase.channel(`game-state-${quizId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_state', filter: `quiz_id=eq.${quizId}` },
-        (payload: any) => {
+        (payload) => {
           const teamId = localStorage.getItem(`team_id_${quizId}`);
           if (payload.new.phase === "question" && teamId) {
             router.push(`/exam/quiz/quiz/${quizId}/play`);

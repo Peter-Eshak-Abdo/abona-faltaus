@@ -99,7 +99,7 @@ export default function HomeClient() {
     checkUser();
 
     if (window.location.hash) {
-      const { data: authListener } = supabase.auth.onAuthStateChange((event: string, session: any) => {
+      const { data: authListener } = supabase.auth.onAuthStateChange((event: string, session) => {
         if (event === 'SIGNED_IN') {
           setUser(session?.user);
           window.history.replaceState(null, '', window.location.pathname);

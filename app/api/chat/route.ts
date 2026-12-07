@@ -49,7 +49,7 @@ async function searchBible(searchTerm: string) {
       .ilike("plain_text", `%${searchTerm}%`)
       .limit(5);
 
-    return (data || []).map((v: any) => ({
+    return (data || []).map((v) => ({
       text: v.vocalized_text,
       ref: `${v.book_name?.replace(/^\d+-/, "")} ${v.chapter_number}:${v.verse_number}`,
     }));

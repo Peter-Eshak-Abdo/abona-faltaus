@@ -48,7 +48,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
 
     const channel = supabase.channel(`game-${quizId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_state', filter: `quiz_id=eq.${quizId}` },
-        async (payload: any) => {
+        async (payload) => {
           setGameState(payload.new);
           setHasAnswered(false);
           try {
@@ -67,7 +67,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
 
     // تحديث السكور الخاص بالفريق Live
     const channelTeam = supabase.channel(`t-${teamId}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'quiz_groups', filter: `id=eq.${teamId}` },
-      (p: any) => setTeam(p.new)).subscribe();
+      (p) => setTeam(p.new)).subscribe();
 
     return () => { supabase.removeChannel(channel); supabase.removeChannel(channelTeam); };
   }, [quizId]);

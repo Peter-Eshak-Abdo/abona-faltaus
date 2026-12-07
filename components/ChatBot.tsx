@@ -109,7 +109,7 @@ export default function ChatBot() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
         setUser({
           id: session.user.id,
@@ -138,7 +138,7 @@ export default function ChatBot() {
       .order("created_at", { ascending: true });
 
     if (msgs) {
-      setMessages(msgs.map((m: any) => ({ id: m.id, role: m.role, content: m.content })));
+      setMessages(msgs.map((m) => ({ id: m.id, role: m.role, content: m.content })));
     }
     setIsLoading(false);
   };

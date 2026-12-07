@@ -17,7 +17,7 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session: any) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session) => {
       if (event === "SIGNED_IN" && session) {
         router.push("/auth/profile");
       }

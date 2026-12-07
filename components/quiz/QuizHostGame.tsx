@@ -188,7 +188,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
 
         if (data) {
           const dist = [0, 0, 0, 0];
-          data.forEach((ans: any) => {
+          data.forEach((ans) => {
             let optionIndex = -1;
             // 1. لو الإجابة محفوظة كرقم (Number) أو رقم جوه نص (String Number)
             if (ans.selected_option !== null && !isNaN(ans.selected_option)) {
@@ -246,7 +246,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
     fetchInitialAnswers();
 
     const channel = supabase.channel(`ans-${gs.current_question_index}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'answers', filter: `quiz_id=eq.${quiz.id}` }, (payload: any) => {
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'answers', filter: `quiz_id=eq.${quiz.id}` }, (payload) => {
         if (String(payload.new.question_id) === String(gs.current_question_index)) {
           setAnswersCount(prev => prev + 1);
         }
