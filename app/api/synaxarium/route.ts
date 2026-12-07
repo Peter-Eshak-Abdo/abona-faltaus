@@ -90,10 +90,12 @@ function loadAllSynaxariumIndex(): SynaxariumStory[] {
 
       try {
         const fileContent = fs.readFileSync(filePath, "utf-8");
-        const parsed: any = yaml.load(fileContent);
+        const parsed = yaml.load(fileContent) as {
+      commemorations?: Array<{ title?: { arabic?: string; english?: string }; text?: { arabic?: string; english?: string } } & Record<string, unknown>>;
+    } | null;
 
         if (parsed && Array.isArray(parsed.commemorations)) {
-          parsed.commemorations.forEach((item: any, idx: number) => {
+          parsed.commemorations.forEach((item, idx: number) => {
             const titleAr = item.title?.arabic || "";
             const titleEn = item.title?.english || "";
             const textAr = item.text?.arabic || "";

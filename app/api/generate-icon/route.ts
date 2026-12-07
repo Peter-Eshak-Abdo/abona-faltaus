@@ -82,7 +82,7 @@ async function preparePromptAndInsight(
     });
 
     const textOutput = response.text || "";
-    let parsed: any = {};
+    let parsed: { englishPrompt?: string; theologicalInsight?: string; copticInscription?: string } = {};
     try {
       const jsonMatch = textOutput.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || textOutput.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
@@ -115,21 +115,28 @@ async function preparePromptAndInsight(
 
 
 // دالة مساعدة لاستخراج رابط الصورة من مخرجات Replicate
-function extractImageUrl(output: any): string | null {
-  const rawItem = Array.isArray(output) ? output[0] : output;
+// (string | URL | FileOutput{ url(): URL } | { url: string | URL }, possibly wrapped in an array)
+function extractImageUrl(output: unknown): string | null {
+  const rawItem: unknown = Array.isArray(output) ? output[0] : output;
   if (!rawItem) return null;
   let resultUrl = "";
 
   if (typeof rawItem === "string") {
     resultUrl = rawItem;
-  } else if (rawItem?.href) {
-    resultUrl = String(rawItem.href);
-  } else if (typeof rawItem?.url === "function") {
-    resultUrl = String(rawItem.url());
-  } else if (rawItem?.url?.href) {
-    resultUrl = String(rawItem.url.href);
-  } else if (rawItem?.url) {
-    resultUrl = String(rawItem.url);
+  } else if (typeof rawItem === "object") {
+    const item = rawItem as { href?: unknown; url?: unknown };
+    const url = item.url;
+    if (item.href) {
+      resultUrl = String(item.href);
+    } else if (typeof url === "function") {
+      resultUrl = String((url as () => unknown).call(item));
+    } else if (url && typeof url === "object" && "href" in url) {
+      resultUrl = String((url as { href: unknown }).href);
+    } else if (url) {
+      resultUrl = String(url);
+    } else {
+      resultUrl = String(rawItem);
+    }
   } else {
     resultUrl = String(rawItem);
   }
@@ -261,7 +268,7 @@ async function generateWithImagen3(
 
   try {
     const ai = new GoogleGenAI({ apiKey: geminiKey });
-    const response: any = await ai.models.generateImages({
+    const response = await ai.models.generateImages({
       model: "imagen-3.0-generate-002",
       prompt: promptText,
       config: {

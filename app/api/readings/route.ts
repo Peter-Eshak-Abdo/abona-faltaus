@@ -18,8 +18,18 @@ const MONTH_SLUGS: Record<number, string> = {
   10: "paona", 11: "epep", 12: "mesra", 13: "nasie",
 };
 
-let bibleCache: Record<string, any> | null = null;
-let copticBibleCache: Record<string, any> | null = null;
+type ArVerse = { verse: number; text_vocalized?: string; text?: string; text_plain?: string };
+type ArBook = { abbrev: string; name?: string; chapters: ArVerse[][] };
+/** chapter number -> verse number -> texts */
+type CopticChapters = Record<string, Record<string, { coptic?: string; translation?: string }>>;
+type CopticBook = { name: string; chapters: CopticChapters };
+type Localized = { arabic?: string; coptic?: string; english?: string };
+/** One reading in the coptish datastore: a title plus text (string, localized object, or a list). */
+type ReadingItem = { title?: Localized; text?: string | Localized | Array<string | Localized> };
+type SynaxariumFile = { commemorations?: Array<{ title?: Localized; text?: Localized }> };
+
+let bibleCache: Record<string, ArBook> | null = null;
+let copticBibleCache: Record<string, CopticBook> | null = null;
 const BOOK_NAME_MAP: Record<string, string> = {};
 
 function normalizeArabicText(str = "") {
@@ -85,9 +95,9 @@ function loadBible() {
   try {
     initBookNameMap();
     if (!bibleCache && fs.existsSync(BIBLE_FILE)) {
-      const rawBible = JSON.parse(fs.readFileSync(BIBLE_FILE, "utf-8"));
+      const rawBible: ArBook[] = JSON.parse(fs.readFileSync(BIBLE_FILE, "utf-8"));
       bibleCache = {};
-      rawBible.forEach((book: any) => {
+      rawBible.forEach((book) => {
         if (book.abbrev && bibleCache) {
           bibleCache[book.abbrev] = book;
         }
@@ -113,7 +123,7 @@ function loadBible() {
         "3JN": "3jn", JUD: "jude", REV: "re"
       };
 
-      const processCopticSection = (sec: Record<string, any>) => {
+      const processCopticSection = (sec: Record<string, CopticChapters>) => {
         for (const [bName, chMap] of Object.entries(sec)) {
           const abbrev = ABBREV_MAP[bName] || bName.toLowerCase();
           copticBibleCache![abbrev] = {
@@ -161,7 +171,7 @@ function fetchVocalizedVerses(bookAbbrev: string, startChap: number, startVerse:
     const toV = (c === endChap) ? endVerse : chapter.length;
 
     for (let v = fromV; v <= toV; v++) {
-      let verseObj = chapter[v - 1];
+      let verseObj: ArVerse | undefined = chapter[v - 1];
       if (!verseObj || verseObj.verse !== v) {
         verseObj = chapter.find((item) => item.verse === v);
       }
@@ -261,10 +271,10 @@ function loadSynaxariumForDay(month: number, day: number) {
     if (!fs.existsSync(filePath)) return [];
 
     const fileContent = fs.readFileSync(filePath, "utf-8");
-    const parsed: any = yaml.load(fileContent);
+    const parsed = yaml.load(fileContent) as SynaxariumFile | null;
 
     if (parsed && Array.isArray(parsed.commemorations)) {
-      return parsed.commemorations.map((item: any) => ({
+      return parsed.commemorations.map((item) => ({
         titleAr: item.title?.arabic || "",
         titleEn: item.title?.english || "",
         textAr: item.text?.arabic || "",
@@ -278,7 +288,7 @@ function loadSynaxariumForDay(month: number, day: number) {
   }
 }
 
-function extractSectionTextWithVocalizedBible(sectionArray: any[], isCoptic = false): string {
+function extractSectionTextWithVocalizedBible(sectionArray: ReadingItem[] | undefined, isCoptic = false): string {
   if (!Array.isArray(sectionArray) || sectionArray.length === 0) return "";
   const parts: string[] = [];
 
@@ -298,18 +308,17 @@ function extractSectionTextWithVocalizedBible(sectionArray: any[], isCoptic = fa
     }
 
     // 2. Fallback to datastore text
-    if (Array.isArray(item?.text)) {
-      for (const t of item.text) {
-        if (isCoptic && t?.coptic) parts.push(t.coptic);
-        else if (!isCoptic && t?.arabic) parts.push(t.arabic);
-        else if (typeof t === "string") parts.push(t);
+    const pick = (t: string | Localized | undefined): string | undefined =>
+      typeof t === "string" ? t : isCoptic ? t?.coptic : t?.arabic;
+    const text = item?.text;
+    if (Array.isArray(text)) {
+      for (const t of text) {
+        const s = pick(t);
+        if (s) parts.push(s);
       }
-    } else if (isCoptic && item?.text?.coptic) {
-      parts.push(item.text.coptic);
-    } else if (!isCoptic && item?.text?.arabic) {
-      parts.push(item.text.arabic);
-    } else if (typeof item?.text === "string") {
-      parts.push(item.text);
+    } else {
+      const s = pick(text);
+      if (s) parts.push(s);
     }
   }
 

@@ -27,8 +27,8 @@ export const getSupabaseClient = (): SupabaseClient => {
 // Proxy شفاف يضمن استدعاء العميل المناسب وفقاً للبيئة الحالية (Client vs Server)
 export const supabase = new Proxy({} as ReturnType<typeof getSupabaseClient>, {
   get(_target, prop) {
-    const client = getSupabaseClient() as any;
-    const value = client[prop];
+    const client = getSupabaseClient();
+    const value = Reflect.get(client, prop);
     if (typeof value === "function") {
       return value.bind(client);
     }

@@ -1,10 +1,10 @@
 // Client-safe (no data imports).
-import type { LiturgyDocument } from './types';
+import type { LiturgyDocument, ParticipantRole } from './types';
 
 export function filterLiturgySections(
   doc: LiturgyDocument,
   options: {
-    role?: any;
+    role?: ParticipantRole;
     searchQuery?: string;
     groupId?: string;
   }

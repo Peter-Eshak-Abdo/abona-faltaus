@@ -60,7 +60,7 @@ export async function POST(request: Request) {
   ]
 }`;
 
-    let generatedQuiz: any = null;
+    let generatedQuiz: { title?: string; description?: string; questions?: unknown } | null = null;
     let lastError: unknown = null;
 
     for (const modelName of MODELS) {

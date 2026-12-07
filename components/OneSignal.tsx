@@ -20,9 +20,10 @@ export default function PushNotificationSetup() {
           appId,
           allowLocalhostAsSecureOrigin: process.env.NODE_ENV === 'development',
           debug: false,
+          // The SDK types require every bell option even when the bell is disabled.
           notifyButton: {
             enable: false,
-          } as any,
+          } as Parameters<typeof OneSignal.init>[0]["notifyButton"],
           welcomeNotification: {
             disable: true,
             message: '',

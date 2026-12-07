@@ -42,6 +42,9 @@ const getCopticDate = () => {
   return `${copticDay} ${months[copticMonth]} ${copticYear} ش`;
 };
 
+/** Subset of GitHub's list-commits response used by the "last update" widget. */
+type GitHubCommit = { commit: { author: { name: string }; committer: { date: string }; message: string } };
+
 export default function HomeClient() {
   const router = useRouter();
   const t = useTranslations("Home");
@@ -154,7 +157,7 @@ export default function HomeClient() {
         let totalCommits = 0;
 
         if (commits && commits.length > 0) {
-          const myCommit = commits.find((c: any) => !c.commit.author.name.includes('dependabot')) || commits[0];
+          const myCommit = (commits as GitHubCommit[]).find((c) => !c.commit.author.name.includes('dependabot')) || commits[0];
           const commitObj = myCommit.commit;
           const commitDate = new Date(commitObj.committer.date);
 

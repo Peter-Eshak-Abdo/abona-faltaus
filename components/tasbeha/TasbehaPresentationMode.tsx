@@ -26,7 +26,7 @@ export default function TasbehaPresentationMode({ tasbeha, onClose }: Props) {
       sectionTitle: string;
       tone?: string;
       side: 'qebli' | 'bahri';
-      verses: any[];
+      verses: TasbehaVerse[];
     }[] = [];
 
     let currentSide: 'qebli' | 'bahri' = 'qebli';

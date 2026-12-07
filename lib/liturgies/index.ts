@@ -31,7 +31,7 @@ export function buildCanonicalFullLiturgy(anaphoraType: 'basil' | 'gregory' | 'c
   const anaphoraDoc = anaphoraType === 'gregory' ? gregoryLiturgy : anaphoraType === 'cyril' ? cyrilLiturgy : basilLiturgy;
   
   // Find annual incense & liturgy files from full dataset
-  const rawAnnual = (fullLiturgiesData as any[]).find((d) => d.id === '00-القداس-السنوى');
+  const rawAnnual = (fullLiturgiesData as unknown as LiturgyDocument[]).find((d) => (d.id as string) === '00-القداس-السنوى');
   const annualGroups: LiturgyGroup[] = rawAnnual ? rawAnnual.groups : [];
 
   const matinsGroup = annualGroups.find((g) => g.title?.arabic?.includes('رفع بخور باكر')) || basilLiturgy.groups[0];
@@ -101,7 +101,7 @@ export const CANONICAL_CYRIL_LITURGY = buildCanonicalFullLiturgy('cyril');
 import elnozhaAnnualLiturgyData from './data/elnozha_annual_liturgy.json';
 import elnozhaOccasionsData from './data/elnozha_occasions_liturgies.json';
 
-export const ELNOZHA_ANNUAL_LITURGY: LiturgyDocument = (elnozhaAnnualLiturgyData as any[])[0] || CANONICAL_BASIL_LITURGY;
+export const ELNOZHA_ANNUAL_LITURGY: LiturgyDocument = (elnozhaAnnualLiturgyData as unknown as LiturgyDocument[])[0] || CANONICAL_BASIL_LITURGY;
 
 export const ALL_LITURGIES: LiturgyDocument[] = [
   ELNOZHA_ANNUAL_LITURGY,
@@ -109,8 +109,8 @@ export const ALL_LITURGIES: LiturgyDocument[] = [
   CANONICAL_CYRIL_LITURGY,
   fractionsLiturgy,
   distributionLiturgy,
-  ...(elnozhaOccasionsData as any as LiturgyDocument[]),
-  ...(fullLiturgiesData as any as LiturgyDocument[]).filter((d) => (d.id as string) !== '00-القداس-السنوى' && (d.id as string) !== 'basil')
+  ...(elnozhaOccasionsData as unknown as LiturgyDocument[]),
+  ...(fullLiturgiesData as unknown as LiturgyDocument[]).filter((d) => (d.id as string) !== '00-القداس-السنوى' && (d.id as string) !== 'basil')
 ];
 
 export function getLiturgyById(id: string): LiturgyDocument {

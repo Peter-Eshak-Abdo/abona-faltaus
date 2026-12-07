@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { FileContext } from '@/lib/coptic-service';
+import type { FileContext, LocalizedText, DatastoreSection, DatastoreReading } from '@/lib/coptic-service';
 import { getDisplayName } from '@/lib/mappings';
 
 type Props = {
@@ -105,7 +105,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
   // --------------------------------------------------------------------------
 
   // 1. عارض وحدة النص (سطر واحد بكل اللغات المتاحة)
-  const TextUnit = ({ content, isGrid = false, index = 0 }: { content: any, isGrid?: boolean, index?: number }) => {
+  const TextUnit = ({ content, isGrid = false, index = 0 }: { content: LocalizedText, isGrid?: boolean, index?: number }) => {
     // تحديد عدد الأعمدة بناء على اللغات المفعلة
     const activeLangs = [showCoptic, showArabic, showEnglish].filter(Boolean).length;
 
@@ -140,12 +140,12 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
 
   // 2. نمط الصلوات (Prayer Style - Grid)
   // يستخدم عندما نجد Sections في الملف
-  const renderPrayerStyle = (sections: any[]) => {
+  const renderPrayerStyle = (sections: DatastoreSection[]) => {
     return sections.map((section, idx: number) => (
       <div key={idx} className="mb-2">
         {section.title && <h3 className="text-center font-bold text-gray-400 mb-2">{section.title}</h3>}
         <div className="border rounded-lg overflow-hidden shadow-sm">
-          {section.verses && Array.isArray(section.verses) && section.verses.map((verse: any, vIdx: number) => (
+          {section.verses && Array.isArray(section.verses) && section.verses.map((verse, vIdx: number) => (
             <TextUnit key={vIdx} content={verse} index={vIdx} isGrid={true} />
           ))}
         </div>
@@ -157,7 +157,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
   // يستخدم عندما نجد مفاتيح قطمارس (Vespers, Gospel, etc.)
   const renderReadingStyle = (readingKeys: typeof LITURGY_KEYS) => {
     return readingKeys.map((item) => {
-      const readingData = (data as any)[item.key];
+      const readingData = data[item.key] as DatastoreReading[] | undefined;
       // التأكد أن البيانات مصفوفة
       if (!readingData || !Array.isArray(readingData)) return null;
 
@@ -182,7 +182,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
                 {/* نص القراءة (المصفوفة المتداخلة) */}
                 {block.text && Array.isArray(block.text) && (
                   <div>
-                    {block.text.map((paragraph: any, pIdx: number) => (
+                    {block.text.map((paragraph, pIdx: number) => (
                       <TextUnit key={pIdx} content={paragraph} index={pIdx} isGrid={false} />
                     ))}
                   </div>
@@ -257,7 +257,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
 
           <div className="p-2 md:p-2">
             {isPrayer ? (
-              renderPrayerStyle(data.sections)
+              renderPrayerStyle(data.sections ?? [])
             ) : isReading ? (
               renderReadingStyle(availableReadings)
             ) : (

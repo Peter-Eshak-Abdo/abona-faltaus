@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { CopticSystemPrompt } from "@/lib/prompt";
 import quotesCacheData from "@/public/quotes.json";
 import topicsCacheData from "@/public/verses_topics.json";
+import { messageText, toCoreMessages, type IncomingMessage } from "@/lib/chat-messages";
 import { searchOrthodoxCorpus, buildOrthodoxRAGPrompt } from "@/lib/orthodox-rag";
 
 export const runtime = "nodejs";
@@ -63,13 +64,16 @@ import { getSubBotById } from "@/lib/orthodox-subbots";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
 
+type TopicVerse = { topic: string; verse: string; ref: string };
+type FatherQuote = { quote: string; author: string; topic?: string };
+
 export async function POST(request: Request) {
   const rateLimited = guardRateLimit(request, "chat", 15);
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 262144);
   if (tooLarge) return tooLarge;
   // 1. التحقق من صحة الطلب (Request Validation)
-  let messages: any[];
+  let messages: IncomingMessage[];
   let botId: string | undefined;
   try {
     const body = await request.json();
@@ -90,9 +94,7 @@ export async function POST(request: Request) {
 
   // 2. استخراج نص آخر رسالة للمستخدم مع التحقق من الحجم
   const lastMsg = messages[messages.length - 1];
-  const userText = Array.isArray(lastMsg?.parts)
-    ? lastMsg.parts.map((p: any) => p.text || "").join("")
-    : lastMsg?.content || "";
+  const userText = messageText(lastMsg);
 
   if (!userText.trim()) {
     return NextResponse.json({ error: "Empty message provided" }, { status: 400 });
@@ -112,13 +114,13 @@ export async function POST(request: Request) {
   const [bibleVerses, topicVerses, quotes, ragDocs] = await Promise.allSettled([
     searchBible(searchTerm),
     Promise.resolve(
-      (topicsCacheData as any[])
+      (topicsCacheData as TopicVerse[])
         .filter((v) => normalize(v.topic).includes(searchTerm))
         .slice(0, 5)
         .map((v) => ({ text: v.verse, ref: v.ref }))
     ),
     Promise.resolve(
-      (quotesCacheData as any[])
+      (quotesCacheData as FatherQuote[])
         .filter(
           (q) =>
             normalize(q.quote).includes(searchTerm) ||
@@ -154,12 +156,7 @@ ${currentBot.systemPrompt}
 ${ragContext}
 `;
 
-  const coreMessages = messages.map((m) => ({
-    role: m.role as "user" | "assistant",
-    content: Array.isArray(m.parts)
-      ? m.parts.map((p: any) => p.text || "").join("")
-      : m.content || "",
-  }));
+  const coreMessages = toCoreMessages(messages);
 
   // 4. تجربة النماذج بالترتيب مع Fallback تلقائي ومعالجة الأخطاء
   let lastError: unknown = null;

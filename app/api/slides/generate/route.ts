@@ -124,7 +124,7 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
   ]
 }`;
 
-    let generatedJson: any = null;
+    let generatedJson: { slides?: unknown } | null = null;
     let lastError: unknown = null;
 
     for (const modelName of MODELS) {
@@ -139,8 +139,9 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
         const rawText = response.text.trim();
         const jsonMatch = rawText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          generatedJson = JSON.parse(jsonMatch[0]);
-          if (generatedJson.slides && Array.isArray(generatedJson.slides)) {
+          const parsed: { slides?: unknown } = JSON.parse(jsonMatch[0]);
+          generatedJson = parsed;
+          if (Array.isArray(parsed.slides)) {
             break;
           }
         }

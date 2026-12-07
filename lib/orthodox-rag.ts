@@ -15,7 +15,7 @@ export interface OrthodoxDocument {
   reference_location?: string;
   content: string;
   embedding?: number[];
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
   similarity?: number;
 }
 
@@ -26,12 +26,18 @@ export interface RAGSearchOptions {
   author?: string;
 }
 
-let localSearchExtractor: any = null;
+/** @xenova/transformers feature-extraction pipeline (only the call signature used here). */
+type FeatureExtractor = (
+  text: string,
+  options: { pooling: "mean"; normalize: boolean },
+) => Promise<{ data: ArrayLike<number> }>;
+
+let localSearchExtractor: FeatureExtractor | null = null;
 async function getLocalSearchExtractor() {
   if (!localSearchExtractor) {
     try {
       const { pipeline } = await import("@xenova/transformers");
-      localSearchExtractor = await pipeline("feature-extraction", "Xenova/all-mpnet-base-v2");
+      localSearchExtractor = (await pipeline("feature-extraction", "Xenova/all-mpnet-base-v2")) as unknown as FeatureExtractor;
     } catch (e) {
       console.warn("Could not load local Xenova transformer:", errorMessage(e));
     }
@@ -58,7 +64,9 @@ export async function generateOrthodoxEmbedding(text: string): Promise<number[]>
           },
         });
 
-        const values = (response as any).embedding?.values || (response as any).embeddings?.[0]?.values;
+        // current SDK: embeddings[]; some models/versions answered with a single `embedding`
+        const legacy = response as { embedding?: { values?: number[] } };
+        const values = response.embeddings?.[0]?.values || legacy.embedding?.values;
         if (values && Array.isArray(values) && values.length === 768) {
           return values;
         }

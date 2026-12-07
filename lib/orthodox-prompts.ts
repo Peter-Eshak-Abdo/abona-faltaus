@@ -155,7 +155,7 @@ export function buildEnhancedOrthodoxPrompt(
   userQuery: string,
   style: IconStyleType = "coptic",
   theologicalGuardrails = true
-): { finalPrompt: string; styleDetails: StyleDefinition; detectedSaint?: any } {
+): { finalPrompt: string; styleDetails: StyleDefinition; detectedSaint?: ReturnType<typeof lookupSaintIcon> } {
   const styleDef = ICON_STYLES[style] || ICON_STYLES.coptic;
   const saint = lookupSaintIcon(userQuery);
 
