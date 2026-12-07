@@ -357,7 +357,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("API /api/generate-icon error:", error);
     return NextResponse.json(
-      { error: "حدث خطأ غير متوقع أثناء توليد الأيقونة", details: errorMessage(error) },
+      { error: "حدث خطأ غير متوقع أثناء توليد الأيقونة" },
       { status: 500 }
     );
   }

@@ -1,4 +1,5 @@
 'use client';
+import type { ElementType } from "react";
 
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -45,7 +46,7 @@ export default function LiturgyVerseCard({
 
   const roleMeta: Record<
     ParticipantRole,
-    { label: string; bg: string; text: string; border: string; icon: any }
+    { label: string; bg: string; text: string; border: string; icon: ElementType }
   > = {
     all: {
       label: t('roles.all'),

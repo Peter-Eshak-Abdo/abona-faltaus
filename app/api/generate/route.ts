@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import Replicate from "replicate";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
 
 const replicate = new Replicate({
   auth: process.env.REPLICATE_API_TOKEN,
@@ -60,7 +59,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Generation Error:", error);
     return NextResponse.json(
-      { error: errorMessage(error) || "Failed to generate image" },
+      { error: "Failed to generate image" },
       { status: 500 },
     );
   }

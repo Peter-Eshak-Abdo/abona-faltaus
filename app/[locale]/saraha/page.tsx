@@ -28,6 +28,23 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
+import type { User } from "@supabase/supabase-js";
+
+/** saraha_links row (public view: id/slug/title/description/is_active; owner view adds user_id). */
+interface SarahaLink {
+  id: string;
+  slug: string;
+  title: string;
+  description?: string | null;
+  is_active?: boolean;
+  user_id?: string;
+}
+
+interface SarahaMessage {
+  id: string;
+  content: string;
+  created_at: string;
+}
 
 // Background Theme Definitions
 const SARAHA_THEMES = [
@@ -42,19 +59,19 @@ export default function SarahaPage() {
   const params = useParams();
   const slug = params?.slug as string | undefined;
 
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   // حالة صفحة المخدوم (إرسال سؤال)
-  const [linkData, setLinkData] = useState<any>(null);
+  const [linkData, setLinkData] = useState<SarahaLink | null>(null);
   const [loadingLink, setLoadingLink] = useState(false);
   const [questionText, setQuestionText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isSentSuccess, setIsSentSuccess] = useState(false);
 
   // حالة لوحة تحكم الخادم (Dashboard)
-  const [myLinks, setMyLinks] = useState<any[]>([]);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [myLinks, setMyLinks] = useState<SarahaLink[]>([]);
+  const [messages, setMessages] = useState<SarahaMessage[]>([]);
   const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [newSlug, setNewSlug] = useState("");
@@ -67,7 +84,7 @@ export default function SarahaPage() {
 
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }: any) => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user || null);
       setAuthLoading(false);
     });

@@ -143,7 +143,7 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
 `;
 
     let generatedText = "";
-    let lastError: any = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -168,10 +168,10 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
     }
 
     if (!generatedText) {
+      console.error("notes/generate: all models failed:", lastError);
       return NextResponse.json(
         {
           error: "تعذر توليد الدرس حالياً. يرجى المحاولة مرة أخرى.",
-          details: lastError?.message,
         },
         { status: 503 },
       );
@@ -186,7 +186,7 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
   } catch (error) {
     console.error("Notes generate route error:", error);
     return NextResponse.json(
-      { error: errorMessage(error) || "Internal server error" },
+      { error: "Internal server error" },
       { status: 500 },
     );
   }

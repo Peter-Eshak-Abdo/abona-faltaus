@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
 import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 
@@ -243,9 +242,9 @@ export async function POST(req: Request) {
       }
     });
 
-    const buffer: any = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
+    const buffer = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
 
-    return new Response(buffer, {
+    return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -257,7 +256,7 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("Advanced PPTX Export Error:", error);
     return NextResponse.json(
-      { error: errorMessage(error) || "فشل تصدير العرض التقديمي" },
+      { error: "فشل تصدير العرض التقديمي" },
       { status: 500 }
     );
   }

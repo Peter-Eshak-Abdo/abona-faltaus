@@ -19,7 +19,7 @@ export default function VoiceRecorderButton({
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const startRecording = async () => {
     setStatusMessage("");
@@ -100,7 +100,7 @@ export default function VoiceRecorderButton({
 
   const startWebSpeechFallback = () => {
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       toast.error("التسجيل الصوتي غير مدعوم في متصفحك الحالي. يرجى الكتابة يدوياً.");
@@ -114,7 +114,7 @@ export default function VoiceRecorderButton({
       recognition.maxAlternatives = 1;
       recognition.continuous = false;
 
-      recognition.onresult = (event: any) => {
+      recognition.onresult = (event) => {
         const transcript = event.results[0]?.[0]?.transcript || "";
         if (transcript) {
           onTranscript(transcript);
@@ -124,7 +124,7 @@ export default function VoiceRecorderButton({
         setStatusMessage("");
       };
 
-      recognition.onerror = (e: any) => {
+      recognition.onerror = (e) => {
         console.error("Web Speech API error:", e);
         toast.error("تعذر التقاط الصوت، يمكنك المحاولة مرة أخرى.");
         setIsRecording(false);

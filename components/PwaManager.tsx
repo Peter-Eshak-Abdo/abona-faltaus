@@ -17,13 +17,13 @@ function isIosSafari(): boolean {
 function isInStandaloneMode(): boolean {
   if (typeof window === "undefined") return false;
   return (
-    ("standalone" in window.navigator && (window.navigator as any).standalone === true) ||
+    window.navigator.standalone === true ||
     window.matchMedia("(display-mode: standalone)").matches
   );
 }
 
 export default function PwaManager() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPwaMessage, setShowPwaMessage] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
   const [installStatus, setInstallStatus] = useState<"idle" | "installing" | "installed">("idle");
@@ -45,7 +45,7 @@ export default function PwaManager() {
     }
 
     // Android/Desktop → استمع لـ beforeinstallprompt
-    const handleBeforeInstallPrompt = (e: any) => {
+    const handleBeforeInstallPrompt = (e: BeforeInstallPromptEvent) => {
       e.preventDefault();
       setDeferredPrompt(e);
       setShowPwaMessage(true);

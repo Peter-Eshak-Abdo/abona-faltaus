@@ -36,20 +36,32 @@ interface UserProfile {
   updated_at: string;
 }
 
+interface Conversation {
+  id: string;
+  title: string;
+  created_at?: string;
+}
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+}
+
 export default function ChatBot() {
   const searchParams = useSearchParams();
   const [user, setUser] = useState<UserProfile | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [convId, setConvId] = useState<string | null>(null);
-  const [convs, setConvs] = useState<any[]>([]);
+  const [convs, setConvs] = useState<Conversation[]>([]);
 
   // إدارة البوت المتخصص المختار
   const [selectedBotId, setSelectedBotId] = useState<string>("general-abona");
   const currentPersona = getSubBotById(selectedBotId);
 
   // إدارة الرسائل والـ Loading يدوياً لضمان الاستقرار
-  const [messages, setMessages] = useState<any[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -92,7 +104,7 @@ export default function ChatBot() {
   }, []);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }: any) => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
       if (session?.user) {
         setUser({
           id: session.user.id,
@@ -144,7 +156,7 @@ export default function ChatBot() {
   };
 
   // --- دالة الإرسال اليدوية "المضادة للرصاص" ---
-  const onFormSubmit = async (e: React.FormEvent) => {
+  const onFormSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
     const text = input.trim();
     if (!text || isLoading || !user) return;
@@ -159,7 +171,7 @@ export default function ChatBot() {
     }
 
     setIsLoading(true);
-    const userMsg = { id: Date.now().toString(), role: "user", content: text };
+    const userMsg: ChatMessage = { id: Date.now().toString(), role: "user", content: text };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
 
@@ -202,7 +214,8 @@ export default function ChatBot() {
       setMessages((prev) => [...prev, { id: aiMsgId, role: "assistant", content: "" }]);
 
       while (true) {
-        const { done, value } = await (reader?.read() as any);
+        if (!reader) break;
+        const { done, value } = await reader.read();
         if (done) break;
 
         const chunk = decoder.decode(value);
@@ -417,7 +430,7 @@ export default function ChatBot() {
                   (e.ctrlKey || e.metaKey)
                 ) {
                   e.preventDefault();
-                  onFormSubmit(e as any);
+                  onFormSubmit(e);
                 }
               }}
             />

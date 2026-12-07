@@ -1,4 +1,5 @@
 "use client";
+import type { ElementType } from "react";
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -19,7 +20,7 @@ interface Step {
   title: string;
   subtitle: string;
   desc: string;
-  icon: any;
+  icon: ElementType;
   color: string;
   highlightAction: string;
 }

@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 
@@ -89,6 +88,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ html: fullHtml });
   } catch (error) {
     console.error("PDF Generate Error:", error);
-    return NextResponse.json({ error: errorMessage(error) || "Failed to generate PDF HTML" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to generate PDF HTML" }, { status: 500 });
   }
 }

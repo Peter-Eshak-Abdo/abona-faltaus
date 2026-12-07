@@ -221,7 +221,7 @@ export default function UnifiedAl7anClient() {
   const setupAudioAnalyser = () => {
     if (!audioRef.current || audioCtxRef.current) return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioCtx();
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 64;

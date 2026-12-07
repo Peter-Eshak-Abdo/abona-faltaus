@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { supabase } from "@/lib/supabase";
+import type { User } from "@supabase/supabase-js";
 
 interface UserHeaderProps {
-  user?: any;
+  user?: User | null;
 }
 
 export default function UserHeader({ user }: UserHeaderProps) {

@@ -4,7 +4,6 @@ import path from "path";
 import yaml from "js-yaml";
 import { determineLiturgyDayContext } from "@/lib/coptic-liturgical-engine";
 import { bookNames, shortBookNames } from "@/lib/books";
-import { errorMessage } from "@/lib/error-message";
 
 // Paths
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -397,7 +396,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Katamaros server error:", error);
     return NextResponse.json(
-      { error: "Internal Server Error", details: errorMessage(error) },
+      { error: "Internal Server Error" },
       { status: 500 }
     );
   }

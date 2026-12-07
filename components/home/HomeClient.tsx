@@ -24,6 +24,7 @@ import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import Widgets from "./Widgets";
 import { Trophy } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
 
 const Background = dynamicImport(() => import("./Background"), { ssr: false });
 const MysteriousExperience = dynamicImport(() => import("./MysteriousExperience").then(m => m.MysteriousExperience), { ssr: false });
@@ -71,7 +72,7 @@ export default function HomeClient() {
   const [commitCount, setCommitCount] = useState(0);
   const [copticDate, setCopticDate] = useState("");
   const [mounted, setMounted] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [showExploreHint, setShowExploreHint] = useState(false);
   const [menuRadius, setMenuRadius] = useState(135);
   const [isMobile, setIsMobile] = useState(false);
@@ -101,7 +102,7 @@ export default function HomeClient() {
     if (window.location.hash) {
       const { data: authListener } = supabase.auth.onAuthStateChange((event: string, session) => {
         if (event === 'SIGNED_IN') {
-          setUser(session?.user);
+          setUser(session?.user ?? null);
           window.history.replaceState(null, '', window.location.pathname);
         }
       });
@@ -195,7 +196,7 @@ export default function HomeClient() {
 
     // تأخير جلب تحديثات GitHub بعد اكتمال تفاعل الصفحة
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      (window as any).requestIdleCallback(() => fetchLastCommit());
+      window.requestIdleCallback(() => fetchLastCommit());
     } else {
       setTimeout(fetchLastCommit, 2000);
     }

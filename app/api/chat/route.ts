@@ -162,7 +162,7 @@ ${ragContext}
   }));
 
   // 4. تجربة النماذج بالترتيب مع Fallback تلقائي ومعالجة الأخطاء
-  let lastError: any = null;
+  let lastError: unknown = null;
   for (const modelName of MODELS) {
     try {
       const result = await streamText({
@@ -184,7 +184,6 @@ ${ragContext}
   return NextResponse.json(
     {
       error: "الخدمة مشغولة أو تواجه ضغطاً حالياً، يرجى المحاولة بعد لحظات.",
-      details: lastError?.message || "All models failed",
     },
     { status: 503 }
   );

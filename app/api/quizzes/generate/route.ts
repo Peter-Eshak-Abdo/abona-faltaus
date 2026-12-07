@@ -61,7 +61,7 @@ export async function POST(request: Request) {
 }`;
 
     let generatedQuiz: any = null;
-    let lastError: any = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -91,8 +91,9 @@ export async function POST(request: Request) {
     }
 
     if (!generatedQuiz || !Array.isArray(generatedQuiz.questions)) {
+      console.error("quizzes/generate: all models failed:", lastError);
       return NextResponse.json(
-        { error: "فشل توليد المسابقة بالذكاء الاصطناعي، يرجى المحاولة مرة أخرى.", details: lastError?.message },
+        { error: "فشل توليد المسابقة بالذكاء الاصطناعي، يرجى المحاولة مرة أخرى." },
         { status: 500 }
       );
     }
@@ -100,6 +101,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, quiz: generatedQuiz });
   } catch (err) {
     console.error("Quiz generate API error:", err);
-    return NextResponse.json({ error: errorMessage(err) || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

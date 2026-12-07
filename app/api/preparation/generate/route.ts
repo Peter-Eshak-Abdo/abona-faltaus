@@ -56,7 +56,7 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
 اكتب الرد بتنسيق Markdown غني وجميل، مباشر ومريح للقراءة والتعديل والتصدير.`;
 
     let generatedText = "";
-    let lastError: any = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -78,8 +78,9 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
     }
 
     if (!generatedText) {
+      console.error("preparation/generate: all models failed:", lastError);
       return NextResponse.json(
-        { error: "تعذر توليد التحضير حالياً. يرجى المحاولة مرة أخرى.", details: lastError?.message },
+        { error: "تعذر توليد التحضير حالياً. يرجى المحاولة مرة أخرى." },
         { status: 503 }
       );
     }
@@ -87,6 +88,6 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
     return NextResponse.json({ result: generatedText });
   } catch (error) {
     console.error("Prep AI generate error:", error);
-    return NextResponse.json({ error: errorMessage(error) || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

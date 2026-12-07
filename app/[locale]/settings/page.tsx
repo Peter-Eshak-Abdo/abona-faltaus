@@ -16,6 +16,7 @@ import OneSignal from 'react-onesignal';
 import { Link } from "@/i18n/navigation";
 import BackButton from "@/components/navigation/BackButton";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
+import type { User as AuthUser } from "@supabase/supabase-js";
 
 const PRESET_COLORS = [
   { name: 'افتراضي', primary: '#4a0012', secondary: '#735c00' },
@@ -38,7 +39,7 @@ export default function SettingsView() {
     ],
     [t],
   );
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const { theme, setTheme } = useTheme();
   const mounted = useIsClient();
   const isOfflineMode = !useOnlineStatus();

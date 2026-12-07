@@ -12,10 +12,10 @@ export default function PushNotificationSetup() {
 
     const initOneSignal = async () => {
       try {
-        if (OneSignal.User?.PushSubscription || (window as any).OneSignalInitialized) {
+        if (OneSignal.User?.PushSubscription || window.OneSignalInitialized) {
           return;
         }
-        (window as any).OneSignalInitialized = true;
+        window.OneSignalInitialized = true;
         await OneSignal.init({
           appId,
           allowLocalhostAsSecureOrigin: process.env.NODE_ENV === 'development',
@@ -49,7 +49,7 @@ export default function PushNotificationSetup() {
 
     // تأخير التهيئة لما بعد تفاعل المتصفح لتخفيف الـ Main Thread
     if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(() => initOneSignal());
+      window.requestIdleCallback(() => initOneSignal());
     } else {
       setTimeout(initOneSignal, 2000);
     }

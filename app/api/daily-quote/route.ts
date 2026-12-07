@@ -3,7 +3,6 @@ export const dynamic = "force-dynamic";
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
 
 export async function GET(request: Request) {
   try {
@@ -87,6 +86,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ success: true, osData });
   } catch (error) {
-    return NextResponse.json({ error: errorMessage(error) }, { status: 500 });
+    console.error("daily-quote:", error);
+    return NextResponse.json({ error: "حدث خطأ غير متوقع" }, { status: 500 });
   }
 }

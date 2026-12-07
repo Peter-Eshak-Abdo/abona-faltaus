@@ -125,7 +125,7 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
 }`;
 
     let generatedJson: any = null;
-    let lastError: any = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -161,7 +161,7 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
   } catch (error) {
     console.error("AI Slides Generation Error:", error);
     return NextResponse.json(
-      { error: errorMessage(error) || "حدث خطأ أثناء إعداد العرض التقديمي" },
+      { error: "حدث خطأ أثناء إعداد العرض التقديمي" },
       { status: 500 }
     );
   }

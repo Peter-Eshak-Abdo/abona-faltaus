@@ -88,8 +88,8 @@ export default function LiturgiesClient({ summaries, initialLiturgy, initialInde
         setEnabledLanguages(JSON.parse(savedLangs));
       } catch {}
     }
-    const savedFont = localStorage.getItem('liturgy_font') as any;
-    if (savedFont) setFontSize(savedFont);
+    const savedFont = localStorage.getItem('liturgy_font');
+    if (savedFont === 'sm' || savedFont === 'base' || savedFont === 'lg' || savedFont === 'xl') setFontSize(savedFont);
   }, []);
 
   const toggleLanguage = (lang: LiturgyLanguage) => {

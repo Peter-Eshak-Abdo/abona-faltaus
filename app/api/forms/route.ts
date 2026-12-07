@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createClient } from "@/lib/supabase/server";
 import { quotePostgrestValue } from "@/lib/arabic-search";
 import { guardRateLimit, guardBodySize, UUID_RE } from "@/lib/api-guard";
+import type { ChurchFormResponse } from "@/types/forms";
 
 export const runtime = "nodejs";
 
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
         form.admin_collaborators.includes(currentUser.email.toLowerCase().trim());
 
       // إذا كان المالك أو المشرف، نرسل الردود. عدا ذلك (المخدوم)، لا نرسل الردود لمنع تسريب البيانات
-      let responses: any[] = [];
+      let responses: ChurchFormResponse[] = [];
       if (isOwner || isAdminCollaborator) {
         const { data: fetchedResponses } = await supabaseAdmin
           .from("church_form_responses")

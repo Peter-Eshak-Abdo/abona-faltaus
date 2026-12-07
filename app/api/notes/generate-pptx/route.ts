@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 
@@ -108,9 +107,9 @@ export async function POST(req: Request) {
       });
     }
 
-    const buffer:any = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
+    const buffer = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
 
-    return new Response(buffer, {
+    return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         "Content-Disposition": `attachment; filename="${encodeURIComponent(title || "lesson")}.pptx"`,
@@ -118,6 +117,6 @@ export async function POST(req: Request) {
     });
   } catch (error) {
     console.error("PPTX Generation Error:", error);
-    return NextResponse.json({ error: errorMessage(error) || "Failed to generate PPTX" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to generate PPTX" }, { status: 500 });
   }
 }

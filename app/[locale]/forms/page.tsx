@@ -26,23 +26,17 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
-
-interface FormField {
-  id: string;
-  label: string;
-  type: "text" | "paragraph" | "multiple_choice" | "rating";
-  options?: string[];
-  required: boolean;
-}
+import type { User } from "@supabase/supabase-js";
+import type { ChurchForm, ChurchFormResponse, FormField } from "@/types/forms";
 
 export default function ChurchFormsDashboardPage() {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   // States
-  const [forms, setForms] = useState<any[]>([]);
-  const [selectedForm, setSelectedForm] = useState<any | null>(null);
-  const [responses, setResponses] = useState<any[]>([]);
+  const [forms, setForms] = useState<ChurchForm[]>([]);
+  const [selectedForm, setSelectedForm] = useState<ChurchForm | null>(null);
+  const [responses, setResponses] = useState<ChurchFormResponse[]>([]);
   const [loadingResponses, setLoadingResponses] = useState(false);
   const [dashboardTab, setDashboardTab] = useState<"summary" | "individual">("summary");
   const [individualIndex, setIndividualIndex] = useState(0);
@@ -51,7 +45,7 @@ export default function ChurchFormsDashboardPage() {
   const fieldAnalytics = useMemo(() => {
     if (!selectedForm || responses.length === 0) return {};
     const stats: Record<string, Record<string, number>> = {};
-    selectedForm.fields?.forEach((f: any) => {
+    selectedForm.fields?.forEach((f) => {
       stats[f.id] = {};
       responses.forEach((r) => {
         const val = r.responses[f.id];
@@ -80,7 +74,7 @@ export default function ChurchFormsDashboardPage() {
   const [isAddingAdmin, setIsAddingAdmin] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }: any) => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user || null);
       setAuthLoading(false);
     });
@@ -109,7 +103,7 @@ export default function ChurchFormsDashboardPage() {
     }
   }, [user?.id]);
 
-  const loadFormResponses = async (form: any) => {
+  const loadFormResponses = async (form: ChurchForm) => {
     setSelectedForm(form);
     setLoadingResponses(true);
     try {
@@ -139,6 +133,7 @@ export default function ChurchFormsDashboardPage() {
 
   const handleCreateForm = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) return;
     if (!title.trim()) {
       toast.error("يرجى إدخال عنوان الاستبيان");
       return;
@@ -195,10 +190,7 @@ export default function ChurchFormsDashboardPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         toast.success(`تمت إضافة الخادم ${newAdminEmail} كـ Admin بنجاح!`);
-        setSelectedForm((prev: any) => ({
-          ...prev,
-          admin_collaborators: data.admins,
-        }));
+        setSelectedForm((prev) => (prev ? { ...prev, admin_collaborators: data.admins } : prev));
         setNewAdminEmail("");
       }
     } catch {
@@ -216,10 +208,10 @@ export default function ChurchFormsDashboardPage() {
     }
 
     const formFields = selectedForm.fields || [];
-    const headers = ["تاريخ التقديم", ...formFields.map((f: any) => f.label)];
+    const headers = ["تاريخ التقديم", ...formFields.map((f) => f.label)];
     const rows = responses.map((r) => {
       const dateStr = new Date(r.submitted_at).toLocaleString("ar-EG");
-      const answers = formFields.map((f: any) => `"${(r.responses[f.id] || "").replace(/"/g, '""')}"`);
+      const answers = formFields.map((f) => `"${String(r.responses[f.id] ?? "").replace(/"/g, '""')}"`);
       return [`"${dateStr}"`, ...answers].join(",");
     });
 
@@ -510,7 +502,7 @@ export default function ChurchFormsDashboardPage() {
 
                     {/* Per-field Analytics Breakdown */}
                     <div className="space-y-2">
-                      {(selectedForm.fields || []).map((field: any, idx: number) => {
+                      {(selectedForm.fields || []).map((field, idx: number) => {
                         const fieldStats = fieldAnalytics[field.id] || {};
                         const totalAnswers = Object.values(fieldStats).reduce((a, b) => a + b, 0);
 
@@ -586,7 +578,7 @@ export default function ChurchFormsDashboardPage() {
                       </div>
 
                       <div className="space-y-2">
-                        {(selectedForm.fields || []).map((f: any) => (
+                        {(selectedForm.fields || []).map((f) => (
                           <div
                             key={f.id}
                             className="bg-stone-50/80 dark:bg-zinc-800/40 p-2 rounded-2xl border border-stone-100 dark:border-zinc-800/60 space-y-1"

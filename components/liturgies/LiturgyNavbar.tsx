@@ -1,4 +1,5 @@
 'use client';
+import type { ElementType } from "react";
 
 import { useState } from 'react';
 import {
@@ -58,7 +59,7 @@ export default function LiturgyNavbar({
   const t = useTranslations('Liturgies');
   const [showSearch, setShowSearch] = useState(false);
 
-  const roles: { id: ParticipantRole; label: string; icon: any; color: string }[] = [
+  const roles: { id: ParticipantRole; label: string; icon: ElementType; color: string }[] = [
     { id: 'all', label: t('roles.all'), icon: FaChurch, color: 'text-neutral-300' },
     { id: 'priest', label: t('roles.priest'), icon: FaChurch, color: 'text-amber-400' },
     { id: 'deacon', label: t('roles.deacon'), icon: FaUserTie, color: 'text-emerald-400' },

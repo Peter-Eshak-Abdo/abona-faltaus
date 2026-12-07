@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -116,6 +115,6 @@ export async function POST(req: Request) {
     );
   } catch (error) {
     console.error("Transcribe API Error:", error);
-    return NextResponse.json({ error: errorMessage(error) || "حدث خطأ أثناء معالجة الصوت" }, { status: 500 });
+    return NextResponse.json({ error: "حدث خطأ أثناء معالجة الصوت" }, { status: 500 });
   }
 }

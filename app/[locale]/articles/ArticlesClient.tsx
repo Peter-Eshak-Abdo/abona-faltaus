@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { Heart, BookOpen, Clock, Tag, PlusCircle, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import type { User } from "@supabase/supabase-js";
 
 interface Article {
   id: string;
@@ -30,7 +31,7 @@ export default function ArticlesClient() {
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("faith");
   const [submitting, setSubmitting] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
 
   const categories = [
     { key: "all", label: t('categories.all') },
