@@ -7,6 +7,7 @@ import { QuizStats } from "@/components/quiz/QuizStats"
 import { Button } from "@/components/ui/button"
 import { Play, Loader2, RefreshCcw, KeyRound, ShieldAlert } from "lucide-react"
 import QuizHostGame from "@/components/quiz/QuizHostGame"
+import type { Quiz, Group, GameState } from "@/types/quiz"
 import { toast } from "sonner"
 import BackButton from "@/components/navigation/BackButton"
 
@@ -14,9 +15,9 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   const params = use(paramsPromise);
   const quizId = params.quizId;
 
-  const [quiz, setQuiz] = useState<any>(null);
-  const [groups, setGroups] = useState<any[]>([]);
-  const [gameState, setGameState] = useState<any>(null);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [gameState, setGameState] = useState<GameState | null>(null);
   const [isStarted, setIsStarted] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -118,7 +119,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
     const gameStateChannel = supabase.channel(`state-${actualQuizId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_state', filter: `quiz_id=eq.${actualQuizId}` },
         (payload) => {
-          setGameState(payload.new);
+          setGameState(payload.new as GameState);
         })
       .subscribe();
 
@@ -139,14 +140,14 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   const handleStart = async () => {
     if (!quiz?.questions?.length) return alert("خطأ: لا توجد أسئلة محملة!");
     if (groups.length === 0) return alert("يجب وجود فريق واحد على الأقل!");
-    const newState = { is_active: true, phase: 'question', current_question_index: 0 };
+    const newState = { is_active: true, phase: 'question' as const, current_question_index: 0 };
 
     // تحديث قاعدة البيانات
     const { error } = await supabase.from("game_state").update(newState).eq("quiz_id", actualQuizId);
 
     if (!error) {
       // تحديث الحالة محلياً عشان QuizHostGame يستلم البيانات الجديدة فوراً
-      setGameState((prev: any) => ({ ...prev, ...newState }));
+      setGameState((prev) => (prev ? { ...prev, ...newState } : prev));
       setIsStarted(true);
     }
   };
@@ -235,6 +236,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
               <span className="text-lg sm:text-xl font-black font-mono tracking-widest text-white" dir="ltr">{quiz.code}</span>
               <button
                 onClick={() => {
+                  if (!quiz.code) return;
                   navigator.clipboard.writeText(quiz.code);
                   alert(`تم نسخ الكود: ${quiz.code}`);
                 }}

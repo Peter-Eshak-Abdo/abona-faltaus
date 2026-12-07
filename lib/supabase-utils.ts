@@ -2,6 +2,23 @@ import { supabase } from "@/lib/supabase"
 import type { Quiz, Group, GameState } from "@/types/quiz";
 import { mergeAnswers, stripAnswers, type AnswerKey } from "@/lib/quiz-answers";
 
+/** Shape of a quizzes row as read here (public columns, local history or the offline cache). */
+type QuizRow = {
+  id: string;
+  code?: string;
+  admin_code?: string;
+  title?: string;
+  description?: string;
+  questions?: Array<{ correctAnswer?: number | null }>;
+  shuffle_questions?: boolean;
+  shuffle_choices?: boolean;
+  created_at?: string | number | Date;
+  created_by?: string;
+};
+
+export type NewGroup = { groupName: string; members: string[]; saintName?: string; saintImage?: string };
+export type QuizResponseInput = { questionIndex: number; choiceIndex: number; isCorrect: boolean; timeTaken: number };
+
 /** Columns any visitor may read. Correct answers are NOT here: they live in quiz_answer_keys. */
 const PUBLIC_QUIZ_COLUMNS =
   "id, title, description, questions, shuffle_questions, shuffle_choices, created_by, created_at, is_deleted, deleted_at, admin_code";
@@ -44,7 +61,7 @@ export const generateUniqueQuizCode = async (): Promise<string> => {
 export const createQuiz = async (quiz: Omit<Quiz, "id" | "createdAt"> & { code?: string }) => {
   const generatedCode = quiz.code || (await generateUniqueQuizCode());
   
-  const insertPayload: any = {
+  const insertPayload: Record<string, unknown> = {
     title: quiz.title,
     description: quiz.description,
     questions: quiz.questions,
@@ -86,7 +103,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   const isNumericCode = /^\d{8,10}$/.test(clean);
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
 
-  let data: any = null;
+  let data: QuizRow | null = null;
 
   if (isNumericCode) {
     // البحث في admin_code
@@ -123,7 +140,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
     try {
       const savedHistory = localStorage.getItem("my_quizzes_history");
       if (savedHistory) {
-        const history: any[] = JSON.parse(savedHistory);
+        const history: Array<{ id?: string; code?: string }> = JSON.parse(savedHistory);
         const match = history.find((h) => h.code === clean || h.id === clean);
         if (match && match.id) {
           const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("id", match.id).maybeSingle();
@@ -162,7 +179,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   } as unknown as Quiz;
 };
 
-export const updateQuiz = async (quizId: string, updates: any) => {
+export const updateQuiz = async (quizId: string, updates: Partial<Omit<Quiz, "id">>) => {
   // console.log("🛠️ جاري تحديث المسابقة رقم:", quizId, "بالبيانات:", updates);
 
   const { data, error } = await supabase
@@ -225,8 +242,8 @@ export const getUserQuizzes = async (userId: string): Promise<Quiz[]> => {
       id: string;
       questions: Array<Record<string, unknown>>;
       created_at: string | number | Date;
-      shuffle_questions: any;
-      shuffle_choices: any;
+      shuffle_questions: boolean;
+      shuffle_choices: boolean;
     }) => ({
       ...q,
       questions: keys.has(q.id) ? mergeAnswers(q.questions, keys.get(q.id)) : q.questions,
@@ -238,7 +255,7 @@ export const getUserQuizzes = async (userId: string): Promise<Quiz[]> => {
 };
 
 // --- Group Operations ---
-export const joinQuizAsGroup = async (quizId: string, groupData: any) => {
+export const joinQuizAsGroup = async (quizId: string, groupData: NewGroup) => {
   // التأكد من عدم تكرار اسم المجموعة
   const { data: existingGroup } = await supabase
     .from("quiz_groups")
@@ -278,7 +295,7 @@ export const getQuizGroups = (
     .select("*")
     .eq("quiz_id", quizId)
     .order("joined_at", { ascending: true })
-    .then(({ data }: { data: any }) => {
+    .then(({ data }) => {
       if (data) callback(data as unknown as Group[]);
     });
 
@@ -300,7 +317,7 @@ export const getQuizGroups = (
           .select("*")
           .eq("quiz_id", quizId)
           .order("joined_at", { ascending: true })
-          .then(({ data }: { data: any }) => {
+          .then(({ data }) => {
             if (data) callback(data as unknown as Group[]);
           });
       },
@@ -325,7 +342,7 @@ export const startQuiz = async (quizId: string) => {
       question_start_time: new Date().toISOString(),
       show_question_only: true,
     },
-    { onConflict: "quiz_id" } as any,
+    { onConflict: "quiz_id" },
   );
 
   if (error) {
@@ -374,7 +391,7 @@ export const subscribeToGameState = (
     .select("quiz_id, is_active, current_question_index, show_results")
     .eq("quiz_id", quizId)
     .maybeSingle()
-    .then(({ data }: { data: any }) => {
+    .then(({ data }) => {
       if (data) callback(data as unknown as GameState);
     });
 
@@ -403,7 +420,7 @@ export const subscribeToGameState = (
 export const submitResponse = async (
   quizId: string,
   groupId: string,
-  response: any,
+  response: QuizResponseInput,
 ) => {
   await supabase.from("quiz_responses").insert([
     {
@@ -450,7 +467,7 @@ export const getTrashedQuizzes = async (userId: string) => {
 
   return (data || []).map(
     (t: {
-      data: any;
+      data: unknown;
       id: string;
       deleted_at: string | number | Date;
       expires_at: string | number | Date;

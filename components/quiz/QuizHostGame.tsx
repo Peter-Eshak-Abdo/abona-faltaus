@@ -2,6 +2,7 @@
 import Image from "next/image";
 import { useState, useEffect, useEffectEvent, useRef } from "react"
 import { supabase } from "@/lib/supabase"
+import type { Quiz, Group, GameState, GamePhase } from "@/types/quiz"
 import { motion, AnimatePresence, animate } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { VolumeX, Volume2 } from "lucide-react"
@@ -22,7 +23,13 @@ const AnimatedNumber = ({ from, to }: { from: number, to: number }) => {
   return <span ref={nodeRef}>{from}</span>;
 };
 
-export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any) {
+interface QuizHostGameProps {
+  quiz: Quiz;
+  groups: Group[];
+  gameState: GameState;
+}
+
+export default function QuizHostGame({ quiz, groups, gameState: initialGS }: QuizHostGameProps) {
   const [gs, setGs] = useState(initialGS);
   const [timer, setTimer] = useState(0);
   const [answersCount, setAnswersCount] = useState(0);
@@ -107,8 +114,8 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
     } else stopAllMusic();
   }, [gs.phase, isIntro]);
 
-  const goToPhase = async (newPhase: string, nextIndex?: number) => {
-    const updateData: any = { phase: newPhase, current_question_index: nextIndex ?? gs.current_question_index };
+  const goToPhase = async (newPhase: GamePhase, nextIndex?: number) => {
+    const updateData: Partial<GameState> = { phase: newPhase, current_question_index: nextIndex ?? gs.current_question_index };
     const { data } = await supabase.from("game_state").update(updateData).eq("quiz_id", quiz.id).select().single();
     if (data) {
       setGs(data);
@@ -283,7 +290,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
               className="bg-orange-800 w-1/3 p-2 flex flex-col items-center rounded-t-2xl shadow-lg border-t-4 border-orange-500" style={{ height: '50%' }}>
               <Image src={winners[2].saint_image || '/images/logo.webp'} alt={winners[2].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
               <span className="text-[2vw] font-black text-center truncate w-full">{winners[2].group_name}</span>
-              <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[2].members?.slice(0, 5).map((m: any, i: number) => <span key={i}>{m}</span>)}</div>
+              <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[2].members?.slice(0, 5).map((m, i: number) => <span key={i}>{m}</span>)}</div>
               <div className="mt-auto text-[5vw] font-black text-white/40">3</div>
               <div className="text-[3vw] font-black text-orange-300">{winners[2].score}</div>
             </motion.div>
@@ -295,7 +302,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
               className="bg-yellow-500 w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-[0_0_50px_rgba(234,179,8,0.8)] border-t-8 border-white z-20" style={{ height: '95%' }}>
               <Image src={winners[0].saint_image || '/images/logo.webp'} alt={winners[0].group_name} width={360} height={400} sizes="10vw" className="w-[9vw] h-[10vw] rounded-full object-cover mb-4 shadow-2xl border-4 border-white" />
               <span className="text-[4vw] font-black text-center truncate w-full drop-shadow-lg">{winners[0].group_name}</span>
-              <div className="flex flex-wrap justify-center gap-4 opacity-90 text-[1.8vw]">{winners[0].members?.slice(0, 5).map((m: any, i: number) => <span key={i}>{m}</span>)}</div>
+              <div className="flex flex-wrap justify-center gap-4 opacity-90 text-[1.8vw]">{winners[0].members?.slice(0, 5).map((m, i: number) => <span key={i}>{m}</span>)}</div>
               <div className="mt-auto text-[8vw] font-black text-white/50 drop-shadow-md">1</div>
               <div className="text-[4vw] font-black text-white">{winners[0].score}</div>
             </motion.div>
@@ -307,7 +314,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
               className="bg-gray-400 w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-lg border-t-4 border-gray-200" style={{ height: '70%' }}>
               <Image src={winners[1].saint_image || '/images/logo.webp'} alt={winners[1].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
               <span className="text-[3.5vw] font-black text-center truncate w-full">{winners[1].group_name}</span>
-              <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[1].members?.slice(0, 5).map((m: any, i: number) => <span key={i}>{m}</span>)}</div>
+              <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[1].members?.slice(0, 5).map((m, i: number) => <span key={i}>{m}</span>)}</div>
               <div className="mt-auto text-[7vw] font-black text-white/40">2</div>
               <div className="text-[3vw] font-black text-gray-100">{winners[1].score}</div>
             </motion.div>
@@ -360,7 +367,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
 
             {!isIntro && (
               <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} className="flex-1 grid grid-cols-2 gap-4 p-4">
-                {currentQuestion?.choices.map((opt: any, i: number) => (
+                {currentQuestion?.choices.map((opt, i: number) => (
                   <div key={i} className={`rounded-2xl flex items-center justify-center p-1 text-center shadow-[0_8px_0_rgba(0,0,0,0.2)] border-2 border-white/10 ${['bg-red-500', 'bg-green-500', 'bg-blue-500', 'bg-yellow-500'][i]}`}>
                     <span className="text-[5vw] font-black drop-shadow-lg">{opt}</span>
                   </div>
@@ -377,7 +384,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
               <span className="text-[4vw] opacity-80 font-black uppercase tracking-widest text-center">النتيجة</span>
             </div>
             <div className="flex-1 grid grid-cols-2 gap-4 p-4 w-full max-w-7xl mx-auto">
-              {currentQuestion?.choices.map((opt: any, i: number) => {
+              {currentQuestion?.choices.map((opt, i: number) => {
                 const isCorrect = i === currentQuestion.correctAnswer;
                 return (
                   <motion.div
@@ -420,7 +427,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
             <div className="w-full flex flex-col gap-4 relative">
               <AnimatePresence>
                 {[...displayGroups].sort((a, b) => b.score - a.score).slice(0, 5).map((g, i: number) => {
-                  const oldGroupData = prevGroups.find((pg: any) => pg.id === g.id);
+                  const oldGroupData = prevGroups.find((pg) => pg.id === g.id);
                   const oldScore = oldGroupData ? oldGroupData.score : 0;
 
                   return (

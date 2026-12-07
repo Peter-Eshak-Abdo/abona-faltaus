@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState, useEffect, use, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
+import type { Quiz, Group, Saint } from "@/types/quiz"
 import { SAINTS_DATA } from "@/lib/saints-data"
 import { motion } from "framer-motion"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,8 +15,8 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
   const params = use(paramsPromise);
   const quizId = params.quizId;
   const router = useRouter();
-  const [quiz, setQuiz] = useState<any>(null);
-  const [selectedSaint, setSelectedSaint] = useState<any>(null);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [selectedSaint, setSelectedSaint] = useState<Saint | null>(null);
   const [members, setMembers] = useState<string[]>(Array(5).fill(""));
   const [loading, setLoading] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
@@ -34,8 +35,9 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
         const actualId = data.id;
         const { data: groupsData } = await supabase.from("quiz_groups").select("group_name, members").eq("quiz_id", actualId);
         if (groupsData) {
-          setTakenSaints((groupsData as any[]).map((g) => g.group_name));
-          setTakenMembers((groupsData as any[]).flatMap((g) => g.members || []));
+          const taken = groupsData as Array<Pick<Group, "group_name" | "members">>;
+          setTakenSaints(taken.map((g) => g.group_name));
+          setTakenMembers(taken.flatMap((g) => g.members || []));
         }
       }
     };

@@ -7,6 +7,9 @@ export interface Question {
   timeLimit: number;
 }
 
+/** A question as players receive it: the answer is never sent to the browser. */
+export type PublicQuestion = Omit<Question, "correctAnswer">;
+
 export interface Quiz {
   id: string;
   code?: string;
@@ -36,8 +39,12 @@ export interface Group {
   saint_image?: string;
 }
 
+/** Live-game phases driven by the host screen (game_state.phase). */
+export type GamePhase = "waiting" | "question" | "result" | "scoreboard" | "final";
+
 export interface GameState {
   quiz_id: string;
+  phase?: GamePhase;
   current_question_index: number;
   is_active: boolean;
   started_at: string | null;

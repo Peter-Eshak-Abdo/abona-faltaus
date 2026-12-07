@@ -1,6 +1,7 @@
 "use client"
 import { useState, useEffect, use } from "react"
 import { supabase } from "@/lib/supabase"
+import type { GameState, Group, PublicQuestion } from "@/types/quiz"
 import { motion, AnimatePresence } from "framer-motion"
 
 const COLORS = [
@@ -14,10 +15,10 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
   const params = use(paramsPromise);
   const quizId = params.quizId;
 
-  const [gameState, setGameState] = useState<any>(null);
-  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
+  const [gameState, setGameState] = useState<GameState | null>(null);
+  const [currentQuestion, setCurrentQuestion] = useState<PublicQuestion | null>(null);
   const [hasAnswered, setHasAnswered] = useState(false);
-  const [team, setTeam] = useState<any>(null);
+  const [team, setTeam] = useState<Group | null>(null);
   const [timer, setTimer] = useState(0);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
     const channel = supabase.channel(`game-${quizId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_state', filter: `quiz_id=eq.${quizId}` },
         async (payload) => {
-          setGameState(payload.new);
+          setGameState(payload.new as GameState);
           setHasAnswered(false);
           try {
             const resPlay = await fetch(`/api/quizzes/${quizId}/play-data`);
@@ -67,7 +68,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
 
     // تحديث السكور الخاص بالفريق Live
     const channelTeam = supabase.channel(`t-${teamId}`).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'quiz_groups', filter: `id=eq.${teamId}` },
-      (p) => setTeam(p.new)).subscribe();
+      (p) => setTeam(p.new as Group)).subscribe();
 
     return () => { supabase.removeChannel(channel); supabase.removeChannel(channelTeam); };
   }, [quizId]);
@@ -82,7 +83,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
   }, [timer, gameState?.phase]);
 
   const submitAnswer = async (choiceIndex: number) => {
-    if (hasAnswered || gameState.phase !== 'question' || !team) return;
+    if (hasAnswered || !gameState || gameState.phase !== 'question' || !team) return;
     setHasAnswered(true);
 
     const timeTaken = Math.max(0, (currentQuestion?.timeLimit || 20) - timer);

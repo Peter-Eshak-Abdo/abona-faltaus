@@ -3,6 +3,7 @@ import { useEffect, useEffectEvent, useState, useCallback } from "react";
 import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz } from "@/lib/supabase-utils";
 import { supabase } from "@/lib/supabase";
 import CreateQuizDialog from "@/components/quiz/CreateQuizDialog";
+import type { Quiz } from "@/types/quiz";
 import BackButton from "@/components/navigation/BackButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -29,9 +30,9 @@ type QuizHistoryItem = { id: string; code: string; title: string };
 export default function Dashboard() {
   const t = useTranslations("QuizDashboard");
   const router = useRouter();
-  const [quizzes, setQuizzes] = useState<any[]>([]);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedQuiz, setSelectedQuiz] = useState<any>(null);
+  const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOnline, setIsOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
@@ -120,13 +121,13 @@ export default function Dashboard() {
   const refreshQuizzes = useCallback(async () => {
     setLoading(true);
     try {
-      let combinedQuizzes: any[] = [];
+      let combinedQuizzes: Quiz[] = [];
       const savedHistory = localStorage.getItem("my_quizzes_history");
       const localHistory: QuizHistoryItem[] = savedHistory ? JSON.parse(savedHistory) : [];
 
       if (isOnline || navigator.onLine) {
         const { data: { session } } = await supabase.auth.getSession();
-        let userQuizzes: any[] = [];
+        let userQuizzes: Quiz[] = [];
 
         if (session?.user) {
           userQuizzes = (await getUserQuizzes(session.user.id)) || [];
@@ -136,7 +137,7 @@ export default function Dashboard() {
         const validIds = localHistory.map((h) => h.id).filter((id): id is string => !!id && typeof id === "string" && id.includes("-"));
         const validCodes = localHistory.map((h) => h.code).filter((c): c is string => !!c && typeof c === "string");
 
-        const historyQuizzes: any[] = [];
+        const historyQuizzes: Quiz[] = [];
 
         if (validIds.length > 0) {
           try {
@@ -225,7 +226,7 @@ export default function Dashboard() {
 
     try {
       // 1. نبحث أولاً في المسابقات المحملة مسبقاً في الصفحة
-      let quiz = quizzes.find((q) => q.code === cleanCode || q.id === cleanCode || q.admin_code === cleanCode);
+      let quiz: Quiz | null | undefined = quizzes.find((q) => q.code === cleanCode || q.id === cleanCode || q.admin_code === cleanCode);
 
       // 2. إذا لم تكن في الصفحة، نبحث في قاعدة البيانات والكاش
       if (!quiz) {
@@ -258,7 +259,7 @@ export default function Dashboard() {
   };
 
   // دالة التعديل
-  const handleEdit = (quiz: any) => {
+  const handleEdit = (quiz: Quiz) => {
     setSelectedQuiz(quiz);
     setIsDialogOpen(true);
   };
