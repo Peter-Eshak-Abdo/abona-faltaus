@@ -32,7 +32,7 @@ Node 22+ is recommended. Supabase tables and policies are created by the SQL fil
 
 ```bash
 npm run type-check     # 0 errors
-npm run lint           # no new errors or warnings
+npm run lint           # must stay at 0 errors and 0 warnings (no eslint-disable)
 npm test               # Jest — add a regression test with every bug/security fix
 npm run build          # production build (webpack)
 

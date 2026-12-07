@@ -146,7 +146,7 @@ and fails gracefully when its key is missing.
 | `npm run routes:layouts` | Regenerate per-route metadata layouts from `lib/route-metadata.ts` |
 | `npm start` | Serve the production build |
 | `npm run type-check` | `tsc --noEmit` |
-| `npm run lint` | ESLint (flat config) |
+| `npm run lint` | ESLint over the whole repo, `--max-warnings 0` (any warning fails) |
 | `npm test` | Jest (guards, validation, routes, Bible data) |
 | `node scripts/e2e-smoke.mjs` | Strict headless-Chrome sweep of every route, desktop + mobile (needs a running server) |
 | `node scripts/optimize-images.mjs [--write]` | Recompress large images in `public/` (same names/sizes) |

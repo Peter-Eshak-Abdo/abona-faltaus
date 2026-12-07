@@ -10,7 +10,7 @@
 
 ## Checklist
 - [ ] `npm run type-check` — 0 errors
-- [ ] `npm run lint` — no new errors or warnings
+- [ ] `npm run lint` — 0 errors, 0 warnings (no new `eslint-disable`)
 - [ ] `npm test` — passing; a regression test is added for every bug/security fix
 - [ ] `npm run build` — succeeds
 - [ ] UI checked in Arabic (RTL) **and** English (LTR), desktop **and** mobile
