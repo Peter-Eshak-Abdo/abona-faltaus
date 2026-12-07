@@ -46,7 +46,7 @@ export async function POST(req: Request) {
     });
 
     if (Array.isArray(slides) && slides.length > 0) {
-      slides.forEach((slide: any) => {
+      slides.forEach((slide) => {
         const s = pptx.addSlide();
         s.background = { color: "1a1a2e" };
 

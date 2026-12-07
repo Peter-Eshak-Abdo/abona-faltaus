@@ -137,7 +137,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
       if (!data) {
         const { getLocalQuizList } = await import("@/lib/offline-quiz-store");
         const localList = await getLocalQuizList();
-        const localMatch = localList.find((q: any) => q.code === clean || q.id === clean || q.admin_code === clean);
+        const localMatch = localList.find((q) => q.code === clean || q.id === clean || q.admin_code === clean);
         if (localMatch) data = localMatch;
       }
     } catch (e) {

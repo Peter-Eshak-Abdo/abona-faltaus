@@ -55,7 +55,7 @@ export async function removePendingQuiz(localId: string): Promise<void> {
 /** إضافة مسابقة لقائمة الكاش المحلي */
 export async function addToLocalList(quiz: any): Promise<void> {
   const list = await getLocalQuizList();
-  const existing = list.findIndex((q: any) => q.id === quiz.id);
+  const existing = list.findIndex((q) => q.id === quiz.id);
   if (existing >= 0) {
     list[existing] = quiz;
   } else {
@@ -69,7 +69,7 @@ export async function removeFromLocalList(id: string): Promise<void> {
   const list = await getLocalQuizList();
   await localforage.setItem(
     OFFLINE_QUIZZES_KEY,
-    list.filter((q: any) => q.id !== id)
+    list.filter((q) => q.id !== id)
   );
 }
 
@@ -83,7 +83,7 @@ export async function cacheQuizList(quizzes: any[]): Promise<void> {
   // نحتفظ بالمسابقات المعلقة غير المرفوعة
   const pending = await getPendingQuizzes();
   const pendingIds = new Set(pending.map((p) => p.localId));
-  const localOnly = (await getLocalQuizList()).filter((q: any) =>
+  const localOnly = (await getLocalQuizList()).filter((q) =>
     pendingIds.has(q.id)
   );
   await localforage.setItem(OFFLINE_QUIZZES_KEY, [...localOnly, ...quizzes]);

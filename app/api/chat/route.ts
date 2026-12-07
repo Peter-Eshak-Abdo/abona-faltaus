@@ -149,12 +149,12 @@ ${currentBot.systemPrompt}
 
 المراجع المتاحة لسؤال المستخدم:
 الآيات: ${finalVerses.map((v) => `${v.text} (${v.ref})`).join(" | ") || "لا يوجد"}
-الأقوال: ${finalQuotes.map((q: any) => `"${q.quote}" - ${q.author}`).join(" | ") || "لا يوجد"}
+الأقوال: ${finalQuotes.map((q) => `"${q.quote}" - ${q.author}`).join(" | ") || "لا يوجد"}
 
 ${ragContext}
 `;
 
-  const coreMessages = messages.map((m: any) => ({
+  const coreMessages = messages.map((m) => ({
     role: m.role as "user" | "assistant",
     content: Array.isArray(m.parts)
       ? m.parts.map((p: any) => p.text || "").join("")

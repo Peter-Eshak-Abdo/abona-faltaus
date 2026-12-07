@@ -21,7 +21,7 @@ function QuickPreviewModal({ quiz, onClose }: { quiz: Quiz, onClose: () => void 
           </div>
         </div>
         <div className="overflow-y-auto p-2 flex flex-col gap-2 bg-zinc-50">
-          {quiz.questions?.map((q: any, i: number) => (
+          {quiz.questions?.map((q, i: number) => (
             <div key={i} className="p-2 border-2 border-zinc-200 rounded-xl bg-white shadow-sm">
               <div className="flex justify-between text-xs font-bold text-blue-600 bg-blue-50 p-2 rounded-lg">
                 <span>سؤال {i + 1}</span>
@@ -45,7 +45,14 @@ function QuickPreviewModal({ quiz, onClose }: { quiz: Quiz, onClose: () => void 
 }
 
 // الكارت الأساسي
-export function QuizCard({ quiz, onEdit, onDelete, index}: any) {
+interface QuizCardProps {
+  quiz: Quiz;
+  index: number;
+  onEdit: (quiz: Quiz) => void;
+  onDelete: (id: string) => void;
+}
+
+export function QuizCard({ quiz, onEdit, onDelete, index }: QuizCardProps) {
   const router = useRouter();
   const [showPreview, setShowPreview] = useState(false);
 
@@ -108,6 +115,7 @@ export function QuizCard({ quiz, onEdit, onDelete, index}: any) {
                 <button
                   onClick={() => {
                     const c = quiz.code || quiz.admin_code;
+                    if (!c) return;
                     navigator.clipboard.writeText(c);
                     alert(`تم نسخ الكود: ${c}`);
                   }}

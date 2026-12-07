@@ -15,6 +15,8 @@ export interface Quiz {
   description: string;
   created_by: string;
   created_at: string;
+  /** Set client-side by lib/supabase-utils (mapped from created_at). */
+  createdAt?: Date | string;
   questions: Question[];
   shuffle_questions: boolean;
   shuffle_choices: boolean;

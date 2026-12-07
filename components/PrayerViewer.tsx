@@ -141,7 +141,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
   // 2. نمط الصلوات (Prayer Style - Grid)
   // يستخدم عندما نجد Sections في الملف
   const renderPrayerStyle = (sections: any[]) => {
-    return sections.map((section: any, idx: number) => (
+    return sections.map((section, idx: number) => (
       <div key={idx} className="mb-2">
         {section.title && <h3 className="text-center font-bold text-gray-400 mb-2">{section.title}</h3>}
         <div className="border rounded-lg overflow-hidden shadow-sm">
@@ -168,7 +168,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
           </div>
 
           <div className="p-2">
-            {readingData.map((block: any, bIdx: number) => (
+            {readingData.map((block, bIdx: number) => (
               <div key={bIdx} className="">
                 {/* عنوان القراءة */}
                 {block.title && (

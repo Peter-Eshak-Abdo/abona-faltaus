@@ -51,7 +51,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   const [aiStatusMessage, setAiStatusMessage] = useState("")
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => setUser(data?.user || null));
+    supabase.auth.getUser().then(({ data }) => setUser(data?.user || null));
     if (open) {
       if (initialData) {
         setTitle(initialData.title);

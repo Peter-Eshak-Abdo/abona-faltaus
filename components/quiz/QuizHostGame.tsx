@@ -406,7 +406,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: any
             <h2 className="text-[5vw] font-black mb-4 text-white drop-shadow-lg bg-white/20 px-4 py-4 rounded-lg">Scoreboard</h2>
             <div className="w-full flex flex-col gap-4 relative">
               <AnimatePresence>
-                {[...displayGroups].sort((a: any, b: any) => b.score - a.score).slice(0, 5).map((g: any, i: number) => {
+                {[...displayGroups].sort((a, b) => b.score - a.score).slice(0, 5).map((g, i: number) => {
                   const oldGroupData = prevGroupsRef.current.find((pg: any) => pg.id === g.id);
                   const oldScore = oldGroupData ? oldGroupData.score : 0;
 

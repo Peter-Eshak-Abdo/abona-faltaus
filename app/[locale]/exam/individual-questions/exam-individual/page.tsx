@@ -251,7 +251,7 @@ function IndividualQuizArena() {
         onclone: (clonedDoc) => {
           const target = clonedDoc.getElementById("quiz-result-card");
           if (target) {
-            target.querySelectorAll("*").forEach((node: any) => {
+            target.querySelectorAll<HTMLElement>("*").forEach((node) => {
               const style = window.getComputedStyle(node);
               if (style.color?.includes("lab") || style.backgroundColor?.includes("lab")) {
                 node.style.color = "#ffffff";

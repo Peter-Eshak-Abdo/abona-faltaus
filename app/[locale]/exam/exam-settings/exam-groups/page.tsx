@@ -253,7 +253,7 @@ function GroupedQuestionsContent() {
       onclone: (clonedDoc) => {
         const el = clonedDoc.getElementById("result-share-box");
         if (el) {
-          el.querySelectorAll("*").forEach((node: any) => {
+          el.querySelectorAll<HTMLElement>("*").forEach((node) => {
             const style = window.getComputedStyle(node);
             if (style.color?.includes("lab") || style.backgroundColor?.includes("lab")) {
               node.style.color = "#ffffff";

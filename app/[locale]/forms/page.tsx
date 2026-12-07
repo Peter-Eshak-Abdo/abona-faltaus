@@ -53,7 +53,7 @@ export default function ChurchFormsDashboardPage() {
     const stats: Record<string, Record<string, number>> = {};
     selectedForm.fields?.forEach((f: any) => {
       stats[f.id] = {};
-      responses.forEach((r: any) => {
+      responses.forEach((r) => {
         const val = r.responses[f.id];
         if (val !== undefined && val !== null && val !== "") {
           const strVal = String(val);

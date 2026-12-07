@@ -33,8 +33,8 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
         const actualId = data.id;
         const { data: groupsData } = await supabase.from("quiz_groups").select("group_name, members").eq("quiz_id", actualId);
         if (groupsData) {
-          setTakenSaints((groupsData as any[]).map((g: any) => g.group_name));
-          setTakenMembers((groupsData as any[]).flatMap((g: any) => g.members || []));
+          setTakenSaints((groupsData as any[]).map((g) => g.group_name));
+          setTakenMembers((groupsData as any[]).flatMap((g) => g.members || []));
         }
       }
     };

@@ -164,7 +164,7 @@ function fetchVocalizedVerses(bookAbbrev: string, startChap: number, startVerse:
     for (let v = fromV; v <= toV; v++) {
       let verseObj = chapter[v - 1];
       if (!verseObj || verseObj.verse !== v) {
-        verseObj = chapter.find((item: any) => item.verse === v);
+        verseObj = chapter.find((item) => item.verse === v);
       }
       if (verseObj) {
         const text = verseObj.text_vocalized || verseObj.text || verseObj.text_plain || "";
