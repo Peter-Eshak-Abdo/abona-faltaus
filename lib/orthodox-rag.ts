@@ -2,6 +2,16 @@ import { GoogleGenAI } from "@google/genai";
 import { supabase } from "@/lib/supabase";
 import { errorMessage } from "@/lib/error-message";
 
+/** One source passage in the RAG import JSON files (scripts/import-*-rag*.ts). */
+export type RagSourceItem = {
+  corpus_category?: string;
+  author: string;
+  work_title: string;
+  reference_location?: string;
+  content: string;
+  metadata?: Record<string, unknown>;
+};
+
 export interface OrthodoxDocument {
   id?: string;
   corpus_category:
@@ -27,7 +37,7 @@ export interface RAGSearchOptions {
 }
 
 /** @xenova/transformers feature-extraction pipeline (only the call signature used here). */
-type FeatureExtractor = (
+export type FeatureExtractor = (
   text: string,
   options: { pooling: "mean"; normalize: boolean },
 ) => Promise<{ data: ArrayLike<number> }>;

@@ -118,10 +118,18 @@ async function uploadSynaxarium() {
     console.log("Synaxarium file not found:", p);
     return;
   }
-  const rawData = JSON.parse(fs.readFileSync(p, "utf-8"));
+  type SynaxStory = { name?: string; text?: string };
+  type SynaxDay = {
+    date?: { month_index?: number; day?: number; title_ar?: string; title_cop?: string; title_en?: string };
+    stories_ar?: SynaxStory[];
+    stories?: SynaxStory[];
+    events?: SynaxStory[];
+    stories_en?: SynaxStory[];
+  };
+  const rawData: Record<string, SynaxDay> = JSON.parse(fs.readFileSync(p, "utf-8"));
   
   // Transform dictionary
-  const items = Object.entries(rawData).map(([key, val]: [string, any]) => ({
+  const items = Object.entries(rawData).map(([key, val]) => ({
     key,
     ...val
   }));
@@ -131,7 +139,7 @@ async function uploadSynaxarium() {
   // Upload in chunks of 50
   const CHUNK_SIZE = 50;
   for (let i = 0; i < items.length; i += CHUNK_SIZE) {
-    const chunk = items.slice(i, i + CHUNK_SIZE).map((item: any) => {
+    const chunk = items.slice(i, i + CHUNK_SIZE).map((item) => {
       const dateObj = item.date || {};
       const cMonth = dateObj.month_index || 1;
       const cDay = dateObj.day || 1;
@@ -148,8 +156,8 @@ async function uploadSynaxarium() {
           english: dateObj.title_en || storiesEn[0]?.name || "Synaxarium"
         },
         events: storiesAr,
-        full_text_ar: storiesAr.map((s: any) => `${s.name || ""}\n${s.text || ""}`).join("\n\n"),
-        full_text_en: storiesEn.map((s: any) => `${s.name || ""}\n${s.text || ""}`).join("\n\n")
+        full_text_ar: storiesAr.map((s) => `${s.name || ""}\n${s.text || ""}`).join("\n\n"),
+        full_text_en: storiesEn.map((s) => `${s.name || ""}\n${s.text || ""}`).join("\n\n")
       };
     });
 

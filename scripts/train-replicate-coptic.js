@@ -20,7 +20,7 @@ async function main() {
   try {
     const user = await replicate.request('GET /v1/account');
     console.log('Connected user:', user.username || user.name || 'OK');
-  } catch (e) {
+  } catch {
     console.log('API Token active.');
   }
 

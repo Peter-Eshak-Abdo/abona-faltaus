@@ -100,12 +100,10 @@ function transformContent(content) {
     if (!hasSpacing) return `${quote}${str}${quote}`;
 
     const tokens = str.split(/(\s+)/);
-    let modified = false;
     const newTokens = tokens.map(tok => {
       if (/^\s+$/.test(tok)) return tok;
       const transformed = transformToken(tok);
       if (transformed !== tok) {
-        modified = true;
         changeCount++;
       }
       return transformed;

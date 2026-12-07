@@ -1,7 +1,7 @@
 /**
  * @jest-environment jsdom
  */
-import { act, createElement } from "react";
+import { act, createElement, createRef, useImperativeHandle, type Ref } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { useIsClient, useStoredState } from "@/lib/use-stored-state";
@@ -9,12 +9,13 @@ import { useIsClient, useStoredState } from "@/lib/use-stored-state";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const FALLBACK: string[] = [];
-let setter: ((v: string[] | ((p: string[]) => string[])) => void) | null = null;
+type Setter = (v: string[] | ((p: string[]) => string[])) => void;
+const setterRef = createRef<Setter>();
 
-function Probe() {
+function Probe({ ref }: { ref?: Ref<Setter> }) {
   const [list, setList] = useStoredState<string[]>("probe_list", FALLBACK);
   const isClient = useIsClient();
-  setter = setList;
+  useImperativeHandle(ref, () => setList, [setList]);
   return createElement("span", null, `${isClient ? "client" : "server"}:${list.join(",")}`);
 }
 
@@ -29,10 +30,10 @@ describe("useStoredState / useIsClient", () => {
   it("reads the stored value on the client and writes updates back", () => {
     localStorage.setItem("probe_list", JSON.stringify(["a"]));
     const el = document.createElement("div");
-    act(() => createRoot(el).render(createElement(Probe)));
+    act(() => createRoot(el).render(createElement(Probe, { ref: setterRef })));
     expect(el.textContent).toBe("client:a");
 
-    act(() => setter!((prev) => [...prev, "b"]));
+    act(() => setterRef.current!((prev) => [...prev, "b"]));
     expect(el.textContent).toBe("client:a,b");
     expect(JSON.parse(localStorage.getItem("probe_list")!)).toEqual(["a", "b"]);
   });
@@ -40,7 +41,7 @@ describe("useStoredState / useIsClient", () => {
   it("falls back on corrupt JSON", () => {
     localStorage.setItem("probe_list", "{not json");
     const el = document.createElement("div");
-    act(() => createRoot(el).render(createElement(Probe)));
+    act(() => createRoot(el).render(createElement(Probe, { ref: setterRef })));
     expect(el.textContent).toBe("client:");
   });
 });

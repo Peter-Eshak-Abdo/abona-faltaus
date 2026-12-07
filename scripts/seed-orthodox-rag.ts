@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import { createClient } from "@supabase/supabase-js";
 import dotenv from "dotenv";
+import { errorMessage } from "../lib/error-message";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config({ path: ".env" });
@@ -167,8 +168,8 @@ async function seedCorpus() {
       } else {
         console.log(`✓ Successfully indexed: ${item.work_title}`);
       }
-    } catch (err: any) {
-      console.error(`Error processing item ${item.work_title}:`, err.message);
+    } catch (err) {
+      console.error(`Error processing item ${item.work_title}:`, errorMessage(err));
     }
   }
 

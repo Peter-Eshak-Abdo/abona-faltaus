@@ -9,7 +9,7 @@
     "prebuild": "node scripts/build-bible-chunks.mjs",
     "build": "next build --webpack",
     "start": "next start",
-    "lint": "eslint app components lib i18n proxy.ts",
+    "lint": "eslint . --max-warnings 0",
     "type-check": "tsc --noEmit",
     "postbuild": "next-sitemap",
     "build:no-sitemap": "next build",
