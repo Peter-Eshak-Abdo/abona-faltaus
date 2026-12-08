@@ -111,3 +111,5 @@ playwright-report/
 
 # Generated per-book Bible chunks (scripts/build-bible-chunks.mjs runs before dev/build)
 /public/bible-json/chunks/
+
+functions/
