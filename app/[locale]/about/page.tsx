@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Church, Users, BookOpen, Music, GraduationCap, Heart, Mail, ExternalLink } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { APP_VERSION } from "@/lib/version";
-import router from "next/router";
 import { FaArrowRight } from "react-icons/fa";
 
 const gmail = process.env.NEXT_PUBLIC_GMAIL;
@@ -198,8 +197,8 @@ export default function AboutPage() {
             © {currentYear} أبونا فلتاؤس السرياني تفاحة - جميع الحقوق محفوظة
           </p>
           <div className="flex justify-center gap-4 text-sm text-black/80">
-            <Button onClick={() => router.push(`/privacy`)} className="hover:text-black transition-colors">سياسة الخصوصية</Button>
-            <Button onClick={() => router.push(`/terms`)} className="hover:text-black transition-colors">الشروط والأحكام</Button>
+            <Button asChild className="hover:text-black transition-colors"><Link href="/privacy">سياسة الخصوصية</Link></Button>
+            <Button asChild className="hover:text-black transition-colors"><Link href="/terms">الشروط والأحكام</Link></Button>
           </div>
         </div>
       </div>

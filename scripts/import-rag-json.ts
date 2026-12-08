@@ -4,6 +4,9 @@ import dotenv from "dotenv";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { pipeline } from "@xenova/transformers";
 import { createClient } from "@supabase/supabase-js";
+import { errorMessage } from "../lib/error-message";
+import type { FeatureExtractor, RagSourceItem } from "../lib/orthodox-rag";
+import type { EmbedContentRequest } from "@google/generative-ai";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config({ path: ".env" });
@@ -21,11 +24,11 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 const genAI = geminiApiKey ? new GoogleGenerativeAI(geminiApiKey) : null;
 
 // محرك الذكاء الاصطناعي المحلي (Local Fallback - Unlimited & Free 0 Quota)
-let localExtractor: any = null;
+let localExtractor: FeatureExtractor | null = null;
 async function getLocalExtractor() {
   if (!localExtractor) {
     console.log("Loading Local Transformers Embedding Model (multilingual-e5-small / 768-ready)...");
-    localExtractor = await pipeline("feature-extraction", "Xenova/all-mpnet-base-v2");
+    localExtractor = (await pipeline("feature-extraction", "Xenova/all-mpnet-base-v2")) as unknown as FeatureExtractor;
   }
   return localExtractor;
 }
@@ -45,16 +48,15 @@ async function getRobustEmbedding(text: string): Promise<number[] | null> {
     for (const modelName of CLOUD_MODELS) {
       try {
         const model = genAI.getGenerativeModel({ model: modelName });
-        const res = await model.embedContent({
-          content: { parts: [{ text }], role: "user" },
-          outputDimensionality: 768,
-        } as any);
+        // outputDimensionality is accepted by the API but missing from the SDK's request type
+        const request = { content: { parts: [{ text }], role: "user" }, outputDimensionality: 768 };
+        const res = await model.embedContent(request as EmbedContentRequest);
 
         const vec = res.embedding?.values;
         if (vec && Array.isArray(vec) && vec.length === 768) {
           return vec;
         }
-      } catch (err: any) {
+      } catch {
         // إذا كان خطأ كوتة 429 ننتقل للنموذج التالي مباشرة
         continue;
       }
@@ -69,8 +71,8 @@ async function getRobustEmbedding(text: string): Promise<number[] | null> {
     if (vec && vec.length === 768) {
       return vec;
     }
-  } catch (localErr: any) {
-    console.error("Local embedding failed:", localErr.message);
+  } catch (localErr) {
+    console.error("Local embedding failed:", errorMessage(localErr));
   }
 
   return null;
@@ -88,7 +90,7 @@ async function importBatchFile(filePath: string) {
   console.log(`========================================\n`);
 
   const rawData = fs.readFileSync(resolvedPath, "utf-8");
-  const items: any[] = JSON.parse(rawData);
+  const items: RagSourceItem[] = JSON.parse(rawData);
 
   let successCount = 0;
   let alreadyExistsCount = 0;

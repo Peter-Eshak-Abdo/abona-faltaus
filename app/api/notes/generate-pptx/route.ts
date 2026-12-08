@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     });
 
     if (Array.isArray(slides) && slides.length > 0) {
-      slides.forEach((slide: any) => {
+      slides.forEach((slide) => {
         const s = pptx.addSlide();
         s.background = { color: "1a1a2e" };
 
@@ -107,16 +107,16 @@ export async function POST(req: Request) {
       });
     }
 
-    const buffer:any = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
+    const buffer = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
 
-    return new Response(buffer, {
+    return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
         "Content-Disposition": `attachment; filename="${encodeURIComponent(title || "lesson")}.pptx"`,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("PPTX Generation Error:", error);
-    return NextResponse.json({ error: error.message || "Failed to generate PPTX" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to generate PPTX" }, { status: 500 });
   }
 }

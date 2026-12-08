@@ -4,11 +4,14 @@
  * ويعمل على sync تلقائي عند عودة الاتصال بالإنترنت
  */
 
-import localforage from "localforage";
+import localforage from "@/lib/kv-store";
 import type { Quiz } from "@/types/quiz";
 
 const PENDING_QUIZZES_KEY = "pending_quizzes_upload";
 const OFFLINE_QUIZZES_KEY = "offline_quizzes_list";
+
+/** A quiz as kept in the local (IndexedDB) list: server rows, history entries or pending uploads. */
+export type LocalQuiz = Quiz & { _isPending?: boolean };
 
 export interface PendingQuiz {
   localId: string;
@@ -34,7 +37,7 @@ export async function savePendingQuiz(
   await localforage.setItem(PENDING_QUIZZES_KEY, pending);
 
   // نضيفها برضو للقائمة المحلية للعرض الفوري
-  await addToLocalList({ ...quiz, id: localId, _isPending: true } as any);
+  await addToLocalList({ ...quiz, id: localId, _isPending: true });
 
   return localId;
 }
@@ -53,9 +56,9 @@ export async function removePendingQuiz(localId: string): Promise<void> {
 }
 
 /** إضافة مسابقة لقائمة الكاش المحلي */
-export async function addToLocalList(quiz: any): Promise<void> {
+export async function addToLocalList(quiz: LocalQuiz): Promise<void> {
   const list = await getLocalQuizList();
-  const existing = list.findIndex((q: any) => q.id === quiz.id);
+  const existing = list.findIndex((q) => q.id === quiz.id);
   if (existing >= 0) {
     list[existing] = quiz;
   } else {
@@ -69,21 +72,21 @@ export async function removeFromLocalList(id: string): Promise<void> {
   const list = await getLocalQuizList();
   await localforage.setItem(
     OFFLINE_QUIZZES_KEY,
-    list.filter((q: any) => q.id !== id)
+    list.filter((q) => q.id !== id)
   );
 }
 
 /** جلب قائمة المسابقات من الكاش */
-export async function getLocalQuizList(): Promise<any[]> {
-  return (await localforage.getItem<any[]>(OFFLINE_QUIZZES_KEY)) || [];
+export async function getLocalQuizList(): Promise<LocalQuiz[]> {
+  return (await localforage.getItem<LocalQuiz[]>(OFFLINE_QUIZZES_KEY)) || [];
 }
 
 /** حفظ قائمة المسابقات من السيرفر في الكاش */
-export async function cacheQuizList(quizzes: any[]): Promise<void> {
+export async function cacheQuizList(quizzes: LocalQuiz[]): Promise<void> {
   // نحتفظ بالمسابقات المعلقة غير المرفوعة
   const pending = await getPendingQuizzes();
   const pendingIds = new Set(pending.map((p) => p.localId));
-  const localOnly = (await getLocalQuizList()).filter((q: any) =>
+  const localOnly = (await getLocalQuizList()).filter((q) =>
     pendingIds.has(q.id)
   );
   await localforage.setItem(OFFLINE_QUIZZES_KEY, [...localOnly, ...quizzes]);
@@ -91,7 +94,7 @@ export async function cacheQuizList(quizzes: any[]): Promise<void> {
 
 /** رفع كل المسابقات المعلقة عند عودة الإنترنت */
 export async function syncPendingQuizzes(
-  uploadFn: (quiz: Omit<Quiz, "id" | "createdAt">) => Promise<any>
+  uploadFn: (quiz: Omit<Quiz, "id" | "createdAt">) => Promise<unknown>
 ): Promise<{ synced: number; failed: number }> {
   const pending = await getPendingQuizzes();
   if (pending.length === 0) return { synced: 0, failed: 0 };

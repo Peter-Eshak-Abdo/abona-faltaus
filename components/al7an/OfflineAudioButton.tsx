@@ -3,6 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Download, Check, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { errorMessage } from "@/lib/error-message";
 
 interface OfflineAudioButtonProps {
   src: string;
@@ -90,9 +91,9 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
       } else {
         throw new Error("فشل تحميل الملف الصوتي");
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Audio download error:", err);
-      toast.error(err.message || "تعذر تحميل اللحن أوفلاين");
+      toast.error(errorMessage(err) || "تعذر تحميل اللحن أوفلاين");
     } finally {
       setIsDownloading(false);
       setDownloadProgress(0);

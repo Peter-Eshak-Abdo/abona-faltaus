@@ -206,9 +206,10 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ success: true, result });
-  } catch (err: any) {
+  } catch (err) {
+    console.error("daily-verse:", err);
     return NextResponse.json(
-      { success: false, error: err.message },
+      { success: false, error: "حدث خطأ غير متوقع" },
       { status: 500 },
     );
   }

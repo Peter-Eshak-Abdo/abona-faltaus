@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { useLoading } from "@/app/loading-context";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,7 +34,7 @@ export default function ExamPage() {
       } else {
         toast.error("كود الامتحان غير صحيح أو المسابقة غير موجودة");
       }
-    } catch (err) {
+    } catch {
       toast.error("تعذر التحقق من كود الامتحان");
     } finally {
       setIsVerifyingCode(false);
@@ -116,7 +115,6 @@ export default function ExamPage() {
                 <Button
                   variant="default" size="normal" className="text-black font-bold"
                   onClick={() => {
-                    useLoading;
                     router.push("/exam/exam-settings");
                   }}
                   type="button"
@@ -146,7 +144,6 @@ export default function ExamPage() {
                 <Button
                   variant="default" size="normal" className="text-black font-bold"
                   onClick={() => {
-                    useLoading;
                     router.push("/exam/individual-questions");
                   }}
                   type="button"
@@ -176,7 +173,6 @@ export default function ExamPage() {
                 <Button
                   variant="default" size="normal" className="text-black font-bold"
                   onClick={() => {
-                    useLoading;
                     router.push("/exam/quiz/dashboard");
                   }}
                   type="button"

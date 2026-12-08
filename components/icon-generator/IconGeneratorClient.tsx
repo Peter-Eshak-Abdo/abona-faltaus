@@ -1,27 +1,18 @@
 "use client";
+import Image from "next/image";
 
 import React, { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Sparkles,
   Image as ImageIcon,
-  Send,
   Loader2,
-  Bookmark,
-  Download,
   Eye,
-  RefreshCw,
   Sliders,
-  Share2,
-  Info,
   Layers,
   CheckCircle2,
-  Search,
   BookOpen,
-  Crown,
 } from "lucide-react";
-import Link from "next/link";
-import { FaCross } from "react-icons/fa";
 import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import {
@@ -34,7 +25,7 @@ import {
 import { COPTIC_SAINTS_REGISTRY } from "@/lib/coptic-saints-database";
 import IconStyleCard from "./IconStyleCard";
 import IconGalleryModal, { GeneratedIconItem } from "./IconGalleryModal";
-import { supabase } from "@/lib/supabase";
+import { errorMessage } from "@/lib/error-message";
 
 const RATIOS: { id: AspectRatioType; label: string; desc: string }[] = [
   { id: "1:1", label: "مربع 1:1", desc: "أيقونة قياسية مربعة" },
@@ -71,7 +62,6 @@ export default function IconGeneratorClient() {
   const [gallery, setGallery] = useState<GeneratedIconItem[]>([]);
   const [modalIcon, setModalIcon] = useState<GeneratedIconItem | null>(null);
   const [activeTab, setActiveTab] = useState<"create" | "gallery">("create");
-  const [user, setUser] = useState<any>(null);
 
   // تحميل المعرض المحفوظ في LocalStorage
   useEffect(() => {
@@ -84,9 +74,6 @@ export default function IconGeneratorClient() {
       console.warn("Error loading cached icons:", e);
     }
 
-    supabase.auth.getSession().then(({ data: { session } }: any) => {
-      setUser(session?.user || null);
-    });
   }, []);
 
   // محاكاة مراحل التحميل والأقوال الروحية أثناء التوليد
@@ -172,9 +159,9 @@ export default function IconGeneratorClient() {
       setCurrentIcon(newIcon);
       saveToGallery(newIcon);
       toast.success("تم توليد الأيقونة بنجاح مع التأمل اللاهوتي!", { id: toastId });
-    } catch (err: any) {
+    } catch (err) {
       console.error("Generation error:", err);
-      toast.error(err.message || "حدث خطأ أثناء التوليد، يرجى المحاولة لاحقاً", { id: toastId });
+      toast.error(errorMessage(err) || "حدث خطأ أثناء التوليد، يرجى المحاولة لاحقاً", { id: toastId });
     } finally {
       setIsGenerating(false);
     }
@@ -562,7 +549,10 @@ export default function IconGeneratorClient() {
                       </motion.div>
                     ) : currentIcon ? (
                       <>
-                        <img
+                        <Image
+                          unoptimized
+                          width={1024}
+                          height={1024}
                           src={currentIcon.imageUrl}
                           alt={currentIcon.prompt}
                           className="w-full h-auto max-h-[500px] object-contain rounded-2xl shadow-2xl transition-transform duration-500 group-hover:scale-[1.02]"
@@ -671,7 +661,10 @@ export default function IconGeneratorClient() {
                       className="bg-stone-900/70 border border-stone-800 hover:border-amber-500/40 rounded-2xl overflow-hidden cursor-pointer shadow-lg group transition-all"
                     >
                       <div className="relative aspect-square bg-black/50 overflow-hidden">
-                        <img
+                        <Image
+                          unoptimized
+                          width={512}
+                          height={512}
                           src={item.imageUrl}
                           alt={item.prompt}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

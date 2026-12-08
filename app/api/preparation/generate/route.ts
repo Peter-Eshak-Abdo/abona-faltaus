@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -55,7 +56,7 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
 اكتب الرد بتنسيق Markdown غني وجميل، مباشر ومريح للقراءة والتعديل والتصدير.`;
 
     let generatedText = "";
-    let lastError: any = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -70,22 +71,23 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
           generatedText = response.text;
           break;
         }
-      } catch (err: any) {
-        console.warn(`Model ${modelName} in prep assistant failed:`, err?.message || err);
+      } catch (err) {
+        console.warn(`Model ${modelName} in prep assistant failed:`, errorMessage(err) || err);
         lastError = err;
       }
     }
 
     if (!generatedText) {
+      console.error("preparation/generate: all models failed:", lastError);
       return NextResponse.json(
-        { error: "تعذر توليد التحضير حالياً. يرجى المحاولة مرة أخرى.", details: lastError?.message },
+        { error: "تعذر توليد التحضير حالياً. يرجى المحاولة مرة أخرى." },
         { status: 503 }
       );
     }
 
     return NextResponse.json({ result: generatedText });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Prep AI generate error:", error);
-    return NextResponse.json({ error: error.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useEffectEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { Heart, BookOpen, Clock, Tag, PlusCircle, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import type { User } from "@supabase/supabase-js";
 
 interface Article {
   id: string;
@@ -30,7 +31,7 @@ export default function ArticlesClient() {
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("faith");
   const [submitting, setSubmitting] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
 
   const categories = [
     { key: "all", label: t('categories.all') },
@@ -57,8 +58,9 @@ export default function ArticlesClient() {
     }
   };
 
+  const fetchArticlesEvent = useEffectEvent(fetchArticles);
   useEffect(() => {
-    fetchArticles();
+    fetchArticlesEvent();
 
     // التحقق من تسجيل دخول المستخدم
     const checkUser = async () => {
@@ -69,7 +71,7 @@ export default function ArticlesClient() {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user || null);
     });
 

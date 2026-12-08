@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
+import { errorMessage } from "../lib/error-message";
 
 const DATA_DIR = path.resolve("data/rag_sources");
 const files = fs
@@ -25,8 +26,8 @@ for (let i = 0; i < files.length; i++) {
     execSync(`npx tsx scripts/import-rag-json.ts "${fullPath}"`, {
       stdio: "inherit",
     });
-  } catch (err: any) {
-    console.error(`❌ Error in ${fileName}:`, err.message);
+  } catch (err) {
+    console.error(`❌ Error in ${fileName}:`, errorMessage(err));
   }
 }
 

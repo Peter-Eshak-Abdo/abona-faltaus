@@ -17,7 +17,6 @@ export default function PresentationPage() {
   const [verses, setVerses] = useState<VerseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
-  const [saving, setSaving] = useState(false);
   const [inverted, setInverted] = useState(false);
   const [showHelp, setShowHelp] = useState(true);
 
@@ -32,7 +31,7 @@ export default function PresentationPage() {
         .from("meeting_days")
         .select("*")
         .eq("code", code)
-        .single();
+        .maybeSingle(); // no row => data null (handled below) instead of an HTTP 406
 
       if (error || !data) {
         alert("لم يتم العثور على هذا اليوم");
@@ -51,9 +50,7 @@ export default function PresentationPage() {
   }, [code, router]);
 
   const saveToDb = async (newVerses: VerseItem[]) => {
-    setSaving(true);
     await supabase.from("meeting_days").update({ verses: newVerses }).eq("code", code);
-    setSaving(false);
   };
 
   const moveVerse = (index: number, direction: 1 | -1) => {
@@ -73,15 +70,15 @@ export default function PresentationPage() {
     saveToDb(newVerses);
   };
 
-  const toggleWordFormat = (verseId: string, wordIdx: number, type: "b" | "c" | "s", value?: any) => {
+  const toggleWordFormat = (verseId: string, wordIdx: number, type: "b" | "c" | "s", value?: string | number) => {
     const newVerses = verses.map((v) => {
       if (v.id === verseId) {
         const currentConf = v.wordsConfig[wordIdx] || {};
         const newConf = { ...currentConf };
 
         if (type === "b") newConf.b = !newConf.b;
-        if (type === "c") newConf.c = value;
-        if (type === "s") {
+        if (type === "c" && typeof value === "string") newConf.c = value;
+        if (type === "s" && typeof value === "number") {
           const currentSize = newConf.s || 1;
           newConf.s = Math.max(0.5, currentSize + value);
         }

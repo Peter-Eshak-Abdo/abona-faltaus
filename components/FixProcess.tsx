@@ -3,8 +3,9 @@ import { useEffect } from "react";
 
 export default function FixProcess() {
   useEffect(() => {
-    if (typeof window !== "undefined" && typeof (globalThis as any).process === "undefined") {
-      (globalThis as any).process = { env: {} };
+    const g = globalThis as { process?: unknown };
+    if (typeof window !== "undefined" && typeof g.process === "undefined") {
+      g.process = { env: {} };
     }
   }, []);
 

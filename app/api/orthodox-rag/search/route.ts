@@ -36,10 +36,10 @@ export async function POST(request: Request) {
       documents,
       ragContextPrompt,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Orthodox RAG API Error:", error);
     return NextResponse.json(
-      { error: error?.message || "Internal server error during RAG retrieval." },
+      { error: "Internal server error during RAG retrieval." },
       { status: 500 }
     );
   }

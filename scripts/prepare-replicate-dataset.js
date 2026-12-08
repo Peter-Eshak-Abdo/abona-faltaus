@@ -45,7 +45,6 @@ async function prepareDataset() {
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
     const imagePath = path.join(ICONS_DIR, file);
-    const baseName = path.parse(file).name;
     const ext = path.parse(file).ext;
 
     // Standardized pair name: e.g. coptic_icon_001.jpg and coptic_icon_001.txt

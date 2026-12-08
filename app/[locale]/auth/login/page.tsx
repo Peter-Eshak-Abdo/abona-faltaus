@@ -14,9 +14,10 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session: any) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session) => {
       if (event === "SIGNED_IN" && session) {
         router.push("/auth/profile");
       }
@@ -30,17 +31,27 @@ export default function LoginPage() {
       provider,
       options: { redirectTo: `${window.location.origin}/auth/callback`, queryParams: { access_type: 'offline', prompt: 'consent' } }
     });
-    if (error) alert(error.message);
+    if (error) setFormError(error.message);
     setLoading(false);
   };
 
   const handleEmailAuth = async (mode: 'login' | 'signup') => {
+    setFormError(null);
+    // Validate before calling Supabase (an empty submit was a guaranteed 400/422 round-trip).
+    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(email.trim())) {
+      setFormError("من فضلك أدخل بريداً إلكترونياً صحيحاً.");
+      return;
+    }
+    if (password.length < (mode === 'signup' ? 8 : 1)) {
+      setFormError(mode === 'signup' ? "كلمة المرور يجب ألا تقل عن 8 أحرف." : "من فضلك أدخل كلمة المرور.");
+      return;
+    }
     setLoading(true);
     const { error } = mode === 'signup'
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
+      ? await supabase.auth.signUp({ email: email.trim(), password })
+      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
 
-    if (error) alert(error.message);
+    if (error) setFormError(error.message);
     else router.push("/auth/profile");
     setLoading(false);
   };
@@ -67,6 +78,12 @@ export default function LoginPage() {
               </Link>
             </div>
           </div>
+
+          {formError && (
+            <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg p-2">
+              {formError}
+            </p>
+          )}
 
           <div className="grid grid-cols-2 gap-4 mt-4">
             <Button onClick={() => handleEmailAuth('login')} disabled={loading} className="bg-amber-700 hover:bg-amber-800 text-white rounded-lg">دخول</Button>

@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useEffectEvent, useRef } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { format } from "date-fns";
 import { arEG } from "date-fns/locale";
@@ -16,7 +15,6 @@ import {
   BookmarkCheck,
   ZoomIn,
   ZoomOut,
-  Cross,
   Sun,
   Moon,
   Flame,
@@ -24,10 +22,8 @@ import {
   Church,
   ChevronLeft,
   ChevronRight,
-  Share2,
   Copy,
-  Check,
-  ArrowRight
+  Check
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import {
@@ -101,6 +97,7 @@ export default function KatamarosPage() {
   const [playingKey, setPlayingKey] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
 
   // Coptic Date selector states
   const [showCopticPicker, setShowCopticPicker] = useState(false);
@@ -136,7 +133,7 @@ export default function KatamarosPage() {
     if (!season) return "";
     try {
       const key = season.toLowerCase();
-      return t.has(`seasons.${key}` as any) ? t(`seasons.${key}` as any) : season;
+      return t.has(`seasons.${key}`) ? t(`seasons.${key}`) : season;
     } catch {
       return season;
     }
@@ -146,7 +143,7 @@ export default function KatamarosPage() {
     if (!tune) return "";
     try {
       const key = tune.toLowerCase();
-      return t.has(`tunes.${key}` as any) ? t(`tunes.${key}` as any) : tune;
+      return t.has(`tunes.${key}`) ? t(`tunes.${key}`) : tune;
     } catch {
       return tune;
     }
@@ -168,7 +165,13 @@ export default function KatamarosPage() {
   const stopAudio = () => {
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.src = "";
+      // `src = ""` makes the browser fetch the page URL as media; detach the source instead.
+      audioRef.current.removeAttribute("src");
+      audioRef.current.load();
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current); // free the narration blob
+      audioUrlRef.current = null;
     }
     setPlayingKey(null);
     setAudioLoading(null);
@@ -194,6 +197,7 @@ export default function KatamarosPage() {
 
       const blob = await res.blob();
       const audioUrl = URL.createObjectURL(blob);
+      audioUrlRef.current = audioUrl;
 
       if (audioRef.current) {
         audioRef.current.src = audioUrl;
@@ -204,7 +208,7 @@ export default function KatamarosPage() {
         await audioRef.current.play();
         setPlayingKey(key);
       }
-    } catch (err) {
+    } catch {
       toast.error(t('audioError'));
     } finally {
       setAudioLoading(null);
@@ -279,8 +283,9 @@ export default function KatamarosPage() {
     }
   };
 
+  const fetchReadingsEvent = useEffectEvent(fetchReadings);
   useEffect(() => {
-    fetchReadings(date);
+    fetchReadingsEvent(date);
   }, [date]);
 
   const changeDateByDays = (days: number) => {
@@ -872,7 +877,6 @@ function SectionBlock({ title, icon, children }: { title: string; icon: React.Re
 }
 
 function ReadingItem({
-  id,
   title,
   content,
   fontSize,

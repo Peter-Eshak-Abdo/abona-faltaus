@@ -4,15 +4,29 @@ import { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
 import { supabase } from "@/lib/supabase"
 import { createQuiz, updateQuiz } from "@/lib/supabase-utils"
-import { Plus, Trash2, Check, Clock, X, Upload, Eye, EyeOff, LayoutDashboard, Settings2, WifiOff, Sparkles, Loader2, FileSpreadsheet } from "lucide-react"
+import { Plus, Trash2, Check, Clock, X, Upload, LayoutDashboard, Settings2, Sparkles } from "lucide-react"
 import type { Question, Quiz } from "@/types/quiz"
-import { motion, AnimatePresence } from "framer-motion"
+import type { User } from "@supabase/supabase-js"
+import { motion } from "framer-motion"
 import * as XLSX from "xlsx"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "../ui/button"
 import { savePendingQuiz } from "@/lib/offline-quiz-store"
 import { toast } from "sonner"
+import { errorMessage } from "@/lib/error-message";
+
+/** Question shape returned by /api/quizzes/generate (1-based correctAnswer). */
+type GeneratedQuestion = {
+  title?: string;
+  text?: string;
+  type?: Question["type"];
+  options?: string[];
+  correctAnswer?: number;
+  timeLimit?: number;
+};
+type ImportRow = Array<string | number | undefined>;
+type HistoryEntry = { id?: string; code?: string; title?: string };
 
 interface CreateQuizDialogProps {
   open: boolean
@@ -24,7 +38,7 @@ interface CreateQuizDialogProps {
 const COLORS = ["bg-red-500", "bg-green-500", "bg-blue-500", "bg-yellow-500"];
 
 export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initialData }: CreateQuizDialogProps) {
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<"edit">("edit");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -50,7 +64,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   const [aiStatusMessage, setAiStatusMessage] = useState("")
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => setUser(data?.user || null));
+    supabase.auth.getUser().then(({ data }) => setUser(data?.user || null));
     if (open) {
       if (initialData) {
         setTitle(initialData.title);
@@ -78,7 +92,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
     setQuestions([...questions, newQuestion])
   }
 
-  const updateQuestion = (index: number, updates: any) => {
+  const updateQuestion = (index: number, updates: Partial<Question>) => {
     const updated = [...questions];
     const q = { ...updated[index], ...updates };
 
@@ -102,7 +116,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
     try {
       const { generateUniqueQuizCode } = await import("@/lib/supabase-utils");
       const generatedCode = initialData?.code || (await generateUniqueQuizCode());
-      const quizData: any = {
+      const quizData: Omit<Quiz, "id"> & { code: string } = {
         title: title.trim(),
         description: description.trim(),
         questions,
@@ -125,8 +139,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         await updateQuiz(initialData.id, quizData);
         // حفظ في التاريخ المحلي
         const savedHistory = localStorage.getItem("my_quizzes_history");
-        const history = savedHistory ? JSON.parse(savedHistory) : [];
-        const index = history.findIndex((h: any) => h.id === initialData.id || h.code === initialData.code);
+        const history: HistoryEntry[] = savedHistory ? JSON.parse(savedHistory) : [];
+        const index = history.findIndex((h) => h.id === initialData.id || h.code === initialData.code);
         if (index > -1) {
           history[index] = { ...history[index], title: quizData.title, code: initialData.code || generatedCode };
         } else {
@@ -210,20 +224,21 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         const workbook = XLSX.read(data, { type: 'array' });
         const sheetName = workbook.SheetNames[0];
         const sheet = workbook.Sheets[sheetName];
-        const json: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+        const json = XLSX.utils.sheet_to_json<ImportRow>(sheet, { header: 1 });
+        const cell = (row: ImportRow, i: number) => (row[i] === undefined ? "" : String(row[i]));
 
         const importedQuestions: Question[] = json.slice(3).filter(row => row[0]).map(row => ({
           id: crypto.randomUUID(),
-          text: row[0]?.toString() || "",
-          choices: [row[1]?.toString() || "", row[2]?.toString() || "", row[3]?.toString() || "", row[4]?.toString() || ""],
-          correctAnswer: (parseInt(row[5]?.toString()) - 1) || 0,
-          timeLimit: parseInt(row[6]?.toString()) || 20,
+          text: cell(row, 0),
+          choices: [cell(row, 1), cell(row, 2), cell(row, 3), cell(row, 4)],
+          correctAnswer: (parseInt(cell(row, 5)) - 1) || 0,
+          timeLimit: parseInt(cell(row, 6)) || 20,
           type: (row[3] === "" || !row[3]) ? "true-false" : "multiple-choice"
         }));
 
         setQuestions(prev => [...prev, ...importedQuestions]);
         alert(`تم استيراد ${importedQuestions.length} سؤال بنجاح`);
-      } catch (err) {
+      } catch {
         alert("فشل في قراءة الملف. تأكد من استخدام الـ Template الصحيح.");
       }
     };
@@ -290,7 +305,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         if (genQuiz.title && !title) setTitle(genQuiz.title);
         if (genQuiz.description && !description) setDescription(genQuiz.description);
 
-        const mappedQuestions: Question[] = (genQuiz.questions || []).map((q: any) => ({
+        const mappedQuestions: Question[] = ((genQuiz.questions || []) as GeneratedQuestion[]).map((q) => ({
           id: crypto.randomUUID(),
           text: q.title || q.text || "",
           type: q.type || (q.options?.length === 2 ? "true-false" : "multiple-choice"),
@@ -305,8 +320,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
           setIsAiModalOpen(false);
         }, 500);
       }
-    } catch (err: any) {
-      toast.error(err.message || "حدث خطأ أثناء التوليد");
+    } catch (err) {
+      toast.error(errorMessage(err) || "حدث خطأ أثناء التوليد");
     } finally {
       clearInterval(interval);
       setIsGeneratingAi(false);
@@ -433,7 +448,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                         <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">نوع الأسئلة</label>
                         <select
                           value={aiType}
-                          onChange={(e) => setAiType(e.target.value as any)}
+                          onChange={(e) => setAiType(e.target.value as typeof aiType)}
                           className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
                         >
                           <option value="mixed">ميكس (اختر + صح وخطأ)</option>
@@ -578,7 +593,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                           <label className="text-sm font-black text-zinc-500">نوع السؤال</label>
                           <select
                             className="w-full p-2 rounded-xl border-2 border-zinc-100 dark:bg-zinc-700 dark:border-zinc-600 font-bold outline-none focus:border-blue-500"
-                            value={q.type} onChange={(e) => updateQuestion(idx, { type: e.target.value })}
+                            value={q.type} onChange={(e) => updateQuestion(idx, { type: e.target.value as Question["type"] })}
                           >
                             <option value="multiple-choice">اختيارات متعددة</option>
                             <option value="true-false">صح / خطأ</option>

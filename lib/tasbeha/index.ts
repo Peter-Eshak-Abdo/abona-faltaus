@@ -6,7 +6,7 @@ export * from './types';
 
 // الملفات الثلاثة الكاملة المستخرجة بالكامل من باوربوينت كنيسة السيدة العذراء بالنزهة (عشية - نصف الليل - باكر)
 export const ALL_TASBEHA: TasbehaDocument[] = [
-  ...(elnozhaTasbehaData as any as TasbehaDocument[]),
+  ...(elnozhaTasbehaData as unknown as TasbehaDocument[]),
   kiahkTasbeha,
 ];
 

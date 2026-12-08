@@ -19,11 +19,17 @@ npm run dev            # turbopack dev server
 npm run build          # next build --webpack (+ next-sitemap postbuild)
 npm start              # serve production build
 npm run type-check     # tsc --noEmit            (must be 0 errors)
-npm run lint           # eslint                  (0 errors; warnings are tracked debt)
+npm run lint           # eslint . --max-warnings 0 (whole repo; ANY warning fails CI)
 npm test               # jest                    (__tests__/**.test.ts)
-BASE_URL=http://localhost:3100 node scripts/e2e-smoke.mjs   # headless Chrome sweep of all routes
+npm run routes:layouts # regenerate per-route metadata layouts after editing lib/route-metadata.ts
+BASE_URL=http://localhost:3100 node scripts/e2e-smoke.mjs   # strict headless-Chrome sweep (see below)
 ```
-Install with `npm install --legacy-peer-deps`.
+Install with `npm install --legacy-peer-deps` using **npm 11** (the lockfile's range-scoped overrides resolve
+differently on npm 10; CI runs Node 24 + npm 11). `predev`/`prebuild` generate `public/bible-json/chunks/`.
+
+E2E is strict: it fails on any console error **or warning**, page error, failed request (incl. `/api`), CSP
+violation, missing media, page without `<h1>`, duplicate `<title>`. Env: `E2E_ROUTES`, `E2E_VIEWPORTS`,
+`E2E_NO_CLICKS`, `E2E_OUT` (in Git Bash prefix with `MSYS_NO_PATHCONV=1` when passing `/route` values).
 
 ## Layout
 - `app/[locale]/**` pages. Locales `ar` (default, **no URL prefix**), `en`, `cop` (`localePrefix: "as-needed"`;
@@ -33,7 +39,19 @@ Install with `npm install --legacy-peer-deps`.
   (`isAdminUser`, `withErrorHandling`), `rate-limit.ts`, `arabic-search.ts`, `sanitize-html.ts`,
   `feedback-privacy.ts`, `supabase.ts` (browser/anon singleton), `supabase/server.ts` (cookie client),
   `supabaseAdmin.ts` (service role, **server only**), `bible-utils.ts`, coptic calendar/readings engines.
-- `public/bible-json/*.json` offline Bible (loaded client-side by `lib/bible-utils.ts`, falls back to Supabase).
+- Bible: `public/bible-json/*.json` are the sources; `scripts/build-bible-chunks.mjs` (prebuild, git-ignored output)
+  splits them into per-book chunks. `lib/bible-utils.ts` loads a skeleton + one book (`loadBibleSkeleton`,
+  `loadBibleBook`), the whole Bible only for search, and falls back to Supabase. Book **indices** (favorites,
+  last-read) follow the skeleton order.
+- Liturgies: `lib/liturgies/index.ts` is **server-only** (≈40 MB of data); clients import `lib/liturgies/filter.ts`
+  and fetch documents from `/api/liturgies/[index]` (prerendered). A test fails if a "use client" file imports it.
+- Per-route SEO: `lib/route-metadata.ts` (title/description/canonical/noindex/sr-only h1) → generated
+  `app/[locale]/**/layout.tsx`. New page ⇒ add it there and run `npm run routes:layouts`.
+- Client state helpers: `lib/use-stored-state.ts` (`useStoredState` for localStorage, `useIsClient`,
+  `useOnlineStatus`), `lib/kv-store.ts` (lazy localforage — never import `localforage` directly: on Node 25+ its
+  SSR probe of `localStorage` prints a warning).
+- Shared types: `types/quiz.ts` (Quiz/Group/GameState/PublicQuestion), `types/forms.ts`, `types/global.d.ts`
+  (feature-detected browser APIs). `lib/error-message.ts` turns a caught `unknown` into text.
 - `supabase/migrations/*.sql` idempotent SQL. **Never assume it was applied** — it's run by hand in the dashboard.
 - `data/` big datasets (RAG, synaxarium, `coptish-datastore` submodule-like folder).
 
@@ -58,20 +76,31 @@ Install with `npm install --legacy-peer-deps`.
 6. **HTML rendering**: only via `sanitizeHtml()` (allow-list). No raw `dangerouslySetInnerHTML`.
 7. **PostgREST filters**: never interpolate user text into `.or()`/`.filter()` strings — validate (`UUID_RE`) or
    `quotePostgrestValue()`. LIKE input goes through `escapeLike()`; Arabic through `normalizeArabicSearch()`.
-8. **Quiz answers** are checked server-side (`/api/quizzes/[id]/submit-answer`, `/api/exam/individual/verify`);
-   never ship `correctAnswer` to players.
+8. **Quiz answers** live only in `quiz_answer_keys` (owner-read RLS; a DB trigger strips `correctAnswer` from
+   `quizzes.questions`) and in the server-side solo bank (`church-quiz-bank`). Grading is server-side
+   (`/api/quizzes/[id]/submit-answer`, `/api/exam/individual/verify`); never ship `correctAnswer` to players.
 9. **Public feedback** never exposes `email`/`user_id` (see `lib/feedback-privacy.ts` allow-list).
 10. The bible table is **public read-only**: no write policy, writes revoked. Don't add one.
 11. In-memory rate limiting is per serverless instance (best effort). Swap `checkRateLimit`'s store for
     Redis/Upstash if you need hard limits.
-12. Generated PWA files (`public/sw.js`, `workbox-*.js`, `worker-*.js`, `swe-worker-*.js`, `fallback-*.js`) are
+12. **Chat input is untrusted**: messages go through `toCoreMessages` (`lib/chat-messages.ts`) — client roles are
+    only `user`/`assistant`, never `system`.
+13. **No exception text in responses**: `__tests__/api/error-responses.test.ts` fails if a `route.ts` returns
+    `errorMessage(err)` / `err.message`. Log it, return a generic message.
+14. `lib/supabaseAdmin.ts` is a lazy proxy: importing it never needs the secret (CI builds without secrets);
+    it throws on first use when unset.
+15. Generated PWA files (`public/sw.js`, `workbox-*.js`, `worker-*.js`, `swe-worker-*.js`, `fallback-*.js`) are
     git-ignored build output — don't commit them.
 
 ## Conventions
 - UI strings in Arabic by default; use logical CSS (`ms-`, `ps-`, `text-start`) so RTL/LTR both work.
 - Spacing scale was migrated ×4 (see `docs/tailwind-spacing-roadmap.md`); use the project's spacing utilities.
 - Route handlers return generic error text; log details server-side only.
-- Tests live in `__tests__/` (Jest, node env, `@/` alias). Add a regression test with every security fix.
+- Tests live in `__tests__/` (Jest, node env, `@/` alias; add `@jest-environment jsdom` per file for React/DOM).
+  Add a regression test with every security fix.
+- Lint is zero-warning: use real types (`unknown` + narrowing, shared types) instead of `any`; React 19.2
+  patterns for hooks (`useEffectEvent` for non-reactive logic in effects, `useSyncExternalStore`, adjusting state
+  during render) instead of `eslint-disable`; `next/image` instead of `<img>`.
 - Commits: small, atomic, conventional (`fix(security): …`, `perf: …`, `docs: …`).
 
 ## Known gotchas
@@ -80,4 +109,6 @@ Install with `npm install --legacy-peer-deps`.
 - ESLint must stay on v9 until `eslint-config-next` supports 10.
 - `/_vercel/*` script URLs 404 outside Vercel — expected locally.
 - Home page polls the GitHub API from the browser (commit widget); it never reaches "network idle".
+- Vercel Analytics / Speed Insights render only when `process.env.VERCEL` is set (their scripts 404 elsewhere).
+- `/exam/quiz/test` is a dev harness: `notFound()` in production.
 - Bundled `bible_fixed.json` has 66 books; Supabase has 76 (deuterocanon included).

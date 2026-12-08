@@ -33,8 +33,13 @@ export async function GET(request: Request) {
       }),
     });
 
+    // Previously the OneSignal response was ignored and the cron reported success regardless.
+    if (!response.ok) {
+      console.error("send-mass-notification: OneSignal responded", response.status, await response.text().catch(() => ""));
+      return NextResponse.json({ error: "Failed to send" }, { status: 502 });
+    }
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to send" }, { status: 500 });
   }
 }

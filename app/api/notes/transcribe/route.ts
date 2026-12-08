@@ -113,8 +113,8 @@ export async function POST(req: Request) {
       },
       { status: 500 }
     );
-  } catch (error: any) {
+  } catch (error) {
     console.error("Transcribe API Error:", error);
-    return NextResponse.json({ error: error.message || "حدث خطأ أثناء معالجة الصوت" }, { status: 500 });
+    return NextResponse.json({ error: "حدث خطأ أثناء معالجة الصوت" }, { status: 500 });
   }
 }

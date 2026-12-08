@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import OneSignal from 'react-onesignal';
+import { errorMessage } from "@/lib/error-message";
 
 export default function PushNotificationSetup() {
   useEffect(() => {
@@ -11,17 +12,18 @@ export default function PushNotificationSetup() {
 
     const initOneSignal = async () => {
       try {
-        if (OneSignal.User?.PushSubscription || (window as any).OneSignalInitialized) {
+        if (OneSignal.User?.PushSubscription || window.OneSignalInitialized) {
           return;
         }
-        (window as any).OneSignalInitialized = true;
+        window.OneSignalInitialized = true;
         await OneSignal.init({
           appId,
           allowLocalhostAsSecureOrigin: process.env.NODE_ENV === 'development',
           debug: false,
+          // The SDK types require every bell option even when the bell is disabled.
           notifyButton: {
             enable: false,
-          } as any,
+          } as Parameters<typeof OneSignal.init>[0]["notifyButton"],
           welcomeNotification: {
             disable: true,
             message: '',
@@ -38,8 +40,8 @@ export default function PushNotificationSetup() {
             }, 5000);
           }
         }
-      } catch (err: any) {
-        if (err?.message?.includes('already initialized')) {
+      } catch (err) {
+        if (errorMessage(err)?.includes('already initialized')) {
           return;
         }
         console.warn('OneSignal initialization skipped/failed:', err);
@@ -48,7 +50,7 @@ export default function PushNotificationSetup() {
 
     // تأخير التهيئة لما بعد تفاعل المتصفح لتخفيف الـ Main Thread
     if ('requestIdleCallback' in window) {
-      (window as any).requestIdleCallback(() => initOneSignal());
+      window.requestIdleCallback(() => initOneSignal());
     } else {
       setTimeout(initOneSignal, 2000);
     }

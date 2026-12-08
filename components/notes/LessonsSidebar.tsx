@@ -6,13 +6,29 @@ import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, Plus, Trash2, X, PanelRight, Loader2, Calendar } from "lucide-react";
 import { toast } from "sonner";
 
+export interface LessonRequirements {
+  topic?: string;
+  audience?: string;
+  duration?: string;
+  style?: string;
+  mainGoal?: string;
+}
+
+export interface LessonOptions {
+  includeVerses: boolean;
+  includeFatherQuotes: boolean;
+  includePrayer: boolean;
+  includeActivity: boolean;
+  includeSummary: boolean;
+}
+
 export interface SavedLesson {
   id: string;
   title: string;
   created_at: string;
   note_content: string;
-  requirements?: any;
-  options?: any;
+  requirements?: LessonRequirements;
+  options?: LessonOptions;
   generated_content: string;
   extra_sources?: string[];
 }
@@ -31,7 +47,6 @@ export default function LessonsSidebar({
   const [lessons, setLessons] = useState<SavedLesson[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [user, setUser] = useState<any>(null);
 
   const fetchLessons = async () => {
     try {
@@ -39,7 +54,6 @@ export default function LessonsSidebar({
         data: { session },
       } = await supabase.auth.getSession();
 
-      setUser(session?.user || null);
       if (!session?.user) {
         // إذا لم يكن مسجلاً، جلب من LocalStorage كـ Fallback
         const localSaved = localStorage.getItem("local_saved_lessons");

@@ -98,8 +98,8 @@ export async function POST(request: Request) {
       requiresConfig: true,
     }, { status: 400 });
 
-  } catch (error: any) {
+  } catch (error) {
     console.error("STT Error:", error);
-    return NextResponse.json({ error: error.message || "حدث خطأ أثناء معالجة الصوت" }, { status: 500 });
+    return NextResponse.json({ error: "حدث خطأ أثناء معالجة الصوت" }, { status: 500 });
   }
 }

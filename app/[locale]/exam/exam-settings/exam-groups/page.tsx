@@ -104,7 +104,9 @@ function GroupedQuestionsContent() {
         setCategoriesCount(actualCounts);
 
         if (allQuestions.length === 0) {
-          throw new Error("No questions found for selected categories");
+          // Nothing selected / no matches: an expected state, rendered by the empty-pool UI.
+          setQuestionsPool([]);
+          return;
         }
 
         // التصحيح الرئيسي هنا: إنشاء مجموعة أسئلة لكل مجموعة
@@ -116,8 +118,7 @@ function GroupedQuestionsContent() {
         setQuestionsPool(pool); // حفظ كل المجموعات
 
       } catch (error) {
-        // An empty selection is an expected state (handled by the empty pool below), not an error.
-        console.warn("Could not load questions:", error instanceof Error ? error.message : error);
+        console.error("Could not load questions:", error instanceof Error ? error.message : error);
         setQuestionsPool([]);
       } finally {
         setIsLoading(false);
@@ -252,7 +253,7 @@ function GroupedQuestionsContent() {
       onclone: (clonedDoc) => {
         const el = clonedDoc.getElementById("result-share-box");
         if (el) {
-          el.querySelectorAll("*").forEach((node: any) => {
+          el.querySelectorAll<HTMLElement>("*").forEach((node) => {
             const style = window.getComputedStyle(node);
             if (style.color?.includes("lab") || style.backgroundColor?.includes("lab")) {
               node.style.color = "#ffffff";
@@ -341,7 +342,8 @@ function GroupedQuestionsContent() {
                   className="mt-20"
                 >
                   <Image
-                    src="/exam/celebration.gif"
+                    src="/exam/celebration.webp"
+                    unoptimized
                     alt="احتفال"
                     width={125}
                     height={125}

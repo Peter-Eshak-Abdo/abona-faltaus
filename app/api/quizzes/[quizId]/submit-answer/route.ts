@@ -2,12 +2,18 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { QuizSubmitAnswerSchema } from "@/lib/security-validation";
+import { UUID_RE } from "@/lib/api-guard";
+import { isCorrectChoice } from "@/lib/quiz-answers";
+import { getAnswerKey } from "@/lib/quiz-answers-server";
 
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ quizId: string }> }
 ) {
   const { quizId } = await params;
+  if (!UUID_RE.test(quizId)) {
+    return NextResponse.json({ error: "المسابقة غير موجودة" }, { status: 404 });
+  }
 
   // 1. Rate Limiting: Max 10 requests per minute per IP
   const ip = getClientIp(request);
@@ -22,7 +28,7 @@ export async function POST(
   const validation = QuizSubmitAnswerSchema.safeParse({ ...body, quizId });
   if (!validation.success) {
     return NextResponse.json(
-      { error: "بيانات الإجابة غير صالحة", details: validation.error.format() },
+      { error: "بيانات الإجابة غير صالحة" },
       { status: 400 }
     );
   }
@@ -62,8 +68,14 @@ export async function POST(
       return NextResponse.json({ error: "تم تسجيل إجابتك على هذا السؤال مسبقاً" }, { status: 409 });
     }
 
-    // 4. SERVER-SIDE RESULT CALCULATION (Answers are NEVER sent to client beforehand)
-    const isCorrect = choiceIndex === question.correctAnswer;
+    // 4. SERVER-SIDE RESULT CALCULATION. The answer key lives in quiz_answer_keys (service role only);
+    //    it is never part of anything a player can read.
+    const answerKey = await getAnswerKey(quizId);
+    if (!answerKey) {
+      console.error("Quiz submission: no answer key for quiz", quizId);
+      return NextResponse.json({ error: "تعذر تصحيح الإجابة" }, { status: 503 });
+    }
+    const isCorrect = isCorrectChoice(answerKey, questionIndex, choiceIndex);
     const timeLimit = question.timeLimit || 20;
 
     let pointsAwarded = 0;
@@ -113,7 +125,7 @@ export async function POST(
       pointsAwarded,
       newScore,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Quiz submission server error:", error);
     return NextResponse.json(
       { error: "حدث خطأ أثناء تسجيل الإجابة في السيرفر" },

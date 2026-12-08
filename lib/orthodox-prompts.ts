@@ -1,4 +1,4 @@
-import { lookupSaintIcon, COPTIC_SAINTS_REGISTRY } from "./coptic-saints-database";
+import { lookupSaintIcon } from "./coptic-saints-database";
 
 export type IconStyleType = "coptic" | "byzantine" | "realistic";
 export type AspectRatioType = "1:1" | "9:16" | "3:4" | "16:9";
@@ -155,7 +155,7 @@ export function buildEnhancedOrthodoxPrompt(
   userQuery: string,
   style: IconStyleType = "coptic",
   theologicalGuardrails = true
-): { finalPrompt: string; styleDetails: StyleDefinition; detectedSaint?: any } {
+): { finalPrompt: string; styleDetails: StyleDefinition; detectedSaint?: ReturnType<typeof lookupSaintIcon> } {
   const styleDef = ICON_STYLES[style] || ICON_STYLES.coptic;
   const saint = lookupSaintIcon(userQuery);
 

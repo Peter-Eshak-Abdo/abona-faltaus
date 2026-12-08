@@ -1,4 +1,5 @@
 "use client";
+import type { ElementType } from "react";
 
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -6,17 +7,12 @@ import {
   Sparkles,
   Church,
   BookOpen,
-  Music,
   FileText,
-  HelpCircle,
   X,
   ChevronRight,
   ChevronLeft,
   Check,
-  Flame,
-  ShieldAlert,
   HeartHandshake,
-  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -24,7 +20,7 @@ interface Step {
   title: string;
   subtitle: string;
   desc: string;
-  icon: any;
+  icon: ElementType;
   color: string;
   highlightAction: string;
 }
@@ -89,6 +85,11 @@ export default function ServantOnboardingTour() {
     }
   }, []);
 
+  const handleComplete = () => {
+    localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
+    setIsOpen(false);
+  };
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
@@ -111,11 +112,6 @@ export default function ServantOnboardingTour() {
     if (currentStep > 0) {
       setCurrentStep((prev) => prev - 1);
     }
-  };
-
-  const handleComplete = () => {
-    localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
-    setIsOpen(false);
   };
 
   const handleOpenManually = () => {

@@ -1,15 +1,12 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import {
   BookOpen,
   Volume2,
   VolumeX,
   Share2,
-  Bookmark,
-  BookmarkCheck,
   ChevronLeft,
   ChevronRight,
   ZoomIn,
@@ -17,25 +14,18 @@ import {
   Copy,
   Check,
   Sparkles,
-  Sun,
-  Moon,
   Clock,
   Play,
   Pause,
-  RotateCcw,
   CheckCircle2,
   Flame,
-  ArrowRight,
-  Sliders,
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Slider } from "@/components/ui/slider";
-import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AGPEYA_HOURS, AgpeyaPrayerHour } from "@/lib/agpeya-data";
@@ -49,7 +39,6 @@ export default function AgpeyaPage() {
   const [scrollSpeed, setScrollSpeed] = useState<number>(30); // pixels per interval
   const [fontSize, setFontSize] = useState<number>(18);
   const [completedSections, setCompletedSections] = useState<Record<string, boolean>>({});
-  const [bookmarkedHours, setBookmarkedHours] = useState<string[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isReadingSpeech, setIsReadingSpeech] = useState<boolean>(false);
   const [currentSectionTab, setCurrentSectionTab] = useState<string>("all");
@@ -63,9 +52,6 @@ export default function AgpeyaPage() {
     try {
       const savedFontSize = localStorage.getItem("agpeya_font_size");
       if (savedFontSize) setFontSize(Number(savedFontSize));
-
-      const savedBookmarks = localStorage.getItem("agpeya_bookmarks");
-      if (savedBookmarks) setBookmarkedHours(JSON.parse(savedBookmarks));
 
       const savedCompleted = localStorage.getItem("agpeya_completed_sections");
       if (savedCompleted) setCompletedSections(JSON.parse(savedCompleted));
@@ -159,17 +145,6 @@ export default function AgpeyaPage() {
     } else {
       handleCopy("share", `${title}\n\n${text}`);
     }
-  };
-
-  const toggleBookmark = (hourId: string) => {
-    const next = bookmarkedHours.includes(hourId)
-      ? bookmarkedHours.filter((id) => id !== hourId)
-      : [...bookmarkedHours, hourId];
-    setBookmarkedHours(next);
-    localStorage.setItem("agpeya_bookmarks", JSON.stringify(next));
-    toast.success(
-      bookmarkedHours.includes(hourId) ? t('bookmarkRemoved') : t('bookmarkSaved')
-    );
   };
 
   const toggleSectionCompleted = (key: string) => {

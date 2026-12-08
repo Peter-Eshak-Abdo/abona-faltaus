@@ -1,12 +1,13 @@
 "use client"
-import { useEffect, useState, use } from "react"
+import { useEffect, useEffectEvent, useState, use } from "react"
 import { supabase } from "@/lib/supabase"
 import { GroupsSection } from "@/components/quiz/GroupsSection"
 import QRCodeSection from "@/components/quiz/QRCodeSection"
 import { QuizStats } from "@/components/quiz/QuizStats"
 import { Button } from "@/components/ui/button"
-import { Play, Loader2, RefreshCcw, Lock, KeyRound, ShieldAlert } from "lucide-react"
+import { Play, Loader2, RefreshCcw, KeyRound, ShieldAlert } from "lucide-react"
 import QuizHostGame from "@/components/quiz/QuizHostGame"
+import type { Quiz, Group, GameState } from "@/types/quiz"
 import { toast } from "sonner"
 import BackButton from "@/components/navigation/BackButton"
 
@@ -14,9 +15,9 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   const params = use(paramsPromise);
   const quizId = params.quizId;
 
-  const [quiz, setQuiz] = useState<any>(null);
-  const [groups, setGroups] = useState<any[]>([]);
-  const [gameState, setGameState] = useState<any>(null);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [groups, setGroups] = useState<Group[]>([]);
+  const [gameState, setGameState] = useState<GameState | null>(null);
   const [isStarted, setIsStarted] = useState(false);
   const [loading, setLoading] = useState(true);
 
@@ -26,6 +27,20 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
 
+  // The host view needs the answer key; only /host-data returns it (owner session or quiz code).
+  const loadHostQuiz = async (targetQuizId: string, code: string | null) => {
+    try {
+      const res = await fetch(`/api/quizzes/${targetQuizId}/host-data`, {
+        headers: code ? { "x-quiz-code": code } : undefined,
+        cache: "no-store",
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch {
+      return null;
+    }
+  };
+
   // دالة التحقق من كود الاستضافة
   const verifyHostCode = async (codeToVerify: string, targetQuizId: string) => {
     if (!codeToVerify.trim()) return;
@@ -34,9 +49,11 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
     try {
       const res = await fetch(`/api/quizzes/verify-admin-code?quizId=${targetQuizId}&code=${encodeURIComponent(codeToVerify.trim())}`);
       const data = await res.json();
-      if (data.valid) {
+      const hostQuiz = data.valid ? await loadHostQuiz(targetQuizId, codeToVerify.trim()) : null;
+      if (hostQuiz) {
+        setQuiz(hostQuiz);
         setIsAuthorized(true);
-        sessionStorage.setItem(`quiz_admin_auth_${targetQuizId}`, "true");
+        sessionStorage.setItem(`quiz_host_code_${targetQuizId}`, codeToVerify.trim());
         toast.success("تم التحقق من كود المسؤول بنجاح!");
       } else {
         setVerifyError("كود المسؤول غير صحيح. يرجى المحاولة مرة أخرى.");
@@ -59,12 +76,12 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
         setQuiz(qData);
         const actualQuizId = qData.id;
 
-        // التحقق لو المستخدم هو المنشئ أو تم التحقق منه مسبقاً
-        const { data: userData } = await supabase.auth.getUser();
-        const storedAuth = sessionStorage.getItem(`quiz_admin_auth_${actualQuizId}`);
-        const createdBy = (qData as any).created_by || (qData as any).createdBy;
-        const adminCode = (qData as any).admin_code;
-        if (storedAuth === "true" || (userData?.user?.id && userData.user.id === createdBy) || !adminCode) {
+        // Authorisation is decided by the server (owner session, stored quiz code, or open legacy quiz);
+        // on success it also returns the questions WITH the answer key, which the public read lacks.
+        const storedCode = sessionStorage.getItem(`quiz_host_code_${actualQuizId}`);
+        const hostQuiz = await loadHostQuiz(actualQuizId, storedCode);
+        if (hostQuiz) {
+          setQuiz(hostQuiz);
           setIsAuthorized(true);
         }
 
@@ -85,23 +102,24 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
 
   const actualQuizId = quiz?.id || quizId;
 
+  const refreshAllDataEvent = useEffectEvent(refreshAllData);
   // الاستدعاء عند فتح الصفحة
   useEffect(() => {
-    refreshAllData();
+    refreshAllDataEvent();
 
     // مراقبة الفرق
     const groupsChannel = supabase.channel(`groups-${actualQuizId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_groups', filter: `quiz_id=eq.${actualQuizId}` },
         () => {
-          supabase.from("quiz_groups").select("*").eq("quiz_id", actualQuizId).then((res: any) => setGroups(res.data || []));
+          supabase.from("quiz_groups").select("*").eq("quiz_id", actualQuizId).then((res) => setGroups(res.data || []));
         })
       .subscribe();
 
     // 2. جديد: مراقبة حالة اللعبة (Game State)
     const gameStateChannel = supabase.channel(`state-${actualQuizId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_state', filter: `quiz_id=eq.${actualQuizId}` },
-        (payload: any) => {
-          setGameState(payload.new);
+        (payload) => {
+          setGameState(payload.new as GameState);
         })
       .subscribe();
 
@@ -122,14 +140,14 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   const handleStart = async () => {
     if (!quiz?.questions?.length) return alert("خطأ: لا توجد أسئلة محملة!");
     if (groups.length === 0) return alert("يجب وجود فريق واحد على الأقل!");
-    const newState = { is_active: true, phase: 'question', current_question_index: 0 };
+    const newState = { is_active: true, phase: 'question' as const, current_question_index: 0 };
 
     // تحديث قاعدة البيانات
     const { error } = await supabase.from("game_state").update(newState).eq("quiz_id", actualQuizId);
 
     if (!error) {
       // تحديث الحالة محلياً عشان QuizHostGame يستلم البيانات الجديدة فوراً
-      setGameState((prev: any) => ({ ...prev, ...newState }));
+      setGameState((prev) => (prev ? { ...prev, ...newState } : prev));
       setIsStarted(true);
     }
   };
@@ -218,6 +236,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
               <span className="text-lg sm:text-xl font-black font-mono tracking-widest text-white" dir="ltr">{quiz.code}</span>
               <button
                 onClick={() => {
+                  if (!quiz.code) return;
                   navigator.clipboard.writeText(quiz.code);
                   alert(`تم نسخ الكود: ${quiz.code}`);
                 }}

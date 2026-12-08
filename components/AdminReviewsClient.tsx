@@ -1,9 +1,21 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { toast } from 'sonner';
 
+interface AdminReview {
+  id: string;
+  user_id: string | null;
+  name: string | null;
+  email: string | null;
+  rating: number | null;
+  feedback_text: string | null;
+  admin_reply: string | null;
+  is_public: boolean | null;
+  created_at: string;
+}
+
 export default function AdminReviews() {
-  const [reviews, setReviews] = useState([]);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [replyText, setReplyText] = useState<{ [key: string]: string }>({});
 
   const fetchAll = async () => {
@@ -12,9 +24,12 @@ export default function AdminReviews() {
     setReviews(data);
   };
 
-  useEffect(() => { fetchAll(); }, []);
+  const fetchAllEvent = useEffectEvent(fetchAll);
+  useEffect(() => {
+    fetchAllEvent();
+  }, []);
 
-  const sendReply = async (id: string, userId: string) => {
+  const sendReply = async (id: string, userId: string | null) => {
     await fetch('/api/admin/reply', {
       method: 'POST',
       body: JSON.stringify({ id, reply: replyText[id], userId })
@@ -39,7 +54,7 @@ export default function AdminReviews() {
       </div>
 
       <div className="grid gap-1">
-        {reviews.map((rev: any) => (
+        {reviews.map((rev) => (
           <div key={rev.id} className="border border-zinc-200 dark:border-zinc-800 p-2 sm:p-4 rounded-2xl bg-white dark:bg-zinc-900 shadow-sm space-y-2">
             <div className="flex justify-between items-center text-xs">
               <span className={`px-0.5 py-0.25 rounded-full font-bold ${rev.is_public ? 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>

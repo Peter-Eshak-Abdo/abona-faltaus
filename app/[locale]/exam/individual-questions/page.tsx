@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { motion } from "framer-motion";
 import {
@@ -15,27 +14,36 @@ import {
   Play,
   Award,
   Layers,
-  CheckCircle2,
-  BookOpen
+  CheckCircle2
 } from "lucide-react";
 import {
   QUIZ_CATEGORIES,
   LEVEL_BADGES,
-  COMPREHENSIVE_QUESTIONS_BANK,
-  QuizCategoryMeta
+  type QuestionCounts
 } from "@/lib/church-quiz-levels";
+import { useStoredState } from "@/lib/use-stored-state";
+
+interface UserStats {
+  totalScore: number;
+  currentLevel: number;
+  solvedCount: number;
+  completedBadges: string[];
+  highestStreak: number;
+}
+
+const DEFAULT_STATS: UserStats = {
+  totalScore: 0,
+  currentLevel: 1,
+  solvedCount: 0,
+  completedBadges: ["1"],
+  highestStreak: 0,
+};
 
 export default function IndividualQuestionsHub() {
   const router = useRouter();
 
   // User Profile & Stats from localStorage
-  const [userStats, setUserStats] = useState({
-    totalScore: 0,
-    currentLevel: 1,
-    solvedCount: 0,
-    completedBadges: ["1"],
-    highestStreak: 0,
-  });
+  const [userStats] = useStoredState<UserStats>("church_quiz_user_profile", DEFAULT_STATS);
 
   const [selectedCategories, setSelectedCategories] = useState<string[]>([
     "coptic",
@@ -46,18 +54,16 @@ export default function IndividualQuestionsHub() {
     "rites",
   ]);
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
-  const [timeMode, setTimeMode] = useState<number>(30); // seconds per question or total
-  const [questionCount, setQuestionCount] = useState<number>(10);
+  const [timeMode] = useState<number>(30); // seconds per question or total
+  const [questionCount] = useState<number>(10);
+  // Counts come from the server: the question bank (with answers) is not shipped to the browser.
+  const [questionCounts, setQuestionCounts] = useState<QuestionCounts>({});
 
   useEffect(() => {
-    try {
-      const savedStats = localStorage.getItem("church_quiz_user_profile");
-      if (savedStats) {
-        setUserStats(JSON.parse(savedStats));
-      }
-    } catch (e) {
-      console.error(e);
-    }
+    fetch("/api/exam/individual/questions?counts=1")
+      .then((r) => (r.ok ? r.json() : { counts: {} }))
+      .then((d: { counts?: QuestionCounts }) => setQuestionCounts(d.counts || {}))
+      .catch(() => setQuestionCounts({}));
   }, []);
 
   const toggleCategory = (catId: string) => {
@@ -138,8 +144,6 @@ export default function IndividualQuestionsHub() {
             <div className="flex flex-wrap items-center justify-center gap-4 bg-black/40 p-4 rounded-2xl border border-white/10">
               {LEVEL_BADGES.map((badge) => {
                 const isSelected = selectedLevel === badge.level;
-                const isUnlocked = userStats.totalScore >= badge.minScore;
-
                 return (
                   <button
                     key={badge.level}
@@ -184,10 +188,7 @@ export default function IndividualQuestionsHub() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {QUIZ_CATEGORIES.map((cat) => {
               const isChecked = selectedCategories.includes(cat.id);
-              const qCount = COMPREHENSIVE_QUESTIONS_BANK.filter(
-                (q) => q.category === cat.id && q.level === selectedLevel
-              ).length;
-
+              const qCount = questionCounts[`${selectedLevel}:${cat.id}`];
               return (
                 <div
                   key={cat.id}
@@ -211,6 +212,9 @@ export default function IndividualQuestionsHub() {
                     <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
                       {cat.description}
                     </p>
+                    {qCount !== undefined && (
+                      <p className="text-[10px] font-bold text-zinc-500">{qCount} سؤال في هذا المستوى</p>
+                    )}
                   </div>
                 </div>
               );

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import BackButton from "@/components/navigation/BackButton";
+import { errorMessage } from "@/lib/error-message";
 
 interface UserProfile {
   id: string;
@@ -117,8 +118,8 @@ export default function AccountInfo() {
       setUser((prevUser) => prevUser ? { ...prevUser, avatar_url: publicUrl } : null);
       setSuccessMsg("تم تحديث الصورة الشخصية بنجاح!");
       setTimeout(() => setSuccessMsg(""), 3000);
-    } catch (err: any) {
-      setError(err.message || 'حدث خطأ أثناء الرفع');
+    } catch (err) {
+      setError(errorMessage(err) || 'حدث خطأ أثناء الرفع');
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';

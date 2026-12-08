@@ -5,8 +5,7 @@ import { FaTimes, FaBook, FaLanguage, FaListUl, FaCopy } from "react-icons/fa";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { explainCopticWords, transliterateCopticToArabized, type CopticWordDetail } from "@/lib/coptic-transliterate";
-import type { BookObj, VerseObj } from "@/lib/bible-utils";
-import localforage from "localforage";
+import { loadBibleBook, type BookObj } from "@/lib/bible-utils";
 
 interface VerseTranslationModalProps {
   isOpen: boolean;
@@ -49,20 +48,14 @@ export default function VerseTranslationModal({
         const activeBook = bibleData[currentBookIdx];
         const activeChapter = activeBook?.chapters?.[currentChapterIdx] || [];
 
-        // Load Arabic bible data from cache or fetch to ensure accurate Arabic parallel text
-        let arabicData: BookObj[] | null = await localforage.getItem<BookObj[]>("offline_bible_data");
-        if (!arabicData || arabicData.length === 0) {
+        // Arabic parallel text: only the matching Arabic BOOK is needed (one small chunk).
+        let arabicData: BookObj[] | null = null;
+        if (language === "cop" && activeBook?.abbrev) {
           try {
-            const res = await fetch("/bible-json/bible_fixed.json");
-            if (res.ok) {
-              const json = await res.json();
-              arabicData = json.map((b: any) => ({
-                abbrev: b.abbrev,
-                name: b.name || b.abbrev,
-                chapters: b.chapters || [],
-              }));
-            }
-          } catch {}
+            arabicData = [await loadBibleBook("ar", activeBook.abbrev)];
+          } catch {
+            arabicData = null; // offline / book not in the Arabic canon: show Coptic only
+          }
         }
 
         const sortedVNums = [...selectedVerses].sort((a, b) => a - b);

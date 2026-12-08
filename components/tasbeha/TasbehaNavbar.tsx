@@ -2,12 +2,6 @@
 
 import { useState } from 'react';
 import {
-  FaMoon,
-  FaSun,
-  FaMusic,
-  FaChurch,
-  FaUserTie,
-  FaUsers,
   FaColumns,
   FaThList,
   FaSearch,
@@ -42,20 +36,9 @@ interface Props {
   onOpenPresentation: () => void;
 }
 
-const ROLES: { id: ParticipantRole; label: string; icon: any; color: string }[] = [
-  { id: 'all', label: 'الكل', icon: FaChurch, color: 'text-neutral-300' },
-  { id: 'people', label: 'الخورس والشعب', icon: FaUsers, color: 'text-blue-400' },
-  { id: 'cantor', label: 'المرتل والمعلم', icon: FaMusic, color: 'text-indigo-400' },
-  { id: 'priest', label: 'الكاهن', icon: FaChurch, color: 'text-amber-400' },
-];
-
 export default function TasbehaNavbar({
   activeTasbeha,
   onSelectTasbeha,
-  activeRole,
-  onSelectRole,
-  activeTone,
-  onSelectTone,
   enabledLanguages,
   onToggleLanguage,
   layoutMode,

@@ -12,7 +12,7 @@ export default function ServiceWorkerRegister() {
       sessionStorage.removeItem("chunk_reload_attempt");
 
       const handleChunkError = (event: ErrorEvent | PromiseRejectionEvent) => {
-        const errorMsg = "message" in event ? event.message : String((event as any).reason);
+        const errorMsg = "message" in event ? event.message : String(event.reason);
         if (
           errorMsg &&
           (errorMsg.includes("Loading chunk") ||

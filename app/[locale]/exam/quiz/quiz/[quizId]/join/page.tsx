@@ -1,8 +1,10 @@
 "use client"
+import Image from "next/image";
 
 import { useState, useEffect, use, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
+import type { Quiz, Group, Saint } from "@/types/quiz"
 import { SAINTS_DATA } from "@/lib/saints-data"
 import { motion } from "framer-motion"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -13,8 +15,8 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
   const params = use(paramsPromise);
   const quizId = params.quizId;
   const router = useRouter();
-  const [quiz, setQuiz] = useState<any>(null);
-  const [selectedSaint, setSelectedSaint] = useState<any>(null);
+  const [quiz, setQuiz] = useState<Quiz | null>(null);
+  const [selectedSaint, setSelectedSaint] = useState<Saint | null>(null);
   const [members, setMembers] = useState<string[]>(Array(5).fill(""));
   const [loading, setLoading] = useState(false);
   const [hasJoined, setHasJoined] = useState(false);
@@ -33,8 +35,9 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
         const actualId = data.id;
         const { data: groupsData } = await supabase.from("quiz_groups").select("group_name, members").eq("quiz_id", actualId);
         if (groupsData) {
-          setTakenSaints((groupsData as any[]).map((g: any) => g.group_name));
-          setTakenMembers((groupsData as any[]).flatMap((g: any) => g.members || []));
+          const taken = groupsData as Array<Pick<Group, "group_name" | "members">>;
+          setTakenSaints(taken.map((g) => g.group_name));
+          setTakenMembers(taken.flatMap((g) => g.members || []));
         }
       }
     };
@@ -47,7 +50,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
         schema: 'public',
         table: 'quiz_groups',
         filter: `quiz_id=eq.${quizId}`
-      }, (payload: any) => {
+      }, (payload) => {
         setTakenSaints(prev => [...prev, payload.new.group_name]);
         setTakenMembers(prev => [...prev, ...(payload.new.members || [])]);
       })
@@ -55,7 +58,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
 
     const gameChannel = supabase.channel(`game-state-${quizId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'game_state', filter: `quiz_id=eq.${quizId}` },
-        (payload: any) => {
+        (payload) => {
           const teamId = localStorage.getItem(`team_id_${quizId}`);
           if (payload.new.phase === "question" && teamId) {
             router.push(`/exam/quiz/quiz/${quizId}/play`);
@@ -117,7 +120,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
       <div className="min-h-screen flex flex-col items-center justify-center bg-[#46178f] text-white p-4 text-center">
         <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
           <div className="bg-white p-4 rounded-full inline-block shadow-xl top-4">
-            <img src={selectedSaint?.src} className="w-52 h-72 rounded-full object-cover" alt="saint" />
+            {selectedSaint && <Image src={selectedSaint.src} width={208} height={288} className="w-52 h-72 rounded-full object-cover" alt={selectedSaint.name} />}
           </div>
           <h1 className="text-4xl font-black mb-4">عاش يا أبطال فريق
             <p className="font-bold text-5xl mb-2">{selectedSaint?.name}</p>
@@ -178,7 +181,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
                     className={`flex flex-col items-center rounded-2xl transition-all border-2
                       ${isSelected ? 'border-blue-500 bg-blue-50 scale-105 shadow-md' : 'border-transparent opacity-60 hover:opacity-100'}`}
                   >
-                    <img src={saint.src} className="w-20 h-32 rounded-full object-cover mb-2 shadow-sm" alt={saint.name} />
+                    <Image src={saint.src} width={80} height={128} className="w-20 h-32 rounded-full object-cover mb-2 shadow-sm" alt={saint.name} />
                     <span className="text-xs font-black text-center">{saint.name}</span>
                     {isTaken && <span className="text-[10px] text-red-500 font-bold mt-4">محجوز</span>}
                   </button>

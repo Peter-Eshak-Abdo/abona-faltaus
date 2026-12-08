@@ -6,7 +6,6 @@ import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   FaMusic,
-  FaBook,
   FaChurch,
   FaFileAlt,
   FaPenFancy,
@@ -25,6 +24,7 @@ import { supabase } from "@/lib/supabase";
 import { toast } from "sonner";
 import Widgets from "./Widgets";
 import { Trophy } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
 
 const Background = dynamicImport(() => import("./Background"), { ssr: false });
 const MysteriousExperience = dynamicImport(() => import("./MysteriousExperience").then(m => m.MysteriousExperience), { ssr: false });
@@ -41,6 +41,9 @@ const getCopticDate = () => {
   const months = ["توت", "بابة", "هاتور", "كيهك", "طوبة", "أمشير", "برمهات", "برمودة", "بشنس", "بؤونة", "أبيب", "مسرى", "نسيئ"];
   return `${copticDay} ${months[copticMonth]} ${copticYear} ش`;
 };
+
+/** Subset of GitHub's list-commits response used by the "last update" widget. */
+type GitHubCommit = { commit: { author: { name: string }; committer: { date: string }; message: string } };
 
 export default function HomeClient() {
   const router = useRouter();
@@ -72,7 +75,7 @@ export default function HomeClient() {
   const [commitCount, setCommitCount] = useState(0);
   const [copticDate, setCopticDate] = useState("");
   const [mounted, setMounted] = useState(false);
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [showExploreHint, setShowExploreHint] = useState(false);
   const [menuRadius, setMenuRadius] = useState(135);
   const [isMobile, setIsMobile] = useState(false);
@@ -100,9 +103,9 @@ export default function HomeClient() {
     checkUser();
 
     if (window.location.hash) {
-      const { data: authListener } = supabase.auth.onAuthStateChange((event: string, session: any) => {
+      const { data: authListener } = supabase.auth.onAuthStateChange((event: string, session) => {
         if (event === 'SIGNED_IN') {
-          setUser(session?.user);
+          setUser(session?.user ?? null);
           window.history.replaceState(null, '', window.location.pathname);
         }
       });
@@ -154,7 +157,7 @@ export default function HomeClient() {
         let totalCommits = 0;
 
         if (commits && commits.length > 0) {
-          const myCommit = commits.find((c: any) => !c.commit.author.name.includes('dependabot')) || commits[0];
+          const myCommit = (commits as GitHubCommit[]).find((c) => !c.commit.author.name.includes('dependabot')) || commits[0];
           const commitObj = myCommit.commit;
           const commitDate = new Date(commitObj.committer.date);
 
@@ -188,7 +191,7 @@ export default function HomeClient() {
           count: totalCommits,
           timestamp: Date.now()
         }));
-      } catch (error) {
+      } catch {
         setLastUpdate(t("offlineStatus"));
         setLastMessage(t("offlineMessage"));
       }
@@ -196,7 +199,7 @@ export default function HomeClient() {
 
     // تأخير جلب تحديثات GitHub بعد اكتمال تفاعل الصفحة
     if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      (window as any).requestIdleCallback(() => fetchLastCommit());
+      window.requestIdleCallback(() => fetchLastCommit());
     } else {
       setTimeout(fetchLastCommit, 2000);
     }

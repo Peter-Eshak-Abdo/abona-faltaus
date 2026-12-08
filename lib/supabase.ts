@@ -1,18 +1,13 @@
 import { createBrowserClient } from "@supabase/ssr";
-import { createClient as createJsClient } from "@supabase/supabase-js";
-import dotenv from "dotenv";
+import { createClient as createJsClient, type SupabaseClient } from "@supabase/supabase-js";
 
-if (typeof window === "undefined" && !process.env.NEXT_PUBLIC_SUPABASE_URL) {
-  dotenv.config({ path: ".env.local" });
-  dotenv.config({ path: ".env" });
-}
-
+// NOTE: Next.js loads .env* itself (server and build). Standalone scripts must call dotenv on their own.
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
 const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 
-let _browserClient: ReturnType<typeof createBrowserClient> | null = null;
+let _browserClient: SupabaseClient | null = null;
 
-export const getSupabaseClient = () => {
+export const getSupabaseClient = (): SupabaseClient => {
   if (typeof window === "undefined") {
     // بيئة الخادم: عميل مستقل عديم الحالة (Stateless) يمنع تسريب الجلسات ومشاكل الكوكيز
     return createJsClient(url, key, {
@@ -32,8 +27,8 @@ export const getSupabaseClient = () => {
 // Proxy شفاف يضمن استدعاء العميل المناسب وفقاً للبيئة الحالية (Client vs Server)
 export const supabase = new Proxy({} as ReturnType<typeof getSupabaseClient>, {
   get(_target, prop) {
-    const client = getSupabaseClient() as any;
-    const value = client[prop];
+    const client = getSupabaseClient();
+    const value = Reflect.get(client, prop);
     if (typeof value === "function") {
       return value.bind(client);
     }

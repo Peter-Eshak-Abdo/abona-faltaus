@@ -1,6 +1,7 @@
 'use client';
+import type { ElementType } from "react";
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FaChurch,
@@ -9,7 +10,6 @@ import {
   FaBookOpen,
   FaCopy,
   FaCheck,
-  FaShareAlt,
   FaMusic,
   FaChevronDown,
   FaChevronUp
@@ -36,7 +36,6 @@ interface Props {
 export default function LiturgyVerseCard({
   section,
   enabledLanguages,
-  layoutMode,
   fontSize,
   onPlayHymn,
   onNavigateHyperlink,
@@ -47,7 +46,7 @@ export default function LiturgyVerseCard({
 
   const roleMeta: Record<
     ParticipantRole,
-    { label: string; bg: string; text: string; border: string; icon: any }
+    { label: string; bg: string; text: string; border: string; icon: ElementType }
   > = {
     all: {
       label: t('roles.all'),

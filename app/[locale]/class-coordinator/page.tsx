@@ -1,26 +1,16 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState } from "react";
 import BackButton from "@/components/navigation/BackButton";
 import {
   Users,
   Calendar as CalendarIcon,
-  Sparkles,
   Plus,
   Trash2,
-  Download,
   Share2,
   FileText,
-  FileSpreadsheet,
   Printer,
-  CheckCircle2,
-  AlertTriangle,
-  Settings,
   RefreshCw,
-  Clock,
-  BookOpen,
-  UserCheck,
-  ShieldAlert,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -57,7 +47,7 @@ export default function ClassCoordinatorPage() {
   const [numberOfWeeks, setNumberOfWeeks] = useState(10);
   const [minSpacingWeeks, setMinSpacingWeeks] = useState(2);
 
-  const [slots, setSlots] = useState<MeetingSlotConfig[]>(INITIAL_SLOTS);
+  const [slots] = useState<MeetingSlotConfig[]>(INITIAL_SLOTS);
   const [servants, setServants] = useState<Servant[]>(INITIAL_SERVANTS);
   const [schedule, setSchedule] = useState<ScheduledMeeting[]>([]);
 

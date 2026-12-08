@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { createClient } from "@/lib/supabase/server";
 import { quotePostgrestValue } from "@/lib/arabic-search";
 import { guardRateLimit, guardBodySize, UUID_RE } from "@/lib/api-guard";
+import type { ChurchFormResponse } from "@/types/forms";
 
 export const runtime = "nodejs";
 
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
         form.admin_collaborators.includes(currentUser.email.toLowerCase().trim());
 
       // إذا كان المالك أو المشرف، نرسل الردود. عدا ذلك (المخدوم)، لا نرسل الردود لمنع تسريب البيانات
-      let responses: any[] = [];
+      let responses: ChurchFormResponse[] = [];
       if (isOwner || isAdminCollaborator) {
         const { data: fetchedResponses } = await supabaseAdmin
           .from("church_form_responses")
@@ -96,7 +97,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ error: "معاملات غير صحيحة" }, { status: 400 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Forms GET error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
@@ -218,7 +219,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Forms POST error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }

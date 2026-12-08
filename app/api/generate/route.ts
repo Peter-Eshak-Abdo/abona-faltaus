@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     // اسم الموديل الذي تم تدريبه على Replicate
     const modelIdentifier = "peter-eshak-abdo/biblical-multistyle-lora";
 
-    const output: any = await replicate.run(
+    const output: unknown = await replicate.run(
       modelIdentifier as `${string}/${string}`,
       {
         input: {
@@ -53,13 +53,15 @@ export async function POST(req: Request) {
       },
     );
 
-    const imageUrl = Array.isArray(output) ? output[0] : output;
+    // Replicate returns a URL string or a FileOutput (whose toString() is its URL), maybe in an array.
+    const first: unknown = Array.isArray(output) ? output[0] : output;
+    const imageUrl = first == null ? null : String(first);
 
     return NextResponse.json({ imageUrl }, { status: 200 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Generation Error:", error);
     return NextResponse.json(
-      { error: error?.message || "Failed to generate image" },
+      { error: "Failed to generate image" },
       { status: 500 },
     );
   }

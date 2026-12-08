@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FaArrowRight } from "react-icons/fa";
+import { errorMessage } from "@/lib/error-message";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -29,7 +29,7 @@ export default function SignUpPage() {
   const isPasswordValid = isMinLength && hasLetter && hasNumber;
 
   useEffect(() => {
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session: any) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session) => {
       if (event === "SIGNED_IN" && session) {
         router.push("/auth/profile");
       }
@@ -86,8 +86,8 @@ export default function SignUpPage() {
           alert("تم إنشاء الحساب بنجاح! افحص بريدك الإلكتروني لتفعيل الحساب.");
         }
       }
-    } catch (err: any) {
-      setError(translateError(err.message));
+    } catch (err) {
+      setError(translateError(errorMessage(err)));
     } finally {
       setLoading(false);
     }

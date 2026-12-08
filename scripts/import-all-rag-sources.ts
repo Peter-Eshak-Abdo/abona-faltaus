@@ -4,6 +4,9 @@ import dotenv from "dotenv";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { pipeline } from "@xenova/transformers";
 import { createClient } from "@supabase/supabase-js";
+import { errorMessage } from "../lib/error-message";
+import type { FeatureExtractor, RagSourceItem } from "../lib/orthodox-rag";
+import type { EmbedContentRequest } from "@google/generative-ai";
 
 dotenv.config({ path: ".env.local" });
 dotenv.config({ path: ".env" });
@@ -31,11 +34,11 @@ const CLOUD_MODELS = [
   "gemini-embedding-2-preview"
 ];
 
-let localExtractor: any = null;
+let localExtractor: FeatureExtractor | null = null;
 async function getLocalExtractor() {
   if (!localExtractor) {
     console.log("⚡ Loading Local Transformers Model (all-mpnet-base-v2)...");
-    localExtractor = await pipeline("feature-extraction", "Xenova/all-mpnet-base-v2");
+    localExtractor = (await pipeline("feature-extraction", "Xenova/all-mpnet-base-v2")) as unknown as FeatureExtractor;
   }
   return localExtractor;
 }
@@ -58,20 +61,16 @@ async function getRobustEmbedding(text: string): Promise<number[] | null> {
     const modelName = CLOUD_MODELS[modelIndex % CLOUD_MODELS.length];
     try {
       const model = genAI.getGenerativeModel({ model: modelName });
-      const res: any = await withTimeout(
-        model.embedContent({
-          content: { parts: [{ text }], role: "user" },
-          outputDimensionality: 768,
-        } as any),
-        1500
-      );
+      // outputDimensionality is accepted by the API but missing from the SDK's request type
+      const request = { content: { parts: [{ text }], role: "user" }, outputDimensionality: 768 };
+      const res = await withTimeout(model.embedContent(request as EmbedContentRequest), 1500);
 
       const vec = res.embedding?.values;
       if (vec && Array.isArray(vec) && vec.length === 768) {
         consecutiveFailures = 0;
         return vec;
       }
-    } catch (err: any) {
+    } catch {
       consecutiveFailures++;
       modelIndex = (modelIndex + 1) % CLOUD_MODELS.length;
     }
@@ -84,22 +83,27 @@ async function getRobustEmbedding(text: string): Promise<number[] | null> {
     if (vec && vec.length === 768) {
       return vec;
     }
-  } catch (localErr: any) {
-    console.error("Local embedding error:", localErr.message);
+  } catch (localErr) {
+    console.error("Local embedding error:", errorMessage(localErr));
   }
 
   return null;
 }
 
 // دالة رفع قوية مع إعادة المحاولة في حالة انقطاع الشبكة (Retry Mechanism)
-async function insertWithRetry(batch: any[], maxRetries = 3): Promise<boolean> {
+type RagInsertRow = Required<Omit<RagSourceItem, "reference_location">> & {
+  reference_location: string | null;
+  embedding: number[];
+};
+
+async function insertWithRetry(batch: RagInsertRow[], maxRetries = 3): Promise<boolean> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
       const { error } = await supabase.from("orthodox_documents").insert(batch);
       if (!error) return true;
       console.warn(`  ⚠️ Attempt ${attempt}/${maxRetries} failed: ${error.message}`);
-    } catch (err: any) {
-      console.warn(`  ⚠️ Attempt ${attempt}/${maxRetries} network error: ${err.message || err}`);
+    } catch (err) {
+      console.warn(`  ⚠️ Attempt ${attempt}/${maxRetries} network error: ${errorMessage(err) || err}`);
     }
     await new Promise((r) => setTimeout(r, 1000 * attempt));
   }
@@ -145,15 +149,15 @@ async function runIndexAll() {
     let rawData = "";
     try {
       rawData = fs.readFileSync(filePath, "utf-8");
-    } catch (e) {
+    } catch {
       console.error(`  ❌ Failed to read ${fileName}, skipping.`);
       continue;
     }
 
-    let items: any[] = [];
+    let items: RagSourceItem[] = [];
     try {
       items = JSON.parse(rawData);
-    } catch (e) {
+    } catch {
       console.error(`  ❌ Invalid JSON in ${fileName}, skipping.`);
       continue;
     }
@@ -185,8 +189,8 @@ async function runIndexAll() {
         if (existingRows) {
           existingRows.forEach((r) => existingContentsSet.add(r.content));
         }
-      } catch (err: any) {
-        console.warn("  ⚠️ Check existing query warning:", err.message);
+      } catch (err) {
+        console.warn("  ⚠️ Check existing query warning:", errorMessage(err));
       }
     }
 
@@ -203,7 +207,7 @@ async function runIndexAll() {
 
     let successCount = 0;
     const BATCH_INSERT_SIZE = 15; // تقليل الحجم لضمان ثبات الشبكة ومنع timeout
-    let currentBatch: any[] = [];
+    let currentBatch: RagInsertRow[] = [];
 
     for (let i = 0; i < itemsToProcess.length; i++) {
       const item = itemsToProcess[i];

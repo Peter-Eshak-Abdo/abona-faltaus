@@ -85,7 +85,8 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ success: true, osData });
-  } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+  } catch (error) {
+    console.error("daily-quote:", error);
+    return NextResponse.json({ error: "حدث خطأ غير متوقع" }, { status: 500 });
   }
 }

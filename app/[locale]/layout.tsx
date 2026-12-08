@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text } from "next/font/google";
+import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Sans_Coptic } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import Script from "next/script";
 import LoadingProvider from "../loading-provider";
 import { LoadingProvider as GlobalLoadingProvider } from "../loading-context";
-import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import ClientLayoutAnimation from "@/components/ClientLayoutAnimation";
 import { Toaster } from "@/components/ui/sonner";
 import FixProcess from "@/components/FixProcess";
@@ -18,7 +17,6 @@ import OneSignal from "@/components/OneSignal";
 import { Providers } from "../providers";
 import { routing, htmlLang, isRtlLocale } from "@/i18n/routing";
 import { LocaleSync } from "@/components/LocaleSync";
-import UnifiedGlobalHeader from "@/components/navigation/UnifiedGlobalHeader";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
@@ -40,6 +38,16 @@ const libreCaslon = Libre_Caslon_Text({
   display: "swap",
   weight: ["400", "700"],
   variable: "--font-libre-caslon",
+});
+
+// Self-hosted by next/font (was a render-blocking fonts.googleapis.com <link>). Only Coptic pages
+// use it, so it is not preloaded on every route.
+const notoCoptic = Noto_Sans_Coptic({
+  subsets: ["coptic"],
+  display: "swap",
+  weight: "400",
+  preload: false,
+  variable: "--font-noto-coptic",
 });
 
 // Canonical site URL. VERCEL_URL is the per-deployment hostname (changes every deploy and
@@ -208,7 +216,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     <html
       lang={lang}
       dir={dir}
-      className={`${vazirmatn.variable} ${plusJakarta.variable} ${libreCaslon.variable}`}
+      className={`${vazirmatn.variable} ${plusJakarta.variable} ${libreCaslon.variable} ${notoCoptic.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -242,13 +250,6 @@ export default async function LocaleLayout({ children, params }: Props) {
                 "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
             }),
           }}
-        />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="preload" as="image" href="/images/eagle.webp" type="image/webp" fetchPriority="high" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Noto+Sans+Coptic&display=swap"
         />
         {process.env.GOOGLE_SITE_VERIFICATION && (
           <meta
@@ -301,8 +302,13 @@ export default async function LocaleLayout({ children, params }: Props) {
               </Providers>
             </LoadingProvider>
           </GlobalLoadingProvider>
-          <Analytics />
-          <SpeedInsights />
+          {/* Vercel serves /_vercel/* only on its own platform; elsewhere these 404 and log errors. */}
+          {process.env.VERCEL && (
+            <>
+              <Analytics />
+              <SpeedInsights />
+            </>
+          )}
           <Toaster />
         </NextIntlClientProvider>
       </body>

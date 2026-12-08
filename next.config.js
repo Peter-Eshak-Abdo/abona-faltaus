@@ -10,7 +10,10 @@ const withPWA = withPWAInit({
   disable: process.env.NODE_ENV === "development",
 
   cacheOnFrontEndNav: true,
-  aggressiveFrontEndNavCaching: true,
+  // Off: the plugin's worker scrapes asset URLs out of the HTML with /<link.*?href=...>/, which on
+  // minified one-line HTML spans tags and fetches entity-escaped image URLs ("&amp;w=3840" -> 400).
+  // Runtime caching already stores CSS/JS on first use.
+  aggressiveFrontEndNavCaching: false,
   reloadOnOnline: false, // لا نعيد تحميل الصفحة عند عودة الاتصال - يبقى الـ UX سلساً
 
   fallbacks: {
@@ -100,7 +103,18 @@ const withPWA = withPWAInit({
           cacheableResponse: { statuses: [0, 200] },
         },
       },
-      // JSON data (Bible, quotes...): StaleWhileRevalidate so offline works AND content fixes
+      // Per-book Bible chunks are content-addressed (?v=<hash>), so CacheFirst is safe and every book
+      // the user has opened stays available offline. 66 ar + 63 cop books + 2 indexes.
+      {
+        urlPattern: /\/bible-json\/chunks\/[a-z]+\/\d+\.json\?v=/,
+        handler: "CacheFirst",
+        options: {
+          cacheName: "bible-chunks",
+          expiration: { maxEntries: 140, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
+      // JSON data (Bible index, quotes...): StaleWhileRevalidate so offline works AND content fixes
       // reach returning users (CacheFirst for a year meant a corrected verse never re-downloaded).
       {
         urlPattern: /\.json$/,
@@ -227,7 +241,7 @@ const nextConfig = {
             // moving to nonces is tracked in AUDIT_REPORT.md. 'unsafe-eval' is dropped in production.
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ""}https://cdn.onesignal.com https://onesignal.com https://*.onesignal.com https://va.vercel-scripts.com https://vercel.live https://www.googletagmanager.com https://pagead2.googlesyndication.com blob:`,
+              `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ""}https://cdn.onesignal.com https://onesignal.com https://*.onesignal.com https://va.vercel-scripts.com https://vercel.live https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.googleadservices.com blob:`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: blob: https:",
@@ -319,6 +333,10 @@ const nextConfig = {
     ];
   },
   webpack: (config, { isServer, webpack }) => {
+    // The persistent cache logs "<w> Parsing of next-intl/.../extractor/format/index.js for build
+    // dependencies failed at 'import(t)'" on every build: next-intl's (unused) message extractor has a
+    // dynamic import webpack can't fingerprint. Harmless; keep infrastructure logs to real errors.
+    config.infrastructureLogging = { ...config.infrastructureLogging, level: "error" };
     if (!isServer) {
       config.resolve.fallback = {
         ...config.resolve.fallback,

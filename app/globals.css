@@ -127,7 +127,7 @@
 } */
 
 .font-coptic {
-  font-family: 'CopticStTakla', 'Noto Sans Coptic', 'Segoe UI Historic', sans-serif;
+  font-family: 'CopticStTakla', var(--font-noto-coptic), 'Noto Sans Coptic', 'Segoe UI Historic', sans-serif;
 }
 
 .font-sans-ar {
@@ -139,7 +139,7 @@
 }
 
 .font-coptic-ui {
-  font-family: 'Noto Sans Coptic', 'CopticStTakla', var(--font-vazirmatn), sans-serif;
+  font-family: var(--font-noto-coptic), 'Noto Sans Coptic', 'CopticStTakla', var(--font-vazirmatn), sans-serif;
 }
 
 .font-display-en {

@@ -4,37 +4,26 @@ import { useState, useEffect } from 'react';
 import { usePathname, useRouter } from '@/i18n/navigation';
 import { Link } from '@/i18n/navigation';
 import Image from 'next/image';
-import { useTheme } from 'next-themes';
 import { useTranslations } from 'next-intl';
 import {
   FaArrowRight,
-  FaHome,
   FaSearch,
-  FaSun,
-  FaMoon,
   FaBars,
   FaTimes,
   FaChurch,
-  FaMusic,
-  FaBook,
   FaFileAlt,
   FaCog,
   FaPenFancy,
-  FaUserCircle,
   FaCalendarAlt,
   FaUsers,
 } from 'react-icons/fa';
-import LanguageSwitcher from '@/components/LanguageSwitcher';
 import GlobalBreadcrumbs from './GlobalBreadcrumbs';
 import GlobalSearchModal from './GlobalSearchModal';
 
 export default function UnifiedGlobalHeader() {
   const pathname = usePathname();
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
   const tNav = useTranslations('Navigation');
-  const tHome = useTranslations('Home');
-  const [mounted, setMounted] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -52,8 +41,6 @@ export default function UnifiedGlobalHeader() {
   ];
 
   useEffect(() => {
-    setMounted(true);
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -79,13 +66,6 @@ export default function UnifiedGlobalHeader() {
         router.push(parent);
       }
     }
-  };
-
-  const cycleTheme = () => {
-    if (!mounted) return;
-    if (theme === 'light') setTheme('dark');
-    else if (theme === 'dark') setTheme('gold');
-    else setTheme('light');
   };
 
   // If on homepage, render a sleek floating top toolbar

@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
-import { supabase } from "@/lib/supabase";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -60,8 +60,8 @@ export async function POST(request: Request) {
   ]
 }`;
 
-    let generatedQuiz: any = null;
-    let lastError: any = null;
+    let generatedQuiz: { title?: string; description?: string; questions?: unknown } | null = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -84,22 +84,23 @@ export async function POST(request: Request) {
           generatedQuiz = JSON.parse(jsonMatch[0]);
           break;
         }
-      } catch (err: any) {
-        console.warn(`Quiz generation model ${modelName} error:`, err?.message || err);
+      } catch (err) {
+        console.warn(`Quiz generation model ${modelName} error:`, errorMessage(err) || err);
         lastError = err;
       }
     }
 
     if (!generatedQuiz || !Array.isArray(generatedQuiz.questions)) {
+      console.error("quizzes/generate: all models failed:", lastError);
       return NextResponse.json(
-        { error: "فشل توليد المسابقة بالذكاء الاصطناعي، يرجى المحاولة مرة أخرى.", details: lastError?.message },
+        { error: "فشل توليد المسابقة بالذكاء الاصطناعي، يرجى المحاولة مرة أخرى." },
         { status: 500 }
       );
     }
 
     return NextResponse.json({ success: true, quiz: generatedQuiz });
-  } catch (err: any) {
+  } catch (err) {
     console.error("Quiz generate API error:", err);
-    return NextResponse.json({ error: err.message || "Internal server error" }, { status: 500 });
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
 }

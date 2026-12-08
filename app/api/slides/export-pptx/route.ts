@@ -242,9 +242,9 @@ export async function POST(req: Request) {
       }
     });
 
-    const buffer: any = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
+    const buffer = (await pptx.write({ outputType: "nodebuffer" })) as Buffer;
 
-    return new Response(buffer, {
+    return new Response(new Uint8Array(buffer), {
       headers: {
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.presentationml.presentation",
@@ -253,10 +253,10 @@ export async function POST(req: Request) {
         )}.pptx"`,
       },
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Advanced PPTX Export Error:", error);
     return NextResponse.json(
-      { error: error.message || "فشل تصدير العرض التقديمي" },
+      { error: "فشل تصدير العرض التقديمي" },
       { status: 500 }
     );
   }

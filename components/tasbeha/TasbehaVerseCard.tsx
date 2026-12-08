@@ -1,4 +1,5 @@
 'use client';
+import type { ElementType } from "react";
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -32,7 +33,7 @@ interface Props {
 
 const ROLE_META: Record<
   ParticipantRole,
-  { label: string; bg: string; text: string; border: string; icon: any }
+  { label: string; bg: string; text: string; border: string; icon: ElementType }
 > = {
   all: {
     label: 'الكل',

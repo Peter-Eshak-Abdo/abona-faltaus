@@ -3,6 +3,7 @@ import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { NotesSystemPrompt } from "@/lib/notes-prompt";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -142,7 +143,7 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
 `;
 
     let generatedText = "";
-    let lastError: any = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -157,20 +158,20 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
           generatedText = response.text;
           break;
         }
-      } catch (err: any) {
+      } catch (err) {
         console.warn(
           `Model ${modelName} in notes generate failed:`,
-          err?.message || err,
+          errorMessage(err) || err,
         );
         lastError = err;
       }
     }
 
     if (!generatedText) {
+      console.error("notes/generate: all models failed:", lastError);
       return NextResponse.json(
         {
           error: "تعذر توليد الدرس حالياً. يرجى المحاولة مرة أخرى.",
-          details: lastError?.message,
         },
         { status: 503 },
       );
@@ -182,10 +183,10 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
       result: cleanedResult,
       content: cleanedResult,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Notes generate route error:", error);
     return NextResponse.json(
-      { error: error.message || "Internal server error" },
+      { error: "Internal server error" },
       { status: 500 },
     );
   }

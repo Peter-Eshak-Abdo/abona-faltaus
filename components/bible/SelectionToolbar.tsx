@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { FaCopy, FaShareAlt, FaStar, FaTimes, FaPlusSquare, FaComments, FaBookOpen, FaLanguage } from "react-icons/fa";
-import localforage from "localforage";
+import localforage from "@/lib/kv-store";
 import { shortBookNames } from "@/lib/books";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
@@ -35,7 +35,6 @@ export default function SelectionToolbar({
   isDayModalOpen,
   setIsDayModalOpen,
   onOpenTranslation,
-  language = "ar",
 }: SelectionToolbarProps) {
   const router = useRouter();
   const t = useTranslations('Bible');
@@ -115,7 +114,7 @@ export default function SelectionToolbar({
   const toggleFavorite = async () => {
     let newFavs = [...favorites];
     const addedFavs: { book_idx: number; chapter_idx: number; verse_num: number; user_id?: string }[] = [];
-    const removedFavs: any[] = [];
+    const removedFavs: number[] = [];
 
     const { data: session } = await supabase.auth.getSession();
     const userId = session?.session?.user?.id;

@@ -1,5 +1,40 @@
 import { supabase } from "@/lib/supabase"
 import type { Quiz, Group, GameState } from "@/types/quiz";
+import { mergeAnswers, stripAnswers, type AnswerKey } from "@/lib/quiz-answers";
+
+/** Shape of a quizzes row as read here (public columns, local history or the offline cache). */
+type QuizRow = {
+  id: string;
+  code?: string;
+  admin_code?: string;
+  title?: string;
+  description?: string;
+  questions?: Array<{ correctAnswer?: number | null }>;
+  shuffle_questions?: boolean;
+  shuffle_choices?: boolean;
+  created_at?: string | number | Date;
+  created_by?: string;
+};
+
+export type NewGroup = { groupName: string; members: string[]; saintName?: string; saintImage?: string };
+export type QuizResponseInput = { questionIndex: number; choiceIndex: number; isCorrect: boolean; timeTaken: number };
+
+/** Columns any visitor may read. Correct answers are NOT here: they live in quiz_answer_keys. */
+const PUBLIC_QUIZ_COLUMNS =
+  "id, title, description, questions, shuffle_questions, shuffle_choices, created_by, created_at, is_deleted, deleted_at, admin_code";
+
+/**
+ * Owner-only: fetches answer keys for the given quizzes (RLS returns rows only for quizzes the signed-in
+ * user created; everyone else gets []). Tolerates the table not existing yet (pre-migration).
+ */
+async function fetchOwnAnswerKeys(quizIds: string[]): Promise<Map<string, AnswerKey>> {
+  const map = new Map<string, AnswerKey>();
+  if (quizIds.length === 0) return map;
+  const { data, error } = await supabase.from("quiz_answer_keys").select("quiz_id, answers").in("quiz_id", quizIds);
+  if (error || !data) return map;
+  for (const row of data as Array<{ quiz_id: string; answers: AnswerKey }>) map.set(row.quiz_id, row.answers);
+  return map;
+}
 
 /** Cryptographically secure N-digit numeric code (first digit never 0). Math.random() is predictable. */
 function secureRandomDigits(length: number): string {
@@ -26,7 +61,7 @@ export const generateUniqueQuizCode = async (): Promise<string> => {
 export const createQuiz = async (quiz: Omit<Quiz, "id" | "createdAt"> & { code?: string }) => {
   const generatedCode = quiz.code || (await generateUniqueQuizCode());
   
-  const insertPayload: any = {
+  const insertPayload: Record<string, unknown> = {
     title: quiz.title,
     description: quiz.description,
     questions: quiz.questions,
@@ -68,12 +103,12 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   const isNumericCode = /^\d{8,10}$/.test(clean);
   const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(clean);
 
-  let data: any = null;
+  let data: QuizRow | null = null;
 
   if (isNumericCode) {
     // البحث في admin_code
     try {
-      const res = await supabase.from("quizzes").select("*").eq("admin_code", clean).maybeSingle();
+      const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("admin_code", clean).maybeSingle();
       if (res.data) data = res.data;
     } catch {
       // ignore
@@ -83,7 +118,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   // 3. إذا كان UUID صالحاً نبحث في حقل id
   if (!data && isUUID) {
     try {
-      const res = await supabase.from("quizzes").select("*").eq("id", clean).maybeSingle();
+      const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("id", clean).maybeSingle();
       if (res.data) data = res.data;
     } catch {
       // ignore
@@ -93,7 +128,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   // 4. إذا لم يكن كود رقمي ولا UUID نبحث ككود نصي في admin_code
   if (!data && !isNumericCode && !isUUID) {
     try {
-      const res = await supabase.from("quizzes").select("*").eq("admin_code", clean.toUpperCase()).maybeSingle();
+      const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("admin_code", clean.toUpperCase()).maybeSingle();
       if (res.data) data = res.data;
     } catch {
       // ignore
@@ -105,10 +140,10 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
     try {
       const savedHistory = localStorage.getItem("my_quizzes_history");
       if (savedHistory) {
-        const history: any[] = JSON.parse(savedHistory);
+        const history: Array<{ id?: string; code?: string }> = JSON.parse(savedHistory);
         const match = history.find((h) => h.code === clean || h.id === clean);
         if (match && match.id) {
-          const res = await supabase.from("quizzes").select("*").eq("id", match.id).maybeSingle();
+          const res = await supabase.from("quizzes").select(PUBLIC_QUIZ_COLUMNS).eq("id", match.id).maybeSingle();
           if (res.data) {
             data = res.data;
             if (!data.code && match.code) data.code = match.code;
@@ -119,7 +154,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
       if (!data) {
         const { getLocalQuizList } = await import("@/lib/offline-quiz-store");
         const localList = await getLocalQuizList();
-        const localMatch = localList.find((q: any) => q.code === clean || q.id === clean || q.admin_code === clean);
+        const localMatch = localList.find((q) => q.code === clean || q.id === clean || q.admin_code === clean);
         if (localMatch) data = localMatch;
       }
     } catch (e) {
@@ -135,7 +170,8 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
     admin_code: data.admin_code,
     title: data.title,
     description: data.description,
-    questions: data.questions,
+    // Public view: never carries answers (the host gets them from /api/quizzes/:id/host-data).
+    questions: stripAnswers(data.questions),
     shuffleQuestions: data.shuffle_questions,
     shuffleChoices: data.shuffle_choices,
     createdAt: new Date(data.created_at || Date.now()),
@@ -143,7 +179,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   } as unknown as Quiz;
 };
 
-export const updateQuiz = async (quizId: string, updates: any) => {
+export const updateQuiz = async (quizId: string, updates: Partial<Omit<Quiz, "id">>) => {
   // console.log("🛠️ جاري تحديث المسابقة رقم:", quizId, "بالبيانات:", updates);
 
   const { data, error } = await supabase
@@ -170,11 +206,18 @@ export const deleteQuiz = async (quizId: string) => {
     .single();
 
   if (quizData) {
+    // The answer key is deleted with the quiz (ON DELETE CASCADE): keep it inside the trashed copy so
+    // restoreQuiz() brings it back (the DB trigger splits it out again on re-insert).
+    const keys = await fetchOwnAnswerKeys([quizId]);
+    const withAnswers = keys.has(quizId)
+      ? { ...quizData, questions: mergeAnswers(quizData.questions, keys.get(quizId)) }
+      : quizData;
+
     // 2. نقلها للسلة
     await supabase.from("trashed_quizzes").insert([
       {
         original_id: quizId,
-        data: quizData,
+        data: withAnswers,
         created_by: quizData.created_by,
       },
     ]);
@@ -192,13 +235,18 @@ export const getUserQuizzes = async (userId: string): Promise<Quiz[]> => {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
+  // Owner view (dashboard / edit dialog): re-attach the answer keys this user is allowed to read.
+  const keys = await fetchOwnAnswerKeys((data || []).map((q: { id: string }) => q.id));
   return (data || []).map(
     (q: {
+      id: string;
+      questions: Array<Record<string, unknown>>;
       created_at: string | number | Date;
-      shuffle_questions: any;
-      shuffle_choices: any;
+      shuffle_questions: boolean;
+      shuffle_choices: boolean;
     }) => ({
       ...q,
+      questions: keys.has(q.id) ? mergeAnswers(q.questions, keys.get(q.id)) : q.questions,
       createdAt: new Date(q.created_at),
       shuffleQuestions: q.shuffle_questions,
       shuffleChoices: q.shuffle_choices,
@@ -207,7 +255,7 @@ export const getUserQuizzes = async (userId: string): Promise<Quiz[]> => {
 };
 
 // --- Group Operations ---
-export const joinQuizAsGroup = async (quizId: string, groupData: any) => {
+export const joinQuizAsGroup = async (quizId: string, groupData: NewGroup) => {
   // التأكد من عدم تكرار اسم المجموعة
   const { data: existingGroup } = await supabase
     .from("quiz_groups")
@@ -247,7 +295,7 @@ export const getQuizGroups = (
     .select("*")
     .eq("quiz_id", quizId)
     .order("joined_at", { ascending: true })
-    .then(({ data }: { data: any }) => {
+    .then(({ data }) => {
       if (data) callback(data as unknown as Group[]);
     });
 
@@ -269,7 +317,7 @@ export const getQuizGroups = (
           .select("*")
           .eq("quiz_id", quizId)
           .order("joined_at", { ascending: true })
-          .then(({ data }: { data: any }) => {
+          .then(({ data }) => {
             if (data) callback(data as unknown as Group[]);
           });
       },
@@ -294,7 +342,7 @@ export const startQuiz = async (quizId: string) => {
       question_start_time: new Date().toISOString(),
       show_question_only: true,
     },
-    { onConflict: "quiz_id" } as any,
+    { onConflict: "quiz_id" },
   );
 
   if (error) {
@@ -343,7 +391,7 @@ export const subscribeToGameState = (
     .select("quiz_id, is_active, current_question_index, show_results")
     .eq("quiz_id", quizId)
     .maybeSingle()
-    .then(({ data }: { data: any }) => {
+    .then(({ data }) => {
       if (data) callback(data as unknown as GameState);
     });
 
@@ -372,7 +420,7 @@ export const subscribeToGameState = (
 export const submitResponse = async (
   quizId: string,
   groupId: string,
-  response: any,
+  response: QuizResponseInput,
 ) => {
   await supabase.from("quiz_responses").insert([
     {
@@ -419,7 +467,7 @@ export const getTrashedQuizzes = async (userId: string) => {
 
   return (data || []).map(
     (t: {
-      data: any;
+      data: unknown;
       id: string;
       deleted_at: string | number | Date;
       expires_at: string | number | Date;

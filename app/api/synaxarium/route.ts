@@ -90,10 +90,12 @@ function loadAllSynaxariumIndex(): SynaxariumStory[] {
 
       try {
         const fileContent = fs.readFileSync(filePath, "utf-8");
-        const parsed: any = yaml.load(fileContent);
+        const parsed = yaml.load(fileContent) as {
+      commemorations?: Array<{ title?: { arabic?: string; english?: string }; text?: { arabic?: string; english?: string } } & Record<string, unknown>>;
+    } | null;
 
         if (parsed && Array.isArray(parsed.commemorations)) {
-          parsed.commemorations.forEach((item: any, idx: number) => {
+          parsed.commemorations.forEach((item, idx: number) => {
             const titleAr = item.title?.arabic || "";
             const titleEn = item.title?.english || "";
             const textAr = item.text?.arabic || "";
@@ -166,10 +168,10 @@ export async function GET(request: Request) {
       total: filtered.length,
       stories: filtered,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Synaxarium API error:", error);
     return NextResponse.json(
-      { error: "Internal Server Error", details: error.message },
+      { error: "Internal Server Error" },
       { status: 500 }
     );
   }

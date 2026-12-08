@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import {
@@ -8,7 +8,6 @@ import {
   FaPause,
   FaTimes,
   FaMusic,
-  FaVolumeUp,
   FaFileImage,
   FaExternalLinkAlt,
   FaExpand,
@@ -23,7 +22,13 @@ interface Props {
 }
 
 export default function LiturgyHymnModal({ hymn, onClose }: Props) {
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(Boolean(hymn?.src));
+  // A newly opened hymn starts playing (state adjusted during render, not in an effect).
+  const [shownHymn, setShownHymn] = useState(hymn);
+  if (hymn !== shownHymn) {
+    setShownHymn(hymn);
+    if (hymn?.src) setIsPlaying(true);
+  }
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [showHazat, setShowHazat] = useState(true);
@@ -41,12 +46,6 @@ export default function LiturgyHymnModal({ hymn, onClose }: Props) {
       src.trim() + '.mp3'
     )}`;
   };
-
-  useEffect(() => {
-    if (hymn && hymn.src) {
-      setIsPlaying(true);
-    }
-  }, [hymn]);
 
   if (!hymn) return null;
 
@@ -134,7 +133,7 @@ export default function LiturgyHymnModal({ hymn, onClose }: Props) {
                   autoPlay
                   onTimeUpdate={handleTimeUpdate}
                   onEnded={() => setIsPlaying(false)}
-                  onError={(e) => {
+                  onError={() => {
                     // Fallback to Archive
                     if (audioRef.current) {
                       audioRef.current.src = fallbackAudioSrc(hymn.src!);

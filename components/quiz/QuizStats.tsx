@@ -1,9 +1,10 @@
 "use client"
 import { Clock, HelpCircle, Users, Trophy } from "lucide-react"
+import type { Quiz, Group } from "@/types/quiz"
 
-export function QuizStats({ quiz, groups }: { quiz: any, groups: any[] }) {
+export function QuizStats({ quiz, groups }: { quiz: Quiz | null; groups: Group[] }) {
   // حساب إجمالي الدقائق بناءً على وقت كل سؤال
-  const totalSeconds = quiz?.questions?.reduce((acc: number, q: any) => acc + (q.time_limit || 20), 0) || 0;
+  const totalSeconds = quiz?.questions?.reduce((acc, q) => acc + (q.timeLimit || 20), 0) || 0;
   const totalMinutes = Math.ceil(totalSeconds / 60);
 
   const stats = [

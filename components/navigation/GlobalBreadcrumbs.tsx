@@ -1,11 +1,12 @@
 'use client';
+import type { ElementType } from "react";
 
 import { usePathname } from '@/i18n/navigation';
 import { Link } from '@/i18n/navigation';
-import { FaHome, FaChevronLeft, FaChurch, FaMusic, FaBook, FaFileAlt, FaCog, FaSun, FaMoon, FaPenFancy } from 'react-icons/fa';
+import { FaHome, FaChevronLeft, FaChurch, FaMusic, FaBook, FaFileAlt, FaCog, FaSun, FaPenFancy } from 'react-icons/fa';
 import { useTranslations } from 'next-intl';
 
-const ROUTE_META: Record<string, { labelKey: string; defaultLabel: string; icon?: any }> = {
+const ROUTE_META: Record<string, { labelKey: string; defaultLabel: string; icon?: ElementType }> = {
   slides: { labelKey: 'slides', defaultLabel: 'صانع العروض', icon: FaFileAlt },
   liturgies: { labelKey: 'liturgies', defaultLabel: 'القداسات الإلهية', icon: FaChurch },
   tasbeha: { labelKey: 'tasbeha', defaultLabel: 'التسبحة والإبصالمودية', icon: FaMusic },

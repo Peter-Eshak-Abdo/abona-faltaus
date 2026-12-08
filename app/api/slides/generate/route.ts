@@ -3,6 +3,7 @@ import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { searchOrthodoxCorpus } from "@/lib/orthodox-rag";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -47,9 +48,6 @@ export async function POST(req: Request) {
       style = "تفاعلي وروحي",
       mainGoal = "",
       theme = "orthodox-dark",
-      includeVerse = true,
-      includePatristicQuote = true,
-      includeActivity = true,
       customNotes = "",
     } = await req.json();
 
@@ -126,8 +124,8 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
   ]
 }`;
 
-    let generatedJson: any = null;
-    let lastError: any = null;
+    let generatedJson: { slides?: unknown } | null = null;
+    let lastError: unknown = null;
 
     for (const modelName of MODELS) {
       try {
@@ -141,14 +139,15 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
         const rawText = response.text.trim();
         const jsonMatch = rawText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-          generatedJson = JSON.parse(jsonMatch[0]);
-          if (generatedJson.slides && Array.isArray(generatedJson.slides)) {
+          const parsed: { slides?: unknown } = JSON.parse(jsonMatch[0]);
+          generatedJson = parsed;
+          if (Array.isArray(parsed.slides)) {
             break;
           }
         }
-      } catch (err: any) {
+      } catch (err) {
         lastError = err;
-        console.warn(`Model ${modelName} failed for slides generation:`, err?.message);
+        console.warn(`Model ${modelName} failed for slides generation:`, errorMessage(err));
       }
     }
 
@@ -160,10 +159,10 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
       success: true,
       data: generatedJson,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("AI Slides Generation Error:", error);
     return NextResponse.json(
-      { error: error.message || "حدث خطأ أثناء إعداد العرض التقديمي" },
+      { error: "حدث خطأ أثناء إعداد العرض التقديمي" },
       { status: 500 }
     );
   }

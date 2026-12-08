@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MsEdgeTTS } from "msedge-tts";
+import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 
 function formatTextForDeaconSpeech(rawText: string): string {
@@ -18,7 +18,7 @@ async function generateAudioBuffer(
   const formattedText = formatTextForDeaconSpeech(text);
   const tts = new MsEdgeTTS({});
   // استخدام معدل نطق وقور وهادئ (-5% إلى -8%) ليعطي هيبة تلاوة شماس الكنيسة
-  await tts.setMetadata(voice, "audio-24khz-48kbitrate-mono-mp3" as any);
+  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
 
   const { audioStream } = tts.toStream(formattedText, {
     rate: "-5%",
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
 
     try {
       audioBuffer = await generateAudioBuffer(text, selectedVoice);
-    } catch (error) {
+    } catch {
       // Fallback voice
       audioBuffer = await generateAudioBuffer(text, "ar-SA-HamedNeural");
     }
@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
       },
       status: 200,
     });
-  } catch (error) {
+  } catch {
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 },

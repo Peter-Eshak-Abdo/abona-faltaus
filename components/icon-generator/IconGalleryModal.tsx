@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -99,10 +100,13 @@ export default function IconGalleryModal({
 
           {/* Left / Image preview Area */}
           <div className="w-full md:w-1/2 bg-black/70 flex items-center justify-center p-4 relative min-h-[320px] md:min-h-[460px] overflow-hidden">
-            <img
+            <Image
+              unoptimized
+              width={1024}
+              height={1024}
               src={icon.imageUrl}
               alt={icon.prompt}
-              className="max-h-[75vh] w-auto object-contain rounded-2xl shadow-2xl border border-amber-400/20"
+              className="max-h-[75vh] w-auto h-auto object-contain rounded-2xl shadow-2xl border border-amber-400/20"
               loading="eager"
             />
             {icon.copticInscription && (

@@ -8,14 +8,11 @@ import {
   Download,
   Copy,
   Trash2,
-  BookOpen,
   Loader2,
-  ArrowRight,
   FileDown,
   Plus,
   X,
 } from "lucide-react";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import { exportToPowerPoint, exportToWord, exportToPDF } from "@/lib/prep-export";
@@ -24,6 +21,7 @@ import LessonsSidebar, { SavedLesson } from "@/components/notes/LessonsSidebar";
 import PresentationBuilderClient from "@/components/slides/PresentationBuilderClient";
 import { supabase } from "@/lib/supabase";
 import { useTranslations } from "next-intl";
+import { errorMessage } from "@/lib/error-message";
 
 export default function PreparationPage() {
   const t = useTranslations('Preparation');
@@ -151,8 +149,8 @@ export default function PreparationPage() {
         toast.success(t('generateSuccess'));
         await saveLessonToDatabase(data.result, resolvedTitle);
       }
-    } catch (err: any) {
-      toast.error(err.message || t('generateError'));
+    } catch (err) {
+      toast.error(errorMessage(err) || t('generateError'));
     } finally {
       setIsGenerating(false);
     }

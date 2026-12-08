@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useEffectEvent, useState, useCallback } from "react";
 import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz } from "@/lib/supabase-utils";
 import { supabase } from "@/lib/supabase";
 import CreateQuizDialog from "@/components/quiz/CreateQuizDialog";
+import type { Quiz } from "@/types/quiz";
 import BackButton from "@/components/navigation/BackButton";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,12 +12,6 @@ import {
   RefreshCw,
   CheckCircle2,
   KeyRound,
-  History,
-  Copy,
-  Trash2,
-  Edit3,
-  Play,
-  ArrowRight,
   Sparkles,
 } from "lucide-react";
 import { QuizCard } from "@/components/quiz/QuizCard";
@@ -28,8 +23,6 @@ import {
 } from "@/lib/offline-quiz-store";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import type { Quiz } from "@/types/quiz";
 import { useTranslations } from "next-intl";
 
 type QuizHistoryItem = { id: string; code: string; title: string };
@@ -37,9 +30,9 @@ type QuizHistoryItem = { id: string; code: string; title: string };
 export default function Dashboard() {
   const t = useTranslations("QuizDashboard");
   const router = useRouter();
-  const [quizzes, setQuizzes] = useState<any[]>([]);
+  const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedQuiz, setSelectedQuiz] = useState<any>(null);
+  const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
   const [loading, setLoading] = useState(true);
   const [isOnline, setIsOnline] = useState(true);
   const [pendingCount, setPendingCount] = useState(0);
@@ -75,12 +68,6 @@ export default function Dashboard() {
     localStorage.setItem("my_quizzes_history", JSON.stringify(updated));
   };
 
-  const removeFromHistory = (itemToRemove: QuizHistoryItem) => {
-    const updated = history.filter((h) => h.id !== itemToRemove.id && h.code !== itemToRemove.code);
-    setHistory(updated);
-    localStorage.setItem("my_quizzes_history", JSON.stringify(updated));
-  };
-
   // مراقبة حالة الشبكة
   useEffect(() => {
     const updateOnlineStatus = () => setIsOnline(navigator.onLine);
@@ -92,12 +79,6 @@ export default function Dashboard() {
       window.removeEventListener("offline", updateOnlineStatus);
     };
   }, []);
-
-  // عند عودة الإنترنت، ارفع المسابقات المعلقة
-  useEffect(() => {
-    if (!isOnline) return;
-    syncAllPending();
-  }, [isOnline]);
 
   // تحديث عداد المسابقات المعلقة
   const refreshPendingCount = useCallback(async () => {
@@ -129,17 +110,24 @@ export default function Dashboard() {
     }
   };
 
+  const syncAllPendingEvent = useEffectEvent(syncAllPending);
+  // عند عودة الإنترنت، ارفع المسابقات المعلقة
+  useEffect(() => {
+    if (!isOnline) return;
+    syncAllPendingEvent();
+  }, [isOnline]);
+
   // جلب البيانات عند فتح الصفحة
   const refreshQuizzes = useCallback(async () => {
     setLoading(true);
     try {
-      let combinedQuizzes: any[] = [];
+      let combinedQuizzes: Quiz[] = [];
       const savedHistory = localStorage.getItem("my_quizzes_history");
       const localHistory: QuizHistoryItem[] = savedHistory ? JSON.parse(savedHistory) : [];
 
       if (isOnline || navigator.onLine) {
         const { data: { session } } = await supabase.auth.getSession();
-        let userQuizzes: any[] = [];
+        let userQuizzes: Quiz[] = [];
 
         if (session?.user) {
           userQuizzes = (await getUserQuizzes(session.user.id)) || [];
@@ -149,7 +137,7 @@ export default function Dashboard() {
         const validIds = localHistory.map((h) => h.id).filter((id): id is string => !!id && typeof id === "string" && id.includes("-"));
         const validCodes = localHistory.map((h) => h.code).filter((c): c is string => !!c && typeof c === "string");
 
-        const historyQuizzes: any[] = [];
+        const historyQuizzes: Quiz[] = [];
 
         if (validIds.length > 0) {
           try {
@@ -217,10 +205,11 @@ export default function Dashboard() {
       setLoading(false);
       await refreshPendingCount();
     }
-  }, [isOnline]);
+  }, [isOnline, refreshPendingCount]);
 
+  const refreshQuizzesEvent = useEffectEvent(refreshQuizzes);
   useEffect(() => {
-    refreshQuizzes();
+    refreshQuizzesEvent();
   }, []);
 
   // دالة الدخول بالكود (من 8 إلى 10 أرقام)
@@ -237,7 +226,7 @@ export default function Dashboard() {
 
     try {
       // 1. نبحث أولاً في المسابقات المحملة مسبقاً في الصفحة
-      let quiz = quizzes.find((q) => q.code === cleanCode || q.id === cleanCode || q.admin_code === cleanCode);
+      let quiz: Quiz | null | undefined = quizzes.find((q) => q.code === cleanCode || q.id === cleanCode || q.admin_code === cleanCode);
 
       // 2. إذا لم تكن في الصفحة، نبحث في قاعدة البيانات والكاش
       if (!quiz) {
@@ -251,7 +240,8 @@ export default function Dashboard() {
 
       // حفظ في التاريخ المحلي
       saveToHistory(quiz.id, cleanCode, quiz.title);
-      sessionStorage.setItem(`quiz_admin_auth_${quiz.id}`, "true");
+      // The host page sends this code to /api/quizzes/:id/host-data to unlock the answer key.
+      sessionStorage.setItem(`quiz_host_code_${quiz.id}`, cleanCode);
       toast.success(t("quizFound", { title: quiz.title }));
       router.push(`/exam/quiz/quiz/${quiz.id}/host`);
     } catch (err) {
@@ -269,7 +259,7 @@ export default function Dashboard() {
   };
 
   // دالة التعديل
-  const handleEdit = (quiz: any) => {
+  const handleEdit = (quiz: Quiz) => {
     setSelectedQuiz(quiz);
     setIsDialogOpen(true);
   };

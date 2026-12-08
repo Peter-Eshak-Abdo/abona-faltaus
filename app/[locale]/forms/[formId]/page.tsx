@@ -1,24 +1,20 @@
 "use client";
 
-import React, { useState, useEffect, use, useMemo } from "react";
+import React, { useState, useEffect, use } from "react";
 import { motion } from "framer-motion";
 import {
-  ClipboardList,
   CheckCircle2,
   Send,
   Loader2,
   AlertCircle,
-  Lock,
-  Sparkles,
-  HelpCircle,
-  Cross,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import type { ChurchForm, FormAnswer } from "@/types/forms";
 
 const ORTHODOX_THEMES = [
   { id: "burgundy", name: "عنابي كنسي", headerBg: "bg-linear-to-r from-[#4A0012] via-[#6B1124] to-[#4A0012]", accent: "#4A0012", border: "border-[#4A0012]" },
@@ -34,9 +30,9 @@ export default function SubmitFormPage({
   const params = use(paramsPromise);
   const formId = params.formId;
 
-  const [form, setForm] = useState<any>(null);
+  const [form, setForm] = useState<ChurchForm | null>(null);
   const [loading, setLoading] = useState(true);
-  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Record<string, FormAnswer>>({});
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -58,7 +54,7 @@ export default function SubmitFormPage({
       .finally(() => setLoading(false));
   }, [formId]);
 
-  const handleAnswerChange = (fieldId: string, val: any) => {
+  const handleAnswerChange = (fieldId: string, val: FormAnswer) => {
     setAnswers((prev) => ({ ...prev, [fieldId]: val }));
   };
 
@@ -199,7 +195,7 @@ export default function SubmitFormPage({
             </Card>
 
             {/* Questions Cards (One floating card per question, Google Forms style) */}
-            {(form.fields || []).map((field: any, idx: number) => {
+            {(form.fields || []).map((field, idx: number) => {
               const isFocused = activeFieldId === field.id;
               return (
                 <div

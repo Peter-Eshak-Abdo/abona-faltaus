@@ -10,7 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
-import { FaArrowRight } from "react-icons/fa";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -22,7 +21,7 @@ export default function SignInPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
 
   useEffect(() => {
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session: any) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session) => {
       if (event === "SIGNED_IN" && session) {
         router.push("/auth/profile");
       }
@@ -71,7 +70,7 @@ export default function SignInPage() {
           skipBrowserRedirect: false,
         }
       });
-    } catch (err: any) {
+    } catch {
       setError("تعذر الاتصال بخدمة Google");
       setGoogleLoading(false);
     }

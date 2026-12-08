@@ -2,9 +2,7 @@
 import { useState, useMemo, useRef, useEffect, TouchEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
-import { FaArrowRight } from "react-icons/fa";
 import al7anData from "@/public/al7an-all.json";
 import OfflineAudioButton from "@/components/al7an/OfflineAudioButton";
 import { useTranslations } from "next-intl";
@@ -23,11 +21,13 @@ type Hymn = {
   lyrics_copt?: string;
   lyrics_ar_copt?: string;
   verses?: Verse[];
-  [key: string]: any;
+  /** hazatSrc, hazatSrc2, ...: optional score images */
+  [key: `hazatSrc${string}`]: string | undefined;
 };
 
 type HymnMap = Record<string, Hymn[]>;
-const merged = (al7anData as any[]).reduce((acc, c) => ({ ...acc, ...c }), {}) as HymnMap;
+// al7an-all.json is a list of { [occasion]: Hymn[] } objects
+const merged: HymnMap = Object.assign({}, ...(al7anData as unknown as HymnMap[]));
 const monasbatList = Object.keys(merged);
 const allHymnsFlat = Object.values(merged).flat();
 
@@ -63,7 +63,6 @@ export default function UnifiedAl7anClient() {
   const [showArCopt, setShowArCopt] = useState(true);
 
   const [layoutMode, setLayoutMode] = useState<"rows" | "cols">("cols");
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
   const [imageScale, setImageScale] = useState(1);
@@ -177,28 +176,7 @@ export default function UnifiedAl7anClient() {
     }
   };
 
-  const copyToClipboard = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 2000);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   // تجميع النص لنسخه بضغطة واحدة
-  const getLyricsText = (type: "ar" | "copt" | "ar_copt") => {
-    if (!selectedHymn) return "";
-    if (selectedHymn.verses && selectedHymn.verses.length > 0) {
-      return selectedHymn.verses.map(v => v[type] || "").filter(Boolean).join("\n");
-    }
-    if (type === "ar") return selectedHymn.lyrics_ar || "";
-    if (type === "copt") return selectedHymn.lyrics_copt || "";
-    if (type === "ar_copt") return selectedHymn.lyrics_ar_copt || "";
-    return "";
-  };
-
   const formatTime = (time: number) => {
     if (!time || isNaN(time)) return "0:00";
     const min = Math.floor(time / 60);
@@ -206,7 +184,10 @@ export default function UnifiedAl7anClient() {
     return `${min}:${sec < 10 ? "0" : ""}${sec}`;
   };
 
-  const getImages = (hymn: Hymn) => Object.keys(hymn).filter(k => k.startsWith("hazatSrc") && hymn[k]).map(k => hymn[k] as string);
+  const getImages = (hymn: Hymn) =>
+    (Object.keys(hymn).filter((k) => k.startsWith("hazatSrc")) as `hazatSrc${string}`[])
+      .map((k) => hymn[k])
+      .filter((src): src is string => Boolean(src));
 
   // التعامل مع التكبير والتصغير باللمس بأصبعين (Pinch Zoom)
   const handleTouchStart = (e: TouchEvent<HTMLDivElement>) => {
@@ -245,7 +226,7 @@ export default function UnifiedAl7anClient() {
   const setupAudioAnalyser = () => {
     if (!audioRef.current || audioCtxRef.current) return;
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
       const ctx = new AudioCtx();
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 64;

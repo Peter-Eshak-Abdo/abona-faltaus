@@ -1,5 +1,5 @@
 /** @type {import('next-sitemap').IConfig} */
-export default {
+const config = {
   siteUrl: "https://abona-faltaus.vercel.app",
   generateRobotsTxt: true, // (optional)
   generateIndexSitemap: false,
@@ -18,3 +18,5 @@ export default {
     ],
   },
 };
+
+export default config;

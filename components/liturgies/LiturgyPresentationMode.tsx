@@ -1,21 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useEffectEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
   FaTimes,
   FaArrowRight,
   FaArrowLeft,
-  FaExpand,
-  FaCompress,
   FaChurch,
-  FaMusic,
 } from 'react-icons/fa';
 import {
   LiturgyDocument,
   LiturgyLanguage,
   LiturgySection,
-  ParticipantRole,
 } from '@/lib/liturgies/types';
 import { useTranslations } from 'next-intl';
 
@@ -29,7 +25,6 @@ interface Props {
 export default function LiturgyPresentationMode({
   liturgy,
   enabledLanguages: initialLanguages,
-  fontSize = 'base',
   onClose,
 }: Props) {
   const t = useTranslations('Liturgies');
@@ -58,19 +53,21 @@ export default function LiturgyPresentationMode({
     }
   };
 
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
+    if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') {
+      handleNext();
+    } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+      handlePrev();
+    } else if (e.key === 'Escape') {
+      onClose();
+    }
+  });
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') {
-        handleNext();
-      } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
-        handlePrev();
-      } else if (e.key === 'Escape') {
-        onClose();
-      }
-    };
+    const handleKeyDown = (e: KeyboardEvent) => onKeyDown(e);
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentIndex, allSections.length]);
+  }, []);
 
   return (
     <div

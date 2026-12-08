@@ -11,37 +11,41 @@ interface BibleSearchProps {
   isOpen: boolean;
   onClose: () => void;
   bibleData: BookObj[];
+  /** False while the remaining books are still being fetched (the reader loads books lazily). */
+  ready?: boolean;
   onGoToVerse: (bookIdx: number, chapterIdx: number, verseNum: number) => void;
 }
 
-// دالة توحيد الحروف
-const normalizeArabic = (text: string) => {
-  return text
-    .replace(/[أإآ]/g, "ا")
+// دالة توحيد الحروف (null-safe: some verse objects have no text_plain)
+const normalizeArabic = (text?: string | null) => {
+  return (text || "")
+    .replace(/[أإآٱ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
     .replace(/[\u064B-\u065F\u0640]/g, "")
     .toLowerCase();
 };
 
-export default function BibleSearch({ isOpen, onClose, bibleData, onGoToVerse }: BibleSearchProps) {
+type SearchHit = { bookIdx: number; chapterIdx: number; verseNum: number; bookName: string; text: string };
+
+export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, onGoToVerse }: BibleSearchProps) {
   const t = useTranslations('Bible');
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all"); // 'all', 'old', 'new'
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<SearchHit[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   if (!isOpen) return null;
 
   const handleSearch = () => {
-    if (!searchTerm.trim()) return;
+    if (!searchTerm.trim() || !ready) return;
     setIsSearching(true);
     setResults([]); // تفريغ النتائج القديمة أثناء البحث
 
     // استخدام setTimeout عشان الـ UI ميهنجش أثناء البحث في 31 ألف آية
     setTimeout(() => {
       const normalizedSearch = normalizeArabic(searchTerm);
-      const found: any[] = [];
+      const found: SearchHit[] = [];
 
       bibleData.forEach((book, bIdx) => {
         // فلترة العهدين (بافتراض أول 46 سفر عهد قديم، والباقي جديد)
@@ -50,7 +54,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, onGoToVerse }:
 
         book.chapters.forEach((chapter, cIdx) => {
           chapter.forEach((verse) => {
-            if (normalizeArabic(verse.text_plain).includes(normalizedSearch)) {
+            if (normalizeArabic(verse.text_plain || verse.text_vocalized).includes(normalizedSearch)) {
               found.push({
                 bookIdx: bIdx,
                 chapterIdx: cIdx,
@@ -92,7 +96,8 @@ export default function BibleSearch({ isOpen, onClose, bibleData, onGoToVerse }:
             />
             <button
               onClick={handleSearch}
-              className="px-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-bold transition flex items-center gap-2"
+              disabled={!ready}
+              className="px-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-lg font-bold transition flex items-center gap-2"
             >
               <FaSearch /> {t('searchBtn')}
             </button>
@@ -116,7 +121,9 @@ export default function BibleSearch({ isOpen, onClose, bibleData, onGoToVerse }:
 
         {/* نتائج البحث */}
         <div className="flex-1 overflow-y-auto p-2 space-y-2">
-          {isSearching ? (
+          {!ready ? (
+            <p role="status" className="text-center text-zinc-500 py-4">جاري تجهيز البحث في الكتاب المقدس...</p>
+          ) : isSearching ? (
             <p className="text-center text-zinc-500 py-4">{t('searchBtn')}...</p>
           ) : results.length > 0 ? (
             results.map((res, idx) => (

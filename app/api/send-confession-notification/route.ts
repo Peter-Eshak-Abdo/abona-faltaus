@@ -15,7 +15,7 @@ export async function GET(request: Request) {
     confessionMessages[Math.floor(Math.random() * confessionMessages.length)];
 
   try {
-    await fetch("https://onesignal.com/api/v1/notifications", {
+    const response = await fetch("https://onesignal.com/api/v1/notifications", {
       method: "POST",
       headers: {
         "Content-Type": "application/json; charset=utf-8",
@@ -29,8 +29,12 @@ export async function GET(request: Request) {
       }),
     });
 
+    if (!response.ok) {
+      console.error("send-confession-notification: OneSignal responded", response.status);
+      return NextResponse.json({ error: "Failed to send confession notification" }, { status: 502 });
+    }
     return NextResponse.json({ success: true });
-  } catch (error) {
+  } catch {
     return NextResponse.json({ error: "Failed to send confession notification" }, { status: 500 });
   }
 }

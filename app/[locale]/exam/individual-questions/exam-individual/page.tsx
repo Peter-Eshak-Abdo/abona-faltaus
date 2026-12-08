@@ -1,14 +1,14 @@
 "use client";
 
-import { useEffect, useState, Suspense, useCallback, useMemo } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useEffect, useEffectEvent, useState, Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+import { useStoredState } from "@/lib/use-stored-state";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import html2canvas from "html2canvas";
 import Link from "next/link";
 import {
   Trophy,
-  Sparkles,
   Clock,
   HelpCircle,
   ArrowRight,
@@ -16,35 +16,27 @@ import {
   CheckCircle2,
   XCircle,
   Share2,
-  Award,
   Zap,
-  Flame,
-  Volume2
+  Flame
 } from "lucide-react";
 import {
-  COMPREHENSIVE_QUESTIONS_BANK,
   LEVEL_BADGES,
   QUIZ_CATEGORIES,
-  QuizLevelQuestion
+  type PublicQuizLevelQuestion
 } from "@/lib/church-quiz-levels";
 
+const NO_PROFILE: { userName?: string } = {};
+
 function IndividualQuizArena() {
-  const router = useRouter();
   const searchParams = useSearchParams()!;
 
   const levelParam = Number(searchParams.get("level") || 1);
-  const categoriesParam = useSearchParams().get("categories")?.split(",") || [
-    "coptic",
-    "hymns",
-    "history",
-    "bible",
-    "dogma",
-    "rites",
-  ];
+  const categoriesKey = searchParams.get("categories") || "coptic,hymns,history,bible,dogma,rites";
   const countParam = Number(searchParams.get("count") || 10);
   const timeLimitParam = Number(searchParams.get("time") || 30);
 
-  const [questions, setQuestions] = useState<QuizLevelQuestion[]>([]);
+  const [questions, setQuestions] = useState<PublicQuizLevelQuestion[]>([]);
+  const [loadError, setLoadError] = useState(false);
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
   const [showExplanation, setShowExplanation] = useState(false);
@@ -55,68 +47,69 @@ function IndividualQuizArena() {
   const [isFinished, setIsFinished] = useState(false);
   const [timeLeft, setTimeLeft] = useState(timeLimitParam);
   const [timerRunning, setTimerRunning] = useState(true);
-  const [userName, setUserName] = useState("");
 
-  // Load questions matching level and categories
+  // Load questions matching level and categories. The server picks & shuffles them and never sends
+  // the answers (they are revealed per question by /api/exam/individual/verify).
   useEffect(() => {
-    let pool = COMPREHENSIVE_QUESTIONS_BANK.filter(
-      (q) => q.level === levelParam && categoriesParam.includes(q.category)
-    );
+    let cancelled = false;
+    const qs = new URLSearchParams({
+      level: String(levelParam),
+      categories: categoriesKey,
+      count: String(countParam),
+    });
+    fetch(`/api/exam/individual/questions?${qs}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: { questions: PublicQuizLevelQuestion[] }) => {
+        if (cancelled) return;
+        setQuestions(data.questions || []);
+        setLoadError(false);
+        setTimeLeft(timeLimitParam);
+        setTimerRunning(true);
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [levelParam, categoriesKey, countParam, timeLimitParam]);
 
-    // Fallback if pool too small, include adjacent level questions
-    if (pool.length === 0) {
-      pool = COMPREHENSIVE_QUESTIONS_BANK.filter((q) =>
-        categoriesParam.includes(q.category)
-      );
-    }
-
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    setQuestions(shuffled.slice(0, Math.min(countParam, shuffled.length)));
-    setTimeLeft(timeLimitParam);
-    setTimerRunning(true);
-  }, [levelParam, categoriesParam.join(","), countParam, timeLimitParam]);
-
-  // Load User Name if saved
-  useEffect(() => {
-    const savedStats = localStorage.getItem("church_quiz_user_profile");
-    if (savedStats) {
-      try {
-        const parsed = JSON.parse(savedStats);
-        if (parsed.userName) setUserName(parsed.userName);
-      } catch (e) {}
-    }
-  }, []);
+  // User name saved in the quiz profile (if any)
+  const [savedProfile] = useStoredState<{ userName?: string }>("church_quiz_user_profile", NO_PROFILE);
+  const userName = savedProfile.userName ?? "";
 
   const currentQuestion = questions[currentIdx];
 
-  // Timer Countdown
-  useEffect(() => {
-    if (!timerRunning || isFinished || timeLeft <= 0 || !currentQuestion) return;
-
-    const timer = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          handleTimeOut();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, [timerRunning, isFinished, timeLeft, currentQuestion]);
-
-  const [verifiedAnswers, setVerifiedAnswers] = useState<Record<string, { isCorrect: boolean; correctAnswer: string; explanation: string }>>({});
-
-  const handleTimeOut = () => {
+  const handleTimeOut = useEffectEvent(() => {
     if (!currentQuestion) return;
     if (!selectedAnswers[currentQuestion.id]) {
       setSelectedAnswers((prev) => ({ ...prev, [currentQuestion.id]: "__TIMEOUT__" }));
       setShowExplanation(true);
       setStreak(0);
     }
-  };
+  });
+  const readTimeLeft = useEffectEvent(() => timeLeft);
+
+  // Timer countdown: one interval per question/run (not re-created every tick), and the timeout
+  // side effects run outside the state updater (updaters must stay pure; StrictMode calls them twice).
+  useEffect(() => {
+    if (!timerRunning || isFinished || !currentQuestion) return;
+    let left = readTimeLeft();
+    if (left <= 0) return;
+
+    const timer = setInterval(() => {
+      left -= 1;
+      setTimeLeft(Math.max(0, left));
+      if (left <= 0) {
+        clearInterval(timer);
+        handleTimeOut();
+      }
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [timerRunning, isFinished, currentQuestion]);
+
+  const [verifiedAnswers, setVerifiedAnswers] = useState<Record<string, { isCorrect: boolean; correctAnswer: string; explanation: string }>>({});
 
   const handleSelectAnswer = async (option: string) => {
     if (selectedAnswers[currentQuestion?.id]) return; // already answered
@@ -124,9 +117,10 @@ function IndividualQuizArena() {
     setSelectedAnswers((prev) => ({ ...prev, [currentQuestion.id]: option }));
     setTimerRunning(false);
 
+    // Answers are graded only on the server; offline we can't grade, so the answer is shown as wrong.
     let isCorrect = false;
-    let explanationText = currentQuestion.explanation || "";
-    let correctAns = currentQuestion.correctAnswer || "";
+    let explanationText = "";
+    let correctAns = "";
 
     try {
       const res = await fetch("/api/exam/individual/verify", {
@@ -144,12 +138,10 @@ function IndividualQuizArena() {
         correctAns = data.correctAnswer;
         explanationText = data.explanation || explanationText;
       } else {
-        // Local fallback if offline
-        isCorrect = option === currentQuestion.correctAnswer;
+        explanationText = "تعذر التحقق من الإجابة الآن. حاول مرة أخرى عند توفر الاتصال.";
       }
     } catch {
-      // Local fallback if offline
-      isCorrect = option === currentQuestion.correctAnswer;
+      explanationText = "تعذر التحقق من الإجابة: لا يوجد اتصال بالإنترنت.";
     }
 
     setVerifiedAnswers((prev) => ({
@@ -249,7 +241,7 @@ function IndividualQuizArena() {
         onclone: (clonedDoc) => {
           const target = clonedDoc.getElementById("quiz-result-card");
           if (target) {
-            target.querySelectorAll("*").forEach((node: any) => {
+            target.querySelectorAll<HTMLElement>("*").forEach((node) => {
               const style = window.getComputedStyle(node);
               if (style.color?.includes("lab") || style.backgroundColor?.includes("lab")) {
                 node.style.color = "#ffffff";
@@ -279,8 +271,19 @@ function IndividualQuizArena() {
     return (
       <div className="min-h-screen bg-black text-white flex items-center justify-center p-8">
         <div className="text-center space-y-8">
-          <div className="animate-spin text-amber-400 mx-auto text-3xl">⏳</div>
-          <p className="text-lg font-bold">جاري تحميل ميدان المسابقة...</p>
+          {loadError ? (
+            <>
+              <p className="text-lg font-bold">تعذر تحميل الأسئلة. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.</p>
+              <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-amber-500 text-black font-bold">
+                إعادة المحاولة
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="animate-spin text-amber-400 mx-auto text-3xl">⏳</div>
+              <p className="text-lg font-bold">جاري تحميل ميدان المسابقة...</p>
+            </>
+          )}
         </div>
       </div>
     );
@@ -409,7 +412,7 @@ function IndividualQuizArena() {
                   const isSelected = selectedAnswers[currentQuestion.id] === option;
                   const verified = verifiedAnswers[currentQuestion.id];
                   const hasAnswered = !!selectedAnswers[currentQuestion.id];
-                  const isCorrect = verified ? (verified.correctAnswer === option) : (option === currentQuestion.correctAnswer);
+                  const isCorrect = !!verified && verified.correctAnswer === option;
 
                   let btnStyle = "bg-zinc-800/80 hover:bg-zinc-700/80 border-zinc-700 text-zinc-100";
                   if (hasAnswered) {
@@ -425,6 +428,7 @@ function IndividualQuizArena() {
                   return (
                     <button
                       key={idx}
+                      data-testid="answer-option"
                       onClick={() => handleSelectAnswer(option)}
                       disabled={hasAnswered}
                       className={`p-2 sm:p-4 rounded-2xl border-2 text-right transition-all font-bold text-xs sm:text-sm flex items-center justify-between gap-8 min-h-[52px] ${btnStyle}`}
@@ -450,7 +454,7 @@ function IndividualQuizArena() {
                 >
                   <div className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
                     <span className="font-black text-amber-400 ml-2">💡 الشرح الكنسي:</span>
-                    {verifiedAnswers[currentQuestion.id]?.explanation || currentQuestion.explanation || "إجابة مباركة وسليمة!"}
+                    {verifiedAnswers[currentQuestion.id]?.explanation || "إجابة مباركة وسليمة!"}
                   </div>
 
                   <button

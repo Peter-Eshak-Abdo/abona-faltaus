@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useMemo } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { useParams } from "next/navigation";
+import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import {
   ShieldCheck,
@@ -11,7 +11,6 @@ import {
   Lock,
   HeartHandshake,
   CheckCircle2,
-  Sparkles,
   HelpCircle,
   EyeOff,
   Link as LinkIcon,
@@ -29,25 +28,50 @@ import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
+import type { User } from "@supabase/supabase-js";
+
+/** saraha_links row (public view: id/slug/title/description/is_active; owner view adds user_id). */
+interface SarahaLink {
+  id: string;
+  slug: string;
+  title: string;
+  description?: string | null;
+  is_active?: boolean;
+  user_id?: string;
+}
+
+interface SarahaMessage {
+  id: string;
+  content: string;
+  created_at: string;
+}
+
+// Background Theme Definitions
+const SARAHA_THEMES = [
+  { id: "orthodox-parchment", name: "ورق بردي وقور", bgClass: "bg-[#FAF9F5] text-stone-900", cardClass: "bg-white/95 border-[#D4AF37]/40 shadow-xl", accent: "#D4AF37" },
+  { id: "sacred-burgundy", name: "عنابي كنسي ديري", bgClass: "bg-radial from-[#4A0012] via-[#240008] to-stone-950 text-stone-100", cardClass: "bg-[#33000C]/90 border-amber-500/40 text-stone-100 shadow-2xl", accent: "#E5A93C" },
+  { id: "monastery-candle", name: "ضوء شموع ديرية", bgClass: "bg-radial from-amber-950/60 via-stone-950 to-black text-amber-50", cardClass: "bg-stone-900/90 border-amber-600/40 text-amber-100 shadow-2xl", accent: "#F59E0B" },
+  { id: "celestial-blue", name: "سماء الأيقونة الزرقاء", bgClass: "bg-radial from-sky-950 via-slate-950 to-black text-sky-50", cardClass: "bg-slate-900/90 border-sky-500/40 text-sky-100 shadow-2xl", accent: "#38BDF8" },
+  { id: "ancient-mosaic", name: "موزاييك أثري ذهبي", bgClass: "bg-radial from-stone-900 via-stone-950 to-black text-stone-100", cardClass: "bg-stone-900/90 border-[#D4AF37]/50 text-stone-100 shadow-2xl", accent: "#EAB308" }
+];
 
 export default function SarahaPage() {
   const params = useParams();
-  const router = useRouter();
   const slug = params?.slug as string | undefined;
 
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
 
   // حالة صفحة المخدوم (إرسال سؤال)
-  const [linkData, setLinkData] = useState<any>(null);
+  const [linkData, setLinkData] = useState<SarahaLink | null>(null);
   const [loadingLink, setLoadingLink] = useState(false);
   const [questionText, setQuestionText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isSentSuccess, setIsSentSuccess] = useState(false);
 
   // حالة لوحة تحكم الخادم (Dashboard)
-  const [myLinks, setMyLinks] = useState<any[]>([]);
-  const [messages, setMessages] = useState<any[]>([]);
+  const [myLinks, setMyLinks] = useState<SarahaLink[]>([]);
+  const [messages, setMessages] = useState<SarahaMessage[]>([]);
   const [selectedLinkId, setSelectedLinkId] = useState<string | null>(null);
   const [loadingDashboard, setLoadingDashboard] = useState(false);
   const [newSlug, setNewSlug] = useState("");
@@ -58,17 +82,9 @@ export default function SarahaPage() {
   const [isCreatingLink, setIsCreatingLink] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
 
-  // Background Theme Definitions
-  const SARAHA_THEMES = [
-    { id: "orthodox-parchment", name: "ورق بردي وقور", bgClass: "bg-[#FAF9F5] text-stone-900", cardClass: "bg-white/95 border-[#D4AF37]/40 shadow-xl", accent: "#D4AF37" },
-    { id: "sacred-burgundy", name: "عنابي كنسي ديري", bgClass: "bg-radial from-[#4A0012] via-[#240008] to-stone-950 text-stone-100", cardClass: "bg-[#33000C]/90 border-amber-500/40 text-stone-100 shadow-2xl", accent: "#E5A93C" },
-    { id: "monastery-candle", name: "ضوء شموع ديرية", bgClass: "bg-radial from-amber-950/60 via-stone-950 to-black text-amber-50", cardClass: "bg-stone-900/90 border-amber-600/40 text-amber-100 shadow-2xl", accent: "#F59E0B" },
-    { id: "celestial-blue", name: "سماء الأيقونة الزرقاء", bgClass: "bg-radial from-sky-950 via-slate-950 to-black text-sky-50", cardClass: "bg-slate-900/90 border-sky-500/40 text-sky-100 shadow-2xl", accent: "#38BDF8" },
-    { id: "ancient-mosaic", name: "موزاييك أثري ذهبي", bgClass: "bg-radial from-stone-900 via-stone-950 to-black text-stone-100", cardClass: "bg-stone-900/90 border-[#D4AF37]/50 text-stone-100 shadow-2xl", accent: "#EAB308" }
-  ];
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }: any) => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user || null);
       setAuthLoading(false);
     });
@@ -150,7 +166,7 @@ export default function SarahaPage() {
       } else {
         toast.error(data.error || "فشل إرسال السؤال");
       }
-    } catch (err) {
+    } catch {
       toast.error("حدث خطأ أثناء الإرسال، يرجى المحاولة مرة أخرى");
     } finally {
       setIsSending(false);
@@ -201,7 +217,7 @@ export default function SarahaPage() {
       } else {
         toast.error(data.error || "فشل إنشاء الرابط");
       }
-    } catch (err) {
+    } catch {
       toast.error("حدث خطأ أثناء إنشاء الرابط");
     } finally {
       setIsCreatingLink(false);

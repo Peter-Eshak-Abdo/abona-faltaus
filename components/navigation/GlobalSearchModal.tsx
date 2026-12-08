@@ -1,4 +1,5 @@
 'use client';
+import type { ElementType } from "react";
 
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -29,7 +30,7 @@ interface SearchItem {
   subtitle: string;
   category: string;
   href: string;
-  icon: any;
+  icon: ElementType;
   keywords: string[];
 }
 

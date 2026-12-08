@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
-import { FaPlay, FaStop, FaSearch, FaStar, FaPlusSquare, FaSpinner, FaArrowRight } from "react-icons/fa";
+import { FaPlay, FaStop, FaSearch, FaStar, FaPlusSquare, FaSpinner } from "react-icons/fa";
 import { useState, useRef, useEffect } from "react";
-import localforage from "localforage";
+import localforage from "@/lib/kv-store";
 import { useTranslations } from "next-intl";
-import type { BookObj, VerseObj } from "@/lib/bible-utils";
+import type { BookObj } from "@/lib/bible-utils";
 
 type ReadingControlsHeaderProps = {
   bibleData: BookObj[];
@@ -26,7 +26,6 @@ export default function ReadingControlsHeader({
   setCurrentBookIdx,
   currentChapterIdx,
   setCurrentChapterIdx,
-  fontSize,
   setFontSize,
   setIsSearchOpen,
   language = "ar",

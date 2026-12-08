@@ -1,64 +1,69 @@
 # req.md
 
-## Supabase SQL Editor
+Steps 1–8, 10, 12–16 from the previous list are done (SQL 1–8, env vars, CRON_SECRET in GitHub).
+Remaining, in order:
 
-1. [تم] Run `supabase/diagnostics/rls_audit.sql`
-2. [تم] Run `supabase/migrations/20261206000000_bible_verses_read_only_and_search.sql`
-3. [تم] Run:
+## 1. Merge
+
+1. GitHub → PR #463 (`audit/hardening-and-polish` → `main`) → wait for the **CI** check to be green → **Merge**.
+2. Wait for the Vercel production deploy of `main` to finish.
+3. GitHub → Security → Dependabot → check that **0 open alerts** remain (they are all from `functions/package-lock.json` and old `glob`/`minimatch` on `main`; this PR deletes / upgrades both).
+
+## 2. Supabase SQL Editor (right after the deploy)
+
+4. Run the whole file `supabase/migrations/20261207000000_quiz_answer_keys.sql`.
+5. Check:
    ```sql
-   alter table public.feedback add column if not exists name text;
+   select count(*) as quizzes_with_answers_in_questions
+   from public.quizzes q
+   cross join lateral jsonb_array_elements(
+     case when jsonb_typeof(q.questions::jsonb) = 'array' then q.questions::jsonb else '[]'::jsonb end
+   ) e
+   where jsonb_typeof(e) = 'object' and e ? 'correctAnswer';
    ```
-4. Run this and check that both rows of each pair have the same text:
+   Expected result: `0`.
+6. Check:
    ```sql
-   select id, book_name, chapter_number, verse_number, plain_text
-   from public.bible_verses
-   where book_name = '47-Matthew' and chapter_number = 12 and verse_number in (3, 4)
-   order by verse_number, id;
+   select count(*) from public.quiz_answer_keys;
    ```
-5. If the texts are identical, run:
-   ```sql
-   delete from public.bible_verses where id in (28230, 28231);
-   create unique index if not exists bible_verses_book_chapter_verse_uniq
-     on public.bible_verses (book_name, chapter_number, verse_number);
-   ```
-6. Wisdom 13:19 (id 18708, `25-wisdom__deu`): fill the text:
-   ```sql
-   update public.bible_verses
-   set plain_text = '<نص الآية بدون تشكيل>', vocalized_text = '<نص الآية مشكّل>'
-   where id = 18708;
-   ```
-   (Only works from the SQL Editor; the table is read-only for the API.)
-7. Open results of `rls_audit.sql` queries 1 and 2 and, for each of these tables, make sure RLS is enabled and no row is flagged `⚠`:
-   `quizzes`, `quiz_groups`, `game_state`, `quiz_responses`, `answers`, `trashed_quizzes`, `feedback`, `bible_favorites`, `saraha_messages`, `church_form_responses`.
-   Send the query 2 output to Claude to get the exact policies for any flagged table.
-8. Run:
-   ```sql
-   create unique index if not exists bible_favorites_user_verse_uniq
-     on public.bible_favorites (user_id, book_idx, chapter_idx, verse_num);
-   ```
+   Expected result: the number of quizzes that have questions.
 
-## Supabase Dashboard
+## 3. Supabase Dashboard
 
-9. Authentication → Providers → Email → Confirm email = ON.
+7. Authentication → Providers → Email → **Confirm email = ON**.
 
-## Vercel → Project → Settings → Environment Variables
+## 4. Vercel → Project → Settings → Environment Variables
 
-10. Add `CRON_SECRET` = random string, 32+ characters.
-11. Add `SUPABASE_SERVICE_ROLE_KEY` (Supabase → Settings → API → service_role).
-12. Add `NEXT_PUBLIC_SITE_URL` = `https://abona-faltaus.vercel.app`
-13. Add `NEXT_PUBLIC_GMAIL` = admin e-mail.
-14. Delete `NEXT_PUBLIC_RECAPTCHA_SECRET_KEY`; rotate the key in Google reCAPTCHA admin; if still needed, add the new one as `RECAPTCHA_SECRET_KEY`.
-15. Redeploy.
+8. `SUPABASE_SERVICE_ROLE_KEY` = the **Secret key** (`sb_secret_...`) from Supabase → Settings → API Keys (Production + Preview).
+9. Redeploy.
 
-## GitHub → Repo → Settings → Secrets and variables → Actions
+## 5. Key rotation
 
-16. Add/update `CRON_SECRET` = same value as step 10.
+10. Supabase → Settings → API Keys → create a new **Secret key** → put it in Vercel `SUPABASE_SERVICE_ROLE_KEY` and in `.env.local` → Redeploy → delete the old Secret key.
+11. Supabase → Settings → API Keys → **Legacy API Keys** tab → Disable the legacy `anon` / `service_role` JWT keys.
+12. Rotate each of these at its provider, then update Vercel + `.env.local`, then Redeploy:
+    `GEMINI_API_KEY` (also `GOOGLE_GENERATIVE_AI_API_KEY` if set), `REPLICATE_API_TOKEN`, `GROQ_API_KEY`,
+    `ELEVENLABS_API_KEY`, `ONESIGNAL_REST_API_KEY`.
 
-## Key rotation
+## 6. Git history cleanup (after the merge, when no other PR is open)
 
-17. Supabase → Settings → API → rotate `service_role` and `anon` keys if they were ever committed, pasted in chat or shared; update Vercel and `.env.local` with the new values.
-18. Rotate `GEMINI_API_KEY`, `REPLICATE_API_TOKEN`, `GROQ_API_KEY`, `ELEVENLABS_API_KEY`, `ONESIGNAL_REST_API_KEY` on the same condition; update Vercel and `.env.local`.
+13. Install once: `pip install git-filter-repo`
+14. From the repo root (Git Bash):
+    ```bash
+    git checkout main && git pull
+    bash scripts/clean-git-history.sh                  # dry run: shows what would be removed
+    bash scripts/clean-git-history.sh --apply          # backup bundle + rewrite in a temp mirror
+    bash scripts/clean-git-history.sh --apply --push   # type: rewrite
+    ```
+15. Keep the backup `.bundle` file the script prints.
+16. Delete every old local clone and re-clone:
+    ```bash
+    git clone https://github.com/Peter-Eshak-Abdo/abona-faltaus.git
+    ```
+17. Optional: GitHub Support → "remove cached views / run GC" for the repository.
 
-## Git
+## 7. Branch
 
-19. Open PR from `audit/hardening-and-polish` into `main` and merge.
+18. Branch `build-structuer` (1 unmerged commit from 2025-01-28, "add BabaShenoda3 3zat", ~100 MB of mp3):
+    - not needed → GitHub → Branches → delete `build-structuer`;
+    - needed → upload the mp3 files to Supabase Storage / archive.org and link them, then delete the branch.

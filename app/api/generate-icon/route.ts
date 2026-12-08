@@ -4,6 +4,7 @@ import { buildEnhancedOrthodoxPrompt, IconStyleType, AspectRatioType, ICON_STYLE
 import { lookupSaintIcon } from "@/lib/coptic-saints-database";
 import Replicate from "replicate";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { errorMessage } from "@/lib/error-message";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -81,7 +82,7 @@ async function preparePromptAndInsight(
     });
 
     const textOutput = response.text || "";
-    let parsed: any = {};
+    let parsed: { englishPrompt?: string; theologicalInsight?: string; copticInscription?: string } = {};
     try {
       const jsonMatch = textOutput.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || textOutput.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
@@ -114,21 +115,28 @@ async function preparePromptAndInsight(
 
 
 // دالة مساعدة لاستخراج رابط الصورة من مخرجات Replicate
-function extractImageUrl(output: any): string | null {
-  const rawItem = Array.isArray(output) ? output[0] : output;
+// (string | URL | FileOutput{ url(): URL } | { url: string | URL }, possibly wrapped in an array)
+function extractImageUrl(output: unknown): string | null {
+  const rawItem: unknown = Array.isArray(output) ? output[0] : output;
   if (!rawItem) return null;
   let resultUrl = "";
 
   if (typeof rawItem === "string") {
     resultUrl = rawItem;
-  } else if (rawItem?.href) {
-    resultUrl = String(rawItem.href);
-  } else if (typeof rawItem?.url === "function") {
-    resultUrl = String(rawItem.url());
-  } else if (rawItem?.url?.href) {
-    resultUrl = String(rawItem.url.href);
-  } else if (rawItem?.url) {
-    resultUrl = String(rawItem.url);
+  } else if (typeof rawItem === "object") {
+    const item = rawItem as { href?: unknown; url?: unknown };
+    const url = item.url;
+    if (item.href) {
+      resultUrl = String(item.href);
+    } else if (typeof url === "function") {
+      resultUrl = String((url as () => unknown).call(item));
+    } else if (url && typeof url === "object" && "href" in url) {
+      resultUrl = String((url as { href: unknown }).href);
+    } else if (url) {
+      resultUrl = String(url);
+    } else {
+      resultUrl = String(rawItem);
+    }
   } else {
     resultUrl = String(rawItem);
   }
@@ -179,8 +187,8 @@ async function generateWithPrimaryLoRA(
     if (imageUrl) {
       return { imageUrl, engine: "Replicate Coptic LoRA" };
     }
-  } catch (err: any) {
-    console.warn("Primary LoRA generation failed, switching to Fallback:", err?.message || err);
+  } catch (err) {
+    console.warn("Primary LoRA generation failed, switching to Fallback:", errorMessage(err) || err);
   }
   return null;
 }
@@ -210,8 +218,8 @@ async function generateWithFluxSchnell(
     if (imageUrl) {
       return { imageUrl, engine: "FLUX.1 Schnell" };
     }
-  } catch (err: any) {
-    console.warn("FLUX.1 Schnell fallback failed:", err?.message || err);
+  } catch (err) {
+    console.warn("FLUX.1 Schnell fallback failed:", errorMessage(err) || err);
   }
   return null;
 }
@@ -244,8 +252,8 @@ async function generateWithSdxl(
     if (imageUrl) {
       return { imageUrl, engine: "SDXL Lightning" };
     }
-  } catch (err: any) {
-    console.warn("SDXL Lightning fallback failed:", err?.message || err);
+  } catch (err) {
+    console.warn("SDXL Lightning fallback failed:", errorMessage(err) || err);
   }
   return null;
 }
@@ -260,7 +268,7 @@ async function generateWithImagen3(
 
   try {
     const ai = new GoogleGenAI({ apiKey: geminiKey });
-    const response: any = await ai.models.generateImages({
+    const response = await ai.models.generateImages({
       model: "imagen-3.0-generate-002",
       prompt: promptText,
       config: {
@@ -277,8 +285,8 @@ async function generateWithImagen3(
         engine: "Google Imagen 3",
       };
     }
-  } catch (err: any) {
-    console.warn("Google Imagen 3 fallback failed:", err?.message || err);
+  } catch (err) {
+    console.warn("Google Imagen 3 fallback failed:", errorMessage(err) || err);
   }
   return null;
 }
@@ -353,10 +361,10 @@ export async function POST(request: Request) {
       theologicalInsight: theologicalInsight || `أيقونة مباركة تجسد ${prompt} بـ ${styleDetails.title}. شفاعة القديسين وبركتهم تكون معك ومعنا جميعاً آمين.`,
       createdAt: new Date().toISOString(),
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error("API /api/generate-icon error:", error);
     return NextResponse.json(
-      { error: "حدث خطأ غير متوقع أثناء توليد الأيقونة", details: error?.message },
+      { error: "حدث خطأ غير متوقع أثناء توليد الأيقونة" },
       { status: 500 }
     );
   }

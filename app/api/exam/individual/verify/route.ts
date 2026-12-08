@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { IndividualQuestionVerifySchema } from "@/lib/security-validation";
-import { COMPREHENSIVE_QUESTIONS_BANK } from "@/lib/church-quiz-levels";
+import { COMPREHENSIVE_QUESTIONS_BANK } from "@/lib/church-quiz-bank";
 
 export async function POST(request: Request) {
   // 1. Rate Limiting: Max 20 attempts per minute per IP
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const validation = IndividualQuestionVerifySchema.safeParse(body);
   if (!validation.success) {
     return NextResponse.json(
-      { error: "بيانات غير صحيحة", details: validation.error.format() },
+      { error: "بيانات غير صحيحة" },
       { status: 400 }
     );
   }

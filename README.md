@@ -4,6 +4,7 @@
 
 **An offline-capable Coptic Orthodox web app — Bible, hymns, liturgies, readings, synaxarium, quizzes and an AI assistant — in Arabic, English and Coptic.**
 
+[![CI](https://github.com/Peter-Eshak-Abdo/abona-faltaus/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Peter-Eshak-Abdo/abona-faltaus/actions/workflows/ci.yml)
 [![Live](https://img.shields.io/badge/live-abona--faltaus.vercel.app-5C4538?style=flat-square)](https://abona-faltaus.vercel.app)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000?style=flat-square&logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=000)
@@ -13,6 +14,29 @@
 ![PWA](https://img.shields.io/badge/PWA-offline--first-5A0FC8?style=flat-square&logo=pwa&logoColor=fff)
 ![Tests](https://img.shields.io/badge/tests-jest-C21325?style=flat-square&logo=jest&logoColor=fff)
 ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
+
+**[🌐 Open the site](https://abona-faltaus.vercel.app)** · **[📖 Bible dataset & API guide](docs/BIBLE_SUPABASE_GUIDE.md)** · **[🤝 Contribute](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
+
+</div>
+
+---
+
+<div dir="rtl">
+
+## 🇪🇬 نظرة عامة
+
+**أبونا فلتاؤس** تطبيق ويب قبطي أرثوذكسي مجاني لخدمة الكنيسة، يعمل على الموبايل والكمبيوتر ويمكن تثبيته
+كتطبيق واستخدامه **بدون إنترنت**:
+
+- 📖 **الكتاب المقدس** كاملاً (٧٦ سفراً بالأسفار القانونية الثانية) بالتشكيل وبدونه، مع بحث عربي ذكي ومفضلة،
+  ونسخة قبطية.
+- ⛪ **القداسات** (الباسيلي، الغريغوري، الكيرلسي) و**الأجبية** و**التسبحة** مع وضع العرض على البروجكتور.
+- 🎵 **الألحان** والترانيم والعظات بالصوت والهزات.
+- 📅 **التقويم القبطي** وقراءات **القطمارس** اليومية و**السنكسار**.
+- 🧠 **المسابقات**: فردية (التصحيح على السيرفر) وجماعية مباشرة بين الفرق.
+- 🤖 **مساعد ذكي** للأسئلة العقائدية والطقسية وتحضير الدروس.
+
+> الواجهة عربية أولاً (من اليمين لليسار)، ومتاحة أيضاً بالإنجليزية والقبطية.
 
 </div>
 
@@ -73,7 +97,7 @@ app/
 components/             feature components (bible/, quiz/, liturgies/, ui/ = shadcn)
 lib/                    domain logic: coptic calendar, readings, bible utils, rate-limit, api-guard
 messages/{ar,en,cop}.json   i18n strings
-public/bible-json/      offline Bible (bundled JSON)
+public/bible-json/      offline Bible source JSON; chunks/ (per-book, generated at build) is git-ignored
 supabase/migrations/    idempotent SQL (RLS, indexes, search RPC)
 __tests__/              Jest suites
 scripts/                data builders, seeders, e2e-smoke.mjs
@@ -90,7 +114,8 @@ cp .env.example .env.local           # then fill in at least the Supabase values
 npm run dev                          # http://localhost:3000
 ```
 
-Requires **Node ≥ 20**. Only the Supabase variables are mandatory; every AI/push integration is optional
+Requires **Node ≥ 20** with **npm 11** (Node 24 LTS recommended; CI uses Node 24 + npm 11 because the
+lockfile's overrides are resolved by npm 11). Only the Supabase variables are mandatory; every AI/push integration is optional
 and fails gracefully when its key is missing.
 
 ### Environment variables
@@ -115,20 +140,38 @@ and fails gracefully when its key is missing.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Dev server (Turbopack) |
-| `npm run build` | Production build (webpack, needed by the PWA plugin) + sitemap |
+| `npm run dev` | Dev server (Turbopack); generates the Bible chunks first |
+| `npm run build` | Production build (webpack, needed by the PWA plugin) + sitemap; `prebuild` generates the Bible chunks |
+| `npm run bible:chunks` | Split `public/bible-json/*.json` into per-book chunks + index (content-hashed) |
+| `npm run routes:layouts` | Regenerate per-route metadata layouts from `lib/route-metadata.ts` |
 | `npm start` | Serve the production build |
 | `npm run type-check` | `tsc --noEmit` |
-| `npm run lint` | ESLint (flat config) |
+| `npm run lint` | ESLint over the whole repo, `--max-warnings 0` (any warning fails) |
 | `npm test` | Jest (guards, validation, routes, Bible data) |
-| `node scripts/e2e-smoke.mjs` | Headless-Chrome smoke test of every route (needs a running server) |
+| `node scripts/e2e-smoke.mjs` | Strict headless-Chrome sweep of every route, desktop + mobile (needs a running server) |
+| `node scripts/optimize-images.mjs [--write]` | Recompress large images in `public/` (same names/sizes) |
+| `scripts/clean-git-history.sh` | Dry-run/backup/rewrite tool to drop deleted media from git history (see the script header) |
+
+### ⚡ How big data stays fast
+
+- **Bible**: the reader downloads a 1 KB index plus only the open book (median ≈ 23 KB gzip) instead of a
+  16 MB file; the rest is fetched only when search is opened. Chunks are cached by the service worker
+  for offline reading.
+- **Liturgies**: the 55 MB liturgy dataset stays on the server; the page gets the list plus the default
+  liturgy, and other liturgies come from the prerendered `/api/liturgies/[index]`.
 
 ## 🗄️ Database setup
 
 Apply the SQL in [`supabase/migrations/`](supabase/migrations) (Dashboard → SQL Editor, or
-`supabase db push`). The first migration makes `bible_verses` **public read-only**, adds indexes and the
-Arabic `search_bible_verses` RPC. See [`AUDIT_REPORT.md`](AUDIT_REPORT.md) for the RLS review that other
-tables (quizzes, feedback, saraha …) still need.
+`supabase db push`); every file is idempotent. Notable ones:
+
+- `20261206000000_bible_verses_read_only_and_search.sql` — `bible_verses` **public read-only**, indexes,
+  Arabic `search_bible_verses` RPC.
+- `20261207000000_quiz_answer_keys.sql` — moves quiz answers out of the public `quizzes.questions` into
+  the RLS-protected `quiz_answer_keys` table (owner-only), with a trigger that keeps them split on every
+  insert/update. Players never receive answers; grading happens in `/api/quizzes/[id]/submit-answer`.
+
+`supabase/diagnostics/rls_audit.sql` lists every table's RLS status and policies.
 
 ## 📖 Use the Bible dataset in your own app
 
@@ -158,6 +201,9 @@ licensing notes: **[`docs/BIBLE_SUPABASE_GUIDE.md`](docs/BIBLE_SUPABASE_GUIDE.md
 | `GET /api/bible/search?q=&limit=&offset=` | public, rate-limited | Arabic search via RPC; `limit ≤ 100` |
 | `GET /api/bible-sync` | public, 6/min | Whole Bible grouped by book/chapter (CDN-cached) |
 | `GET /api/readings`, `/api/synaxarium` | public | Katamaros / synaxarium for a Coptic date |
+| `GET /api/liturgies/[index]` | public, static | One liturgy document (prerendered at build) |
+| `GET /api/exam/individual/questions`, `POST …/verify` | public, rate-limited | Answer-free questions; grading on the server |
+| `POST /api/quizzes/[id]/submit-answer` · `GET …/host-data` | player / owner or quiz code | Server-side grading; answers only for the host |
 | `POST /api/chat`, `/api/tts`, `/api/generate*`, `/api/notes/*`, `/api/slides/*` | public, rate-limited + body-capped | AI endpoints |
 | `POST /api/feedback`, `GET /api/feedback` | public | Public reviews never expose e-mail / user id |
 | `GET/POST /api/forms`, `/api/saraha` | user session | Server-side ownership checks (service role) |
@@ -176,7 +222,14 @@ Report vulnerabilities as described in [`SECURITY.md`](SECURITY.md).
 
 ```bash
 npm run type-check && npm run lint && npm test && npm run build
+npx next start -p 3100 & BASE_URL=http://localhost:3100 node scripts/e2e-smoke.mjs
 ```
+
+[GitHub Actions CI](.github/workflows/ci.yml) runs type-check, lint, unit tests, `npm audit` and the
+production build on every push and pull request (no secrets needed). The E2E sweep fails on any console
+error **or warning**, page error, unhandled rejection, CSP violation, failed request, missing media file,
+missing `<h1>` or duplicate `<title>`, and drives the Bible reader + Arabic search, liturgy switching and
+a server-graded quiz answer.
 
 ## 🚢 Deployment (Vercel)
 
@@ -189,10 +242,10 @@ npm run type-check && npm run lint && npm test && npm run build
 
 1. Fork, then branch from `main` (`feat/…`, `fix/…`).
 2. Keep PRs focused; add/adjust tests in `__tests__/` for logic and security-relevant changes.
-3. Run `npm run type-check && npm run lint && npm test` before pushing.
-4. Don't commit secrets, large binaries or generated files (`public/sw.js`, workbox bundles).
-5. Open a PR describing *what* and *why*. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and the
-   [`Code of Conduct`](CODE_OF_CONDUCT.md).
+3. Run the quality gates above before pushing; fill in the PR template checklist.
+4. Don't commit secrets, large binaries or generated files (`public/sw.js`, workbox bundles,
+   `public/bible-json/chunks/`).
+5. Full guide (Arabic + English): [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`Code of Conduct`](CODE_OF_CONDUCT.md).
 
 ## 📄 License
 

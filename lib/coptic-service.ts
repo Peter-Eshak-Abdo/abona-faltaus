@@ -9,8 +9,16 @@ export type FileSystemItem = {
   path: string;
 };
 
+export type LocalizedText = { arabic?: string; coptic?: string; english?: string };
+/** A prayer section: optional heading + lines in each language. */
+export type DatastoreSection = { title?: string; verses?: LocalizedText[] };
+/** One reading block (Katamaros): localized title + paragraphs. */
+export type DatastoreReading = { title?: LocalizedText; text?: LocalizedText[] };
+/** A parsed datastore file: a prayer (`sections`) or a day of readings (keyed reading lists). */
+export type DatastoreDocument = { sections?: DatastoreSection[] } & Record<string, unknown>;
+
 export type FileContext = {
-  data: any;
+  data: DatastoreDocument;
   siblings: string[];
   currentIndex: number;
   prev: string | null;

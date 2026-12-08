@@ -1,4 +1,5 @@
 "use client"
+import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion"
 import type { Group } from "@/types/quiz"
 
@@ -35,7 +36,7 @@ export function GroupsSection({ groups, handleDeleteGroup }: GroupsSectionProps)
             {/* صورة الفريق */}
             <div className="w-28 h-40 rounded-full overflow-hidden border-2 border-slate-600">
               {group.saint_image ? (
-                <img src={group.saint_image} alt={group.group_name} className="w-full h-full object-cover" />
+                <Image src={group.saint_image} alt={group.group_name} width={96} height={96} className="w-full h-full object-cover" />
               ) : (
                 <div className="w-full h-full bg-slate-700 flex items-center justify-center text-xs">👤</div>
               )}

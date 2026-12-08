@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { FaArrowRight } from "react-icons/fa";
 
@@ -14,7 +15,7 @@ export default function TermsOfServicePage() {
             <FaArrowRight size={18} />
           </Link>
           <div className="shrink-0 w-16 h-16 rounded-xl flex items-center justify-center bg-white/8 border border-white/8">
-            <img src="/images/logo.webp" alt="لوجو ابونا فلتاؤس" className="w-12 h-12 object-contain" />
+            <Image src="/images/logo.webp" alt="لوجو ابونا فلتاؤس" width={48} height={48} className="w-12 h-12 object-contain" />
           </div>
           <div>
             <h1 className="text-2xl font-bold">شروط الخدمة — موقع ابونا فلتاؤس</h1>

@@ -74,7 +74,7 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ error: "Missing parameters" }, { status: 400 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Saraha GET error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
@@ -195,7 +195,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({ error: "Invalid action" }, { status: 400 });
-  } catch (error: any) {
+  } catch (error) {
     console.error("Saraha POST error:", error);
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }
