@@ -27,6 +27,7 @@ const withPWA = withPWAInit({
     "!noprecache/**/*",
     "!3zat/**/*",
     "!bible-json/**/*",
+    "!liturgy-data/**/*", // 34 MB of Mass/Tasbeha books: cached per book as they are opened
     "!**/*.{mp3,MP3,mp4,wav,ogg,m4a,pdf,gif}",
     "!*.json",
   ],
@@ -105,6 +106,16 @@ const withPWA = withPWAInit({
       },
       // Per-book Bible chunks are content-addressed (?v=<hash>), so CacheFirst is safe and every book
       // the user has opened stays available offline. 66 ar + 63 cop books + 2 indexes.
+      // ===== Mass / Tasbeha books (public/liturgy-data): kept once opened, refreshed in the background =====
+      {
+        urlPattern: /\/liturgy-data\/.+\.json$/,
+        handler: "StaleWhileRevalidate",
+        options: {
+          cacheName: "liturgy-data",
+          expiration: { maxEntries: 450, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          cacheableResponse: { statuses: [0, 200] },
+        },
+      },
       {
         urlPattern: /\/bible-json\/chunks\/[a-z]+\/\d+\.json\?v=/,
         handler: "CacheFirst",

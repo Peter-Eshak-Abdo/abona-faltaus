@@ -22,8 +22,11 @@ import PresentationBuilderClient from "@/components/slides/PresentationBuilderCl
 import { supabase } from "@/lib/supabase";
 import { useTranslations } from "next-intl";
 import { errorMessage } from "@/lib/error-message";
+import OfflineAiNotice from "@/components/OfflineAiNotice";
+import { useOnlineStatus } from "@/lib/use-stored-state";
 
 export default function PreparationPage() {
+  const online = useOnlineStatus();
   const t = useTranslations('Preparation');
   const [activeTab, setActiveTab] = useState<"notes" | "slides">("notes");
   const [title, setTitle] = useState(t('newLesson'));
@@ -566,9 +569,10 @@ export default function PreparationPage() {
               >
                 إلغاء
               </button>
+              <OfflineAiNotice className="me-auto" />
               <button
                 onClick={handleGeneratePrep}
-                disabled={isGenerating}
+                disabled={isGenerating || !online}
                 className="flex items-center gap-1 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-sm font-bold shadow-md transition-all"
               >
                 {isGenerating ? (

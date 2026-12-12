@@ -26,6 +26,8 @@ import { COPTIC_SAINTS_REGISTRY } from "@/lib/coptic-saints-database";
 import IconStyleCard from "./IconStyleCard";
 import IconGalleryModal, { GeneratedIconItem } from "./IconGalleryModal";
 import { errorMessage } from "@/lib/error-message";
+import OfflineAiNotice from "@/components/OfflineAiNotice";
+import { useOnlineStatus } from "@/lib/use-stored-state";
 
 const RATIOS: { id: AspectRatioType; label: string; desc: string }[] = [
   { id: "1:1", label: "مربع 1:1", desc: "أيقونة قياسية مربعة" },
@@ -52,6 +54,7 @@ const SPIRITUAL_MEDITATIONS = [
 const LOCAL_STORAGE_KEY = "orthodox_generated_icons_v1";
 
 export default function IconGeneratorClient() {
+  const online = useOnlineStatus();
   const [prompt, setPrompt] = useState("");
   const [selectedStyle, setSelectedStyle] = useState<IconStyleType>("coptic");
   const [aspectRatio, setAspectRatio] = useState<AspectRatioType>("1:1");
@@ -325,9 +328,10 @@ export default function IconGeneratorClient() {
                   </div>
 
                   {/* Generate Button */}
+                  <OfflineAiNotice className="mt-2" />
                   <button
                     onClick={() => handleGenerate()}
-                    disabled={isGenerating || !prompt.trim()}
+                    disabled={isGenerating || !prompt.trim() || !online}
                     className={`mt-1 w-full py-0.5 px-0.5 rounded-2xl font-bold text-base flex items-center justify-center gap-0.25 shadow-xl transition-all ${
                       isGenerating || !prompt.trim()
                         ? "bg-stone-800 text-stone-500 cursor-not-allowed border border-stone-700"

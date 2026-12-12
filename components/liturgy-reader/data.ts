@@ -18,7 +18,29 @@ function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   return promise;
 }
 
+/** Resolves once a service worker controls this page (never, where service workers are unavailable). */
+export function whenControlled(): Promise<void> {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return new Promise(() => undefined);
+  if (navigator.serviceWorker.controller) return Promise.resolve();
+  return new Promise((resolve) => navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true }));
+}
+
+// On a first visit the books load before the service worker takes control, so it never sees them. Request them
+// again once it does, so they are kept for offline use.
+const beforeControl = new Set<string>();
+function keepForOffline(url: string) {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator) || navigator.serviceWorker.controller) return;
+  if (beforeControl.size === 0) {
+    whenControlled().then(() => {
+      for (const u of beforeControl) fetch(u).catch(() => undefined);
+      beforeControl.clear();
+    });
+  }
+  beforeControl.add(url);
+}
+
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
+  keepForOffline(url);
   const res = await fetch(url, init);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
@@ -39,11 +61,7 @@ export interface DayReadings {
   synaxarium?: SynaxariumEntry[];
 }
 
-export const loadReadings = (day: LiturgicalDay) =>
-  cached(`readings:${day.date}`, () =>
-    getJson<DayReadings>("/api/readings", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ copticMonth: day.coptic.month, copticDay: day.coptic.day, gregorianDate: day.date }),
-    }),
-  );
+/** GET (not POST) so the service worker can keep the day's readings for offline use. */
+export const readingsUrl = (day: Pick<LiturgicalDay, "date">) => `/api/readings?date=${day.date}`;
+
+export const loadReadings = (day: LiturgicalDay) => cached(`readings:${day.date}`, () => getJson<DayReadings>(readingsUrl(day)));

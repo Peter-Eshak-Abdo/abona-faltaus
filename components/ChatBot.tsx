@@ -15,6 +15,8 @@ import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import { ORTHODOX_SUB_BOTS, SubBotPersona, getSubBotById } from "@/lib/orthodox-subbots";
 import PersonaSelector from "@/components/chat/PersonaSelector";
+import OfflineAiNotice from "@/components/OfflineAiNotice";
+import { useOnlineStatus } from "@/lib/use-stored-state";
 
 const TypingIndicator = () => (
   <motion.div
@@ -64,6 +66,7 @@ export default function ChatBot() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const online = useOnlineStatus();
 
   // مراقبة الـ query param لو جاي من صفحة ثانية زي الكتاب المقدس أو الرابط لبوت معين
   useEffect(() => {
@@ -402,6 +405,7 @@ export default function ChatBot() {
       {/* --- منطقة الإدخال (Input Area) --- */}
       <footer className="flex-none bg-[#f6f3f2] dark:bg-zinc-950 px-2 sm:px-4 py-2 border-t border-[#dcc0c1]/30 dark:border-zinc-800 shadow-[0_-4px_20px_rgba(31,31,31,0.02)] z-20 pb-safe">
         <form onSubmit={onFormSubmit} className="max-w-4xl mx-auto">
+          <OfflineAiNotice className="mb-2" />
           <div
             onClickCapture={() => {
               if (!user) {
@@ -450,7 +454,7 @@ export default function ChatBot() {
                     ? "bg-gray-400 dark:bg-gray-600 text-gray-200 cursor-not-allowed grayscale opacity-75"
                     : "bg-[#4a0012] hover:bg-[#6b1124] active:scale-95 disabled:opacity-40 disabled:pointer-events-none"
                 )}
-                disabled={user ? (!input.trim() || isLoading) : false}
+                disabled={user ? (!input.trim() || isLoading || !online) : false}
               >
                 <Send size={18} className="rtl:rotate-270" />
               </button>

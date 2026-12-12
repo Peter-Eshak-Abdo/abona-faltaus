@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import yaml from "js-yaml";
 import { determineLiturgyDayContext } from "@/lib/coptic-liturgical-engine";
+import { getCopticDate as getCopticDateOf } from "@/lib/coptic-date";
 import { bookNames, shortBookNames } from "@/lib/books";
 
 // Paths
@@ -368,53 +369,80 @@ function loadAnnualFile(targetDate: Date) {
   return null;
 }
 
+function buildReadings(gDate: Date, copticMonth: number, copticDay: number) {
+  loadBible();
+  const liturgicalContext = determineLiturgyDayContext(gDate, copticMonth, copticDay);
+
+  const annualReadingData = loadAnnualFile(gDate);
+  const synaxariumEntries = loadSynaxariumForDay(copticMonth, copticDay);
+
+  const readings = {
+    v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"]),
+    v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"]),
+    m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"]),
+    m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"]),
+    pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"]),
+    catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"]),
+    acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"]),
+    l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"]),
+    l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"]),
+  };
+
+  const coptic_readings = {
+    v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"], true),
+    v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"], true),
+    m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"], true),
+    m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"], true),
+    pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"], true),
+    catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"], true),
+    acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"], true),
+    l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"], true),
+    l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"], true),
+  };
+
+  const response = {
+    title: liturgicalContext.nameAr || "قراءات اليوم المبارك",
+    season: liturgicalContext.season || "annual",
+    dayTune: liturgicalContext.tune || "annual",
+    liturgicalContext,
+    readings,
+    coptic_readings,
+    synaxarium: synaxariumEntries,
+  };
+
+  return response;
+}
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * GET /api/readings?date=yyyy-mm-dd — the day's Katameros readings and synaxarium. The Coptic date is
+ * derived here (never trusted from the client), and the answer for a date never changes, so it is cacheable
+ * by the CDN and by the service worker (offline reading).
+ */
+export async function GET(request: Request) {
+  const match = ISO_DATE.exec(new URL(request.url).searchParams.get("date") ?? "");
+  const gDate = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
+  if (!match || !gDate || Number.isNaN(gDate.getTime()) || gDate.getMonth() !== Number(match[2]) - 1) {
+    return NextResponse.json({ error: "date must be yyyy-mm-dd" }, { status: 400 });
+  }
+  try {
+    const coptic = getCopticDateOf(gDate);
+    return NextResponse.json(buildReadings(gDate, coptic.month, coptic.day), {
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400" },
+    });
+  } catch (error) {
+    console.error("Katamaros server error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
-    loadBible();
-
     const body = await request.json();
     const { copticMonth, copticDay, gregorianDate } = body;
-
     const gDate = gregorianDate ? new Date(gregorianDate) : new Date();
-    const liturgicalContext = determineLiturgyDayContext(gDate, copticMonth, copticDay);
-
-    const annualReadingData = loadAnnualFile(gDate);
-    const synaxariumEntries = loadSynaxariumForDay(copticMonth, copticDay);
-
-    const readings = {
-      v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"]),
-      v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"]),
-      m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"]),
-      m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"]),
-      pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"]),
-      catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"]),
-      acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"]),
-      l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"]),
-      l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"]),
-    };
-
-    const coptic_readings = {
-      v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"], true),
-      v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"], true),
-      m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"], true),
-      m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"], true),
-      pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"], true),
-      catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"], true),
-      acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"], true),
-      l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"], true),
-      l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"], true),
-    };
-
-    const response = {
-      title: liturgicalContext.nameAr || "قراءات اليوم المبارك",
-      season: liturgicalContext.season || "annual",
-      dayTune: liturgicalContext.tune || "annual",
-      liturgicalContext,
-      readings,
-      coptic_readings,
-      synaxarium: synaxariumEntries,
-    };
-
+    const response = buildReadings(gDate, copticMonth, copticDay);
     return NextResponse.json(response);
   } catch (error) {
     console.error("Katamaros server error:", error);

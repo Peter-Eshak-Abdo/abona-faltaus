@@ -53,17 +53,7 @@ export default function PwaManager() {
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 
-    // الاستماع لانتهاء عملية التحميل الأوفلاين (Caching)
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.ready.then(() => {
-        setInstallStatus("installed");
-        setTimeout(() => setInstallStatus("idle"), 6000);
-      });
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        setInstallStatus("installed");
-        setTimeout(() => setInstallStatus("idle"), 6000);
-      });
-    }
+    // The "ready for offline" notice belongs to OfflineNotification (once per device), not here.
 
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
@@ -180,20 +170,6 @@ export default function PwaManager() {
         </motion.div>
       )}
 
-      {/* ===== رسالة نجاح التحميل 100% ===== */}
-      {installStatus === "installed" && (
-        <motion.div
-          initial={{ y: -50, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -50, opacity: 0 }}
-          className="fixed top-6 left-1/2 -translate-x-1/2 z-9999 bg-green-600 text-white px-2 py-4 rounded-full shadow-lg flex items-center gap-2 w-max max-w-[90%]"
-        >
-          <CheckCircle size={11} className="shrink-0" />
-          <span className="text-sm font-bold text-center">
-            تم تحميل الموقع 100%! يمكنك الآن استخدامه أوفلاين.
-          </span>
-        </motion.div>
-      )}
     </AnimatePresence>
   );
 }

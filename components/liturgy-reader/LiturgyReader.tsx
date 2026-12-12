@@ -11,6 +11,7 @@ import { useIsClient, useStoredState } from "@/lib/use-stored-state";
 import { loadCatalog } from "./data";
 import { Skeleton } from "./Linked";
 import LoadBoundary from "./LoadBoundary";
+import OfflineSave from "./OfflineSave";
 import PartReader from "./PartReader";
 import {
   DEFAULT_PREFS,
@@ -313,6 +314,9 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
 
   return (
     <>
+      <div className="mx-auto max-w-[1320px] px-3 pb-3 sm:px-4">
+        <OfflineSave day={day} catalog={catalog} />
+      </div>
       <nav id="lr-parts" aria-label={`ترتيب ${kind === "mass" ? "القداس" : "التسبحة"}`} className="mx-auto max-w-[1320px] scroll-mt-[var(--lr-bar)] px-3 pb-4 sm:px-4">
         <ol className="flex snap-x gap-2 overflow-x-auto pb-2 lg:flex-wrap lg:overflow-visible">
           {book.parts.map((p, i) => (
