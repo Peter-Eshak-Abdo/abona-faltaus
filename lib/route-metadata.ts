@@ -189,15 +189,33 @@ export const ROUTE_METADATA = {
     ar: { title: "الترانيم", description: "مكتبة ترانيم بالكلمات والصوت." },
     en: { title: "Hymns & Songs", description: "A library of Christian songs with lyrics and audio." },
   },
+  "/liturgies": {
+    ar: {
+      title: "قداس اليوم",
+      description:
+        "قداس اليوم حسب الطقس القبطي: رفع بخور عشية وباكر، صلوات الأجبية، القداس وقداس المؤمنين والتوزيع، مع قراءات القطمارس ومردات الكاهن والشماس والشعب بالقبطي والمعرّب والعربي.",
+    },
+    en: {
+      title: "Today's Divine Liturgy",
+      description: "The Coptic Liturgy of the day with its incense prayers, readings and the priest, deacon and people parts in Coptic and Arabic.",
+    },
+  },
+  "/tasbeha": {
+    ar: {
+      title: "تسبحة اليوم",
+      description:
+        "تسبحة اليوم (الإبصلمودية): تسبحة عشية ونصف الليل وإبصالية وثيئوطوكية اليوم وذكصولوجيات باكر، وتسبحة كيهك والأعياد في مواسمها، بالقبطي والمعرّب والعربي.",
+    },
+    en: {
+      title: "Today's Midnight Praise (Tasbeha)",
+      description: "The Coptic Psalmody of the day: vespers and midnight praises, the day's Psali and Theotokia, and seasonal praises in Coptic and Arabic.",
+    },
+  },
   "/~offline": {
     ar: { title: "أنت غير متصل بالإنترنت", description: "يمكنك متابعة الصفحات المحفوظة حتى يعود الاتصال." },
     noindex: true,
   },
   // Pages that already export their own metadata but render no <h1>: only the hidden heading is added.
-  "/liturgies": {
-    ar: { title: "القداسات الإلهية", description: "" },
-    srH1: true,
-  },
   "/prayers": {
     ar: { title: "الصلوات", description: "" },
     srH1: true,

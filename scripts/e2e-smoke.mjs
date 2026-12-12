@@ -11,7 +11,7 @@
 //   * media (<audio>/<video>/<source>) whose same-origin file is missing
 //   * HTTP status >= 400 (except the deliberate 404 probe), horizontal overflow, wrong dir
 //   * no <h1>, or a <title> shared with another route of the same locale
-// Plus scripted flows (Bible reader + search, liturgy switching, solo quiz answer, quiz join with
+// Plus scripted flows (Bible reader + search, Mass/Tasbeha reader, solo quiz answer, quiz join with
 // a bogus id, 404) and a guarded "safe click" sweep that opens every menu/modal/tab on the page.
 // Env: E2E_ROUTES=/bible,/about (subset)  E2E_VIEWPORTS=desktop  E2E_NO_CLICKS=1  E2E_OUT=file.json
 import { chromium } from "playwright-core";
@@ -49,7 +49,7 @@ const ALL_ROUTES = [
 ];
 const ROUTES = process.env.E2E_ROUTES ? process.env.E2E_ROUTES.split(",") : ALL_ROUTES;
 const VIEWPORTS = [
-  { name: "desktop", width: 1280, height: 800 },
+  { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
 ].filter((v) => !process.env.E2E_VIEWPORTS || process.env.E2E_VIEWPORTS.split(",").includes(v.name));
 
@@ -91,14 +91,30 @@ async function flowBible(page, note) {
   await page.keyboard.press("Escape");
 }
 
-async function flowLiturgies(page, note) {
-  const tabs = page.locator("button[aria-pressed]");
-  await tabs.first().waitFor({ timeout: 15000 });
-  const target = page.locator('button[aria-pressed="false"]').nth(1);
-  const [res] = await Promise.all([page.waitForResponse((r) => r.url().includes("/api/liturgies/"), { timeout: 20000 }), target.click()]);
-  if (res.status() !== 200) throw new Error(`liturgy fetch ${res.status()}`);
-  await page.waitForSelector('button[aria-pressed="true"]', { timeout: 10000 });
-  note("liturgies: switched document via /api/liturgies");
+async function flowLiturgyReader(page, note) {
+  // Today's book is composed client-side from /liturgy-data; its first part renders with role cues.
+  const firstSection = page.locator("#lr-main section[data-section]").first();
+  await firstSection.waitFor({ timeout: 30000 });
+  const parts = page.locator("#lr-parts button");
+  const count = await parts.count();
+  if (count < 2) throw new Error(`only ${count} parts in today's book`);
+  await parts.nth(1).click();
+  await page.waitForFunction(() => document.querySelectorAll("#lr-parts button")[1]?.getAttribute("aria-current") === "step", null, { timeout: 15000 });
+  await page.locator("#lr-main section[data-section]").first().waitFor({ timeout: 20000 });
+  const roles = await page.$$eval("#lr-main section[data-role]", (els) => [...new Set(els.map((e) => e.getAttribute("data-role")))]);
+  const coptic = await page.$$eval('#lr-main [lang="cop"]', (els) => els.map((e) => e.textContent || ""));
+  const legacy = coptic.filter((t) => /[A-Za-z]{3}/.test(t));
+  if (legacy.length) throw new Error(`legacy (non-Unicode) Coptic: ${legacy[0].slice(0, 40)}`);
+  // Flip mode: opens full screen, turns with the keyboard, closes with Escape.
+  await page.locator("nav[aria-label='التنقل داخل الصلاة'] button", { hasText: "التقليب" }).click();
+  const counter = page.locator("[role=dialog] [aria-live]");
+  await counter.waitFor({ timeout: 5000 });
+  const before = await counter.textContent();
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction((b) => document.querySelector("[role=dialog] [aria-live]")?.textContent !== b, before, { timeout: 5000 });
+  await page.keyboard.press("Escape");
+  await page.locator("[role=dialog]").waitFor({ state: "detached", timeout: 5000 });
+  note(`reader: ${count} parts, roles [${roles.join(", ")}], ${coptic.length} Unicode Coptic blocks, flip mode ok`);
 }
 
 async function flowSoloExam(page, note) {
@@ -118,7 +134,8 @@ async function flowSoloExam(page, note) {
 
 const FLOWS = {
   "/bible": flowBible,
-  "/liturgies": flowLiturgies,
+  "/liturgies": flowLiturgyReader,
+  "/tasbeha": flowLiturgyReader,
   "/exam/individual-questions/exam-individual?level=1&count=3": flowSoloExam,
 };
 

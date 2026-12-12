@@ -191,6 +191,17 @@
   font-size: calc(1.0625rem * var(--lr-scale));
   line-height: 1.75;
 }
+.lr-root [data-role="priest"] { --role: var(--role-priest); --role-bg: var(--role-priest-bg); }
+.lr-root [data-role="deacon"] { --role: var(--role-deacon); --role-bg: var(--role-deacon-bg); }
+.lr-root [data-role="people"] { --role: var(--role-people); --role-bg: var(--role-people-bg); }
+.lr-root [data-role="reader"] { --role: var(--role-reader); --role-bg: var(--role-reader-bg); }
+.lr-root [data-role="all"] { --role: var(--role-all); --role-bg: var(--role-all-bg); }
+/* The speaker cue stays visible while its section scrolls (long litanies, hymns). */
+.lr-cue {
+  position: sticky;
+  top: calc(var(--lr-bar, 3.5rem) + 0.25rem);
+  z-index: 1;
+}
 
 .font-display-en {
   font-family: var(--font-libre-caslon), 'Libre Caslon Text', Georgia, serif;
