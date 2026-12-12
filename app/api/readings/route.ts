@@ -5,6 +5,7 @@ import yaml from "js-yaml";
 import { determineLiturgyDayContext } from "@/lib/coptic-liturgical-engine";
 import { getCopticDate as getCopticDateOf } from "@/lib/coptic-date";
 import { bookNames, shortBookNames } from "@/lib/books";
+import { resolveAnnualReadingStem } from "@/lib/katameros-files";
 
 // Paths
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -289,12 +290,15 @@ function loadSynaxariumForDay(month: number, day: number) {
     const parsed = yaml.load(fileContent) as SynaxariumFile | null;
 
     if (parsed && Array.isArray(parsed.commemorations)) {
-      return parsed.commemorations.map((item) => ({
-        titleAr: item.title?.arabic || "",
-        titleEn: item.title?.english || "",
-        textAr: item.text?.arabic || "",
-        textEn: item.text?.english || "",
-      }));
+      // 30 of the 886 entries have no Arabic yet: show their English rather than an empty entry.
+      return parsed.commemorations
+        .map((item) => ({
+          titleAr: item.title?.arabic || item.title?.english || "",
+          titleEn: item.title?.english || "",
+          textAr: item.text?.arabic || item.text?.english || "",
+          textEn: item.text?.english || "",
+        }))
+        .filter((item) => item.titleAr || item.textAr);
     }
     return [];
   } catch (err) {
@@ -340,29 +344,32 @@ function extractSectionTextWithVocalizedBible(sectionArray: ReadingItem[] | unde
   return parts.join("\n\n").trim();
 }
 
+let annualStems: string[] | null = null;
+
+/** Stems ("2024-05-05") of the bundled Katameros files, listed once. */
+function getAnnualStems(): string[] {
+  if (annualStems) return annualStems;
+  try {
+    annualStems = fs
+      .readdirSync(READINGS_ANNUAL_DIR)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => f.slice(0, -5))
+      .sort();
+  } catch (err) {
+    console.error("[readings API] Katameros directory unavailable:", err);
+    annualStems = [];
+  }
+  return annualStems;
+}
+
 function loadAnnualFile(targetDate: Date) {
   try {
-    const monthStr = String(targetDate.getMonth() + 1).padStart(2, "0");
-    const dayStr = String(targetDate.getDate()).padStart(2, "0");
-    const mmdd = `${monthStr}-${dayStr}`;
-
-    const candidateFile2024 = path.join(READINGS_ANNUAL_DIR, `2024-${mmdd}.json`);
-    if (fs.existsSync(candidateFile2024)) {
-      return JSON.parse(fs.readFileSync(candidateFile2024, "utf-8"));
-    }
-
-    const candidateCurrent = path.join(READINGS_ANNUAL_DIR, `${targetDate.getFullYear()}-${mmdd}.json`);
-    if (fs.existsSync(candidateCurrent)) {
-      return JSON.parse(fs.readFileSync(candidateCurrent, "utf-8"));
-    }
-
-    if (fs.existsSync(READINGS_ANNUAL_DIR)) {
-      const files = fs.readdirSync(READINGS_ANNUAL_DIR);
-      const match = files.find(f => f.endsWith(`-${mmdd}.json`));
-      if (match) {
-        return JSON.parse(fs.readFileSync(path.join(READINGS_ANNUAL_DIR, match), "utf-8"));
-      }
-    }
+    // The file of a liturgically equivalent day (same Coptic day, same Sunday of the month, same distance from
+    // Easter in the moveable seasons), not simply the same month-day: see lib/katameros-files.ts.
+    const stem = resolveAnnualReadingStem(targetDate.getFullYear(), targetDate.getMonth() + 1, targetDate.getDate(), getAnnualStems());
+    if (!stem) return null;
+    // The opened path comes from the directory listing, never from the request.
+    return JSON.parse(fs.readFileSync(path.join(READINGS_ANNUAL_DIR, `${stem}.json`), "utf-8"));
   } catch (err) {
     console.error("[readings API] Annual reading read error:", err);
   }
