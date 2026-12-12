@@ -564,7 +564,7 @@ export default function IconGeneratorClient() {
 
                         {currentIcon.copticInscription && (
                           <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md px-2 py-2 rounded-full border border-amber-400/50 shadow-xl pointer-events-none z-10">
-                            <span className="text-amber-300 font-coptic text-sm md:text-base font-bold tracking-widest">
+                            <span lang="cop" dir="ltr" className="text-amber-300 font-coptic text-sm md:text-base font-bold tracking-widest">
                               {currentIcon.copticInscription}
                             </span>
                           </div>

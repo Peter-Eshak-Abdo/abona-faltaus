@@ -278,7 +278,7 @@ export default function UnifiedAl7anClient() {
                   key={m}
                   onClick={() => setActiveMonasba(m)}
                   aria-pressed={activeMonasba === m}
-                  className={`min-h-9 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${activeMonasba === m ? "bg-primary text-white shadow-md" : "bg-surface-container-high hover:bg-surface-variant"
+                  className={`min-h-9 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${activeMonasba === m ? "bg-primary text-primary-foreground shadow-md" : "bg-surface-container-high hover:bg-surface-variant"
                     }`}
                 >
                   {getMonasbaLabel(m)}
@@ -291,9 +291,11 @@ export default function UnifiedAl7anClient() {
         <div className="flex-1 overflow-y-auto px-2 pb-8 lg:pb-2 custom-scrollbar">
           <div className="grid grid-cols-1 gap-1">
             {displayedHymns.map((h, idx) => (
-              <motion.div
+              <motion.button
+                type="button"
                 key={idx}
                 whileHover={{ scale: 1.01 }}
+                aria-pressed={selectedHymn === h}
                 onClick={() => {
                   setSelectedHymn(h);
                   setIsPlaying(false);
@@ -303,7 +305,7 @@ export default function UnifiedAl7anClient() {
                   setDuration(0);
                   setUseFallback(false);
                 }}
-                className="group cursor-pointer rounded-lg border bg-surface-container-lowest p-2 flex justify-between items-center hover:shadow-sm transition-all"
+                className="group w-full text-start cursor-pointer rounded-lg border bg-surface-container-lowest p-2 flex justify-between items-center hover:shadow-sm transition-all aria-pressed:border-primary"
               >
                 <div>
                   <h3 className="font-bold text-sm">{h.name}</h3>
@@ -316,7 +318,7 @@ export default function UnifiedAl7anClient() {
                     {typeof h.duration === "number" ? formatTime(h.duration) : h.duration}
                   </span>
                 )}
-              </motion.div>
+              </motion.button>
             ))}
             {displayedHymns.length === 0 && (
               <p className="text-center text-muted-foreground text-sm mt-4">{t('noHymnsFound')}</p>
@@ -334,11 +336,11 @@ export default function UnifiedAl7anClient() {
             className="w-full lg:w-[65%] h-full relative overflow-hidden bg-[#121212] text-white flex flex-col"
           >
             <div className="absolute top-4 left-4 z-50 flex gap-1">
-              <button onClick={handleShare} className="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
+              <button type="button" onClick={handleShare} aria-label="مشاركة اللحن" className="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>
               </button>
-              <button onClick={() => setSelectedHymn(null)} className="lg:hidden w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
-                ✕
+              <button type="button" onClick={() => setSelectedHymn(null)} aria-label="إغلاق اللحن" className="lg:hidden w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
+                <span aria-hidden>✕</span>
               </button>
             </div>
 
@@ -365,14 +367,14 @@ export default function UnifiedAl7anClient() {
 
                 {isLoading && (
                   <div className="absolute inset-0 bg-[#1e1e1e]/80 backdrop-blur-sm z-20 flex flex-col items-center justify-center rounded-xl">
-                    <div className="w-32 h-32 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mb-1"></div>
-                    <span className="text-sm text-orange-500">{t('loadingHymn')}</span>
+                    <div aria-hidden className="size-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mb-1"></div>
+                    <span role="status" className="text-sm text-orange-500">{t('loadingHymn')}</span>
                   </div>
                 )}
                 {hasError && (
                   <div className="absolute inset-0 bg-[#1e1e1e]/95 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-2 rounded-xl text-center">
-                    <span className="text-red-500 text-lg mb-1 font-bold">⚠️ {t('audioError')}</span>
-                    <p className="text-xs text-red-300/80 mb-2 max-w-xs dir-ltr font-mono bg-black/40 p-1 rounded border border-red-500/20">
+                    <span role="alert" className="text-red-400 text-lg mb-1 font-bold">⚠️ {t('audioError')}</span>
+                    <p className="text-sm text-red-200 mb-2 max-w-xs bg-black/40 p-2 rounded border border-red-500/20">
                       {audioErrorDetails || t('unknownError')}
                     </p>
                     <button
@@ -384,7 +386,7 @@ export default function UnifiedAl7anClient() {
                           audioRef.current.play().catch(() => { });
                         }
                       }}
-                      className="px-2 py-1 bg-orange-500 hover:bg-orange-600 text-white rounded-full text-xs font-semibold transition"
+                      className="min-h-10 px-4 py-1 bg-orange-600 hover:bg-orange-700 text-white rounded-full text-sm font-semibold transition"
                     >
                       {t('retry')}
                     </button>
@@ -397,8 +399,21 @@ export default function UnifiedAl7anClient() {
                 </div>
 
                 <div
-                  className="flex items-center gap-[2px] h-8 w-full cursor-pointer group"
+                  className="flex items-center gap-[2px] h-8 w-full cursor-pointer group rounded focus-visible:outline-2 focus-visible:outline-orange-400"
                   onClick={handleWaveClick}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); skipTime(5); }
+                    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); skipTime(-5); }
+                    else if (e.key === "Home" && audioRef.current) { e.preventDefault(); audioRef.current.currentTime = 0; }
+                    else if (e.key === "End" && audioRef.current && duration) { e.preventDefault(); audioRef.current.currentTime = duration; }
+                  }}
+                  role="slider"
+                  tabIndex={0}
+                  aria-label="موضع التشغيل"
+                  aria-valuemin={0}
+                  aria-valuemax={Math.round(duration) || 0}
+                  aria-valuenow={Math.round(currentTime)}
+                  aria-valuetext={`${formatTime(currentTime)} من ${formatTime(duration)}`}
                   dir="ltr"
                 >
                   {(audioData.length > 0 ? audioData : waveHeights).map((h, i) => {
@@ -416,11 +431,13 @@ export default function UnifiedAl7anClient() {
                 </div>
 
                 <div className="flex items-center justify-center gap-2 mt-2" dir="ltr">
-                  <button onClick={() => skipTime(-5)} className="text-white/60 hover:text-white transition-colors">
+                  <button type="button" onClick={() => skipTime(-5)} aria-label="رجوع 5 ثوانٍ" className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white transition-colors">
+                    <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 3v18L11 12l10-9z" /><path d="M11 3v18L1 12l10-9z" /></svg>
                   </button>
-                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 3v18L11 12l10-9z" /><path d="M11 3v18L1 12l10-9z" /><text x="10" y="16" fontSize="8" fill="currentColor">+5</text></svg>
                   <button
+                    type="button"
                     onClick={togglePlay}
+                    aria-label={isPlaying ? "إيقاف مؤقت" : "تشغيل"}
                     disabled={isLoading || hasError}
                     className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center shadow-[0_0_15px_rgba(249,115,22,0.4)] hover:scale-105 active:scale-95 transition-all text-white disabled:opacity-50"
                   >
@@ -430,8 +447,8 @@ export default function UnifiedAl7anClient() {
                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>
                     )}
                   </button>
-                  <button onClick={() => skipTime(5)} className="text-white/60 hover:text-white transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18L13 12 3 3z" /><path d="M13 3v18l10-9-10-9z" /><text x="8" y="16" fontSize="8" fill="currentColor">-5</text></svg>
+                  <button type="button" onClick={() => skipTime(5)} aria-label="تقديم 5 ثوانٍ" className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white transition-colors">
+                    <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18L13 12 3 3z" /><path d="M13 3v18l10-9-10-9z" /></svg>
                   </button>
                 </div>
 
@@ -473,7 +490,8 @@ export default function UnifiedAl7anClient() {
                     if (err?.code === 1) setAudioErrorDetails("تم إلغاء تحميل الصوت بواسطة المستخدم (Aborted).");
                     else if (err?.code === 2) setAudioErrorDetails("خطأ في شبكة الاتصال أثناء تحميل الصوت (Network Error).");
                     else if (err?.code === 3) setAudioErrorDetails("خطأ في فك تشفير الملف الصوتي (Decode Error).");
-                    else if (err?.code === 4) setAudioErrorDetails("الملف غير موجود على السيرفر (404 Not Found).");
+                    else if (typeof navigator !== "undefined" && !navigator.onLine) setAudioErrorDetails("أنت غير متصل بالإنترنت، وهذا اللحن غير محفوظ على الجهاز. احفظه بزر «حفظ» وأنت متصل ليعمل دون اتصال.");
+                    else if (err?.code === 4) setAudioErrorDetails("تعذر الوصول إلى ملف هذا اللحن على الخادم.");
                     else setAudioErrorDetails("تعذر الوصول لملف الصوت.");
                   }}
                   onTimeUpdate={() => {
@@ -511,7 +529,7 @@ export default function UnifiedAl7anClient() {
                   />
                   {t('coptic')}
                 </label>
-                <label className="flex items-center gap-1 cursor-pointer text-sm" dir="ltr">
+                <label className="flex items-center gap-1 cursor-pointer text-sm">
                   <input
                     type="checkbox"
                     checked={showArCopt}
@@ -532,7 +550,8 @@ export default function UnifiedAl7anClient() {
                     <div className="flex justify-center gap-1 my-1">
                       <button
                         onClick={() => setLayoutMode("rows")}
-                        className={`px-0.25 py-0.25 rounded-lg text-sm font-semibold transition ${layoutMode === "rows"
+                        aria-pressed={layoutMode === "rows"}
+                        className={`min-h-9 px-3 py-1 rounded-lg text-sm font-semibold transition ${layoutMode === "rows"
                           ? "bg-orange-500 text-white shadow-md"
                           : "bg-white/10 hover:bg-white/20 text-white/70"
                           }`}
@@ -541,7 +560,8 @@ export default function UnifiedAl7anClient() {
                       </button>
                       <button
                         onClick={() => setLayoutMode("cols")}
-                        className={`px-0.25 py-0.25 rounded-lg text-sm font-semibold transition ${layoutMode === "cols"
+                        aria-pressed={layoutMode === "cols"}
+                        className={`min-h-9 px-3 py-1 rounded-lg text-sm font-semibold transition ${layoutMode === "cols"
                           ? "bg-orange-500 text-white shadow-md"
                           : "bg-white/10 hover:bg-white/20 text-white/70"
                           }`}
@@ -578,7 +598,7 @@ export default function UnifiedAl7anClient() {
                               )}
 
                               {showCopt && verse.copt && (
-                                <div className="flex items-center justify-center text-lg font-coptic tracking-wide text-white/90 whitespace-pre-wrap px-1">
+                                <div lang="cop" dir="ltr" className="flex items-center justify-center text-lg font-coptic text-white/90 whitespace-pre-wrap px-1">
                                   {verse.copt}
                                 </div>
                               )}
@@ -593,12 +613,12 @@ export default function UnifiedAl7anClient() {
                             </div>
                           )}
                           {showArCopt && selectedHymn.lyrics_ar_copt && (
-                            <div className="flex items-center justify-center text-lg font-serif text-white/80 whitespace-pre-wrap px-1" dir="ltr">
+                            <div className="flex items-center justify-center text-lg font-serif text-white/80 whitespace-pre-wrap px-1">
                               {selectedHymn.lyrics_ar_copt}
                             </div>
                           )}
                           {showCopt && selectedHymn.lyrics_copt && (
-                            <div className="flex items-center justify-center text-xl font-coptic tracking-wide text-white/90 whitespace-pre-wrap px-1">
+                            <div lang="cop" dir="ltr" className="flex items-center justify-center text-xl font-coptic text-white/90 whitespace-pre-wrap px-1">
                               {selectedHymn.lyrics_copt}
                             </div>
                           )}
