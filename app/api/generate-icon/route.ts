@@ -60,10 +60,11 @@ async function preparePromptAndInsight(
         : "RESEARCH INSTRUCTION: If the requested saint, martyr, or biblical scene is not in your immediate standard library, USE GOOGLE SEARCH to look up authentic Coptic Orthodox Synaxarium records (e.g. st-takla, copticchurch.net, OrthodoxWiki, Coptic Encyclopedia) to find: 1) The exact historic ecclesiastical Coptic name/spelling (in Coptic Unicode e.g., Ⲁⲡⲁ / Ⲡⲓⲁⲅⲓⲟⲥ / Ϯⲁⲅⲓⲁ), 2) Canonical vestments (monastic hood with 12 crosses, episcopal sakkos, soldier armor, martyr palm), 3) Historic attributes and holy martyrdom symbols.",
       "",
       "STRICT ICONOGRAPHY CANONICAL RULES:",
-      "- If Coptic: Must strictly be 2D Coptic egg tempera icon panel in Dr. Isaac Fanous school, large spiritual almond eyes, golden halo with canonical Coptic cross engravings, flat bright liturgical pigments, crisp outlines, authentic Coptic inscription at top.",
+      "- If Coptic: Must strictly be a 2D Coptic egg tempera icon panel in the Dr. Isaac Fanous (neo-Coptic) school: frontal hieratic figures on a geometric grid, bold dark contours, flat unmodelled colour fields in an earthen ochre palette with lapis blue and cinnabar red, large almond eyes, small closed mouth, flat gold disc halo, symbolic scale, little or no landscape.",
+      "- HALOS: only Christ's halo contains a cross (cruciform nimbus); the Theotokos, angels and saints have a plain gold disc halo.",
       "- If Byzantine: Must strictly be Mount Athos iconostasis style, gold leaf background, assist gold lines, ascetic features, authentic monograms.",
       "- If Realistic: Dignified 19th-century Eastern Orthodox sacred church art, glowing halos, radiant warm light.",
-      "- ALWAYS write the authentic Coptic name or Greek monogram in the prompt explicitly.",
+      "- NEVER ask the image to contain letters, names or inscriptions (image models draw gibberish): the Coptic title goes ONLY in copticInscription, which the app overlays as real Coptic text.",
       "- NEVER allow 3D CGI, grotesque horror, western renaissance naked figures, modern clothing, or corrupted anatomy.",
       "",
       "IMPORTANT: You MUST respond with ONLY a valid JSON code block enclosed in ```json ... ``` containing exactly these keys:",
@@ -72,16 +73,25 @@ async function preparePromptAndInsight(
       '3. "copticInscription": The exact Coptic title/name inscription in Coptic script (e.g., "ⲠⲒⲀⲄⲒⲞⲤ ⲪⲒⲖⲞⲐⲈⲞⲤ" or "ϮⲐⲈⲞⲦⲞⲔⲞⲤ ⲘⲀⲢⲒⲀ").'
     ].join("\n");
 
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: promptEngineeringQuery,
-      config: {
-        // Enable Google Search Grounding to retrieve live Coptic Synaxarium records for unlisted saints
-        tools: [{ googleSearch: {} }],
-      },
-    });
-
-    const textOutput = response.text || "";
+    // Flash with Google Search grounding (live Synaxarium records for unlisted saints); Flash-Lite when Flash is
+    // over quota, so the image model still gets an English prompt instead of the raw Arabic request.
+    let textOutput = "";
+    let lastError: unknown = null;
+    for (const model of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: promptEngineeringQuery,
+          config: { tools: [{ googleSearch: {} }] },
+        });
+        textOutput = response.text || "";
+        if (textOutput) break;
+      } catch (err) {
+        lastError = err;
+        console.warn(`Icon prompt prep with ${model} failed:`, errorMessage(err) || err);
+      }
+    }
+    if (!textOutput) throw lastError ?? new Error("empty prompt prep");
     let parsed: { englishPrompt?: string; theologicalInsight?: string; copticInscription?: string } = {};
     try {
       const jsonMatch = textOutput.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || textOutput.match(/\{[\s\S]*\}/);
@@ -159,7 +169,7 @@ async function generateWithPrimaryLoRA(
   try {
     let styleTrigger = "";
     if (style === "coptic") {
-      styleTrigger = `coptic_icon_style, traditional 2D Coptic Orthodox icon, Isaac Fanous neo-coptic style, egg tempera on wood, golden halo with coptic cross, inscribed authentic Coptic lettering, authentic Coptic iconography`;
+      styleTrigger = `coptic_icon_style, traditional 2D Coptic Orthodox icon, Isaac Fanous neo-coptic style, egg tempera on wood, flat gold disc halo, bold dark outlines, flat earthen colours, frontal hieratic figure, authentic Coptic iconography`;
     } else if (style === "byzantine") {
       styleTrigger = `sweet_publishing_style, traditional byzantine icon, Mount Athos iconostasis style, gold chrysography assist lines, sacred orthodox christian icon`;
     } else if (style === "realistic") {

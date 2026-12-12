@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { temperatureFor, thinkingFor } from "@/lib/ai-models";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
 
@@ -22,7 +23,10 @@ export async function POST(request: Request) {
   if (tooLarge) return tooLarge;
   try {
     const body = await request.json();
-    const { topic, count = 5, audience = "عام", type = "mixed", difficulty = "medium" } = body;
+    const { audience = "عام", type = "mixed", difficulty = "medium" } = body;
+    const topic = typeof body?.topic === "string" ? body.topic.trim().slice(0, 300) : "";
+    // Bounded: the count goes into the prompt and decides the cost of the call.
+    const count = Math.min(Math.max(Math.round(Number(body?.count) || 5), 1), 30);
 
     if (!topic) {
       return NextResponse.json({ error: "الموضوع مطلوب" }, { status: 400 });
@@ -70,9 +74,10 @@ export async function POST(request: Request) {
 
         const response = await generateText({
           model: google(modelName),
+          providerOptions: thinkingFor(modelName),
           system: systemPrompt,
           prompt: `قم بتوليد مسابقة متكاملة عن: ${topic}`,
-          temperature: 0.7,
+          temperature: temperatureFor(modelName, 0.7),
           abortSignal: controller.signal,
         });
 
@@ -90,7 +95,20 @@ export async function POST(request: Request) {
       }
     }
 
-    if (!generatedQuiz || !Array.isArray(generatedQuiz.questions)) {
+    // Keep only well-formed questions: 2-4 options and a correctAnswer that points at one of them.
+    if (generatedQuiz && Array.isArray(generatedQuiz.questions)) {
+      generatedQuiz.questions = generatedQuiz.questions.filter((q: unknown) => {
+        if (!q || typeof q !== "object") return false;
+        const { title, options, correctAnswer } = q as { title?: unknown; options?: unknown; correctAnswer?: unknown };
+        return (
+          typeof title === "string" && title.trim() !== "" &&
+          Array.isArray(options) && options.length >= 2 && options.length <= 4 && options.every((o) => typeof o === "string" && o.trim() !== "") &&
+          Number.isInteger(correctAnswer) && (correctAnswer as number) >= 1 && (correctAnswer as number) <= options.length
+        );
+      });
+    }
+
+    if (!generatedQuiz || !Array.isArray(generatedQuiz.questions) || generatedQuiz.questions.length === 0) {
       console.error("quizzes/generate: all models failed:", lastError);
       return NextResponse.json(
         { error: "فشل توليد المسابقة بالذكاء الاصطناعي، يرجى المحاولة مرة أخرى." },
