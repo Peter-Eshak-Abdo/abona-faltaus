@@ -30,7 +30,7 @@ export const COPTIC_MONTHS = [
 /**
  * Calculate Julian Day Number from Gregorian Date
  */
-function gregorianToJDN(year: number, month: number, day: number): number {
+export function gregorianToJDN(year: number, month: number, day: number): number {
   const a = Math.floor((14 - month) / 12);
   const y = year + 4800 - a;
   const m = month + 12 * a - 3;
@@ -45,38 +45,27 @@ function gregorianToJDN(year: number, month: number, day: number): number {
   );
 }
 
-/**
- * Convert Julian Day Number to Coptic Date
- */
-function jdnToCoptic(jdn: number): { year: number; month: number; day: number } {
-  // Epoch of Coptic Calendar in Julian Day Number: Aug 29, 284 AD (Julian) -> JDN 1824665
-  const copticEpochJDN = 1824665;
-  const daysSinceEpoch = jdn - copticEpochJDN;
+/** JDN of 1 Tout, year 1 A.M. (29 August 284, Julian calendar). */
+export const COPTIC_EPOCH_JDN = 1825030;
 
-  const copticYear = Math.floor((daysSinceEpoch - Math.floor((daysSinceEpoch + 365) / 1461)) / 365) + 1;
-  
-  // Find start of this Coptic Year
-  const startOfYearDays = (copticYear - 1) * 365 + Math.floor((copticYear - 1) / 4);
-  const dayOfYear = daysSinceEpoch - startOfYearDays; // 0-indexed day within the coptic year
+/** JDN of a Coptic date (Coptic leap years are those with year % 4 === 3: Nasie then has 6 days). */
+export function copticToJDN(cYear: number, cMonth: number, cDay: number): number {
+  return COPTIC_EPOCH_JDN - 1 + 365 * (cYear - 1) + Math.floor(cYear / 4) + 30 * (cMonth - 1) + cDay;
+}
 
-  const copticMonth = Math.min(Math.floor(dayOfYear / 30) + 1, 13);
-  const copticDay = (dayOfYear % 30) + 1;
-
-  return {
-    year: copticYear,
-    month: copticMonth,
-    day: copticDay,
-  };
+/** Convert a Julian Day Number to a Coptic date. */
+export function jdnToCoptic(jdn: number): { year: number; month: number; day: number } {
+  const year = Math.floor((4 * (jdn - COPTIC_EPOCH_JDN) + 1463) / 1461);
+  const month = Math.floor((jdn - copticToJDN(year, 1, 1)) / 30) + 1;
+  const day = jdn + 1 - copticToJDN(year, month, 1);
+  return { year, month, day };
 }
 
 /**
- * Convert Coptic Date back to Gregorian Date
+ * Convert Coptic Date back to Gregorian Date (local midnight)
  */
 export function copticToGregorian(cYear: number, cMonth: number, cDay: number): Date {
-  const copticEpochJDN = 1824665;
-  const daysSinceEpoch = (cYear - 1) * 365 + Math.floor((cYear - 1) / 4) + (cMonth - 1) * 30 + (cDay - 1);
-  const jdn = copticEpochJDN + daysSinceEpoch;
-
+  const jdn = copticToJDN(cYear, cMonth, cDay);
   const l = jdn + 68569;
   const n = Math.floor((4 * l) / 146097);
   const l1 = l - Math.floor((146097 * n + 3) / 4);
