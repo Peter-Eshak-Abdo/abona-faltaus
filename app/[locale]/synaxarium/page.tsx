@@ -34,6 +34,7 @@ import { getCopticDate, COPTIC_MONTHS } from "@/lib/coptic-date";
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
+import { htmlToPlainText } from "@/lib/strip-tags";
 
 interface SynaxariumStory {
   id: string;
@@ -671,7 +672,7 @@ function StoryCard({
   const [expanded, setExpanded] = useState(false);
 
   const handleCopy = () => {
-    const clean = (story.textAr || story.textEn).replace(/<[^>]*>?/gm, "");
+    const clean = htmlToPlainText(story.textAr || story.textEn);
     navigator.clipboard.writeText(`${story.titleAr || story.titleEn}\n\n${clean}`);
     setCopied(true);
     toast.success(t("copySuccess"));

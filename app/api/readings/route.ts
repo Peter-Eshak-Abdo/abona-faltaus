@@ -254,6 +254,23 @@ function parseAndGetVocalizedReading(referenceStr: string, isCoptic = false): st
   return vocalizedParts.join("\n\n");
 }
 
+let synaxariumFileIndex: Map<string, string> | null = null;
+
+/** file name ("kiahk-3.yml") -> absolute path, built once from the synaxarium directory listing. */
+function getSynaxariumFileIndex(): Map<string, string> {
+  if (synaxariumFileIndex) return synaxariumFileIndex;
+  const index = new Map<string, string>();
+  try {
+    for (const entry of fs.readdirSync(SYNAXARIUM_DIR, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".yml")) index.set(entry.name, path.join(SYNAXARIUM_DIR, entry.name));
+    }
+  } catch (err) {
+    console.error("Synaxarium directory unavailable:", err);
+  }
+  synaxariumFileIndex = index;
+  return index;
+}
+
 function loadSynaxariumForDay(month: number, day: number) {
   try {
     if (!Number.isInteger(month) || !Number.isInteger(day)) return [];
@@ -262,13 +279,10 @@ function loadSynaxariumForDay(month: number, day: number) {
     const slug = MONTH_SLUGS[month];
     if (!slug) return [];
 
-    const fileName = `${slug}-${day}.yml`;
-    const synaxariumRoot = path.resolve(SYNAXARIUM_DIR);
-    const filePath = path.resolve(synaxariumRoot, fileName);
-    const rootWithSep = synaxariumRoot.endsWith(path.sep) ? synaxariumRoot : synaxariumRoot + path.sep;
-    if (!(filePath === synaxariumRoot || filePath.startsWith(rootWithSep))) return [];
-
-    if (!fs.existsSync(filePath)) return [];
+    // The opened path never comes from the request: it is looked up in a map built from the
+    // directory listing (CodeQL js/path-injection).
+    const filePath = getSynaxariumFileIndex().get(`${slug}-${day}.yml`);
+    if (!filePath) return [];
 
     const fileContent = fs.readFileSync(filePath, "utf-8");
     const parsed = yaml.load(fileContent) as SynaxariumFile | null;

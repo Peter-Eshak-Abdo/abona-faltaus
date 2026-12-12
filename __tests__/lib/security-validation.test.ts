@@ -57,7 +57,7 @@ describe("other schemas", () => {
 
 describe("sanitizeHtml (server / no-DOM path fails closed)", () => {
   it("strips every tag when there is no DOM", () => {
-    expect(sanitizeHtml('<p onclick="x()">مرحبا</p><script>alert(1)</script>')).toBe("مرحباalert(1)");
+    expect(sanitizeHtml('<p onclick="x()">مرحبا</p><script>alert(1)</script>')).toBe("مرحبا");
     expect(sanitizeHtml('<img src=x onerror=alert(1)>')).toBe("");
   });
   it("handles non-string input", () => {
