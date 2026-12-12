@@ -81,10 +81,11 @@ export default function SlideEditor({
               key={type}
               type="button"
               onClick={() => handleTypeChange(type as SlideType)}
+              aria-pressed={slide.slideType === type}
               className={cn(
                 "flex items-center gap-2 text-xs font-bold px-2 py-2 rounded-xl border transition-all",
                 slide.slideType === type
-                  ? "bg-amber-600 text-white border-amber-600 shadow-sm"
+                  ? "bg-amber-700 text-white border-amber-700 shadow-sm"
                   : "bg-white dark:bg-zinc-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-zinc-700 hover:border-amber-400"
               )}
             >
@@ -98,6 +99,7 @@ export default function SlideEditor({
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-stone-500">الثيم:</span>
           <select
+            aria-label="ثيم الشريحة"
             value={slide.backgroundTheme || "default"}
             onChange={(e) =>
               onUpdate({
@@ -268,7 +270,7 @@ export default function SlideEditor({
               <button
                 type="button"
                 onClick={handleAddPoint}
-                className="flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 mt-2"
+                className="flex min-h-9 items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 mt-2"
               >
                 <Plus size={14} />
                 <span>إضافة نقطة أخرى</span>

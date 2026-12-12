@@ -200,6 +200,8 @@ for (const vp of VIEWPORTS) {
       const src = m.location()?.url || "";
       if (THIRD_PARTY.test(src) || THIRD_PARTY.test(t)) return;
       if (probe && /status of (404|406)/.test(t)) return;
+      // Emitted now and then by headless Chrome itself (its on-device text service), not by any page script.
+      if (/^Unable to create a text session because the service is not running/.test(t)) return;
       issues.push(`console.${type}: ${t.slice(0, 220)}${src ? ` @ ${src.replace(BASE, "").slice(0, 100)}` : " @ <no source>"}`);
     });
     page.on("response", (r) => {

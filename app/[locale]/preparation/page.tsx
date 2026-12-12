@@ -200,7 +200,7 @@ export default function PreparationPage() {
           />
           <div>
             <h1 className="text-lg sm:text-xl font-black">{t('title')}</h1>
-            <p className="text-xs text-[#e8cfae]/80 hidden sm:block">{t('subtitle')}</p>
+            <p className="text-xs text-[#f3e3cc] hidden sm:block">{t('subtitle')}</p>
           </div>
         </div>
 
@@ -209,10 +209,11 @@ export default function PreparationPage() {
           <div className="bg-white/10 p-2 rounded-xl flex items-center gap-2 border border-white/10">
             <button
               onClick={() => setActiveTab("notes")}
-              className={`px-0.5 py-0.5 rounded-lg text-xs font-bold transition-all flex items-center gap-0.5 ${
+              aria-pressed={activeTab === "notes"}
+              className={`min-h-9 px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
                 activeTab === "notes"
                   ? "bg-amber-500 text-stone-950 shadow-md font-black"
-                  : "text-[#e8cfae] hover:text-white"
+                  : "text-[#f6ead8] hover:text-white"
               }`}
             >
               <FileText size={15} />
@@ -220,10 +221,11 @@ export default function PreparationPage() {
             </button>
             <button
               onClick={() => setActiveTab("slides")}
-              className={`px-0.5 py-0.5 rounded-lg text-xs font-bold transition-all flex items-center gap-0.5 ${
+              aria-pressed={activeTab === "slides"}
+              className={`min-h-9 px-3 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-2 ${
                 activeTab === "slides"
                   ? "bg-amber-500 text-stone-950 shadow-md font-black"
-                  : "text-[#e8cfae] hover:text-white"
+                  : "text-[#f6ead8] hover:text-white"
               }`}
             >
               <Presentation size={15} />

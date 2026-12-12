@@ -585,7 +585,7 @@ export default function IconGeneratorClient() {
                       <div className="flex flex-col items-center gap-1 p-4 text-center text-stone-500">
                         <ImageIcon size={36} className="text-stone-700 mb-2" />
                         <p className="text-sm font-medium text-stone-400">لا توجد أيقونة مولدة بعد</p>
-                        <p className="text-xs text-stone-500 max-w-xs">
+                        <p className="text-xs text-stone-400 max-w-xs">
                           اكتب اسم القديس أو المشهد واختر النمط واضغط على زر التوليد لتبدأ
                         </p>
                       </div>

@@ -20,7 +20,7 @@ export default function AboutPage() {
       <div className="w-full max-w-8xl space-y-4 backdrop-blur-md bg-white/10 dark:bg-black/10 rounded-2xl shadow-2xl">
         {/* Header */}
         <div className="text-center">
-          <Link href="/" className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 transition self-baseline">
+          <Link href="/" aria-label="الرجوع إلى الصفحة الرئيسية" className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 transition self-baseline">
             <FaArrowRight size={18} />
           </Link>
           <div className="flex justify-center">

@@ -211,13 +211,18 @@ export default function ServantOnboardingTour() {
                   {SERVANT_TOUR_STEPS.map((_, idx) => (
                     <button
                       key={idx}
+                      type="button"
                       onClick={() => setCurrentStep(idx)}
-                      className={`h-1.5 rounded-full transition-all ${
-                        currentStep === idx
-                          ? "w-16 bg-amber-400"
-                          : "w-6 bg-stone-700 hover:bg-stone-500"
-                      }`}
-                    />
+                      aria-label={`الخطوة ${idx + 1} من ${SERVANT_TOUR_STEPS.length}`}
+                      aria-current={currentStep === idx ? "step" : undefined}
+                      className="group flex h-11 items-center px-0.5"
+                    >
+                      <span
+                        className={`block h-1.5 rounded-full transition-all ${
+                          currentStep === idx ? "w-16 bg-amber-400" : "w-6 bg-stone-700 group-hover:bg-stone-500"
+                        }`}
+                      />
+                    </button>
                   ))}
                 </div>
 

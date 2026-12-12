@@ -93,7 +93,7 @@ export default function ExamSettings() {
       <div className="flex justify-center">
         <div className="w-full md:w-2/3">
           <Card className="shadow">
-            <CardHeader className="bg-blue-500 text-white flex flex-row items-center justify-between">
+            <CardHeader className="bg-blue-700 text-white flex flex-row items-center justify-between">
               <BackButton
                 fallbackUrl="/exam"
                 className="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white transition flex items-center justify-center"
@@ -128,6 +128,7 @@ export default function ExamSettings() {
                   عدد الأسئلة (الحد الأقصى: {selectedMax})
                 </label>
                 <Slider
+                  aria-label="عدد الأسئلة"
                   min={1}
                   max={selectedMax}
                   value={[questionCount]}

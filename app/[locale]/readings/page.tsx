@@ -335,7 +335,8 @@ export default function KatamarosPage() {
                   setReadingsLang("ar");
                   localStorage.setItem("katamaros-lang", "ar");
                 }}
-                className={`px-1.5 py-0.5 rounded-md transition ${readingsLang === "ar" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
+                aria-pressed={readingsLang === "ar"}
+                className={`min-h-9 px-2 py-1 rounded-md transition ${readingsLang === "ar" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
               >
                 عربي
               </button>
@@ -344,7 +345,8 @@ export default function KatamarosPage() {
                   setReadingsLang("cop");
                   localStorage.setItem("katamaros-lang", "cop");
                 }}
-                className={`px-1.5 py-0.5 rounded-md transition ${readingsLang === "cop" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
+                aria-pressed={readingsLang === "cop"}
+                className={`min-h-9 px-2 py-1 rounded-md transition ${readingsLang === "cop" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
               >
                 ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ (قبطي)
               </button>

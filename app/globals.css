@@ -59,10 +59,20 @@
   --animate-blob: blob 7s infinite;
   --animate-spin-slow: spin 3s linear infinite;
 
-  --color-primary: var(--color-primary);
-  --color-primary-container: var(--color-primary-container);
-  --color-secondary-fixed: var(--color-secondary-fixed);
-  --color-surface-container: var(--color-surface-container);
+  /* Google Stitch (Material 3) names used by some pages, mapped onto the theme variables so they follow
+     light / dark / gold. (These once pointed at themselves, which made the variables invalid: every
+     bg-primary / text-primary and surface-container class rendered as transparent or inherited.) */
+  --color-primary-container: var(--primary-container, var(--primary));
+  --color-on-primary-container: var(--primary-foreground);
+  --color-secondary-fixed: var(--secondary-fixed, #ffe088);
+  --color-surface-container-lowest: var(--card);
+  --color-surface-container-low: color-mix(in oklab, var(--card) 70%, var(--muted));
+  --color-surface-container: color-mix(in oklab, var(--card) 45%, var(--muted));
+  --color-surface-container-high: color-mix(in oklab, var(--card) 20%, var(--muted));
+  --color-surface-container-highest: var(--muted);
+  --color-surface-variant: var(--secondary);
+  --color-on-surface: var(--foreground);
+  --color-on-surface-variant: var(--muted-foreground);
 
   @keyframes glowPulse {
 
@@ -219,7 +229,7 @@
   --secondary: #E2CBA8;
   --secondary-foreground: #2D1E18;
   --muted: #DEC49D;
-  --muted-foreground: #6B584E;
+  --muted-foreground: #574438; /* 6.1:1 on --background, 5.5:1 on --muted (was 4.48:1) */
   --accent: #B45309;
   --accent-foreground: #FFFFFF;
   --destructive: #B91C1C;

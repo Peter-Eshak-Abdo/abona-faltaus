@@ -251,6 +251,8 @@ export default function BibleReaderPage() {
                   language === "cop" ? "font-coptic" : ""
                 }`}
                 id="reading-canvas"
+                tabIndex={0}
+                aria-label="نص الأصحاح"
                 dir={language === "cop" ? "ltr" : "rtl"}
                 style={{ fontSize: `${fontSize}px`, lineHeight: lineHeight || "2.3" }}
               >

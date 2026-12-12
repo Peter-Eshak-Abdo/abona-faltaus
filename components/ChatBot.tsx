@@ -442,6 +442,7 @@ export default function ChatBot() {
             <div className="flex items-center gap-4 shrink-0">
               <button
                 type={user ? "submit" : "button"}
+                aria-label="إرسال الرسالة"
                 onClick={(e) => {
                   if (!user) {
                     e.preventDefault();

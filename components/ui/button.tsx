@@ -2,11 +2,9 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
 
-// import { cn } from "@/lib/utils"
-
-function cn(...classes: (string | undefined | null | false)[]): string {
-  return classes.filter(Boolean).join(" ");
-}
+// tailwind-merge, so a className passed to <Button> overrides the variant (bg, text, size) instead of
+// racing it in stylesheet order.
+import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -14,22 +12,22 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-amber-300 text-primary shadow hover:bg-amber-200/90",
+          "bg-amber-300 text-[#4a0012] shadow hover:bg-amber-200/90",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
           "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
         secondary:
-          "bg-ston-600 text-secondary-foreground shadow-sm hover:bg-secondary/80",
+          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-blue-600 underline-offset-4 hover:underline",
       },
       size: {
         default: "h-9 px-3.5 py-1.5 text-sm",
         normal: "h-9 px-3.5 py-1.5 text-sm",
-        sm: "h-7 rounded-md px-2.5 text-xs",
+        sm: "h-8 rounded-md px-2.5 text-xs",
         lg: "h-10 rounded-md px-6 text-sm",
-        icon: "h-8 w-8",
+        icon: "h-9 w-9",
         smallIcon: "h-7 w-7",
       },
     },

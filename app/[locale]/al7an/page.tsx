@@ -277,7 +277,8 @@ export default function UnifiedAl7anClient() {
                 <button
                   key={m}
                   onClick={() => setActiveMonasba(m)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${activeMonasba === m ? "bg-primary text-white shadow-md" : "bg-surface-container-high hover:bg-surface-variant"
+                  aria-pressed={activeMonasba === m}
+                  className={`min-h-9 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${activeMonasba === m ? "bg-primary text-white shadow-md" : "bg-surface-container-high hover:bg-surface-variant"
                     }`}
                 >
                   {getMonasbaLabel(m)}

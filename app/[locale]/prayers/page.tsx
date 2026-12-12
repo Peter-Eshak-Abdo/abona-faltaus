@@ -124,7 +124,7 @@ export default async function PrayersPage({ searchParams }: Props) {
                   <div className="font-bold text-gray-800 text-lg">
                     {getDisplayName(item.name)}
                   </div>
-                  <div className="text-xs text-gray-400 font-mono mt-4">
+                  <div className="text-xs text-gray-600 dark:text-gray-400 font-mono mt-4">
                     {item.name}
                   </div>
                 </div>
