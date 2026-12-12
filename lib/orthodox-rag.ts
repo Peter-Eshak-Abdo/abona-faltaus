@@ -124,8 +124,9 @@ export async function searchOrthodoxCorpus(
       filter_author: author || null,
     });
 
-    // إذا لم تكن هناك نتائج كافية وكان هناك فلتر تصنيف، نبحث في كل التصنيفات
-    if ((!data || data.length === 0) && category) {
+    // No match in the category: search all categories. (Not after an error such as a statement timeout: a second
+    // query would only double the wait.)
+    if (!error && (!data || data.length === 0) && category) {
       const fallbackRes = await supabase.rpc("match_orthodox_documents", {
         query_embedding: queryEmbedding,
         match_threshold: threshold,

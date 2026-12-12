@@ -1,64 +1,28 @@
 import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { streamText } from "ai";
-import { supabase } from "@/lib/supabase";
 import { CopticSystemPrompt } from "@/lib/prompt";
 import quotesCacheData from "@/public/quotes.json";
 import topicsCacheData from "@/public/verses_topics.json";
 import { messageText, toCoreMessages, type IncomingMessage } from "@/lib/chat-messages";
 import { searchOrthodoxCorpus, buildOrthodoxRAGPrompt } from "@/lib/orthodox-rag";
+import { temperatureFor, thinkingFor } from "@/lib/ai-models";
+import { extractKeywords, findVerses, matchByKeywords, todayInTheChurch } from "@/lib/chat-context";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
+const RAG_BUDGET_MS = 2500;
 
-// ترتيب النماذج من الأسرع والأخف للأحدث والأقوى لضمان الاستجابة السريعة
+// Tried in order: a model that fails (unknown, overloaded, rate-limited) hands over to the next one.
 const MODELS = [
   "gemini-3.6-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.1-flash-lite",
   "gemini-2.5-flash",
+  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash-lite",
   "gemini-3-pro-preview",
   "gemini-2.5-pro",
   "gemini-3.1-pro",
 ];
-
-    // const geminiModels = [
-      // "gemini-3.6-flash",
-      // "gemini-2.5-flash-lite",
-      // "gemini-3.1-flash-lite",
-      // "gemini-2.5-flash",
-      // "gemini-3-pro-preview",
-      // "gemini-2.5-pro",
-      // "gemini-3.1-pro",
-    // ];
-function normalize(term: string): string {
-  if (!term) return "";
-  return term
-    .replace(/[ًٌٍَُِْ]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .trim()
-    .toLowerCase();
-}
-
-async function searchBible(searchTerm: string) {
-  if (!searchTerm || searchTerm.length < 2) return [];
-  try {
-    const { data } = await supabase
-      .from("bible_verses")
-      .select("vocalized_text, book_name, chapter_number, verse_number")
-      .ilike("plain_text", `%${searchTerm}%`)
-      .limit(5);
-
-    return (data || []).map((v) => ({
-      text: v.vocalized_text,
-      ref: `${v.book_name?.replace(/^\d+-/, "")} ${v.chapter_number}:${v.verse_number}`,
-    }));
-  } catch (err) {
-    console.warn("Bible search error:", err);
-    return [];
-  }
-}
 
 import { getSubBotById } from "@/lib/orthodox-subbots";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
@@ -109,42 +73,29 @@ export async function POST(request: Request) {
 
   const currentBot = getSubBotById(botId);
 
-  // 3. بناء السياق من الآيات وأقوال الآباء والـ RAG الأرثوذكسي
-  const searchTerm = normalize(userText);
-  const [bibleVerses, topicVerses, quotes, ragDocs] = await Promise.allSettled([
-    searchBible(searchTerm),
-    Promise.resolve(
-      (topicsCacheData as TopicVerse[])
-        .filter((v) => normalize(v.topic).includes(searchTerm))
-        .slice(0, 5)
-        .map((v) => ({ text: v.verse, ref: v.ref }))
-    ),
-    Promise.resolve(
-      (quotesCacheData as FatherQuote[])
-        .filter(
-          (q) =>
-            normalize(q.quote).includes(searchTerm) ||
-            normalize(q.topic || "").includes(searchTerm)
-        )
-        .slice(0, 3)
-    ),
-    searchOrthodoxCorpus(userText, {
-      limit: 4,
-      threshold: 0.4,
-      category: currentBot.ragCategory
-    }),
+  // 3. Grounding: verses and fathers' sayings for the question's keywords (local, instant), the patristic corpus
+  // (pgvector, given at most RAG_BUDGET_MS so a slow database never holds the answer back), and today's date.
+  const keywords = extractKeywords(userText);
+  const topicVerses = matchByKeywords(topicsCacheData as TopicVerse[], (v) => [v.topic], keywords, 4).map((v) => ({ text: v.verse, ref: v.ref }));
+  let bibleVerses: Array<{ text: string; ref: string }> = [];
+  try {
+    bibleVerses = findVerses(keywords, 7 - topicVerses.length);
+  } catch (err) {
+    console.warn("Chat verse lookup failed:", errorMessage(err));
+  }
+  const finalVerses = [...topicVerses, ...bibleVerses].slice(0, 7);
+  const finalQuotes = matchByKeywords(quotesCacheData as FatherQuote[], (q) => [q.quote, q.topic || ""], keywords, 3);
+  const finalRagDocs = await Promise.race([
+    searchOrthodoxCorpus(userText, { limit: 4, threshold: 0.4, category: currentBot.ragCategory }).catch(() => []),
+    new Promise<[]>((resolve) => setTimeout(() => resolve([]), RAG_BUDGET_MS)),
   ]);
-
-  const finalVerses = [
-    ...(bibleVerses.status === "fulfilled" ? bibleVerses.value : []),
-    ...(topicVerses.status === "fulfilled" ? topicVerses.value : []),
-  ].slice(0, 7);
-
-  const finalQuotes = quotes.status === "fulfilled" ? quotes.value : [];
-  const finalRagDocs = ragDocs.status === "fulfilled" ? ragDocs.value : [];
   const ragContext = buildOrthodoxRAGPrompt(userText, finalRagDocs);
 
   const systemPrompt = `${CopticSystemPrompt}
+
+=== اليوم في الكنيسة ===
+${todayInTheChurch()}
+استخدم هذه المعلومة فقط إذا سأل المستخدم عن اليوم أو الصوم أو المناسبة الحالية.
 
 === هوية وتخصص البوت الحالي (${currentBot.name} - ${currentBot.title}) ===
 ${currentBot.systemPrompt}
@@ -162,14 +113,47 @@ ${ragContext}
   let lastError: unknown = null;
   for (const modelName of MODELS) {
     try {
-      const result = await streamText({
+      // A failing model does not throw here: its text stream just ends empty and the error goes to onError.
+      // So read the first chunk before answering, and move on to the next model when there is none.
+      let failure: unknown = null;
+      const result = streamText({
         model: google(modelName),
         system: systemPrompt,
         messages: coreMessages,
         maxOutputTokens: 4096,
+        // A quota or overload error moves straight to the next model (the SDK's own 2 retries with backoff
+        // held the first word back ~9 s).
+        maxRetries: 0,
+        temperature: temperatureFor(modelName, 0.4),
+        providerOptions: thinkingFor(modelName),
+        onError: ({ error }) => {
+          failure = error;
+        },
       });
+      const chunks = result.textStream[Symbol.asyncIterator]();
+      const first = await chunks.next();
+      if (first.done) throw failure ?? new Error("empty response");
 
-      return result.toTextStreamResponse();
+      const encoder = new TextEncoder();
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(encoder.encode(first.value));
+        },
+        async pull(controller) {
+          try {
+            const next = await chunks.next();
+            if (next.done) controller.close();
+            else controller.enqueue(encoder.encode(next.value));
+          } catch (err) {
+            console.error(`Model ${modelName} failed mid-answer:`, errorMessage(err));
+            controller.error(err);
+          }
+        },
+        async cancel() {
+          await chunks.return?.();
+        },
+      });
+      return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     } catch (err) {
       // Expected when a model is overloaded/rate-limited: fall through to the next model.
       console.warn(`Model ${modelName} encountered an error:`, errorMessage(err));

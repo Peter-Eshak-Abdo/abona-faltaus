@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { temperatureFor, thinkingFor } from "@/lib/ai-models";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
 
@@ -62,9 +63,10 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
       try {
         const response = await generateText({
           model: google(modelName),
+          providerOptions: thinkingFor(modelName),
           system: systemPrompt,
           prompt: "قم بصياغة التحضير الآن بأعلى مستوى من الاحترافية والعمق الروحي والتربوي.",
-          temperature: 0.7,
+          temperature: temperatureFor(modelName, 0.7),
         });
 
         if (response.text) {
