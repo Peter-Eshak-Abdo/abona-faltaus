@@ -1,7 +1,7 @@
 "use client";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaSun, FaBookOpen } from "react-icons/fa";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { supabase } from "@/lib/supabase";
 import Link from "next/link";
@@ -13,6 +13,19 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
     ref: "(يوحنا 3: 16)",
   });
   const [activePrayer, setActivePrayer] = useState("");
+  const hoursStrip = useRef<HTMLDivElement>(null);
+
+  // On phones the hours strip scrolls sideways: centre the current hour in it (without moving the page).
+  useEffect(() => {
+    const strip = hoursStrip.current;
+    const chip = strip?.querySelector<HTMLElement>('[aria-current="time"]');
+    if (!strip || !chip) return;
+    const frame = requestAnimationFrame(() => {
+      const offset = chip.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+      strip.scrollTo({ left: strip.scrollLeft + offset - (strip.clientWidth - chip.offsetWidth) / 2 });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activePrayer, showMenu]);
 
   useEffect(() => {
     const fetchRandomVerse = async () => {
@@ -216,15 +229,16 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
                 </div>
                 <span className="text-[10px] text-blue-600 font-bold">{t("openPrayer")}</span>
               </Link>
-              <div className="flex overflow-x-auto gap-2 pb-2 scrollbar-none">
+              <div ref={hoursStrip} className="flex snap-x overflow-x-auto gap-2 p-1 scroll-px-1 scrollbar-none">
                 {prayers.map((prayer) => {
                   const isActive = activePrayer === prayer.id;
                   return (
                     <Link
                       href="/agpeya"
                       key={prayer.id}
-                      className={`flex-none p-0.5 rounded-xl border text-center transition-all ${isActive
-                        ? "bg-blue-600 text-white border-blue-600 shadow-sm scale-105"
+                      aria-current={isActive ? "time" : undefined}
+                      className={`flex-none snap-start min-h-11 min-w-16 px-3 py-1 rounded-xl border text-center transition-colors ${isActive
+                        ? "bg-blue-600 text-white border-blue-600 shadow-sm ring-2 ring-blue-300"
                         : "bg-white/40 dark:bg-gray-800/40 border-gray-200/50 dark:border-gray-700/50 text-gray-700 dark:text-gray-300"
                         }`}
                     >
