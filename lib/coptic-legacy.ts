@@ -6,9 +6,11 @@
 // search cannot match. Two keyboard layouts exist:
 //   * "CS" (Coptic Standard): CS New Athanasius, CS Avva Shenouda, CS Copt, …
 //   * the older layout of Athanasius / Avva_Marcos / Abraam / Avva Shenouda (non-CS)
-// Both mark the jinkim (`) and overline (=) *before* the letter; Unicode puts the combining mark after.
+//   * a "digits" layout (0 ⲑ, 2 ϣ, 3 ⲏ, 4 ϥ, 5 ϯ, 7 ⲝ, @ Ϣ, q ϧ, h ϩ, g ϫ, j ⲅ, s ϭ, v ⲩ, f ⲫ, u ⳪),
+//     found in older hymn texts
+// All mark the jinkim (`) and overline (=) *before* the letter; Unicode puts the combining mark after.
 
-export type LegacyCopticLayout = "cs" | "old";
+export type LegacyCopticLayout = "cs" | "old" | "digits";
 
 const GRAVE = "̀"; // jinkim
 const OVERLINE = "̅";
@@ -37,6 +39,17 @@ const OLD_MAP: Record<string, string> = {
   "~": PRE_GRAVE, "?": OVERLINE, "/": OVERLINE, ">": ":", "_": "⳪", "6": "ⲋ",
 };
 
+const DIGITS_MAP: Record<string, string> = {
+  a: "ⲁ", b: "ⲃ", j: "ⲅ", d: "ⲇ", e: "ⲉ", z: "ⲍ", "3": "ⲏ", "0": "ⲑ", i: "ⲓ", k: "ⲕ", l: "ⲗ", m: "ⲙ",
+  n: "ⲛ", "7": "ⲝ", o: "ⲟ", p: "ⲡ", r: "ⲣ", c: "ⲥ", t: "ⲧ", v: "ⲩ", f: "ⲫ", x: "ⲭ", y: "ⲯ", w: "ⲱ",
+  "2": "ϣ", "4": "ϥ", q: "ϧ", h: "ϩ", g: "ϫ", s: "ϭ", "5": "ϯ", u: "⳪",
+  A: "Ⲁ", B: "Ⲃ", J: "Ⲅ", D: "Ⲇ", E: "Ⲉ", Z: "Ⲍ", I: "Ⲓ", K: "Ⲕ", L: "Ⲗ", M: "Ⲙ", N: "Ⲛ", O: "Ⲟ",
+  P: "Ⲡ", R: "Ⲣ", C: "Ⲥ", T: "Ⲧ", V: "Ⲩ", F: "Ⲫ", X: "Ⲭ", Y: "Ⲯ", W: "Ⲱ", "@": "Ϣ", Q: "Ϧ",
+  H: "Ϩ", G: "Ϫ", S: "Ϭ", "`": PRE_GRAVE, "=": PRE_OVERLINE,
+};
+
+const MAPS: Record<LegacyCopticLayout, Record<string, string>> = { cs: CS_MAP, old: OLD_MAP, digits: DIGITS_MAP };
+
 const CS_FONT = /^CS[ _]/i;
 const OLD_FONT = /athanasius|avva|abraam|shenouda|marcos|coptic|kyrillos|bohairic/i;
 
@@ -50,7 +63,7 @@ export function legacyLayoutForFont(fontName: string | undefined | null): Legacy
 
 /** Map one run of legacy text (marks stay as sentinels until {@link finalizeLegacyCoptic}). */
 export function mapLegacyRun(text: string, layout: LegacyCopticLayout): string {
-  const map = layout === "cs" ? CS_MAP : OLD_MAP;
+  const map = MAPS[layout];
   let out = "";
   for (const ch of text) out += map[ch] ?? ch;
   return out;
@@ -90,8 +103,13 @@ export function looksLikeLegacyCoptic(text: string | undefined | null): boolean 
   return /[`=@\]\[;]/.test(text) || /\b(?:ouoh|nem|qen|pi|ni|ny|nte|`n|je|ebol|amyn|allylouia)\b/i.test(text);
 }
 
+/** Guesses the layout of a legacy string whose font is unknown: letter-digits mean the "digits" layout. */
+export function guessLegacyLayout(text: string): LegacyCopticLayout {
+  return /[a-z][02-57]|[02-57][a-z]/i.test(text) && !/[\]\[;]/.test(text) ? "digits" : "cs";
+}
+
 /** Use for data that may still contain legacy-encoded Coptic: converts it, leaves Unicode untouched. */
-export function ensureUnicodeCoptic(text: string | undefined | null, layout: LegacyCopticLayout = "cs"): string {
+export function ensureUnicodeCoptic(text: string | undefined | null, layout?: LegacyCopticLayout): string {
   if (!text) return "";
-  return looksLikeLegacyCoptic(text) ? legacyCopticToUnicode(text, layout) : text;
+  return looksLikeLegacyCoptic(text) ? legacyCopticToUnicode(text, layout ?? guessLegacyLayout(text)) : text;
 }
