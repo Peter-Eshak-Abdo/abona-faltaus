@@ -111,7 +111,7 @@ export default function IconGalleryModal({
             />
             {icon.copticInscription && (
               <div className="absolute top-8 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md px-6 py-2 rounded-full border border-amber-400/50 shadow-xl pointer-events-none">
-                <span className="text-amber-300 font-coptic text-sm md:text-base font-bold tracking-widest">
+                <span lang="cop" dir="ltr" className="text-amber-300 font-coptic text-sm md:text-base font-bold tracking-widest">
                   {icon.copticInscription}
                 </span>
               </div>

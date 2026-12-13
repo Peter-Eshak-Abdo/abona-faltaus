@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { quotePostgrestValue } from "@/lib/arabic-search";
 import { guardRateLimit, guardBodySize, UUID_RE } from "@/lib/api-guard";
 import type { ChurchFormResponse } from "@/types/forms";
+import { isPlausibleEmail } from "@/lib/strip-tags";
 
 export const runtime = "nodejs";
 
@@ -186,7 +187,7 @@ export async function POST(request: Request) {
       if (
         typeof formId !== "string" || !UUID_RE.test(formId) ||
         typeof newAdminEmail !== "string" ||
-        !/^[^\s@,{}"]+@[^\s@,{}"]+\.[^\s@,{}"]+$/.test(newAdminEmail.trim())
+        !isPlausibleEmail(newAdminEmail)
       ) {
         return NextResponse.json({ error: "بيانات الإضافة غير مكتملة" }, { status: 400 });
       }

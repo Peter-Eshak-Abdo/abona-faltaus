@@ -227,7 +227,7 @@ export default function VerseTranslationModal({
                       <span className="text-[10px] font-bold text-cyan-400 block tracking-wider">
                         القبطي (ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ):
                       </span>
-                      <p className="font-coptic text-base sm:text-lg text-cyan-200 text-left leading-relaxed" dir="ltr">
+                      <p lang="cop" className="font-coptic text-base sm:text-lg text-cyan-200 text-left leading-relaxed" dir="ltr">
                         {v.coptic}
                       </p>
                     </div>
@@ -290,7 +290,7 @@ export default function VerseTranslationModal({
                       >
                         <div className="flex items-center justify-between border-b border-stone-800 pb-2">
                           <div className="flex items-center gap-2">
-                            <span className="font-coptic text-base font-bold text-amber-300" dir="ltr">
+                            <span lang="cop" className="font-coptic text-base font-bold text-amber-300" dir="ltr">
                               {w.coptic}
                             </span>
                             <span className="text-xs font-semibold text-stone-400">
@@ -315,7 +315,7 @@ export default function VerseTranslationModal({
                           <span className="text-[10px] font-bold text-stone-400 block">
                             مثال في جملة كنسية توضيحية:
                           </span>
-                          <p className="font-coptic text-xs text-cyan-300 text-left" dir="ltr">
+                          <p lang="cop" className="font-coptic text-xs text-cyan-300 text-left" dir="ltr">
                             {w.exampleSentence.coptic}
                           </p>
                           <p className="text-xs text-stone-300 font-semibold">

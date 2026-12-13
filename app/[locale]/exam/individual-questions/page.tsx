@@ -179,7 +179,7 @@ export default function IndividualQuestionsHub() {
                     : QUIZ_CATEGORIES.map((c) => c.id)
                 )
               }
-              className="text-xs font-bold text-cyan-400 hover:underline"
+              className="min-h-8 px-1 text-xs font-bold text-cyan-400 hover:underline"
             >
               {selectedCategories.length === QUIZ_CATEGORIES.length ? "إلغاء التحديد" : "تحديد الكل"}
             </button>

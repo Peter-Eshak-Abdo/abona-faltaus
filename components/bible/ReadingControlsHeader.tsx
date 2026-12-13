@@ -130,6 +130,7 @@ export default function ReadingControlsHeader({
       <div className="flex gap-2 w-full md:w-auto items-center">
         <BackButton title="الرجوع للصفحة السابقة" />
         <select
+          aria-label="السفر"
           className="flex-1 md:flex-none p-2 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 font-bold focus:ring-2 focus:ring-blue-500 outline-none"
           value={currentBookIdx}
           onChange={(e) => {
@@ -145,6 +146,7 @@ export default function ReadingControlsHeader({
         </select>
 
         <select
+          aria-label="الأصحاح"
           className="w-20 p-2 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 font-bold focus:ring-2 focus:ring-blue-500 outline-none"
           value={currentChapterIdx}
           onChange={(e) => setCurrentChapterIdx(Number(e.target.value))}
@@ -162,13 +164,15 @@ export default function ReadingControlsHeader({
           <div className="flex bg-zinc-200 dark:bg-zinc-800 p-2 rounded-lg text-xs font-bold">
             <button
               onClick={() => onLanguageChange("ar")}
-              className={`px-1.5 py-0.5 rounded-md transition ${language === "ar" ? "bg-blue-600 text-white shadow" : "text-zinc-600 dark:text-zinc-300"}`}
+              aria-pressed={language === "ar"}
+                className={`min-h-9 px-2 py-1 rounded-md transition ${language === "ar" ? "bg-blue-600 text-white shadow" : "text-zinc-600 dark:text-zinc-300"}`}
             >
               عربي
             </button>
             <button
               onClick={() => onLanguageChange("cop")}
-              className={`px-1.5 py-0.5 rounded-md transition ${language === "cop" ? "bg-amber-600 text-white shadow" : "text-zinc-600 dark:text-zinc-300"}`}
+              aria-pressed={language === "cop"}
+                className={`min-h-9 px-2 py-1 rounded-md transition ${language === "cop" ? "bg-amber-600 text-white shadow" : "text-zinc-600 dark:text-zinc-300"}`}
             >
               ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ (قبطي)
             </button>

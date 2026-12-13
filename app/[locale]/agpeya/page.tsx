@@ -224,6 +224,8 @@ export default function AgpeyaPage() {
             {/* Prayer Mode Toggle */}
             <Button
               variant={prayerMode ? "default" : "outline"}
+              aria-label={t('prayerMode')}
+              aria-pressed={prayerMode}
               onClick={() => {
                 setPrayerMode(!prayerMode);
                 toast(prayerMode ? t('prayerModeOff') : t('prayerModeOn'));
@@ -244,7 +246,7 @@ export default function AgpeyaPage() {
               <button
                 type="button"
                 onClick={() => changeFontSize(2)}
-                className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-700 transition"
+                className="grid size-11 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 transition"
                 title="تكبير الخط"
               >
                 <ZoomIn size={22} />
@@ -255,7 +257,7 @@ export default function AgpeyaPage() {
               <button
                 type="button"
                 onClick={() => changeFontSize(-2)}
-                className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-700 transition"
+                className="grid size-11 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 transition"
                 title="تصغير الخط"
               >
                 <ZoomOut size={22} />
@@ -317,7 +319,7 @@ export default function AgpeyaPage() {
                       <span
                         className={cn(
                           "text-[10px] font-mono",
-                          isSelected ? "text-amber-200" : "text-stone-400"
+                          isSelected ? "text-amber-100" : "text-stone-600 dark:text-zinc-400"
                         )}
                       >
                         {h.hourTime.split(" ")[0]}
@@ -440,6 +442,7 @@ export default function AgpeyaPage() {
                   السرعة: <span className="text-amber-600 dark:text-amber-400 font-bold font-mono">{scrollSpeed}</span>
                 </span>
                 <Slider
+                  aria-label="سرعة التمرير"
                   value={[scrollSpeed]}
                   onValueChange={(val) => setScrollSpeed(val[0])}
                   min={10}
@@ -465,6 +468,7 @@ export default function AgpeyaPage() {
                 ].join("\n\n");
                 toggleSpeech(fullPrayerText);
               }}
+              aria-label={isReadingSpeech ? "إيقاف الصوت" : "قراءة صوتية ذكية"}
               className="rounded-xl text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 py-2 w-48"
             >
               {isReadingSpeech ? <VolumeX size={14} /> : <Volume2 size={14} />}
@@ -490,7 +494,8 @@ export default function AgpeyaPage() {
                 setCompletedSections((prev) => ({ ...prev, ...allKeys }));
                 toast.success("تم تحديد صلاة الساعة بالكامل كمكتملة 🎉");
               }}
-              className="rounded-xl text-xs font-bold text-stone-500 hover:bg-stone-100 dark:hover:bg-zinc-800 py-2 w-36"
+              aria-label="إتمام الصلاة"
+              className="rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 py-2 w-36"
             >
               <CheckCircle2 size={14} />
               <span className="hidden sm:inline">إتمام الصلاة</span>
@@ -537,7 +542,7 @@ export default function AgpeyaPage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleCopy(`intro_${idx}`, intro.text.join("\n\n"))}
-                      className="p-2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition"
+                      className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition"
                       title="نسخ"
                     >
                       {copiedId === `intro_${idx}` ? (
@@ -548,7 +553,7 @@ export default function AgpeyaPage() {
                     </button>
                     <button
                       onClick={() => toggleSpeech(intro.text.join(" "))}
-                      className="p-2 text-stone-400 hover:text-amber-600 transition"
+                      className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
                       title="استماع"
                     >
                       <Volume2 size={14} />
@@ -629,7 +634,7 @@ export default function AgpeyaPage() {
                         </button>
                         <button
                           onClick={() => handleCopy(`psalm_${psalm.number}`, psalm.text)}
-                          className="p-2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition"
+                          className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition"
                           title="نسخ المزمور"
                         >
                           {copiedId === `psalm_${psalm.number}` ? (
@@ -640,14 +645,14 @@ export default function AgpeyaPage() {
                         </button>
                         <button
                           onClick={() => toggleSpeech(psalm.text)}
-                          className="p-2 text-stone-400 hover:text-amber-600 transition"
+                          className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
                           title="استماع للمزمور"
                         >
                           <Volume2 size={14} />
                         </button>
                         <button
                           onClick={() => toggleCollapse(pKey)}
-                          className="p-2 text-stone-400 hover:text-stone-700 transition"
+                          className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
                           title={isCollapsed ? "عرض" : "طي"}
                         >
                           {isCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
@@ -716,7 +721,7 @@ export default function AgpeyaPage() {
                 <div className="flex items-center gap-4">
                   <button
                     onClick={() => handleCopy("gospel", currentHour.gospel.text)}
-                    className="p-2 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 transition"
+                    className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition"
                     title="نسخ الإنجيل"
                   >
                     {copiedId === "gospel" ? (
@@ -727,14 +732,14 @@ export default function AgpeyaPage() {
                   </button>
                   <button
                     onClick={() => toggleSpeech(currentHour.gospel.text)}
-                    className="p-2 text-stone-400 hover:text-amber-600 transition"
+                    className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
                     title="استماع للإنجيل"
                   >
                     <Volume2 size={14} />
                   </button>
                   <button
                     onClick={() => handleShare(currentHour.gospel.title, currentHour.gospel.text)}
-                    className="p-2 text-stone-400 hover:text-stone-700 transition"
+                    className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
                     title="مشاركة الإنجيل"
                   >
                     <Share2 size={14} />
@@ -799,7 +804,7 @@ export default function AgpeyaPage() {
                         </button>
                         <button
                           onClick={() => handleCopy(`lit_${idx}`, lit.text)}
-                          className="p-2 text-stone-400 hover:text-stone-700 transition"
+                          className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
                           title="نسخ القطعة"
                         >
                           {copiedId === `lit_${idx}` ? (
@@ -810,7 +815,7 @@ export default function AgpeyaPage() {
                         </button>
                         <button
                           onClick={() => toggleSpeech(lit.text)}
-                          className="p-2 text-stone-400 hover:text-amber-600 transition"
+                          className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
                           title="استماع"
                         >
                           <Volume2 size={14} />
@@ -871,7 +876,7 @@ export default function AgpeyaPage() {
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleCopy(`concl_${idx}`, item.text.join("\n\n"))}
-                      className="p-2 text-stone-400 hover:text-stone-700 transition"
+                      className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
                       title="نسخ"
                     >
                       {copiedId === `concl_${idx}` ? (
@@ -882,7 +887,7 @@ export default function AgpeyaPage() {
                     </button>
                     <button
                       onClick={() => toggleSpeech(item.text.join(" "))}
-                      className="p-2 text-stone-400 hover:text-amber-600 transition"
+                      className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
                       title="استماع"
                     >
                       <Volume2 size={14} />

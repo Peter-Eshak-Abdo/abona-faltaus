@@ -1,20 +1,18 @@
 // lib/security-validation.ts
 import { z } from "zod";
 
+import { isPlausibleEmail, stripDangerousProtocols, stripTags } from "./strip-tags";
+
+export { isPlausibleEmail };
+
 /**
- * Sanitize text input by removing dangerous HTML tags, javascript pseudo-protocols,
- * and malicious script tags to prevent stored/reflected XSS attacks.
+ * Normalise untrusted plain-text input before storing it: drops every HTML tag (and script/style
+ * contents) with a linear scanner, then removes javascript:/vbscript:/data: prefixes until none is
+ * left. React escapes text on output anyway; this keeps stored data free of markup.
  */
 export function sanitizeInput(input: unknown): string {
   if (typeof input !== "string") return "";
-  return input
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, "")
-    .replace(/<[^>]*>?/gm, "") // strip html tags
-    .replace(/javascript:/gi, "")
-    .replace(/data:/gi, "")
-    .replace(/vbscript:/gi, "")
-    .trim();
+  return stripDangerousProtocols(stripTags(input)).trim();
 }
 
 // Zod schema for Feedback / Review submissions

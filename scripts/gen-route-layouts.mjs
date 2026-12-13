@@ -8,7 +8,7 @@ const src = fs.readFileSync("lib/route-metadata.ts", "utf8");
 const block = src.slice(src.indexOf("export const ROUTE_METADATA"), src.indexOf("} satisfies"));
 const routes = [...block.matchAll(/^  "([^"]+)": \{/gm)].map((m) => m[1]);
 // Pages that export their own metadata: the layout only adds the hidden <h1>.
-const OWN_METADATA = new Set(["/liturgies", "/prayers"]);
+const OWN_METADATA = new Set(["/prayers"]);
 
 let created = 0;
 for (const route of routes) {

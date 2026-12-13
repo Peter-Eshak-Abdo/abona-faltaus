@@ -25,22 +25,14 @@ import { toast } from "sonner";
 import Widgets from "./Widgets";
 import { Trophy } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
+import { getCopticDate as getCopticDateOf } from "@/lib/coptic-date";
 
 const Background = dynamicImport(() => import("./Background"), { ssr: false });
 const MysteriousExperience = dynamicImport(() => import("./MysteriousExperience").then(m => m.MysteriousExperience), { ssr: false });
 const ServantOnboardingTour = dynamicImport(() => import("./ServantOnboardingTour"), { ssr: false });
 
-const getCopticDate = () => {
-  const date = new Date();
-  const copticEpoch = new Date(Date.UTC(284, 7, 29));
-  const diffInDays = Math.floor((date.getTime() - copticEpoch.getTime()) / (1000 * 60 * 60 * 24));
-  const copticYear = Math.floor(diffInDays / 365.25) + 1;
-  const dayOfYear = diffInDays - Math.floor((copticYear - 1) * 365.25);
-  const copticMonth = Math.floor(dayOfYear / 30);
-  const copticDay = Math.floor(dayOfYear % 30) + 1;
-  const months = ["توت", "بابة", "هاتور", "كيهك", "طوبة", "أمشير", "برمهات", "برمودة", "بشنس", "بؤونة", "أبيب", "مسرى", "نسيئ"];
-  return `${copticDay} ${months[copticMonth]} ${copticYear} ش`;
-};
+/** Today's Coptic date ("3 كيهك 1743 ش"), from the shared, tested converter. */
+const getCopticDate = () => getCopticDateOf(new Date()).formattedAr;
 
 /** Subset of GitHub's list-commits response used by the "last update" widget. */
 type GitHubCommit = { commit: { author: { name: string }; committer: { date: string }; message: string } };

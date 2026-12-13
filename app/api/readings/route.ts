@@ -3,7 +3,9 @@ import fs from "fs";
 import path from "path";
 import yaml from "js-yaml";
 import { determineLiturgyDayContext } from "@/lib/coptic-liturgical-engine";
+import { getCopticDate as getCopticDateOf } from "@/lib/coptic-date";
 import { bookNames, shortBookNames } from "@/lib/books";
+import { resolveAnnualReadingStem } from "@/lib/katameros-files";
 
 // Paths
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -254,6 +256,23 @@ function parseAndGetVocalizedReading(referenceStr: string, isCoptic = false): st
   return vocalizedParts.join("\n\n");
 }
 
+let synaxariumFileIndex: Map<string, string> | null = null;
+
+/** file name ("kiahk-3.yml") -> absolute path, built once from the synaxarium directory listing. */
+function getSynaxariumFileIndex(): Map<string, string> {
+  if (synaxariumFileIndex) return synaxariumFileIndex;
+  const index = new Map<string, string>();
+  try {
+    for (const entry of fs.readdirSync(SYNAXARIUM_DIR, { withFileTypes: true })) {
+      if (entry.isFile() && entry.name.endsWith(".yml")) index.set(entry.name, path.join(SYNAXARIUM_DIR, entry.name));
+    }
+  } catch (err) {
+    console.error("Synaxarium directory unavailable:", err);
+  }
+  synaxariumFileIndex = index;
+  return index;
+}
+
 function loadSynaxariumForDay(month: number, day: number) {
   try {
     if (!Number.isInteger(month) || !Number.isInteger(day)) return [];
@@ -262,24 +281,24 @@ function loadSynaxariumForDay(month: number, day: number) {
     const slug = MONTH_SLUGS[month];
     if (!slug) return [];
 
-    const fileName = `${slug}-${day}.yml`;
-    const synaxariumRoot = path.resolve(SYNAXARIUM_DIR);
-    const filePath = path.resolve(synaxariumRoot, fileName);
-    const rootWithSep = synaxariumRoot.endsWith(path.sep) ? synaxariumRoot : synaxariumRoot + path.sep;
-    if (!(filePath === synaxariumRoot || filePath.startsWith(rootWithSep))) return [];
-
-    if (!fs.existsSync(filePath)) return [];
+    // The opened path never comes from the request: it is looked up in a map built from the
+    // directory listing (CodeQL js/path-injection).
+    const filePath = getSynaxariumFileIndex().get(`${slug}-${day}.yml`);
+    if (!filePath) return [];
 
     const fileContent = fs.readFileSync(filePath, "utf-8");
     const parsed = yaml.load(fileContent) as SynaxariumFile | null;
 
     if (parsed && Array.isArray(parsed.commemorations)) {
-      return parsed.commemorations.map((item) => ({
-        titleAr: item.title?.arabic || "",
-        titleEn: item.title?.english || "",
-        textAr: item.text?.arabic || "",
-        textEn: item.text?.english || "",
-      }));
+      // 30 of the 886 entries have no Arabic yet: show their English rather than an empty entry.
+      return parsed.commemorations
+        .map((item) => ({
+          titleAr: item.title?.arabic || item.title?.english || "",
+          titleEn: item.title?.english || "",
+          textAr: item.text?.arabic || item.text?.english || "",
+          textEn: item.text?.english || "",
+        }))
+        .filter((item) => item.titleAr || item.textAr);
     }
     return [];
   } catch (err) {
@@ -325,82 +344,112 @@ function extractSectionTextWithVocalizedBible(sectionArray: ReadingItem[] | unde
   return parts.join("\n\n").trim();
 }
 
+let annualStems: string[] | null = null;
+
+/** Stems ("2024-05-05") of the bundled Katameros files, listed once. */
+function getAnnualStems(): string[] {
+  if (annualStems) return annualStems;
+  try {
+    annualStems = fs
+      .readdirSync(READINGS_ANNUAL_DIR)
+      .filter((f) => f.endsWith(".json"))
+      .map((f) => f.slice(0, -5))
+      .sort();
+  } catch (err) {
+    console.error("[readings API] Katameros directory unavailable:", err);
+    annualStems = [];
+  }
+  return annualStems;
+}
+
 function loadAnnualFile(targetDate: Date) {
   try {
-    const monthStr = String(targetDate.getMonth() + 1).padStart(2, "0");
-    const dayStr = String(targetDate.getDate()).padStart(2, "0");
-    const mmdd = `${monthStr}-${dayStr}`;
-
-    const candidateFile2024 = path.join(READINGS_ANNUAL_DIR, `2024-${mmdd}.json`);
-    if (fs.existsSync(candidateFile2024)) {
-      return JSON.parse(fs.readFileSync(candidateFile2024, "utf-8"));
-    }
-
-    const candidateCurrent = path.join(READINGS_ANNUAL_DIR, `${targetDate.getFullYear()}-${mmdd}.json`);
-    if (fs.existsSync(candidateCurrent)) {
-      return JSON.parse(fs.readFileSync(candidateCurrent, "utf-8"));
-    }
-
-    if (fs.existsSync(READINGS_ANNUAL_DIR)) {
-      const files = fs.readdirSync(READINGS_ANNUAL_DIR);
-      const match = files.find(f => f.endsWith(`-${mmdd}.json`));
-      if (match) {
-        return JSON.parse(fs.readFileSync(path.join(READINGS_ANNUAL_DIR, match), "utf-8"));
-      }
-    }
+    // The file of a liturgically equivalent day (same Coptic day, same Sunday of the month, same distance from
+    // Easter in the moveable seasons), not simply the same month-day: see lib/katameros-files.ts.
+    const stem = resolveAnnualReadingStem(targetDate.getFullYear(), targetDate.getMonth() + 1, targetDate.getDate(), getAnnualStems());
+    if (!stem) return null;
+    // The opened path comes from the directory listing, never from the request.
+    return JSON.parse(fs.readFileSync(path.join(READINGS_ANNUAL_DIR, `${stem}.json`), "utf-8"));
   } catch (err) {
     console.error("[readings API] Annual reading read error:", err);
   }
   return null;
 }
 
+function buildReadings(gDate: Date, copticMonth: number, copticDay: number) {
+  loadBible();
+  const liturgicalContext = determineLiturgyDayContext(gDate, copticMonth, copticDay);
+
+  const annualReadingData = loadAnnualFile(gDate);
+  const synaxariumEntries = loadSynaxariumForDay(copticMonth, copticDay);
+
+  const readings = {
+    v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"]),
+    v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"]),
+    m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"]),
+    m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"]),
+    pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"]),
+    catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"]),
+    acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"]),
+    l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"]),
+    l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"]),
+  };
+
+  const coptic_readings = {
+    v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"], true),
+    v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"], true),
+    m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"], true),
+    m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"], true),
+    pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"], true),
+    catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"], true),
+    acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"], true),
+    l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"], true),
+    l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"], true),
+  };
+
+  const response = {
+    title: liturgicalContext.nameAr || "قراءات اليوم المبارك",
+    season: liturgicalContext.season || "annual",
+    dayTune: liturgicalContext.tune || "annual",
+    liturgicalContext,
+    readings,
+    coptic_readings,
+    synaxarium: synaxariumEntries,
+  };
+
+  return response;
+}
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * GET /api/readings?date=yyyy-mm-dd — the day's Katameros readings and synaxarium. The Coptic date is
+ * derived here (never trusted from the client), and the answer for a date never changes, so it is cacheable
+ * by the CDN and by the service worker (offline reading).
+ */
+export async function GET(request: Request) {
+  const match = ISO_DATE.exec(new URL(request.url).searchParams.get("date") ?? "");
+  const gDate = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
+  if (!match || !gDate || Number.isNaN(gDate.getTime()) || gDate.getMonth() !== Number(match[2]) - 1) {
+    return NextResponse.json({ error: "date must be yyyy-mm-dd" }, { status: 400 });
+  }
+  try {
+    const coptic = getCopticDateOf(gDate);
+    return NextResponse.json(buildReadings(gDate, coptic.month, coptic.day), {
+      headers: { "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=86400" },
+    });
+  } catch (error) {
+    console.error("Katamaros server error:", error);
+    return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   try {
-    loadBible();
-
     const body = await request.json();
     const { copticMonth, copticDay, gregorianDate } = body;
-
     const gDate = gregorianDate ? new Date(gregorianDate) : new Date();
-    const liturgicalContext = determineLiturgyDayContext(gDate, copticMonth, copticDay);
-
-    const annualReadingData = loadAnnualFile(gDate);
-    const synaxariumEntries = loadSynaxariumForDay(copticMonth, copticDay);
-
-    const readings = {
-      v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"]),
-      v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"]),
-      m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"]),
-      m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"]),
-      pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"]),
-      catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"]),
-      acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"]),
-      l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"]),
-      l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"]),
-    };
-
-    const coptic_readings = {
-      v_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-psalm"], true),
-      v_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["vespers-gospel"], true),
-      m_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-psalm"], true),
-      m_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["matins-gospel"], true),
-      pauline: extractSectionTextWithVocalizedBible(annualReadingData?.["pauline-epistle"], true),
-      catholic: extractSectionTextWithVocalizedBible(annualReadingData?.["catholic-epistle"], true),
-      acts: extractSectionTextWithVocalizedBible(annualReadingData?.["acts-of-the-apostles"], true),
-      l_psalm: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-psalm"], true),
-      l_gospel: extractSectionTextWithVocalizedBible(annualReadingData?.["liturgy-gospel"], true),
-    };
-
-    const response = {
-      title: liturgicalContext.nameAr || "قراءات اليوم المبارك",
-      season: liturgicalContext.season || "annual",
-      dayTune: liturgicalContext.tune || "annual",
-      liturgicalContext,
-      readings,
-      coptic_readings,
-      synaxarium: synaxariumEntries,
-    };
-
+    const response = buildReadings(gDate, copticMonth, copticDay);
     return NextResponse.json(response);
   } catch (error) {
     console.error("Katamaros server error:", error);

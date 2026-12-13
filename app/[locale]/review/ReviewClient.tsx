@@ -83,7 +83,9 @@ export default function ReviewClient() {
                   key={star}
                   type="button"
                   onClick={() => setRating(star)}
-                  className={`text-xl transition-transform hover:scale-125 p-0.5 ${rating && star <= rating ? 'text-amber-400' : 'text-zinc-300 dark:text-zinc-600'}`}
+                  aria-label={`${star} من 10`}
+                  aria-pressed={rating === star}
+                  className={`grid min-h-9 min-w-8 place-items-center text-xl transition-transform hover:scale-125 ${rating && star <= rating ? 'text-amber-400' : 'text-zinc-300 dark:text-zinc-600'}`}
                   title={`${star} / 10`}
                 >
                   ★

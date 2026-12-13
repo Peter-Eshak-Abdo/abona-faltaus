@@ -77,6 +77,7 @@ export default function VerseItem({
         language === "cop" ? "font-coptic text-left" : "font-arabic text-right"
       }`}
       dir={language === "cop" ? "ltr" : "rtl"}
+      lang={language === "cop" ? "cop" : "ar"}
       style={{ fontSize: `${fontSize}px` }}
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}

@@ -1,99 +1,77 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { FaCheck, FaWifi } from "react-icons/fa";
+import { useOnlineStatus } from "@/lib/use-stored-state";
 
+const READY_KEY = "offline_ready_notice_shown";
+const PAGES_CACHE = "pages-cache"; // the navigation cache in next.config.js
+
+async function keepLandingPage() {
+  if (!("caches" in window)) return;
+  const url = window.location.href.split("#")[0];
+  const cache = await caches.open(PAGES_CACHE);
+  if (await cache.match(url)) return;
+  const res = await fetch(url, { credentials: "same-origin" });
+  if (res.ok && res.headers.get("content-type")?.includes("text/html")) await cache.put(url, res);
+}
+
+/**
+ * The site's only connectivity notices:
+ *  - once per device, when the service worker first controls the page: the site now works offline;
+ *  - while the connection is lost: what still works (saved pages and books) and what does not (AI, search).
+ * It also keeps the page the visitor landed on: the service worker takes control during that first load, so
+ * that navigation never went through its page cache and would otherwise be missing offline.
+ */
 export default function OfflineNotification() {
-  const [showStatus, setShowStatus] = useState(false);
-  const [status, setStatus] = useState<"downloading" | "ready">("downloading");
+  const online = useOnlineStatus();
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      // 1. مراقبة حالة تثبيت وجاهزية الكاش
-      navigator.serviceWorker.ready.then(() => {
-        const hasShown = sessionStorage.getItem("offline_ready_banner_shown");
-        if (!hasShown) {
-          setStatus("ready");
-          setShowStatus(true);
-          sessionStorage.setItem("offline_ready_banner_shown", "true");
-          setTimeout(() => {
-            setShowStatus(false);
-          }, 6000);
-        }
-      });
-
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        setStatus("ready");
-        setShowStatus(true);
-        setTimeout(() => setShowStatus(false), 6000);
-      });
-
-      // 2. تتبع انقطاع وعودة الإنترنت
-      const onOffline = () => {
-        setStatus("ready");
-        setShowStatus(true);
-      };
-      const onOnline = () => {
-        setShowStatus(false);
-      };
-
-      window.addEventListener("offline", onOffline);
-      window.addEventListener("online", onOnline);
-
-      return () => {
-        window.removeEventListener("offline", onOffline);
-        window.removeEventListener("online", onOnline);
-      };
-    }
+    if (!("serviceWorker" in navigator)) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    navigator.serviceWorker.ready.then(() => {
+      keepLandingPage().catch(() => undefined);
+      try {
+        if (localStorage.getItem(READY_KEY)) return;
+        localStorage.setItem(READY_KEY, "1");
+      } catch {
+        return;
+      }
+      setReady(true);
+      timer = setTimeout(() => setReady(false), 6000);
+    });
+    return () => clearTimeout(timer);
   }, []);
 
-  if (!showStatus) return null;
+  if (!online) {
+    return (
+      <div
+        role="status"
+        className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md items-start gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground shadow-xl"
+      >
+        <FaWifi aria-hidden className="mt-1 shrink-0 text-muted-foreground" />
+        <p className="text-sm leading-relaxed">
+          <span className="block font-bold">أنت غير متصل بالإنترنت</span>
+          الصفحات والكتب التي فتحتها من قبل متاحة. المحادثة والتوليد بالذكاء الاصطناعي والبحث تحتاج اتصالاً.
+        </p>
+      </div>
+    );
+  }
 
+  if (!ready) return null;
   return (
-    <div className="fixed bottom-16 left-16 right-16 md:left-auto md:right-16 z-50 flex items-center gap-4 p-4 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg shadow-xl animate-in slide-in-from-bottom-5">
-      {status === "downloading" ? (
-        <>
-          {/* دائرة تحميل */}
-          <div className="relative flex h-12 w-12">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-12 w-12 bg-blue-500"></span>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              جاري تجهيز الموقع...
-            </span>
-            <span className="text-xs text-zinc-500">
-              يتم تحميل الملفات للعمل بدون إنترنت
-            </span>
-          </div>
-        </>
-      ) : (
-        <>
-          {/* علامة صح خضراء */}
-          <div className="h-10 w-10 bg-green-100 dark:bg-green-900/30 text-green-600 rounded-full flex items-center justify-center shrink-0">
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M5 13l4 4L19 7"
-              />
-            </svg>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-              الموقع جاهز أوفلاين!
-            </span>
-            <span className="text-xs text-zinc-500">
-              يمكنك تصفح الموقع الآن بدون إنترنت
-            </span>
-          </div>
-        </>
-      )}
+    <div
+      role="status"
+      className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground shadow-xl motion-safe:animate-in motion-safe:slide-in-from-bottom-5"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+        <FaCheck aria-hidden />
+      </span>
+      <p className="text-sm">
+        <span className="block font-bold">الموقع جاهز للعمل دون اتصال</span>
+        الصفحات التي تفتحها تُحفظ لتصفحها بدون إنترنت.
+      </p>
     </div>
   );
 }

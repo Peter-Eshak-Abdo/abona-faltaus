@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { temperatureFor, thinkingFor } from "@/lib/ai-models";
 import { searchOrthodoxCorpus } from "@/lib/orthodox-rag";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
@@ -131,9 +132,10 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
       try {
         const response = await generateText({
           model: google(modelName),
+          providerOptions: thinkingFor(modelName),
           system: systemPrompt,
           prompt: userPrompt,
-          temperature: 0.4,
+          temperature: temperatureFor(modelName, 0.4),
         });
 
         const rawText = response.text.trim();

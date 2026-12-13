@@ -26,6 +26,8 @@ import { COPTIC_SAINTS_REGISTRY } from "@/lib/coptic-saints-database";
 import IconStyleCard from "./IconStyleCard";
 import IconGalleryModal, { GeneratedIconItem } from "./IconGalleryModal";
 import { errorMessage } from "@/lib/error-message";
+import OfflineAiNotice from "@/components/OfflineAiNotice";
+import { useOnlineStatus } from "@/lib/use-stored-state";
 
 const RATIOS: { id: AspectRatioType; label: string; desc: string }[] = [
   { id: "1:1", label: "مربع 1:1", desc: "أيقونة قياسية مربعة" },
@@ -52,6 +54,7 @@ const SPIRITUAL_MEDITATIONS = [
 const LOCAL_STORAGE_KEY = "orthodox_generated_icons_v1";
 
 export default function IconGeneratorClient() {
+  const online = useOnlineStatus();
   const [prompt, setPrompt] = useState("");
   const [selectedStyle, setSelectedStyle] = useState<IconStyleType>("coptic");
   const [aspectRatio, setAspectRatio] = useState<AspectRatioType>("1:1");
@@ -325,9 +328,10 @@ export default function IconGeneratorClient() {
                   </div>
 
                   {/* Generate Button */}
+                  <OfflineAiNotice className="mt-2" />
                   <button
                     onClick={() => handleGenerate()}
-                    disabled={isGenerating || !prompt.trim()}
+                    disabled={isGenerating || !prompt.trim() || !online}
                     className={`mt-1 w-full py-0.5 px-0.5 rounded-2xl font-bold text-base flex items-center justify-center gap-0.25 shadow-xl transition-all ${
                       isGenerating || !prompt.trim()
                         ? "bg-stone-800 text-stone-500 cursor-not-allowed border border-stone-700"
@@ -560,7 +564,7 @@ export default function IconGeneratorClient() {
 
                         {currentIcon.copticInscription && (
                           <div className="absolute top-4 left-1/2 -translate-x-1/2 bg-black/80 backdrop-blur-md px-2 py-2 rounded-full border border-amber-400/50 shadow-xl pointer-events-none z-10">
-                            <span className="text-amber-300 font-coptic text-sm md:text-base font-bold tracking-widest">
+                            <span lang="cop" dir="ltr" className="text-amber-300 font-coptic text-sm md:text-base font-bold tracking-widest">
                               {currentIcon.copticInscription}
                             </span>
                           </div>
@@ -581,7 +585,7 @@ export default function IconGeneratorClient() {
                       <div className="flex flex-col items-center gap-1 p-4 text-center text-stone-500">
                         <ImageIcon size={36} className="text-stone-700 mb-2" />
                         <p className="text-sm font-medium text-stone-400">لا توجد أيقونة مولدة بعد</p>
-                        <p className="text-xs text-stone-500 max-w-xs">
+                        <p className="text-xs text-stone-400 max-w-xs">
                           اكتب اسم القديس أو المشهد واختر النمط واضغط على زر التوليد لتبدأ
                         </p>
                       </div>

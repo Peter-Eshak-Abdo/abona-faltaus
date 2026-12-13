@@ -11,7 +11,7 @@ export default function TermsOfServicePage() {
       <main className="w-full max-w-8xl p-4 rounded-2xl backdrop-blur-md bg-white/6 border border-white/10 shadow-2xl">
         {/* Header */}
         <header className="flex items-center md:flex-row flex-col gap-4 mb-4">
-          <Link href="/" className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 transition self-baseline">
+          <Link href="/" aria-label="الرجوع إلى الصفحة الرئيسية" className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 transition self-baseline">
             <FaArrowRight size={18} />
           </Link>
           <div className="shrink-0 w-16 h-16 rounded-xl flex items-center justify-center bg-white/8 border border-white/8">

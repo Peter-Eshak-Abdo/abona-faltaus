@@ -59,10 +59,20 @@
   --animate-blob: blob 7s infinite;
   --animate-spin-slow: spin 3s linear infinite;
 
-  --color-primary: var(--color-primary);
-  --color-primary-container: var(--color-primary-container);
-  --color-secondary-fixed: var(--color-secondary-fixed);
-  --color-surface-container: var(--color-surface-container);
+  /* Google Stitch (Material 3) names used by some pages, mapped onto the theme variables so they follow
+     light / dark / gold. (These once pointed at themselves, which made the variables invalid: every
+     bg-primary / text-primary and surface-container class rendered as transparent or inherited.) */
+  --color-primary-container: var(--primary-container, var(--primary));
+  --color-on-primary-container: var(--primary-foreground);
+  --color-secondary-fixed: var(--secondary-fixed, #ffe088);
+  --color-surface-container-lowest: var(--card);
+  --color-surface-container-low: color-mix(in oklab, var(--card) 70%, var(--muted));
+  --color-surface-container: color-mix(in oklab, var(--card) 45%, var(--muted));
+  --color-surface-container-high: color-mix(in oklab, var(--card) 20%, var(--muted));
+  --color-surface-container-highest: var(--muted);
+  --color-surface-variant: var(--secondary);
+  --color-on-surface: var(--foreground);
+  --color-on-surface-variant: var(--muted-foreground);
 
   @keyframes glowPulse {
 
@@ -115,10 +125,14 @@
   }
 }
 
+/* Legacy ASCII-mapped Coptic font (Abraam), kept only for text still stored in that encoding (private-use
+   range). Unicode Coptic (U+2C80–U+2CFF, U+03E2–U+03EF) always renders with Noto Sans Coptic, and
+   punctuation inside Coptic text never turns into Coptic letters. */
 @font-face {
   font-family: 'CopticStTakla';
   src: url('/fonts/ABRAAM_0.ttf') format('truetype');
   font-display: swap;
+  unicode-range: U+E000-E0FF;
 }
 /* @font-face {
   font-family: 'CopticFont';
@@ -127,7 +141,7 @@
 } */
 
 .font-coptic {
-  font-family: 'CopticStTakla', var(--font-noto-coptic), 'Noto Sans Coptic', 'Segoe UI Historic', sans-serif;
+  font-family: var(--font-noto-coptic), 'Noto Sans Coptic', 'Segoe UI Historic', var(--font-vazirmatn), sans-serif;
 }
 
 .font-sans-ar {
@@ -139,7 +153,64 @@
 }
 
 .font-coptic-ui {
-  font-family: var(--font-noto-coptic), 'Noto Sans Coptic', 'CopticStTakla', var(--font-vazirmatn), sans-serif;
+  font-family: var(--font-noto-coptic), 'Noto Sans Coptic', 'Segoe UI Historic', var(--font-vazirmatn), sans-serif;
+}
+
+/* Liturgy reader. Role colours follow the St. Mary Elnozha projector decks the congregation already knows:
+   priest on the plain page, deacon on pale blue, people on pale yellow; readings on pale green. */
+.lr-root {
+  --lr-scale: 1;
+  --role-priest: #7a1630;
+  --role-priest-bg: transparent;
+  --role-deacon: #174a8b;
+  --role-deacon-bg: #e4f1fd;
+  --role-people: #6e5200;
+  --role-people-bg: #fff5bf;
+  --role-reader: #24603a;
+  --role-reader-bg: #e5f3e8;
+  --role-all: #5b4a42;
+  --role-all-bg: transparent;
+  --lr-paper: #fffdf8;
+}
+.dark .lr-root,
+.gold .lr-root {
+  --role-priest: #f4a9b8;
+  --role-priest-bg: transparent;
+  --role-deacon: #96c8ff;
+  --role-deacon-bg: rgba(110, 170, 255, 0.11);
+  --role-people: #f3d572;
+  --role-people-bg: rgba(243, 213, 114, 0.1);
+  --role-reader: #9fdcae;
+  --role-reader-bg: rgba(130, 210, 150, 0.09);
+  --role-all: #d6cfc8;
+  --role-all-bg: transparent;
+  --lr-paper: var(--card);
+}
+.font-naskh {
+  font-family: var(--font-naskh), 'Noto Naskh Arabic', var(--font-vazirmatn), serif;
+}
+.lr-ar {
+  font-size: calc(1.1875rem * var(--lr-scale));
+  line-height: 1.95;
+}
+.lr-tr {
+  font-size: calc(1rem * var(--lr-scale));
+  line-height: 1.8;
+}
+.lr-cop {
+  font-size: calc(1.0625rem * var(--lr-scale));
+  line-height: 1.75;
+}
+.lr-root [data-role="priest"] { --role: var(--role-priest); --role-bg: var(--role-priest-bg); }
+.lr-root [data-role="deacon"] { --role: var(--role-deacon); --role-bg: var(--role-deacon-bg); }
+.lr-root [data-role="people"] { --role: var(--role-people); --role-bg: var(--role-people-bg); }
+.lr-root [data-role="reader"] { --role: var(--role-reader); --role-bg: var(--role-reader-bg); }
+.lr-root [data-role="all"] { --role: var(--role-all); --role-bg: var(--role-all-bg); }
+/* The speaker cue stays visible while its section scrolls (long litanies, hymns). */
+.lr-cue {
+  position: sticky;
+  top: calc(var(--lr-bar, 3.5rem) + 0.25rem);
+  z-index: 1;
 }
 
 .font-display-en {
@@ -158,7 +229,7 @@
   --secondary: #E2CBA8;
   --secondary-foreground: #2D1E18;
   --muted: #DEC49D;
-  --muted-foreground: #6B584E;
+  --muted-foreground: #574438; /* 6.1:1 on --background, 5.5:1 on --muted (was 4.48:1) */
   --accent: #B45309;
   --accent-foreground: #FFFFFF;
   --destructive: #B91C1C;

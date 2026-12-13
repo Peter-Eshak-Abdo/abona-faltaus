@@ -241,16 +241,10 @@ export default function KatamarosPage() {
         }
       } catch {}
 
-      const res = await fetch("/api/readings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          copticMonth: cDate.month,
-          copticDay: cDate.day,
-          isSunday,
-          gregorianDate: targetDate.toISOString(),
-        }),
-      });
+      // GET by local civil date: the server derives the Coptic day, and the service worker keeps the answer
+      // for offline use.
+      const iso = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
+      const res = await fetch(`/api/readings?date=${iso}`);
 
       if (res.ok) {
         const json = await res.json();
@@ -263,8 +257,7 @@ export default function KatamarosPage() {
         const cached = localStorage.getItem(cacheKey);
         if (!cached) setData(null);
       }
-    } catch (error) {
-      console.warn("Failed to fetch katamaros readings online, checking offline cache:", error);
+    } catch {
       const cDate = getCopticDate(targetDate);
       const isSunday = targetDate.getDay() === 0;
       const cacheKey = `katamaros_${cDate.month}_${cDate.day}_${isSunday ? "sun" : "wk"}`;
@@ -342,7 +335,8 @@ export default function KatamarosPage() {
                   setReadingsLang("ar");
                   localStorage.setItem("katamaros-lang", "ar");
                 }}
-                className={`px-1.5 py-0.5 rounded-md transition ${readingsLang === "ar" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
+                aria-pressed={readingsLang === "ar"}
+                className={`min-h-9 px-2 py-1 rounded-md transition ${readingsLang === "ar" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
               >
                 عربي
               </button>
@@ -351,7 +345,8 @@ export default function KatamarosPage() {
                   setReadingsLang("cop");
                   localStorage.setItem("katamaros-lang", "cop");
                 }}
-                className={`px-1.5 py-0.5 rounded-md transition ${readingsLang === "cop" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
+                aria-pressed={readingsLang === "cop"}
+                className={`min-h-9 px-2 py-1 rounded-md transition ${readingsLang === "cop" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
               >
                 ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ (قبطي)
               </button>

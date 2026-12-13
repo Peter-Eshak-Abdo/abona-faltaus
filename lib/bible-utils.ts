@@ -497,6 +497,10 @@ export const COPTIC_BOOK_NAMES: Record<string, { coptic: string; arabic: string;
   REV: { coptic: "Ϯⲁ̀ⲡⲟⲕⲁⲗⲩⲙⲯⲓⲥ ⲛ̀ⲧⲉ Ⲓⲱⲁⲛⲛⲏⲥ", arabic: "رؤيا يوحنا", abbrev: "re" },
 };
 
+/** A verse the Bohairic manuscripts do not contain (e.g. Jeremiah 10:6-10, absent from the Septuagint too). */
+const COPTIC_LACUNA = /^\[?\s*(?:\.\.\.|…)\s*\]?$/;
+export const COPTIC_LACUNA_NOTE = "(هذه الآية غير موجودة في المخطوطات القبطية البحيرية)";
+
 /** Turns one raw Coptic book (chapter -> verse -> {coptic, translation}) into a BookObj. */
 function processCopticBook(bookKey: string, chMap: CopticChapterMap): BookObj {
   const mapping = COPTIC_BOOK_NAMES[bookKey] || {
@@ -528,6 +532,11 @@ function processCopticBook(bookKey: string, chMap: CopticChapterMap): BookObj {
         displayVerseNum = vNum + 1;
       } else if (vNum === 0) {
         displayVerseNum = 1;
+      }
+
+      if (COPTIC_LACUNA.test(copticText)) {
+        vList.push({ verse: displayVerseNum, text_vocalized: COPTIC_LACUNA_NOTE, text_plain: "", translation: "", text_coptic_arabic: "" });
+        continue;
       }
 
       vList.push({

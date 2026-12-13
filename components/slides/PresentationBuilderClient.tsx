@@ -290,7 +290,7 @@ export default function PresentationBuilderClient({
                 <Presentation className="text-amber-400" size={20} />
                 <h1 className="text-base sm:text-lg font-black">{t('title')}</h1>
               </div>
-              <p className="text-xs text-[#e8cfae]/80 hidden sm:block">
+              <p className="text-xs text-[#f3e3cc] hidden sm:block">
                 {t('subtitle')}
               </p>
             </div>
@@ -336,6 +336,7 @@ export default function PresentationBuilderClient({
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-stone-500 dark:text-stone-400">{t('globalTheme')}</span>
               <select
+                aria-label={t('globalTheme')}
                 value={globalTheme}
                 onChange={(e) => {
                   const newTheme = e.target.value as SlideTheme;
@@ -410,8 +411,9 @@ export default function PresentationBuilderClient({
                             handleReorder(idx, idx - 1);
                           }}
                           disabled={idx === 0}
-                          className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
+                          className="grid size-8 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
                           title="تحريك لأعلى"
+                          aria-label="تحريك لأعلى"
                         >
                           ▲
                         </button>
@@ -421,8 +423,9 @@ export default function PresentationBuilderClient({
                             handleReorder(idx, idx + 1);
                           }}
                           disabled={idx === slides.length - 1}
-                          className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
+                          className="grid size-8 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
                           title="تحريك لأسفل"
+                          aria-label="تحريك لأسفل"
                         >
                           ▼
                         </button>
@@ -431,8 +434,9 @@ export default function PresentationBuilderClient({
                             e.stopPropagation();
                             handleRemoveSlide(idx);
                           }}
-                          className="p-1 hover:bg-red-100 dark:hover:bg-red-950 text-red-600 rounded-md"
+                          className="grid size-8 place-items-center hover:bg-red-100 dark:hover:bg-red-950 text-red-600 rounded-md"
                           title="حذف"
+                          aria-label="حذف الشريحة"
                         >
                           <Trash2 size={13} />
                         </button>
@@ -528,6 +532,7 @@ export default function PresentationBuilderClient({
                     الفئة المستهدفة
                   </label>
                   <select
+                    aria-label="الفئة المستهدفة"
                     value={audience}
                     onChange={(e) => setAudience(e.target.value)}
                     className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
@@ -547,6 +552,7 @@ export default function PresentationBuilderClient({
                     عدد الشرائح
                   </label>
                   <select
+                    aria-label="عدد الشرائح"
                     value={slidesCount}
                     onChange={(e) => setSlidesCount(Number(e.target.value))}
                     className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
@@ -567,6 +573,7 @@ export default function PresentationBuilderClient({
                     أسلوب الشرح
                   </label>
                   <select
+                    aria-label="أسلوب العرض"
                     value={style}
                     onChange={(e) => setStyle(e.target.value)}
                     className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"

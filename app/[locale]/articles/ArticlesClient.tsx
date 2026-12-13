@@ -178,7 +178,8 @@ export default function ArticlesClient() {
             <button
               key={cat.key}
               onClick={() => setSelectedCategory(cat.key)}
-              className={`px-0.5 py-0.25 rounded-full text-sm font-semibold transition-all duration-200 ${
+              aria-pressed={selectedCategory === cat.key}
+              className={`min-h-9 px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 ${
                 selectedCategory === cat.key
                   ? "bg-amber-600 text-white shadow-md shadow-amber-600/30 scale-105"
                   : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"

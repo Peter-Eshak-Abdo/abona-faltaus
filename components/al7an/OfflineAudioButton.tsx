@@ -124,8 +124,10 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
           <span>{t('readyBtn')}</span>
         </span>
         <button
+          type="button"
           onClick={handleDelete}
-          className="p-1 text-neutral-400 hover:text-red-400 hover:bg-red-950/40 rounded-full transition-colors"
+          aria-label={t('deleteBtn')}
+          className="grid size-9 place-items-center text-neutral-400 hover:text-red-400 hover:bg-red-950/40 rounded-full transition-colors"
           title={t('deleteBtn')}
         >
           <Trash2 size={13} />
@@ -136,9 +138,10 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
 
   return (
     <button
+      type="button"
       onClick={handleDownload}
       disabled={isDownloading}
-      className={`flex items-center gap-0.25 text-xs px-0.5 py-0.25 rounded-full font-medium transition-all shadow-xs ${
+      className={`flex min-h-9 items-center gap-1 text-xs px-3 py-1 rounded-full font-medium transition-all shadow-xs ${
         isDownloading
           ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-wait"
           : "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-700 hover:border-neutral-500 active:scale-95"

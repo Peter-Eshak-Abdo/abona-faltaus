@@ -96,7 +96,7 @@ export default function CopticCalendarPage() {
                 <CalendarIcon className="w-20 h-20" />
                 التقويم القبطي الأرثوذكسي الشامل
               </h1>
-              <p className="text-xs text-stone-500 dark:text-neutral-400">
+              <p className="text-xs text-stone-600 dark:text-neutral-400">
                 الأعياد، الأصوام، والطقوس الكنسية للأعوام 2025 — 2030م (1742 — 1746 للشهداء)
               </p>
             </div>
@@ -187,7 +187,7 @@ export default function CopticCalendarPage() {
                   <h2 className="text-xl font-black text-[#4A0012] dark:text-amber-400">
                     {MONTH_NAMES_AR[selectedMonth - 1]} {selectedYear}
                   </h2>
-                  <p className="text-xs text-stone-500 dark:text-neutral-400 font-medium mt-2">
+                  <p className="text-xs text-stone-600 dark:text-neutral-400 font-medium mt-2">
                     الشهر {selectedMonth} من السنة الميلادية
                   </p>
                 </div>
@@ -225,7 +225,7 @@ export default function CopticCalendarPage() {
                           <span className="text-xl font-black text-stone-900 dark:text-white font-mono">
                             {day.gregorianDate.getDate()}
                           </span>
-                          <span className="text-xs font-bold text-stone-500 dark:text-neutral-400">
+                          <span className="text-xs font-bold text-stone-600 dark:text-neutral-400">
                             {day.dayOfWeekAr}
                           </span>
                         </div>
@@ -303,7 +303,7 @@ export default function CopticCalendarPage() {
                           <span className="block text-base font-black text-stone-900 dark:text-white font-mono">
                             {evt.gregorianDate.getDate()}
                           </span>
-                          <span className="block text-[11px] font-bold text-stone-500 dark:text-neutral-400">
+                          <span className="block text-[11px] font-bold text-stone-600 dark:text-neutral-400">
                             {MONTH_NAMES_AR[evt.gregorianDate.getMonth()]}
                           </span>
                         </div>
@@ -315,7 +315,7 @@ export default function CopticCalendarPage() {
                             </h4>
                             {getFeastBadge(evt.feastType)}
                           </div>
-                          <p className="text-xs text-stone-500 dark:text-neutral-400">
+                          <p className="text-xs text-stone-600 dark:text-neutral-400">
                             {evt.dayOfWeekAr} • {evt.copticDate.day} {evt.copticDate.monthNameAr} ({evt.copticDate.year} ش) • طقس {evt.tuneNameAr}
                           </p>
                         </div>
@@ -363,11 +363,11 @@ export default function CopticCalendarPage() {
 
               <div className="space-y-2 py-2 border-y border-stone-100 dark:border-neutral-800 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-500 dark:text-neutral-400 font-medium">الطقس الكنسي:</span>
+                  <span className="text-stone-600 dark:text-neutral-400 font-medium">الطقس الكنسي:</span>
                   <span className="font-bold text-amber-700 dark:text-amber-400">طقس {activeDay.tuneNameAr}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-500 dark:text-neutral-400 font-medium">حالة الصوم:</span>
+                  <span className="text-stone-600 dark:text-neutral-400 font-medium">حالة الصوم:</span>
                   <span className="font-bold">
                     {activeDay.isFastingDay ? (
                       <span className="text-purple-700 dark:text-purple-300">{activeDay.fastingNoteAr || "صوم مقدس"}</span>
@@ -379,7 +379,7 @@ export default function CopticCalendarPage() {
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-500 dark:text-neutral-400 font-medium">الموسم:</span>
+                  <span className="text-stone-600 dark:text-neutral-400 font-medium">الموسم:</span>
                   <span className="font-bold text-stone-800 dark:text-neutral-200">{activeDay.seasonAr}</span>
                 </div>
               </div>

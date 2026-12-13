@@ -125,7 +125,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
           </div>
         )}
         {showCoptic && content.coptic && (
-          <div className={`font-coptic text-blue-900 leading-loose text-base/4 ${isGrid ? 'text-center md:text-left' : 'text-center'}`}>
+          <div lang="cop" dir="ltr" className={`font-coptic text-blue-900 leading-loose text-base/4 ${isGrid ? 'text-center md:text-left' : 'text-center'}`}>
             {content.coptic}
           </div>
         )}
@@ -174,7 +174,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
                 {block.title && (
                   <div className="bg-amber-50 border border-amber-100 p-2 rounded text-center mx-auto w-fit">
                     {showArabic && block.title.arabic && <h4 className="font-bold text-gray-800">{block.title.arabic}</h4>}
-                    {showCoptic && block.title.coptic && <p className="font-coptic text-blue-800">{block.title.coptic}</p>}
+                    {showCoptic && block.title.coptic && <p lang="cop" dir="ltr" className="font-coptic text-blue-800">{block.title.coptic}</p>}
                     {showEnglish && block.title.english && <p className="text-sm text-gray-500">{block.title.english}</p>}
                   </div>
                 )}
@@ -250,7 +250,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
 
           {/* Header */}
           <header className="bg-blue-50 p-2 text-center border-b">
-            {showCoptic && pageTitle.coptic && <h1 className="text-2xl font-bold font-coptic text-blue-900">{pageTitle.coptic}</h1>}
+            {showCoptic && pageTitle.coptic && <h1 lang="cop" dir="ltr" className="text-2xl font-bold font-coptic text-blue-900">{pageTitle.coptic}</h1>}
             {showArabic && pageTitle.arabic && <h2 className="text-xl font-bold font-serif text-gray-800">{pageTitle.arabic}</h2>}
             {showEnglish && pageTitle.english && <h3 className="text-sm text-gray-500">{pageTitle.english}</h3>}
           </header>

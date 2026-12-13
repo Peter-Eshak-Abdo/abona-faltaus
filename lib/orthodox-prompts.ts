@@ -55,29 +55,10 @@ export const ICON_STYLES: Record<IconStyleType, StyleDefinition> = {
     badge: "د. إيساك فانوس (قبطي أرثوذكسي)",
     samplePrompt: "السيدة العذراء مريم تحمل الطفل يسوع المسيح محاطة بالملاكين ميخائيل وغبريال",
     previewGradient: "from-amber-600/30 via-yellow-600/20 to-amber-950/40",
-    systemDirective: `Neo-Coptic Orthodox sacred icon, authentic canon of Dr. Isaac Fanous school and ancient Coptic theology.
-CANONICAL COPTIC ICONOGRAPHIC LAWS:
-1. PERSPECTIVE: Strictly 2D flat spiritual perspective. Non-linear vanishing point. Spiritual depth prioritized over worldly physical spatial illusion. No secular 3D drop shadows.
-2. FACIAL FEATURES:
-   - Large prominent almond spiritual eyes expressing heavenly contemplation and divine perception.
-   - Small quiet mouth symbolizing sacred silence, keeping divine mysteries, and speaking through prayer.
-   - Upright balanced head showing spiritual stability and eternal steadfastness before God.
-   - Serene peaceful subtle smile of interior divine peace, never showing teeth.
-   - Holy garments rendered as draperies of uncreated light, without physical muscular contours.
-3. CANONICAL LITURGICAL COLORS:
-   - White: Purity and divine radiance.
-   - Red: Salvation, martyrs blood, and divine glory.
-   - Bright Green: Life, renewal, and resurrection power.
-   - Deep Celestial Blue: Eternal heaven and divine glory.
-   - Imperial Purple: Union with God and spiritual sovereignty.
-   - Earthy Brown: Monastic asceticism and humility.
-   - Luminous Gold: Uncreated divine light, the Heavenly Kingdom, and eternity.
-4. SACRED SYMBOLS:
-   - Perfectly circular pure gold halo with engraved Coptic Cross.
-   - Hand formed in the canonical Coptic blessing gesture (IC XC fingers).
-   - Holy Gospel book or martyr cross held firmly.
-   - Egg tempera brushwork on seasoned wooden panel texture.`,
-    negativePrompt: `3D render, 3D CGI, photorealistic, realistic skin pores, drop shadows, cast shadows, secular lighting, western renaissance style, baroque, smiling with teeth, mouth open, muscular anatomical definition, anime, modern clothes, glowing neon, fantasy RPG, text, letters, watermark, signature, deformed hands, extra fingers.`,
+    // What the image model reads. Written as a description, not as rules: image models paint the words they are
+    // given, so it never mentions text, letters or inscriptions (the app overlays the Coptic title as real text).
+    systemDirective: `Neo-Coptic Orthodox icon in the school of Dr. Isaac Fanous, egg tempera on a gessoed wooden panel. Frontal, hieratic, still figures built on a geometric grid of circles and straight lines; bold dark contour lines; colour laid in flat unmodelled fields; earthen palette of ochre, sienna and umber with lapis blue, cinnabar red and white accents on a flat ochre-gold ground. Rounded heads, large almond eyes, long thin nose, small closed mouth, calm serene gaze; small stylised hands and feet; garments drawn as simple geometric folds without muscular anatomy. Flat gold disc halo behind each holy head. Two-dimensional spiritual space without cast shadows or vanishing-point perspective; symbolic scale with the holiest figure largest; little or no landscape, architecture only as simple shapes; clean plain background.`,
+    negativePrompt: `3D render, 3D CGI, photorealistic, realistic skin pores, drop shadows, cast shadows, secular lighting, western renaissance style, baroque, smiling with teeth, mouth open, muscular anatomical definition, anime, modern clothes, glowing neon, fantasy RPG, text, letters, pseudo letters, gibberish inscription, watermark, signature, deformed hands, extra fingers, floating ring halo, halo seen at an angle, cross in the halo of a saint, rosary, sacred heart, catholic holy card, stained glass window, gothic architecture, soft airbrush gradients, realistic landscape background.`,
   },
   byzantine: {
     id: "byzantine",
@@ -162,17 +143,19 @@ export function buildEnhancedOrthodoxPrompt(
   let specificGuidance = "";
   if (saint) {
     if (style === "coptic") {
-      specificGuidance = `Subject: ${saint.copticPromptGuidance}. Canonical Inscription: "${saint.copticTitleInscription}". Liturgical Colors: ${saint.canonicalColors.tunic}, ${saint.canonicalColors.mantle}. Key Attributes: ${saint.keyAttributes.join(", ")}.`;
+      specificGuidance = `Subject: ${saint.copticPromptGuidance}. Liturgical Colors: ${saint.canonicalColors.tunic}, ${saint.canonicalColors.mantle}. Key Attributes: ${saint.keyAttributes.join(", ")}.`;
     } else if (style === "byzantine") {
-      specificGuidance = `Subject: ${saint.byzantinePromptGuidance}. Canonical Inscription: "${saint.copticTitleInscription}". Key Attributes: ${saint.keyAttributes.join(", ")}.`;
+      specificGuidance = `Subject: ${saint.byzantinePromptGuidance}. Key Attributes: ${saint.keyAttributes.join(", ")}.`;
     } else {
       specificGuidance = `Subject: ${saint.arabicName} in sacred Orthodox realism. Key Attributes: ${saint.keyAttributes.join(", ")}.`;
     }
   }
 
   const prompt = userQuery.trim();
+  // Only Christ's halo carries a cross (cruciform nimbus); the Theotokos, angels and saints have a plain halo.
+  const halo = saint?.category === "christ" ? "gold cruciform halo" : "plain gold disc halo";
   const rules = theologicalGuardrails
-    ? "Strict canonical Orthodox iconography rules: authentic respectful facial features, large almond spiritual eyes, correct Coptic cross halo, no distortion, precise sacred symbolism."
+    ? `Reverent canonical Orthodox iconography: dignified faces, large almond eyes, ${halo}, correct anatomy, precise sacred symbolism.`
     : "";
 
   const finalPrompt = `${styleDef.systemDirective}\n\n${specificGuidance ? `Canonical Subject: ${specificGuidance}\n` : ""}User Details: ${prompt}.\nComposition: Symmetrical sacred icon composition, reverent holy atmosphere. ${rules}`;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
+import { temperatureFor, thinkingFor } from "@/lib/ai-models";
 import { NotesSystemPrompt } from "@/lib/notes-prompt";
 import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
@@ -149,9 +150,10 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
       try {
         const response = await generateText({
           model: google(modelName),
+          providerOptions: thinkingFor(modelName),
           system: systemPrompt,
           prompt: userPrompt,
-          temperature: 0.6,
+          temperature: temperatureFor(modelName, 0.6),
         });
 
         if (response.text) {

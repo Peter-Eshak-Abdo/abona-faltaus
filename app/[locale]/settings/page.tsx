@@ -6,6 +6,7 @@ import { useIsClient, useOnlineStatus } from "@/lib/use-stored-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { User, Bell, Palette, HardDrive, WifiOff, Languages } from "lucide-react";
 import { useTheme } from "next-themes";
@@ -239,8 +240,9 @@ export default function SettingsView() {
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <span className="font-medium">{t("chooseTheme")}</span>
+              <label htmlFor="settings-theme" className="font-medium">{t("chooseTheme")}</label>
               <select
+                id="settings-theme"
                 value={theme}
                 onChange={(e) => setTheme(e.target.value)}
                 className="bg-white dark:bg-zinc-800 border rounded-lg p-1 outline-none focus:ring-2 ring-blue-500"
@@ -265,29 +267,29 @@ export default function SettingsView() {
                 <p className="font-bold text-blue-900 dark:text-blue-100">{t("notificationsMain")}</p>
                 <p className="text-sm text-blue-700 dark:text-blue-300">{t("notificationsMainHint")}</p>
               </div>
-              <button
-                onClick={toggleMainSubscription}
-                className={`w-5 h-2 rounded-full transition-all relative ${isOptedIn ? 'bg-green-500' : 'bg-gray-400'}`}
-              >
-                <span className={`top-1/2 -translate-y-1/2 absolute w-1.5 h-1.5 bg-white rounded-full transition-all ${isOptedIn ? 'left-1' : 'right-1'}`} />
-              </button>
+              <Switch
+                checked={isOptedIn}
+                onCheckedChange={() => toggleMainSubscription()}
+                aria-label={t("notificationsMain")}
+                className="shrink-0 data-[state=checked]:bg-green-600"
+              />
             </div>
 
-            <div className="grid gap-1 transition-opacity" style={{ opacity: isOptedIn ? 1 : 0.5 }}>
-              <p className="text-sm font-semibold text-gray-500">{t("notificationsCustomize")}</p>
+            <div className="grid gap-1 transition-opacity" style={{ opacity: isOptedIn ? 1 : 0.75 }}>
+              <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">{t("notificationsCustomize")}</p>
               {NOTIFICATION_CATEGORIES.map((cat) => (
                 <div key={cat.id} className="flex items-center justify-between p-1 border-b border-black/5 dark:border-white/5 last:border-0">
                   <div>
                     <p className="font-medium dark:text-gray-200">{cat.name}</p>
-                    <p className="text-xs text-gray-500">{cat.desc}</p>
+                    <p className="text-xs text-gray-700 dark:text-gray-300">{cat.desc}</p>
                   </div>
-                  <button
+                  <Switch
                     disabled={!isOptedIn}
-                    onClick={() => toggleTag(cat.id)}
-                    className={`w-5 h-2 rounded-full transition-all relative ${tags[cat.id] === 'true' && isOptedIn ? 'bg-blue-500' : 'bg-gray-300 dark:bg-gray-700'}`}
-                  >
-                    <span className={`top-1/2 -translate-y-1/2 absolute w-1.5 h-1.5 bg-white rounded-full transition-all ${tags[cat.id] === 'true' && isOptedIn ? 'left-1' : 'right-1'}`} />
-                  </button>
+                    checked={tags[cat.id] === 'true' && isOptedIn}
+                    onCheckedChange={() => toggleTag(cat.id)}
+                    aria-label={cat.name}
+                    className="shrink-0 data-[state=checked]:bg-blue-600"
+                  />
                 </div>
               ))}
             </div>
@@ -299,16 +301,17 @@ export default function SettingsView() {
           <CardHeader><CardTitle className="flex items-center gap-1"><User className="w-12 h-12 text-green-500" /> {t("profile")}</CardTitle></CardHeader>
           <CardContent className="space-y-1">
             <div className="space-y-1">
-              <Label>{t("displayName")}</Label>
+              <Label htmlFor="settings-display-name">{t("displayName")}</Label>
               <Input
+                id="settings-display-name"
                 value={settings.displayName}
                 onChange={(e) => setSettings({ ...settings, displayName: e.target.value })}
                 className="bg-white/50 dark:bg-black/20"
               />
             </div>
             <div className="space-y-1 text-left" dir="ltr">
-              <Label className="block text-left">{t("emailReadOnly")}</Label>
-              <Input value={settings.email} disabled className="opacity-60" />
+              <Label htmlFor="settings-email" className="block text-left">{t("emailReadOnly")}</Label>
+              <Input id="settings-email" value={settings.email} disabled className="opacity-60" />
             </div>
             <div className="pt-4 border-t border-black/5 dark:border-white/5 space-y-2">
               <Link
