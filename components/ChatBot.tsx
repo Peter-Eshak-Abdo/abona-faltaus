@@ -94,7 +94,8 @@ export default function ChatBot() {
         .from("conversations")
         .select("*")
         .eq("user_id", userId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(100);
       if (data) {
         setConvs(data);
         localStorage.setItem(CACHE_KEY, JSON.stringify(data)); // حفظ للأوفلاين
@@ -150,7 +151,8 @@ export default function ChatBot() {
       .from("messages")
       .select("*")
       .eq("conversation_id", id)
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .limit(500);
 
     if (msgs) {
       setMessages(msgs.map((m) => ({ id: m.id, role: m.role, content: m.content })));

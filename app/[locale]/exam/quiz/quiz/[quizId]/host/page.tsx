@@ -89,7 +89,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
         const { data: gs } = await supabase.from("game_state").select("*").eq("quiz_id", actualQuizId).single();
         setGameState(gs);
 
-        const { data: grps } = await supabase.from("quiz_groups").select("*").eq("quiz_id", actualQuizId);
+        const { data: grps } = await supabase.from("quiz_groups").select("*").eq("quiz_id", actualQuizId).limit(200);
         setGroups(grps || []);
       }
 
@@ -111,7 +111,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
     const groupsChannel = supabase.channel(`groups-${actualQuizId}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'quiz_groups', filter: `quiz_id=eq.${actualQuizId}` },
         () => {
-          supabase.from("quiz_groups").select("*").eq("quiz_id", actualQuizId).then((res) => setGroups(res.data || []));
+          supabase.from("quiz_groups").select("*").eq("quiz_id", actualQuizId).limit(200).then((res) => setGroups(res.data || []));
         })
       .subscribe();
 

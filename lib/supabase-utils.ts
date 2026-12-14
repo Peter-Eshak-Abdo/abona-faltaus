@@ -308,6 +308,7 @@ export const getQuizGroups = (
     .select("*")
     .eq("quiz_id", quizId)
     .order("joined_at", { ascending: true })
+    .limit(200)
     .then(({ data }) => {
       if (data) callback(data as unknown as Group[]);
     });
@@ -330,6 +331,7 @@ export const getQuizGroups = (
           .select("*")
           .eq("quiz_id", quizId)
           .order("joined_at", { ascending: true })
+          .limit(200)
           .then(({ data }) => {
             if (data) callback(data as unknown as Group[]);
           });
@@ -455,7 +457,8 @@ export const getQuestionResponses = async (
     .from("quiz_responses")
     .select("*")
     .eq("quiz_id", quizId)
-    .eq("question_index", questionIndex);
+    .eq("question_index", questionIndex)
+    .limit(500);
   return data || [];
 };
 
@@ -476,7 +479,8 @@ export const getTrashedQuizzes = async (userId: string) => {
     .from("trashed_quizzes")
     .select("*")
     .eq("created_by", userId)
-    .order("deleted_at", { ascending: false });
+    .order("deleted_at", { ascending: false })
+    .limit(200);
 
   return (data || []).map(
     (t: {

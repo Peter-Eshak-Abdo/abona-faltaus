@@ -35,7 +35,7 @@ export default function FavoritesPage() {
         // 2. مزامنة مع Supabase لو المستخدم مسجل دخول
         const { data: session } = await supabase.auth.getSession();
         if (session?.session) {
-          const { data: onlineFavs } = await supabase.from("bible_favorites").select("*");
+          const { data: onlineFavs } = await supabase.from("bible_favorites").select("book_idx, chapter_idx, verse_num").limit(5000);
           if (onlineFavs) {
             favs = (onlineFavs as FavRow[]).map((f) => ({ bIdx: f.book_idx, cIdx: f.chapter_idx, vNum: f.verse_num }));
             setFavorites(favs);
