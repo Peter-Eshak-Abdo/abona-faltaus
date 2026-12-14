@@ -93,10 +93,20 @@ const withPWA = withPWAInit({
           cacheableResponse: { statuses: [0, 200] },
         },
       },
-      // ===== أصول ثابتة محلية (صور، صوتيات، JSON) =====
+      // ===== صوتيات محلية: كاش لنسخ كاملة فقط + دعم Range للتقديم والتأخير =====
       {
-        urlPattern:
-          /\.(?:png|jpg|jpeg|svg|gif|ico|webp|avif|mp3|wav|ogg|m4a|pdf)$/,
+        urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.(?:mp3|wav|ogg|m4a)$/i.test(url.pathname),
+        handler: "CacheFirst",
+        options: {
+          cacheName: "local-audio-v2",
+          expiration: { maxEntries: 120, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          cacheableResponse: { statuses: [200] },
+          rangeRequests: true,
+        },
+      },
+      // ===== أصول ثابتة محلية (صور، PDF) =====
+      {
+        urlPattern: /\.(?:png|jpg|jpeg|svg|gif|ico|webp|avif|pdf)$/,
         handler: "CacheFirst",
         options: {
           cacheName: "static-assets-cache",
@@ -170,13 +180,15 @@ const withPWA = withPWAInit({
         urlPattern: /^https:\/\/pub-08244638454a477bbf9f9548b1fdb3b5\.r2\.dev\/.*/,
         handler: "CacheFirst",
         options: {
-          cacheName: "archive-audio-cache",
+          // Must match lib/audio-cache.ts. Only complete readable 200s: opaque (status 0) no-cors
+          // 206 fragments from <audio> were cached as whole files and broke playback (416).
+          cacheName: "hymn-audio-v2",
           expiration: {
             maxEntries: 500,
             maxAgeSeconds: 60 * 60 * 24 * 365 * 5,
           },
           cacheableResponse: {
-            statuses: [0, 200],
+            statuses: [200],
           },
           rangeRequests: true,
         },
@@ -186,13 +198,15 @@ const withPWA = withPWAInit({
         urlPattern: /^https:\/\/archive\.org\/download\/.*/,
         handler: "CacheFirst",
         options: {
-          cacheName: "archive-audio-cache",
+          // Must match lib/audio-cache.ts. Only complete readable 200s: opaque (status 0) no-cors
+          // 206 fragments from <audio> were cached as whole files and broke playback (416).
+          cacheName: "hymn-audio-v2",
           expiration: {
             maxEntries: 500,
             maxAgeSeconds: 60 * 60 * 24 * 365 * 5,
           },
           cacheableResponse: {
-            statuses: [0, 200],
+            statuses: [200],
           },
           rangeRequests: true,
         },
@@ -203,6 +217,10 @@ const withPWA = withPWAInit({
 
 
 const isDev = process.env.NODE_ENV !== "production";
+// The Vercel Toolbar (vercel.live) is a preview-deployment tool: production keeps a strict CSP
+// (disable the toolbar for Production in Vercel > Project Settings so it is not injected there).
+const allowVercelLive = process.env.VERCEL_ENV === "preview";
+const vercelLive = allowVercelLive ? " https://vercel.live" : "";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -218,6 +236,9 @@ const nextConfig = {
       { protocol: "https", hostname: "via.placeholder.com" },
       { protocol: "https", hostname: "firebasestorage.googleapis.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
+      // OAuth avatars (Google serves from several lhN hosts; Facebook from fbsbx).
+      { protocol: "https", hostname: "*.googleusercontent.com" },
+      { protocol: "https", hostname: "platform-lookaside.fbsbx.com" },
       { protocol: "https", hostname: "archive.org" },
       {
         protocol: "https",
@@ -252,14 +273,14 @@ const nextConfig = {
             // moving to nonces is tracked in AUDIT_REPORT.md. 'unsafe-eval' is dropped in production.
             value: [
               "default-src 'self'",
-              `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ""}https://cdn.onesignal.com https://onesignal.com https://*.onesignal.com https://va.vercel-scripts.com https://vercel.live https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.googleadservices.com blob:`,
-              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ""}https://cdn.onesignal.com https://onesignal.com https://*.onesignal.com https://va.vercel-scripts.com${vercelLive} https://www.googletagmanager.com https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.googleadservices.com blob:`,
+              `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com${vercelLive}`,
               "font-src 'self' data: https://fonts.gstatic.com",
               "img-src 'self' data: blob: https:",
               "media-src 'self' data: blob: https:",
               "connect-src 'self' https: wss:",
               "worker-src 'self' blob:",
-              "frame-src 'self' https://onesignal.com https://*.onesignal.com https://googleads.g.doubleclick.net https://www.youtube.com",
+              `frame-src 'self' https://onesignal.com https://*.onesignal.com https://googleads.g.doubleclick.net https://www.youtube.com${vercelLive}`,
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
