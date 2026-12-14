@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { htmlToPlainText } from "@/lib/strip-tags";
+import { egyptToday } from "@/lib/egypt-date";
 
 interface SynaxariumStory {
   id: string;
@@ -66,7 +67,7 @@ export default function SynaxariumPage() {
   );
 
   // Current today coptic info
-  const todayCoptic = useMemo(() => getCopticDate(new Date()), []);
+  const todayCoptic = useMemo(() => getCopticDate(egyptToday()), []);
 
   // Selection states
   const [selectedMonth, setSelectedMonth] = useState<number>(todayCoptic.month);

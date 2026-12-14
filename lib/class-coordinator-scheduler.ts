@@ -108,7 +108,7 @@ export function generateClassSchedule(
   const schedule: ScheduledMeeting[] = [];
 
   meetingDates.forEach((dateObj, weekIdx) => {
-    const dateStr = dateObj.toISOString().split("T")[0];
+    const dateStr = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, "0")}-${String(dateObj.getDate()).padStart(2, "0")}`;
     const meetingWeek = weekIdx + 1;
     const meetingSlots: ScheduledSlot[] = [];
     const servantsAssignedThisMeeting = new Set<string>();

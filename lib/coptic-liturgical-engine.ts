@@ -6,6 +6,7 @@
 // zone or DST. Easter is computed with the Alexandrian (Julian) computus, exact for any year.
 
 import { COPTIC_MONTHS, copticToJDN, getCopticDate, gregorianToJDN, jdnToCoptic, type CopticDate } from "./coptic-date";
+import { egyptToday } from "./egypt-date";
 
 export type LiturgicalTune = "annual" | "joyful" | "kiahk" | "lent" | "shaanine" | "mourning";
 export type LiturgicalSeason =
@@ -251,7 +252,7 @@ function resolveCore(jdn: number, weekday: number, c: CopticDate, gYear: number)
 }
 
 /** Full liturgical description of a civil date. */
-export function getLiturgicalDay(date: Date = new Date()): LiturgicalDay {
+export function getLiturgicalDay(date: Date = egyptToday()): LiturgicalDay {
   const gYear = date.getFullYear();
   const jdn = gregorianToJDN(gYear, date.getMonth() + 1, date.getDate());
   const weekday = (jdn + 1) % 7;

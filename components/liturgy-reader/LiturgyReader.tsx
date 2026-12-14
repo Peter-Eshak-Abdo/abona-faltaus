@@ -13,6 +13,7 @@ import { Skeleton } from "./Linked";
 import LoadBoundary from "./LoadBoundary";
 import OfflineSave from "./OfflineSave";
 import PartReader from "./PartReader";
+import { egyptToday } from "@/lib/egypt-date";
 import {
   DEFAULT_PREFS,
   PICKABLE_ROLES,
@@ -39,7 +40,7 @@ const dateOf = (iso: string) => {
 
 function initialDate(): Date {
   const param = new URLSearchParams(window.location.search).get("date");
-  return param && /^\d{4}-\d{2}-\d{2}$/.test(param) && !Number.isNaN(dateOf(param).getTime()) ? dateOf(param) : new Date();
+  return param && /^\d{4}-\d{2}-\d{2}$/.test(param) && !Number.isNaN(dateOf(param).getTime()) ? dateOf(param) : egyptToday();
 }
 
 /**

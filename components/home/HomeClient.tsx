@@ -26,13 +26,14 @@ import Widgets from "./Widgets";
 import { Trophy } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { getCopticDate as getCopticDateOf } from "@/lib/coptic-date";
+import { egyptToday } from "@/lib/egypt-date";
 
 const Background = dynamicImport(() => import("./Background"), { ssr: false });
 const MysteriousExperience = dynamicImport(() => import("./MysteriousExperience").then(m => m.MysteriousExperience), { ssr: false });
 const ServantOnboardingTour = dynamicImport(() => import("./ServantOnboardingTour"), { ssr: false });
 
 /** Today's Coptic date ("3 كيهك 1743 ش"), from the shared, tested converter. */
-const getCopticDate = () => getCopticDateOf(new Date()).formattedAr;
+const getCopticDate = () => getCopticDateOf(egyptToday()).formattedAr;
 
 /** Subset of GitHub's list-commits response used by the "last update" widget. */
 type GitHubCommit = { commit: { author: { name: string }; committer: { date: string }; message: string } };
