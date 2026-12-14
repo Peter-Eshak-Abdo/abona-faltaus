@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
+import { authCooldownSeconds, clearAuthFailures, cooldownMessage, isAuthRateLimitError, recordAuthFailure } from "@/lib/auth-throttle";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -31,6 +32,11 @@ export default function SignInPage() {
 
   const handleEmailSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    const wait = authCooldownSeconds("login");
+    if (wait > 0) {
+      setError(cooldownMessage(wait));
+      return;
+    }
     setLoading(true);
     setError("");
 
@@ -41,17 +47,21 @@ export default function SignInPage() {
       });
 
       if (error) {
+        const locked = recordAuthFailure("login");
         const msg = error.message.toLowerCase();
-        if (msg.includes("invalid login credentials")) {
+        if (isAuthRateLimitError(error) || locked > 0) {
+          setError(cooldownMessage(Math.max(locked, isAuthRateLimitError(error) ? 60 : 0)));
+        } else if (msg.includes("invalid login credentials")) {
           setError("البريد الإلكتروني أو كلمة المرور غير صحيحة");
         } else if (msg.includes("email not confirmed")) {
           setError("يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول.");
         } else {
-          setError(error.message || "حدث خطأ أثناء تسجيل الدخول");
+          setError("حدث خطأ أثناء تسجيل الدخول، حاول مرة أخرى.");
         }
         setLoading(false);
       } else {
-        router.push("/auth/profile");
+        clearAuthFailures("login");
+        router.replace("/auth/profile");
       }
     } catch {
       setError("حدث خطأ غير متوقع، يرجى المحاولة لاحقاً.");
