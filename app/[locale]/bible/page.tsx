@@ -3,6 +3,7 @@ import { useState, useEffect, useEffectEvent, useRef } from "react";
 import localforage from "@/lib/kv-store";
 import { loadBible, loadCopticBible, loadBibleSkeleton, loadBibleBook, isBookLoaded } from "@/lib/bible-utils";
 import { useTranslations } from "next-intl";
+import { useOnlineStatus } from "@/lib/use-stored-state";
 
 // Components
 import BibleLoading from "@/components/bible/BibleLoading";
@@ -20,6 +21,7 @@ export default function BibleReaderPage() {
   const [bibleData, setBibleData] = useState<BookObj[]>([]);
   const [language, setLanguage] = useState<"ar" | "cop">("ar");
   const [isLoading, setIsLoading] = useState(true);
+  const isOnline = useOnlineStatus();
   const [loadingStatus, setLoadingStatus] = useState(t('connectingServer'));
   const [loadProgress, setLoadProgress] = useState(0);
   const [tipIndex] = useState(0);
@@ -72,8 +74,8 @@ export default function BibleReaderPage() {
       }
       setIsLoading(false);
     } catch (error) {
-      console.error("Error loading bible language:", error);
-      setLoadingStatus("حدث خطأ، يرجى التأكد من الإنترنت وإعادة المحاولة.");
+      console.warn("Bible: could not load", targetLang, error);
+      setIsLoading(false); // shows the retry card instead of an endless spinner
     }
   };
 
@@ -166,8 +168,8 @@ export default function BibleReaderPage() {
       setIsLoading(false);
       isInitialized.current = true;
     } catch (error) {
-      console.error("Error during initialization:", error);
-      setLoadingStatus("حدث خطأ، يرجى التأكد من الإنترنت وإعادة المحاولة.");
+      console.warn("Bible: initialization failed", error);
+      setIsLoading(false); // shows the retry card instead of an endless spinner
     }
   });
 
@@ -225,7 +227,28 @@ export default function BibleReaderPage() {
       "يمكنك إضافة الآيات التي لمست قلبك إلى قائمة المفضلة.",]} />;
   }
 
-  if (!bibleData.length) return null;
+  if (!bibleData.length) {
+    // Never a blank page: offline before the Bible was ever opened, or the data could not be loaded.
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center p-4">
+        <div role="alert" className="max-w-md w-full rounded-2xl border border-border bg-card text-card-foreground p-6 text-center shadow-md">
+          <p className="text-lg font-bold mb-2">تعذّر تحميل الكتاب المقدس الآن</p>
+          <p className="text-sm text-muted-foreground mb-4">
+            {isOnline
+              ? "حدث خطأ أثناء التحميل. حاول مرة أخرى."
+              : "أنت غير متصل، والكتاب المقدس لم يُحفظ على هذا الجهاز بعد. افتحه مرة واحدة وأنت متصل ليعمل بعد ذلك بدون إنترنت."}
+          </p>
+          <button
+            type="button"
+            onClick={() => loadBibleByLanguage(language)}
+            className="rounded-full bg-primary text-primary-foreground px-6 py-2 font-bold hover:opacity-90"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen relative flex flex-col overflow-hidden bg-zinc-50/70 dark:bg-zinc-950/70 text-zinc-900 dark:text-zinc-100">

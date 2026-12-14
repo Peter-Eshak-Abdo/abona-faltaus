@@ -67,6 +67,16 @@ const withPWA = withPWAInit({
         },
       },
       // ===== API calls: NetworkOnly (الشات والـ AI لا يعملون أوفلاين) =====
+      // ===== أسئلة مراحل مسابقة الفارس: ثابتة لكل نسخة، تُفتح offline (التصحيح يبقى على السيرفر) =====
+      {
+        urlPattern: /\/api\/exam\/individual\/questions\?(?:stage|counts)=/,
+        handler: "StaleWhileRevalidate",
+        options: {
+          cacheName: "quiz-stages",
+          expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          cacheableResponse: { statuses: [200] },
+        },
+      },
       {
         urlPattern: /\/api\/.*/,
         handler: "NetworkOnly",
@@ -91,6 +101,21 @@ const withPWA = withPWAInit({
           networkTimeoutSeconds: 3, // إذا لم يرد السيرفر في 3 ثواني، يستخدم الكاش
           expiration: { maxEntries: 100, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
+          // A page reached through a redirect (next-intl sends a non-Arabic browser from /x to /en/x) is stored
+          // with `redirected: true`, and the browser refuses such a response for a navigation (ERR_FAILED
+          // offline). Store, and serve, a clean copy. Serialized into sw.js: keep these self-contained.
+          plugins: [
+            {
+              cacheWillUpdate: async ({ response }) =>
+                response && response.redirected
+                  ? new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers: response.headers })
+                  : response,
+              cachedResponseWillBeUsed: async ({ cachedResponse }) =>
+                cachedResponse && cachedResponse.redirected
+                  ? new Response(await cachedResponse.blob(), { status: cachedResponse.status, statusText: cachedResponse.statusText, headers: cachedResponse.headers })
+                  : cachedResponse,
+            },
+          ],
         },
       },
       // ===== صوتيات محلية: كاش لنسخ كاملة فقط + دعم Range للتقديم والتأخير =====
