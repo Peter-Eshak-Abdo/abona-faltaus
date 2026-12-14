@@ -49,6 +49,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   const [shuffleQuestions, setShuffleQuestions] = useState(false)
   const [shuffleChoices, setShuffleChoices] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const submitLockRef = useRef(false)
   const [isEditing, setIsEditing] = useState(false)
 
   // AI Generator Modal State
@@ -109,9 +110,12 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   }
 
   const validateAndSubmit = async () => {
+    // Synchronous guard: a double click lands before `isSubmitting` re-renders the button disabled.
+    if (submitLockRef.current) return;
     if (!title.trim()) return alert("يجب إدخال اسم المسابقة")
     if (questions.length === 0) return alert("يجب إضافة سؤال واحد على الأقل")
 
+    submitLockRef.current = true;
     setIsSubmitting(true)
     try {
       const { generateUniqueQuizCode } = await import("@/lib/supabase-utils");
@@ -174,8 +178,11 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
       onOpenChange(false);
     } catch (error) {
       console.error("Quiz save error:", error);
-      toast.error("حدث خطأ أثناء الحفظ");
-    } finally { setIsSubmitting(false) }
+      toast.error(errorMessage(error) || "حدث خطأ أثناء الحفظ");
+    } finally {
+      submitLockRef.current = false;
+      setIsSubmitting(false)
+    }
   }
 
   // 1. تحميل ملف Template
