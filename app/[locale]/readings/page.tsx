@@ -196,6 +196,8 @@ export default function KatamarosPage() {
       if (!res.ok) throw new Error("فشل توليد الصوت");
 
       const blob = await res.blob();
+      // An empty body would become an empty blob: URL, which the player rejects with a 416.
+      if (blob.size === 0) throw new Error("فشل توليد الصوت");
       const audioUrl = URL.createObjectURL(blob);
       audioUrlRef.current = audioUrl;
 
