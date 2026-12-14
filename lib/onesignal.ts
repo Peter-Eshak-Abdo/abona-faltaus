@@ -62,7 +62,7 @@ export async function sendAdminNotification({
   };
 
   try {
-    const res = await fetch("https://onesignal.com/api/v1/notifications", options);
+    const res = await fetch("https://onesignal.com/api/v1/notifications", { ...options, signal: AbortSignal.timeout(20_000) });
     const data = await res.json();
     return data;
   } catch (error) {
