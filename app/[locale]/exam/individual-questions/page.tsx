@@ -1,25 +1,21 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import BackButton from "@/components/navigation/BackButton";
+import { useEffect, useState } from "react";
+import { Link, useRouter } from "@/i18n/navigation";
 import { motion } from "framer-motion";
+import { Sparkles, Trophy, Clock, HelpCircle, ArrowRight, Play, Award, Layers, CheckCircle2, Lock, Star } from "lucide-react";
 import {
-  Sparkles,
-  Trophy,
-  Flame,
-  Clock,
-  HelpCircle,
-  ArrowRight,
-  Play,
-  Award,
-  Layers,
-  CheckCircle2
-} from "lucide-react";
-import {
-  QUIZ_CATEGORIES,
+  EMPTY_STAGE_PROGRESS,
   LEVEL_BADGES,
-  type QuestionCounts
+  QUIZ_CATEGORIES,
+  QUIZ_STAGE_COUNT,
+  STAGES_PER_TIER,
+  STAGE_PASS_RATIO,
+  STAGE_PROGRESS_KEY,
+  isStageUnlocked,
+  tierOfStage,
+  type QuestionCounts,
+  type StageProgress,
 } from "@/lib/church-quiz-levels";
 import { useStoredState } from "@/lib/use-stored-state";
 
@@ -39,24 +35,19 @@ const DEFAULT_STATS: UserStats = {
   highestStreak: 0,
 };
 
+const TIERS = [1, 2, 3, 4, 5] as const;
+
 export default function IndividualQuestionsHub() {
   const router = useRouter();
-
-  // User Profile & Stats from localStorage
   const [userStats] = useStoredState<UserStats>("church_quiz_user_profile", DEFAULT_STATS);
+  const [progress] = useStoredState<StageProgress>(STAGE_PROGRESS_KEY, EMPTY_STAGE_PROGRESS);
+  const nextStage = Math.min(QUIZ_STAGE_COUNT, progress.highestPassed + 1);
+  const [openTier, setOpenTier] = useState<number | null>(null);
+  const shownTier = openTier ?? tierOfStage(nextStage);
 
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([
-    "coptic",
-    "hymns",
-    "history",
-    "bible",
-    "dogma",
-    "rites",
-  ]);
+  // Free practice (any subjects, one difficulty).
+  const [selectedCategories, setSelectedCategories] = useState<string[]>(QUIZ_CATEGORIES.map((c) => c.id));
   const [selectedLevel, setSelectedLevel] = useState<number>(1);
-  const [timeMode] = useState<number>(30); // seconds per question or total
-  const [questionCount] = useState<number>(10);
-  // Counts come from the server: the question bank (with answers) is not shipped to the browser.
   const [questionCounts, setQuestionCounts] = useState<QuestionCounts>({});
 
   useEffect(() => {
@@ -68,186 +59,224 @@ export default function IndividualQuestionsHub() {
 
   const toggleCategory = (catId: string) => {
     setSelectedCategories((prev) =>
-      prev.includes(catId)
-        ? prev.length > 1
-          ? prev.filter((c) => c !== catId)
-          : prev
-        : [...prev, catId]
+      prev.includes(catId) ? (prev.length > 1 ? prev.filter((c) => c !== catId) : prev) : [...prev, catId],
     );
   };
 
-  const handleStartGame = () => {
-    const params = new URLSearchParams();
-    params.set("level", selectedLevel.toString());
-    params.set("categories", selectedCategories.join(","));
-    params.set("count", questionCount.toString());
-    params.set("time", timeMode.toString());
+  const startStage = (stage: number) => router.push(`/exam/individual-questions/exam-individual?stage=${stage}`);
 
+  const startPractice = () => {
+    const params = new URLSearchParams({
+      level: String(selectedLevel),
+      categories: selectedCategories.join(","),
+      count: "10",
+      time: "30",
+    });
     router.push(`/exam/individual-questions/exam-individual?${params.toString()}`);
   };
 
-  const currentBadge =
-    LEVEL_BADGES.find((b) => b.level === userStats.currentLevel) || LEVEL_BADGES[0];
+  const currentBadge = LEVEL_BADGES.find((b) => b.level === tierOfStage(nextStage)) || LEVEL_BADGES[0];
+  const percent = Math.round((progress.highestPassed / QUIZ_STAGE_COUNT) * 100);
 
   return (
-    <div className="min-h-screen bg-linear-to-b from-slate-950 via-zinc-900 to-black text-white p-4 sm:p-8 font-sans" dir="rtl">
-      {/* Top Header */}
-      <div className="max-w-7xl mx-auto space-y-4">
-        {/* Navigation Bar */}
-        <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+    <div className="min-h-screen bg-background p-4 font-sans text-foreground sm:p-8" dir="rtl">
+      <div className="mx-auto max-w-7xl space-y-6">
+        {/* Navigation: a real link (router.back() re-entered the finished exam: back-button loop) */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
           <div className="flex items-center gap-4">
-            <BackButton
-              fallbackUrl="/exam"
-              className="p-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition flex items-center gap-2 text-xs font-bold"
-              title="رجوع للمسابقات"
+            <Link
+              href="/exam"
+              className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground transition hover:bg-muted"
             >
               <ArrowRight size={16} />
               <span>رجوع للمسابقات</span>
-            </BackButton>
-            <h1 className="text-xl sm:text-2xl font-black bg-linear-to-r from-amber-400 via-rose-400 to-cyan-400 bg-clip-text text-transparent flex items-center gap-4">
-              <Trophy className="text-amber-400" size={24} />
+            </Link>
+            <h1 className="flex items-center gap-3 text-xl font-black sm:text-2xl">
+              <Trophy className="text-primary-readable" size={24} />
               مسابقة الفارس الأرثوذكسي الفردية
             </h1>
           </div>
-
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-black">
-              <span>{userStats.totalScore} نقطة</span>
-              <Sparkles size={14} />
-            </div>
-            <div className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-bold">
-              <span>{currentBadge.icon} {currentBadge.nameAr}</span>
-            </div>
+          <div className="flex items-center gap-3 text-xs font-black">
+            <span className="flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-primary-foreground">
+              <Sparkles size={14} /> {userStats.totalScore} نقطة
+            </span>
+            <span className="hidden items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2 sm:flex">
+              {currentBadge.icon} {currentBadge.nameAr}
+            </span>
           </div>
         </div>
 
-        {/* Hero Card & Level Progress */}
-        <motion.div
-          initial={{ opacity: 0, y: 15 }}
+        {/* Progress */}
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="relative overflow-hidden rounded-3xl p-8 bg-linear-to-r from-blue-950/70 via-indigo-950/60 to-purple-950/70 border border-blue-500/20 shadow-2xl backdrop-blur-md"
+          className="rounded-3xl border border-border bg-card p-6 shadow-lg"
+          aria-labelledby="knight-progress"
         >
-          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="space-y-4 text-center md:text-right">
-              <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/10 border border-amber-400/30 text-amber-300 text-xs font-bold">
-                <Flame size={14} /> نظام المستويات والتحدي التراكمي
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white">
-                ارتقِ بمستواك الكنسي واجمع النقاط والأوسمة
+          <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
+            <div className="space-y-2 text-center md:text-start">
+              <h2 id="knight-progress" className="text-2xl font-black">
+                رحلة الفارس: {QUIZ_STAGE_COUNT} مرحلة
               </h2>
-              <p className="text-xs sm:text-sm text-zinc-300 max-w-xl leading-relaxed">
-                تحدَّ نفسك في مجالات الكنيسة الستة: القبطي، الألحان، تاريخ الآباء، الإنجيل، العقيدة، والطقوس. كل مستوى يفتح لك أسئلة غامضة وتحديات جديدة!
+              <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+                خمس رتب من خادم مبتدئ إلى شماس كامل، في كل رتبة {STAGES_PER_TIER} مرحلة من 10 أسئلة. أجب على{" "}
+                {Math.round(STAGE_PASS_RATIO * 100)}% صح لتفتح المرحلة التالية. الأسئلة مأخوذة من الكتاب المقدس والسنكسار
+                والتقويم القبطي وتراث الكنيسة.
               </p>
             </div>
-
-            {/* Level Selector Badges */}
-            <div className="flex flex-wrap items-center justify-center gap-4 bg-black/40 p-4 rounded-2xl border border-white/10">
-              {LEVEL_BADGES.map((badge) => {
-                const isSelected = selectedLevel === badge.level;
-                return (
-                  <button
-                    key={badge.level}
-                    onClick={() => setSelectedLevel(badge.level)}
-                    className={`flex flex-col items-center p-1 rounded-xl transition border text-xs font-bold relative ${
-                      isSelected
-                        ? "bg-amber-500/20 border-amber-400 text-amber-300 scale-105 shadow-md shadow-amber-500/20"
-                        : "bg-zinc-900/60 border-zinc-800 text-zinc-400 hover:border-zinc-600 hover:text-white"
-                    }`}
-                  >
-                    <span className="text-xl mb-2">{badge.icon}</span>
-                    <span className="text-[11px] font-black">{badge.nameAr.split(" ")[0]}</span>
-                    <span className="text-[9px] opacity-70">المستوى {badge.level}</span>
-                  </button>
-                );
-              })}
+            <div className="w-full max-w-xs space-y-2">
+              <div className="flex justify-between text-xs font-bold text-muted-foreground">
+                <span>اجتزت {progress.highestPassed} مرحلة</span>
+                <span>{percent}%</span>
+              </div>
+              <div className="h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="تقدم المراحل">
+                <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} />
+              </div>
+              <button
+                type="button"
+                onClick={() => startStage(nextStage)}
+                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-md transition hover:opacity-90 active:scale-98"
+                data-testid="continue-stage"
+              >
+                <Play size={16} /> {progress.highestPassed === 0 ? "ابدأ المرحلة الأولى" : `تابع: المرحلة ${nextStage}`}
+              </button>
             </div>
           </div>
-        </motion.div>
+        </motion.section>
 
-        {/* Categories Selection */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base sm:text-lg font-black flex items-center gap-2 text-zinc-200">
-              <Layers size={18} className="text-cyan-400" />
-              اختر المجالات الكنسية للتحدي:
-            </h3>
+        {/* Stage map */}
+        <section className="space-y-3" aria-labelledby="stage-map">
+          <h2 id="stage-map" className="flex items-center gap-2 text-lg font-black">
+            <Star size={18} className="text-primary-readable" /> خريطة المراحل
+          </h2>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="الرتب">
+            {TIERS.map((tier) => {
+              const badge = LEVEL_BADGES[tier - 1];
+              const first = (tier - 1) * STAGES_PER_TIER + 1;
+              const locked = !isStageUnlocked(progress, first);
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  role="tab"
+                  aria-selected={shownTier === tier}
+                  onClick={() => setOpenTier(tier)}
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                    shownTier === tier ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted"
+                  }`}
+                >
+                  <span>{badge.icon}</span>
+                  <span>{badge.nameAr}</span>
+                  {locked && <Lock size={12} aria-label="مغلقة" />}
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-10" role="tabpanel">
+            {Array.from({ length: STAGES_PER_TIER }, (_, i) => (shownTier - 1) * STAGES_PER_TIER + i + 1).map((stage) => {
+              const unlocked = isStageUnlocked(progress, stage);
+              const passed = stage <= progress.highestPassed;
+              const best = progress.best[String(stage)];
+              return (
+                <button
+                  key={stage}
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => startStage(stage)}
+                  aria-label={`المرحلة ${stage}${passed ? " (تم اجتيازها)" : unlocked ? "" : " (مغلقة)"}`}
+                  className={`relative flex aspect-square flex-col items-center justify-center rounded-xl border text-sm font-black transition ${
+                    passed
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : unlocked
+                        ? "border-primary bg-card text-foreground ring-2 ring-ring/40 hover:bg-muted"
+                        : "cursor-not-allowed border-border bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {unlocked ? stage : <Lock size={14} aria-hidden />}
+                  {best !== undefined && <span className="text-[10px] font-bold opacity-80">{Math.round(best * 100)}%</span>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* Free practice */}
+        <section className="space-y-4 rounded-3xl border border-border bg-card p-6" aria-labelledby="practice">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 id="practice" className="flex items-center gap-2 text-lg font-black">
+              <Layers size={18} className="text-primary-readable" /> تدريب حر
+            </h2>
             <button
+              type="button"
               onClick={() =>
-                setSelectedCategories(
-                  selectedCategories.length === QUIZ_CATEGORIES.length
-                    ? ["coptic"]
-                    : QUIZ_CATEGORIES.map((c) => c.id)
-                )
+                setSelectedCategories(selectedCategories.length === QUIZ_CATEGORIES.length ? ["coptic"] : QUIZ_CATEGORIES.map((c) => c.id))
               }
-              className="min-h-8 px-1 text-xs font-bold text-cyan-400 hover:underline"
+              className="min-h-8 px-1 text-xs font-bold text-primary-readable hover:underline"
             >
               {selectedCategories.length === QUIZ_CATEGORIES.length ? "إلغاء التحديد" : "تحديد الكل"}
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="flex flex-wrap gap-2" aria-label="الصعوبة">
+            {LEVEL_BADGES.map((badge) => (
+              <button
+                key={badge.level}
+                type="button"
+                onClick={() => setSelectedLevel(badge.level)}
+                aria-pressed={selectedLevel === badge.level}
+                className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  selectedLevel === badge.level ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"
+                }`}
+              >
+                <span>{badge.icon}</span> {badge.nameAr.split(" ")[0]} ({badge.level})
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {QUIZ_CATEGORIES.map((cat) => {
               const isChecked = selectedCategories.includes(cat.id);
               const qCount = questionCounts[`${selectedLevel}:${cat.id}`];
               return (
-                <div
+                <button
                   key={cat.id}
+                  type="button"
+                  aria-pressed={isChecked}
                   onClick={() => toggleCategory(cat.id)}
-                  className={`cursor-pointer p-1 rounded-2xl border transition-all duration-200 flex items-start gap-1 relative overflow-hidden ${
-                    isChecked
-                      ? `bg-linear-to-br ${cat.bgGradient} border-white/20 shadow-lg scale-101`
-                      : "bg-zinc-900/40 border-zinc-800/80 opacity-60 hover:opacity-100"
+                  className={`flex items-start gap-3 rounded-2xl border p-3 text-start transition ${
+                    isChecked ? "border-primary bg-background shadow-sm" : "border-border bg-muted opacity-75 hover:opacity-100"
                   }`}
                 >
-                  <div className="text-2xl p-4 rounded-xl bg-black/40 shrink-0">
-                    {cat.icon}
-                  </div>
-                  <div className="space-y-1 flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <h4 className={`text-sm font-bold truncate ${cat.color}`}>
-                        {cat.titleAr}
-                      </h4>
-                      {isChecked && <CheckCircle2 size={16} className="text-emerald-400" />}
-                    </div>
-                    <p className="text-[11px] text-zinc-400 line-clamp-2 leading-relaxed">
-                      {cat.description}
-                    </p>
-                    {qCount !== undefined && (
-                      <p className="text-[10px] font-bold text-zinc-500">{qCount} سؤال في هذا المستوى</p>
-                    )}
-                  </div>
-                </div>
+                  <span className="shrink-0 rounded-xl bg-muted p-3 text-2xl">{cat.icon}</span>
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="flex items-center justify-between">
+                      <span className="truncate text-sm font-bold">{cat.titleAr}</span>
+                      {isChecked && <CheckCircle2 size={16} className="text-primary-readable" />}
+                    </span>
+                    <span className="line-clamp-2 block text-xs leading-relaxed text-muted-foreground">{cat.description}</span>
+                    {qCount !== undefined && <span className="block text-xs font-bold text-muted-foreground">{qCount} سؤال</span>}
+                  </span>
+                </button>
               );
             })}
           </div>
-        </div>
 
-        {/* Game Rules & Start Button Bar */}
-        <div className="bg-zinc-900/80 border border-zinc-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
-          <div className="flex items-center gap-6 flex-wrap text-xs text-zinc-300 font-medium">
-            <div className="flex items-center gap-2">
-              <Clock size={15} className="text-amber-400" />
-              <span>مؤقت تفاعلي ذكي لكل سؤال</span>
+          <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-4 sm:flex-row">
+            <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-muted-foreground">
+              <span className="flex items-center gap-2"><Clock size={15} /> مؤقت لكل سؤال</span>
+              <span className="flex items-center gap-2"><Award size={15} /> نقاط تراكمية تُحفظ على جهازك</span>
+              <span className="flex items-center gap-2"><HelpCircle size={15} /> تلميحات وشرح بعد الإجابة</span>
             </div>
-            <div className="flex items-center gap-2">
-              <Award size={15} className="text-purple-400" />
-              <span>نقاط تراكمية وحفظ تلقائي في ملفك</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <HelpCircle size={15} className="text-cyan-400" />
-              <span>تلميحات غامضة وشرح بعد الإجابة</span>
-            </div>
+            <button
+              type="button"
+              onClick={startPractice}
+              disabled={selectedCategories.length === 0}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-10 py-3 text-sm font-black text-primary-foreground shadow-md transition hover:opacity-90 active:scale-98 disabled:opacity-50 sm:w-auto"
+            >
+              <Play size={16} /> ابدأ التدريب
+            </button>
           </div>
-
-          <button
-            onClick={handleStartGame}
-            disabled={selectedCategories.length === 0}
-            className="w-full sm:w-auto px-12 py-4 bg-linear-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white font-black rounded-2xl shadow-xl shadow-blue-500/20 text-sm flex items-center justify-center gap-2 transition active:scale-98 disabled:opacity-50"
-          >
-            <Play size={16} />
-            <span>انطلق في الامتحان الفردي</span>
-          </button>
-        </div>
+        </section>
       </div>
     </div>
   );

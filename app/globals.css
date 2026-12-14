@@ -389,6 +389,11 @@
 }
 
 /* 3. Utilities & Custom Components */
+/* Primary colour as TEXT on page surfaces (AA-checked per liturgical theme; --primary otherwise). */
+@utility text-primary-readable {
+  color: var(--liturgical-text-primary, var(--primary));
+}
+
 @layer utilities {
   .background-blur-overlay {
     @apply fixed inset-0 -z-10 pointer-events-none;

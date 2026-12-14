@@ -2,7 +2,7 @@ import { guardMutation } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { IndividualQuestionVerifySchema } from "@/lib/security-validation";
-import { COMPREHENSIVE_QUESTIONS_BANK } from "@/lib/church-quiz-bank";
+import { findQuizQuestion } from "@/lib/church-quiz-stages";
 
 export async function POST(request: Request) {
   const blocked = guardMutation(request, "exam-verify", { perMinute: 120, maxBytes: 8192 });
@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   const { questionId, selectedAnswer } = validation.data;
 
   // 3. Find question in master bank on server-side
-  const question = COMPREHENSIVE_QUESTIONS_BANK.find((q) => q.id === questionId);
+  const question = findQuizQuestion(questionId);
   if (!question) {
     return NextResponse.json({ error: "السؤال غير موجود" }, { status: 404 });
   }
