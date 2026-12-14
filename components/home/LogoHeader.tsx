@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import LiturgicalSeasonBadge from "@/components/liturgical/LiturgicalSeasonBadge";
 
 export default function LogoHeader() {
   const t = useTranslations("Common");
@@ -34,6 +35,7 @@ export default function LogoHeader() {
           />
         </div>
       </div>
+      <LiturgicalSeasonBadge className="mt-1" />
       {/* <div className="sm:hidden mt-1">
         <LanguageSwitcher compact />
       </div> */}

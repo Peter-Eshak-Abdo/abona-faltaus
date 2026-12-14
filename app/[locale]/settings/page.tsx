@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import LiturgicalThemePicker from "@/components/liturgical/LiturgicalThemePicker";
 import { User, Bell, Palette, HardDrive, WifiOff, Languages } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
@@ -254,6 +255,9 @@ export default function SettingsView() {
                 <option value="dark">{t("themeDark")}</option>
                 <option value="gold">{t("themeGold")}</option>
               </select>
+            </div>
+            <div className="mt-4 border-t border-border pt-4">
+              <LiturgicalThemePicker />
             </div>
           </CardContent>
         </Card>
