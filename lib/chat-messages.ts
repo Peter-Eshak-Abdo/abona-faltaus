@@ -26,3 +26,27 @@ export function toCoreMessages(messages: IncomingMessage[]): CoreChatMessage[] {
     content: messageText(m),
   }));
 }
+
+/**
+ * Keeps the conversation inside a token budget: the most recent `maxMessages` turns, each capped at
+ * `maxCharsPerMessage`, and at most `maxTotalChars` overall (oldest dropped first). The latest
+ * message is always kept. The history must start with a user turn (Gemini rejects a leading
+ * assistant turn), so a leading assistant message left by the cut is dropped too.
+ */
+export function trimHistory(
+  messages: CoreChatMessage[],
+  { maxMessages = 12, maxCharsPerMessage = 4000, maxTotalChars = 16000 } = {},
+): CoreChatMessage[] {
+  const capped = messages
+    .slice(-maxMessages)
+    .map((m) => (m.content.length > maxCharsPerMessage ? { ...m, content: `${m.content.slice(0, maxCharsPerMessage)}…` } : m));
+  const out: CoreChatMessage[] = [];
+  let total = 0;
+  for (let i = capped.length - 1; i >= 0; i--) {
+    total += capped[i].content.length;
+    if (out.length > 0 && total > maxTotalChars) break;
+    out.unshift(capped[i]);
+  }
+  while (out.length > 1 && out[0].role !== "user") out.shift();
+  return out.filter((m) => m.content.trim().length > 0 || m === out[out.length - 1]);
+}
