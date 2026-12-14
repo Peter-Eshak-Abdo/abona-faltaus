@@ -22,6 +22,15 @@ export function guardRateLimit(
 }
 
 /**
+ * Rate limit on an explicit key (e.g. `chat:user:<uuid>`) instead of the client IP — use it
+ * for per-account quotas that must hold even when the caller rotates IPs.
+ */
+export function guardKeyRateLimit(key: string, limit: number, windowMs = 60_000): NextResponse | null {
+  const result = checkRateLimit(key, { limit, windowMs });
+  return result.success ? null : rateLimitResponse(result.resetTime);
+}
+
+/**
  * Rejects requests whose declared Content-Length exceeds `maxBytes` (413).
  * Chunked uploads without Content-Length are not covered; platform limits apply there.
  */
@@ -29,6 +38,38 @@ export function guardBodySize(request: Request, maxBytes: number): NextResponse 
   const declared = Number(request.headers.get("content-length") ?? "0");
   if (Number.isFinite(declared) && declared > maxBytes) {
     return NextResponse.json({ error: "Payload too large" }, { status: 413 });
+  }
+  return null;
+}
+
+/**
+ * CSRF guard for cookie-authenticated mutations. Browsers always send `Origin` (and
+ * `Sec-Fetch-Site`) on cross-site POST/PUT/DELETE; a request from another site is refused
+ * with 403. Requests with neither header (curl, server-to-server) carry no victim cookies
+ * from a browser, so they are allowed and fall through to the normal auth checks.
+ */
+export function guardSameOrigin(request: Request): NextResponse | null {
+  const site = request.headers.get("sec-fetch-site");
+  if (site && site !== "same-origin" && site !== "same-site" && site !== "none") {
+    return NextResponse.json({ error: "طلب غير مسموح" }, { status: 403 });
+  }
+  const origin = request.headers.get("origin");
+  if (!origin) return null;
+  let expected: string;
+  try {
+    expected = new URL(request.url).host;
+  } catch {
+    return NextResponse.json({ error: "طلب غير مسموح" }, { status: 403 });
+  }
+  let actual: string;
+  try {
+    actual = new URL(origin).host;
+  } catch {
+    return NextResponse.json({ error: "طلب غير مسموح" }, { status: 403 });
+  }
+  const host = request.headers.get("host");
+  if (actual !== expected && actual !== host) {
+    return NextResponse.json({ error: "طلب غير مسموح" }, { status: 403 });
   }
   return null;
 }

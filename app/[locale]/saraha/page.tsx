@@ -26,6 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { fetchJsonOnce, invalidateFetchOnce } from "@/lib/dedupe-fetch";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import type { User } from "@supabase/supabase-js";
@@ -68,6 +69,8 @@ export default function SarahaPage() {
   const [questionText, setQuestionText] = useState("");
   const [isSending, setIsSending] = useState(false);
   const [isSentSuccess, setIsSentSuccess] = useState(false);
+  // Honeypot: hidden from people (and from assistive tech); bots that fill every field get ignored.
+  const [honeypot, setHoneypot] = useState("");
 
   // حالة لوحة تحكم الخادم (Dashboard)
   const [myLinks, setMyLinks] = useState<SarahaLink[]>([]);
@@ -94,7 +97,7 @@ export default function SarahaPage() {
   useEffect(() => {
     if (slug) {
       setLoadingLink(true);
-      fetch(`/api/saraha?slug=${slug}`)
+      fetch(`/api/saraha?slug=${encodeURIComponent(slug)}`)
         .then((res) => res.json())
         .then((data) => {
           if (data.success && data.link) {
@@ -115,9 +118,11 @@ export default function SarahaPage() {
   const fetchServantDashboard = async (userId: string, targetLinkId?: string | null) => {
     setLoadingDashboard(true);
     try {
-      const queryParam = targetLinkId ? `&linkId=${targetLinkId}` : "";
-      const res = await fetch(`/api/saraha?userId=${userId}${queryParam}`);
-      const data = await res.json();
+      // The server derives the inbox owner from the session; userId only keys the client cache.
+      const queryParam = targetLinkId ? `&linkId=${encodeURIComponent(targetLinkId)}` : "";
+      const data = await fetchJsonOnce<{ success?: boolean; links?: SarahaLink[]; messages?: SarahaMessage[] }>(
+        `/api/saraha?mine=1${queryParam}#${userId}`,
+      );
       if (data.success) {
         setMyLinks(data.links || []);
         setMessages(data.messages || []);
@@ -153,8 +158,8 @@ export default function SarahaPage() {
         body: JSON.stringify({
           action: "send_message",
           linkId: linkData.id,
-          servantId: linkData.user_id,
           content: questionText.trim(),
+          website: honeypot,
         }),
       });
 
@@ -199,7 +204,6 @@ export default function SarahaPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "create_link",
-          userId: user.id,
           slug: newSlug.trim(),
           title: newTitle.trim() || "صندوق أسئلة واستفسارات الخدمة",
           description: combinedDesc,
@@ -213,6 +217,7 @@ export default function SarahaPage() {
         setNewSlug("");
         setNewTitle("");
         setNewDescription("");
+        invalidateFetchOnce("/api/saraha?mine=1");
         fetchServantDashboard(user.id);
       } else {
         toast.error(data.error || "فشل إنشاء الرابط");
@@ -240,10 +245,10 @@ export default function SarahaPage() {
         body: JSON.stringify({
           action: "delete_message",
           messageId,
-          userId: user.id,
         }),
       });
       if (res.ok) {
+        invalidateFetchOnce("/api/saraha?mine=1");
         setMessages((prev) => prev.filter((m) => m.id !== messageId));
         toast.success("تم حذف السؤال");
       }
@@ -359,6 +364,16 @@ export default function SarahaPage() {
                 </motion.div>
               ) : (
                 <form onSubmit={handleSendQuestion} className="space-y-4 text-right">
+                  <input
+                    type="text"
+                    name="website"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                    value={honeypot}
+                    onChange={(e) => setHoneypot(e.target.value)}
+                    className="absolute -start-[9999px] h-px w-px opacity-0"
+                  />
                   <div>
                     <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
                       اكتب سؤالك أو استفسارك الروحي هنا:
