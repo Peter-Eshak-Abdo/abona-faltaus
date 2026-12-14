@@ -283,7 +283,7 @@ export default function UnifiedAl7anClient() {
                 className="group w-full text-start cursor-pointer rounded-lg border bg-surface-container-lowest p-2 flex justify-between items-center hover:shadow-sm transition-all aria-pressed:border-primary"
               >
                 <div>
-                  <h3 className="font-bold text-sm">{h.name}</h3>
+                  <span className="block font-bold text-sm">{h.name}</span>
                   <p className="text-xs text-muted-foreground">
                     {searchQuery ? t('searchResults') : getMonasbaLabel(activeMonasba)}
                   </p>

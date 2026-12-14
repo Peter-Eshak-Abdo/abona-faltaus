@@ -8,7 +8,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
 export default function TermsOfServicePage() {
   return (
     <div dir="rtl" lang="ar" className="min-h-screen flex items-center justify-center from-slate-900 via-slate-800 to-slate-900 p-4">
-      <main className="w-full max-w-8xl p-4 rounded-2xl backdrop-blur-md bg-white/6 border border-white/10 shadow-2xl">
+      <div data-page-main className="w-full max-w-8xl p-4 rounded-2xl backdrop-blur-md bg-white/6 border border-white/10 shadow-2xl">
         {/* Header */}
         <header className="flex items-center md:flex-row flex-col gap-4 mb-4">
           <Link href="/" aria-label="الرجوع إلى الصفحة الرئيسية" className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 transition self-baseline">
@@ -77,7 +77,7 @@ export default function TermsOfServicePage() {
             </ul>
           </article>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

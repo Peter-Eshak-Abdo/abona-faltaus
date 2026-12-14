@@ -289,14 +289,11 @@ export default function HomeClient() {
         </motion.div>
 
         {logoPos === "center" && showExploreHint && !showMenu && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, y: [0, -10, 0] }}
-            transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
-            className="absolute top-[65%] md:top-[70%] lg:top-[75%] left-1/2 -translate-x-1/2 z-10 bg-blue-600/90 text-white px-4 py-6 rounded-full text-sm md:text-base font-bold shadow-lg backdrop-blur-sm pointer-events-none whitespace-nowrap"
+          <div
+            className="absolute top-[65%] md:top-[70%] lg:top-[75%] left-1/2 -translate-x-1/2 motion-safe:animate-float z-10 bg-blue-600/90 text-white px-4 py-6 rounded-full text-sm md:text-base font-bold shadow-lg backdrop-blur-sm pointer-events-none whitespace-nowrap"
           >
             {t("exploreHint")}
-          </motion.div>
+          </div>
         )}
 
         <AnimatePresence>

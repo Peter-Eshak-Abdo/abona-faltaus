@@ -27,6 +27,19 @@ export default function PwaManager() {
   const [showPwaMessage, setShowPwaMessage] = useState(false);
   const [showIosGuide, setShowIosGuide] = useState(false);
   const [installStatus, setInstallStatus] = useState<"idle" | "installing" | "installed">("idle");
+  // The install invitations wait for the visitor's first interaction (tap, key, scroll): shown on load,
+  // they covered the page before it was read (and became its Largest Contentful Paint).
+  const [interacted, setInteracted] = useState(false);
+
+  useEffect(() => {
+    const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    const onFirst = () => {
+      setInteracted(true);
+      events.forEach((ev) => window.removeEventListener(ev, onFirst));
+    };
+    events.forEach((ev) => window.addEventListener(ev, onFirst, { passive: true }));
+    return () => events.forEach((ev) => window.removeEventListener(ev, onFirst));
+  }, []);
 
   useEffect(() => {
     // إذا كان التطبيق مثبتاً بالفعل → لا نعرض أي رسالة
@@ -84,7 +97,7 @@ export default function PwaManager() {
   return (
     <AnimatePresence>
       {/* ===== رسالة Android/Desktop (beforeinstallprompt) ===== */}
-      {showPwaMessage && installStatus === "idle" && (
+      {interacted && showPwaMessage && installStatus === "idle" && (
         <motion.div
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -95,8 +108,8 @@ export default function PwaManager() {
             <p className="text-sm font-bold leading-relaxed text-right">
               حمل التطبيق الآن لتتصفح الألحان والكتاب المقدس بدون الحاجة للإنترنت!
             </p>
-            <button onClick={closeMessage} className="p-2 bg-white/20 rounded-full hover:bg-white/30 transition mr-4 shrink-0">
-              <X size={8} />
+            <button type="button" onClick={closeMessage} aria-label="إغلاق" className="p-2 bg-white/20 rounded-full hover:bg-white/30 transition ms-4 shrink-0">
+              <X size={16} aria-hidden />
             </button>
           </div>
           <button
@@ -110,7 +123,7 @@ export default function PwaManager() {
       )}
 
       {/* ===== دليل التثبيت لـ iPhone/iOS ===== */}
-      {showIosGuide && (
+      {interacted && showIosGuide && (
         <motion.div
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}

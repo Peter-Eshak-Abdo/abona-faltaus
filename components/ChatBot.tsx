@@ -394,7 +394,7 @@ export default function ChatBot() {
       </div>
 
       {/* --- منطقة الرسائل --- */}
-      <main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10" id="chat-messages">
+      <div data-page-main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10" id="chat-messages">
         {/* خلفية مزخرفة شفافة */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-[-1] opacity-30 mix-blend-multiply">
           <div className="absolute -top-10 -right-10 w-64 h-64 bg-amber-200/30 rounded-full blur-3xl"></div>
@@ -485,7 +485,7 @@ export default function ChatBot() {
           )}
         </AnimatePresence>
         <div ref={endRef} />
-      </main>
+      </div>
 
       {/* --- Quick Suggestions (Chips) --- */}
       <div className="flex-none px-2 py-2 overflow-x-auto whitespace-nowrap hide-scrollbar border-t border-[#dcc0c1]/20 bg-linear-to-t from-[#fcf9f8] dark:from-zinc-950 to-transparent z-10">

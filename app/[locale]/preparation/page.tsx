@@ -264,7 +264,7 @@ export default function PreparationPage() {
         </div>
       ) : (
         /* Main Container */
-        <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-4 flex flex-col gap-2">
+        <div data-page-main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-4 flex flex-col gap-2">
         {/* Title & Toolbar */}
         <div className="bg-white rounded-3xl p-4 sm:p-4 shadow-sm border border-stone-200/80 flex flex-col sm:flex-row gap-2 sm:items-center justify-between">
           <input
@@ -394,7 +394,7 @@ export default function PreparationPage() {
             </button>
           </div>
         </div>
-      </main>
+      </div>
       )}
 
       {/* AI Requirements Modal */}

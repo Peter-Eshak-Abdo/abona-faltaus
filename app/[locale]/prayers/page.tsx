@@ -115,16 +115,16 @@ export default async function PrayersPage({ searchParams }: Props) {
               <Link
                 key={item.path}
                 href={`/prayers?path=${item.path}`}
-                className="bg-white p-4 rounded-xl shadow hover:shadow-md transition flex items-center gap-4 border border-gray-100"
+                className="bg-card text-card-foreground p-4 rounded-xl shadow hover:shadow-md transition flex items-center gap-4 border border-border"
               >
                 <div className="text-3xl bg-blue-50 p-4 rounded-lg">
                     {item.type === 'directory' ? '📂' : '📜'}
                 </div>
                 <div className="flex-1">
-                  <div className="font-bold text-gray-800 text-lg">
+                  <div className="font-bold text-foreground text-lg">
                     {getDisplayName(item.name)}
                   </div>
-                  <div className="text-xs text-gray-600 dark:text-gray-400 font-mono mt-4">
+                  <div className="text-xs text-muted-foreground font-mono mt-4">
                     {item.name}
                   </div>
                 </div>

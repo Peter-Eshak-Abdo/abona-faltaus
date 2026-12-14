@@ -35,7 +35,7 @@ export default function LogoHeader() {
           />
         </div>
       </div>
-      <LiturgicalSeasonBadge className="mt-1" />
+      <LiturgicalSeasonBadge className="mt-3" />
       {/* <div className="sm:hidden mt-1">
         <LanguageSwitcher compact />
       </div> */}

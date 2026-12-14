@@ -16,7 +16,7 @@ export default function LocaleError({ error, retry }: { error: unknown; retry: (
   }, [error]);
 
   return (
-    <main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-6 px-6 py-16 text-center" dir="rtl">
+    <div data-page-main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-6 px-6 py-16 text-center" dir="rtl">
       <div className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
         {online ? <RefreshCw className="size-8" /> : <WifiOff className="size-8" />}
       </div>
@@ -45,6 +45,6 @@ export default function LocaleError({ error, retry }: { error: unknown; retry: (
           الصفحة الرئيسية
         </Link>
       </div>
-    </main>
+    </div>
   );
 }

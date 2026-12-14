@@ -58,6 +58,7 @@
   --animate-draw: drawLine 1.5s ease-out forwards;
   --animate-blob: blob 7s infinite;
   --animate-spin-slow: spin 3s linear infinite;
+  --animate-float: floatY 1.5s ease-in-out infinite;
 
   /* Google Stitch (Material 3) names used by some pages, mapped onto the theme variables so they follow
      light / dark / gold. (These once pointed at themselves, which made the variables invalid: every
@@ -116,6 +117,12 @@
     100% {
       transform: translate(0px, 0px) scale(1);
     }
+  }
+
+  /* Compositor-only bob (transform), replaces a JS-driven framer-motion loop on the home page. */
+  @keyframes floatY {
+    0%, 100% { translate: -50% 0; }
+    50% { translate: -50% -10px; }
   }
 
   @keyframes spin {
@@ -379,11 +386,12 @@
     }
   }
 
-  main > :first-child {
+  /* Page containers (the layout's <main> is the landmark; pages use div[data-page-main]). */
+  [data-page-main] > :first-child {
     margin-top: 0 !important;
   }
 
-  main > :last-child {
+  [data-page-main] > :last-child {
     margin-bottom: 0 !important;
   }
 }

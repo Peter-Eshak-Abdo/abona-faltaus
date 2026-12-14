@@ -110,7 +110,7 @@ export default function PresentationView({
       </header>
 
       {/* Main Slide Content Stage */}
-      <main className="flex-1 flex items-center justify-center p-4 sm:p-8 lg:p-8 relative max-w-6xl w-full mx-auto">
+      <div data-page-main className="flex-1 flex items-center justify-center p-4 sm:p-8 lg:p-8 relative max-w-6xl w-full mx-auto">
         <div
           key={currentSlide.id}
           className={cn(
@@ -226,7 +226,7 @@ export default function PresentationView({
             </div>
           )}
         </div>
-      </main>
+      </div>
 
       {/* Navigation Footer Controls */}
       <footer className="p-4 sm:p-6 flex items-center justify-between z-20 bg-linear-to-t from-black/70 to-transparent">

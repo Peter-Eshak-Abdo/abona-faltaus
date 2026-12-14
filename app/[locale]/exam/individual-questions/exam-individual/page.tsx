@@ -393,7 +393,7 @@ function IndividualQuizArena() {
       </div>
 
       {/* Main Question / Result Area */}
-      <main className="max-w-4xl mx-auto w-full my-auto py-2 sm:py-4">
+      <div data-page-main className="max-w-4xl mx-auto w-full my-auto py-2 sm:py-4">
         <AnimatePresence mode="wait">
           {!isFinished ? (
             <motion.div
@@ -601,7 +601,7 @@ function IndividualQuizArena() {
             </motion.div>
           )}
         </AnimatePresence>
-      </main>
+      </div>
 
       {/* Footer */}
       <footer className="text-center text-[10px] text-muted-foreground py-2">

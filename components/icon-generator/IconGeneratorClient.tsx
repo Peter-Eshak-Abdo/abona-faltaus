@@ -243,7 +243,7 @@ export default function IconGeneratorClient() {
       </header>
 
       {/* Main Content */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 md:px-6 py-4">
+      <div data-page-main className="relative z-10 max-w-7xl mx-auto px-4 md:px-6 py-4">
         <AnimatePresence mode="wait">
           {activeTab === "create" ? (
             <motion.div
@@ -695,7 +695,7 @@ export default function IconGeneratorClient() {
             </motion.div>
           )}
         </AnimatePresence>
-      </main>
+      </div>
 
       {/* Fullscreen & Theological Detail Modal */}
       <IconGalleryModal

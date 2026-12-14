@@ -132,7 +132,7 @@ export default function CopticCalendarPage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+      <div data-page-main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
         {/* Quick Year Selector Bar */}
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-8 scrollbar-none">
           <div className="flex items-center gap-2">
@@ -404,7 +404,7 @@ export default function CopticCalendarPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

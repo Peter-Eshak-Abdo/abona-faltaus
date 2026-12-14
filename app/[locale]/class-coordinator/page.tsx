@@ -305,7 +305,7 @@ export default function ClassCoordinatorPage() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6 space-y-2">
+      <div data-page-main className="max-w-7xl mx-auto px-4 py-6 space-y-2">
         {/* Printable Header for print only */}
         <div className="hidden print:block text-center border-b pb-2 mb-2">
           <h2 className="text-xl font-bold">كنيسة القديسة العذراء مريم — خدمة مدارس الأحد</h2>
@@ -667,7 +667,7 @@ export default function ClassCoordinatorPage() {
             </Button>
           </Card>
         )}
-      </main>
+      </div>
     </div>
   );
 }

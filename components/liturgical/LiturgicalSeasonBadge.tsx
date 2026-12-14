@@ -12,7 +12,7 @@ export default function LiturgicalSeasonBadge({ className = "" }: { className?: 
     <Link
       href="/calendar"
       data-testid="liturgical-badge"
-      className={`inline-flex max-w-full items-center gap-2 rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground shadow-sm ring-1 ring-ring/40 transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ${className}`}
+      className={`inline-flex min-h-8 max-w-full items-center gap-2 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-sm ring-1 ring-ring/40 transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ${className}`}
       title={shown.motifAr}
     >
       <span className="truncate">{todayName || shown.nameAr}</span>
