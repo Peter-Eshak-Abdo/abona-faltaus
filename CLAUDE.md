@@ -111,4 +111,4 @@ violation, missing media, page without `<h1>`, duplicate `<title>`. Env: `E2E_RO
 - Home page polls the GitHub API from the browser (commit widget); it never reaches "network idle".
 - Vercel Analytics / Speed Insights render only when `process.env.VERCEL` is set (their scripts 404 elsewhere).
 - `/exam/quiz/test` is a dev harness: `notFound()` in production.
-- Bundled `bible_fixed.json` has 66 books; Supabase has 76 (deuterocanon included).
+- Bundled `bible_fixed.json` has 67 books (66 canonical in Protestant order + 2 Maccabees at index 65, Revelation at 66 — indices are stored by favorites, never reorder); Supabase has 76.

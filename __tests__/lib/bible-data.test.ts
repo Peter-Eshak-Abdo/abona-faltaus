@@ -15,9 +15,9 @@ const bible: Book[] = JSON.parse(
 );
 
 describe("bundled Bible JSON", () => {
-  it("has the 66 canonical books with unique abbreviations", () => {
-    expect(bible).toHaveLength(66);
-    expect(new Set(bible.map((b) => b.abbrev)).size).toBe(66);
+  it("has the 66 canonical books + 2 Maccabees, with unique abbreviations", () => {
+    expect(bible).toHaveLength(67);
+    expect(new Set(bible.map((b) => b.abbrev)).size).toBe(67);
   });
 
   it("every chapter is a non-empty array of verses with positive integer numbers", () => {

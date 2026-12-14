@@ -272,7 +272,13 @@ function getChunkIndex(lang: BibleLang) {
     )
       .then(({ version, books }) => ({
         version,
-        entries: books.map((b) => resolveEntry(lang, b)).sort((a, b) => canonicalRank(a.abbrev) - canonicalRank(b.abbrev)),
+        // Arabic keeps the source file's order: book indices (favorites, last-read, bookmarks) are
+        // positions in this list, and 2 Maccabees / Revelation were appended at the end so that
+        // correcting the labels of the source never shifted a stored index.
+        entries:
+          lang === "ar"
+            ? books.map((b) => resolveEntry(lang, b))
+            : books.map((b) => resolveEntry(lang, b)).sort((a, b) => canonicalRank(a.abbrev) - canonicalRank(b.abbrev)),
       }))
       .catch((err) => {
         delete chunkIndexCache[lang]; // allow a retry after a network error
