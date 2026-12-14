@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import { searchOrthodoxCorpus, buildOrthodoxRAGPrompt } from "@/lib/orthodox-rag";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
-  const rateLimited = guardRateLimit(request, "rag-search", 30);
+  const rateLimited = guardAiRequest(request, "rag-search", { perMinute: 30, perDay: 600 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 65536);
   if (tooLarge) return tooLarge;

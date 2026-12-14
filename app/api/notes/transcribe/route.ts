@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
-  const rateLimited = guardRateLimit(req, "notes-transcribe", 6);
+  const rateLimited = guardAiRequest(req, "notes-transcribe", { perMinute: 6, perDay: 40 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(req, 15728640);
   if (tooLarge) return tooLarge;
@@ -31,6 +31,7 @@ export async function POST(req: Request) {
         groqFormData.append("response_format", "json");
 
         const groqRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+          signal: AbortSignal.timeout(20_000),
           method: "POST",
           headers: {
             Authorization: `Bearer ${groqApiKey}`,
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
         elFormData.append("language_code", "ara");
 
         const elRes = await fetch("https://api.elevenlabs.io/v1/speech-to-text", {
+          signal: AbortSignal.timeout(20_000),
           method: "POST",
           headers: {
             "xi-api-key": elevenLabsApiKey,
@@ -88,6 +90,7 @@ export async function POST(req: Request) {
         whisperFormData.append("language", "ar");
 
         const whisperRes = await fetch("https://api.openai.com/v1/audio/transcriptions", {
+          signal: AbortSignal.timeout(20_000),
           method: "POST",
           headers: {
             Authorization: `Bearer ${openaiApiKey}`,

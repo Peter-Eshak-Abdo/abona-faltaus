@@ -1,3 +1,4 @@
+import { guardMutation } from "@/lib/api-guard";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { withErrorHandling, requireAuth } from "@/lib/api-helpers";
@@ -6,6 +7,8 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const blocked = guardMutation(request, "article-like", { perMinute: 30, maxBytes: 1024 });
+  if (blocked) return blocked;
   return withErrorHandling(async () => {
     const { id } = await params;
     const supabase = await createClient();

@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/api-guard";
+import { egyptIsoDate } from "@/lib/egypt-date";
 
 export async function GET(request: Request) {
   // حماية الـ API
@@ -165,6 +166,7 @@ export async function GET(request: Request) {
 
     // إرسال الإشعار
     const response = await fetch("https://onesignal.com/api/v1/notifications", {
+      signal: AbortSignal.timeout(20_000),
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -201,7 +203,7 @@ export async function GET(request: Request) {
     if (response.ok) {
       await supabase
         .from("daily_verses_pool")
-        .update({ used_date: new Date().toISOString().split("T")[0] })
+        .update({ used_date: egyptIsoDate() })
         .eq("id", poolEntry.id);
     }
 

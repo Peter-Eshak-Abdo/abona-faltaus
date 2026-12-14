@@ -1,3 +1,4 @@
+import { guardMutation } from "@/lib/api-guard";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { sendPushNotification } from "@/lib/onesignal";
@@ -5,6 +6,8 @@ import { requireAdmin, withErrorHandling } from "@/lib/api-helpers";
 import { AdminReplySchema } from "@/lib/security-validation";
 
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "admin-reply", { perMinute: 20, maxBytes: 32768 });
+  if (blocked) return blocked;
   return withErrorHandling(async () => {
     const supabase = await createClient();
     const {

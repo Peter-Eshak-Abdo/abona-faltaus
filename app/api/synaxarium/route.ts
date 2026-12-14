@@ -1,3 +1,4 @@
+import { guardRateLimit } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -129,6 +130,8 @@ function loadAllSynaxariumIndex(): SynaxariumStory[] {
 }
 
 export async function GET(request: Request) {
+  const limited = guardRateLimit(request, "synaxarium", 120);
+  if (limited) return limited;
   try {
     const { searchParams } = new URL(request.url);
     const monthParam = searchParams.get("month");

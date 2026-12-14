@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { temperatureFor, thinkingFor } from "@/lib/ai-models";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize, createAiBudget } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
+import { PROMPT_GUARDRAIL, sanitizePromptFields, userData } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -19,12 +20,14 @@ const MODELS = [
 ];
 
 export async function POST(request: Request) {
-  const rateLimited = guardRateLimit(request, "prep-generate", 8);
+  const rateLimited = guardAiRequest(request, "prep-generate", { perMinute: 8, perDay: 30 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 262144);
   if (tooLarge) return tooLarge;
   try {
-    const body = await request.json();
+    const body = sanitizePromptFields(await request.json(), {
+      draftContent: 20_000, audience: 100, duration: 50, style: 100, topic: 300, mainGoal: 500,
+    });
     const { draftContent, audience, duration, style, topic, mainGoal } = body;
 
     const systemPrompt = `أنت مساعد وخبير أرثوذكسي قبطي لتحضير الدروس والعظات واللقاءات الروحية.
@@ -38,9 +41,7 @@ export async function POST(request: Request) {
 - الهدف المنشود من الدرس: ${mainGoal || "غير محدد"}
 
 محتوى مسودة المستخدم الحالية:
-"""
-${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء الدرس بالكامل."}
-"""
+${userData("draft", draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء الدرس بالكامل.")}
 
 المطلوب منك توليد تحضير درس احترافي باللغة العربية، منظم بدقة في أقسام واضحة:
 1. **عنوان الدرس والفكرة المركزية**
@@ -59,12 +60,15 @@ ${draftContent || "لا توجد مسودة مسبقة، يرجى إنشاء ا�
     let generatedText = "";
     let lastError: unknown = null;
 
+    const budget = createAiBudget(55000);
     for (const modelName of MODELS) {
+      if (budget.expired()) break;
       try {
         const response = await generateText({
+          abortSignal: budget.signal(),
           model: google(modelName),
           providerOptions: thinkingFor(modelName),
-          system: systemPrompt,
+          system: systemPrompt + PROMPT_GUARDRAIL,
           prompt: "قم بصياغة التحضير الآن بأعلى مستوى من الاحترافية والعمق الروحي والتربوي.",
           temperature: temperatureFor(modelName, 0.7),
         });

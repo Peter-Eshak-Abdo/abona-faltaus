@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
 import PptxGenJS from "pptxgenjs";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
 
 export const runtime = "nodejs";
 
 export async function POST(req: Request) {
-  const rateLimited = guardRateLimit(req, "notes-pptx", 10);
+  const rateLimited = guardAiRequest(req, "notes-pptx", { perMinute: 10, perDay: 100 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(req, 2097152);
   if (tooLarge) return tooLarge;

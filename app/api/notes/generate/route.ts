@@ -3,8 +3,9 @@ import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { temperatureFor, thinkingFor } from "@/lib/ai-models";
 import { NotesSystemPrompt } from "@/lib/notes-prompt";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize, createAiBudget } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
+import { PROMPT_GUARDRAIL, sanitizePromptFields } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -55,12 +56,16 @@ function cleanAIResponse(text: string): string {
 }
 
 export async function POST(request: Request) {
-  const rateLimited = guardRateLimit(request, "notes-generate", 8);
+  const rateLimited = guardAiRequest(request, "notes-generate", { perMinute: 8, perDay: 40 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 524288);
   if (tooLarge) return tooLarge;
   try {
-    const body = await request.json();
+    const rawBody = await request.json();
+    const body = sanitizePromptFields(rawBody, { noteText: 30_000, extraDetails: 3_000, format: 10 });
+    body.requirements = sanitizePromptFields(rawBody?.requirements, {
+      topic: 300, audience: 100, duration: 50, style: 100, mainGoal: 500,
+    });
     const {
       noteText,
       requirements = {},
@@ -146,12 +151,15 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
     let generatedText = "";
     let lastError: unknown = null;
 
+    const budget = createAiBudget(55000);
     for (const modelName of MODELS) {
+      if (budget.expired()) break;
       try {
         const response = await generateText({
+          abortSignal: budget.signal(),
           model: google(modelName),
           providerOptions: thinkingFor(modelName),
-          system: systemPrompt,
+          system: systemPrompt + PROMPT_GUARDRAIL,
           prompt: userPrompt,
           temperature: temperatureFor(modelName, 0.6),
         });

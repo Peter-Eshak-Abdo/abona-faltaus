@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { FeedbackInputSchema } from "@/lib/security-validation";
 import { sendAdminNotification } from "@/lib/onesignal";
-import { UUID_RE } from "@/lib/api-guard";
+import { UUID_RE, guardMutation } from "@/lib/api-guard";
 import { isAdminUser } from "@/lib/api-helpers";
 import { projectFeedbackForViewer, type FeedbackRow } from "@/lib/feedback-privacy";
 
@@ -44,6 +44,8 @@ export async function GET() {
 
 // إرسال تقييم جديد
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "feedback-write", { perMinute: 5, maxBytes: 16384 });
+  if (blocked) return blocked;
   // 1. Rate Limiting: Max 5 submissions per minute per IP
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`feedback_post_${ip}`, { limit: 5, windowMs: 60 * 1000 });

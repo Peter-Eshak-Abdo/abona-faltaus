@@ -15,7 +15,8 @@ export async function GET() {
     const { data, error } = await supabase
       .from("feedback")
       .select("*")
-      .order("id", { ascending: false });
+      .order("id", { ascending: false })
+      .limit(1000);
 
     if (error) {
       throw new Error(error.message);

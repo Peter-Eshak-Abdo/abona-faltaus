@@ -1,3 +1,4 @@
+import { guardMutation, guardRateLimit } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import fs from "fs";
 import path from "path";
@@ -428,6 +429,8 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
  * by the CDN and by the service worker (offline reading).
  */
 export async function GET(request: Request) {
+  const limited = guardRateLimit(request, "readings", 120);
+  if (limited) return limited;
   const match = ISO_DATE.exec(new URL(request.url).searchParams.get("date") ?? "");
   const gDate = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : null;
   if (!match || !gDate || Number.isNaN(gDate.getTime()) || gDate.getMonth() !== Number(match[2]) - 1) {
@@ -445,6 +448,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "readings-post", { perMinute: 30, maxBytes: 16384 });
+  if (blocked) return blocked;
   try {
     const body = await request.json();
     const { copticMonth, copticDay, gregorianDate } = body;

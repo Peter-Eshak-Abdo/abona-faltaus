@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { withErrorHandling, apiError } from "@/lib/api-helpers";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardRateLimit, guardBodySize, guardSameOrigin } from "@/lib/api-guard";
 
 const TrackSchema = z.object({
   contentType: z.string().trim().min(1).max(40).regex(/^[a-z0-9_.:-]+$/i),
@@ -13,6 +13,8 @@ const TrackSchema = z.object({
 // strictly validated, rate limited, and the user id is never taken from the body.
 export async function POST(req: NextRequest) {
   return withErrorHandling(async () => {
+    const crossSite = guardSameOrigin(req);
+    if (crossSite) return crossSite;
     const limited = guardRateLimit(req, "analytics", 60);
     if (limited) return limited;
     const tooLarge = guardBodySize(req, 2048);

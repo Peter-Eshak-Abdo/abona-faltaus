@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { QuizSubmitAnswerSchema } from "@/lib/security-validation";
-import { UUID_RE } from "@/lib/api-guard";
+import { UUID_RE, guardMutation } from "@/lib/api-guard";
 import { isCorrectChoice } from "@/lib/quiz-answers";
 import { getAnswerKey } from "@/lib/quiz-answers-server";
 
@@ -10,6 +10,8 @@ export async function POST(
   request: Request,
   { params }: { params: Promise<{ quizId: string }> }
 ) {
+  const blocked = guardMutation(request, "quiz-answer", { perMinute: 120, maxBytes: 4096 });
+  if (blocked) return blocked;
   const { quizId } = await params;
   if (!UUID_RE.test(quizId)) {
     return NextResponse.json({ error: "المسابقة غير موجودة" }, { status: 404 });

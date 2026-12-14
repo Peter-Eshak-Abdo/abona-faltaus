@@ -1,9 +1,12 @@
+import { guardMutation } from "@/lib/api-guard";
 import { NextResponse } from "next/server";
 import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
 import { IndividualQuestionVerifySchema } from "@/lib/security-validation";
 import { COMPREHENSIVE_QUESTIONS_BANK } from "@/lib/church-quiz-bank";
 
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "exam-verify", { perMinute: 120, maxBytes: 8192 });
+  if (blocked) return blocked;
   // 1. Rate Limiting: Max 20 attempts per minute per IP
   const ip = getClientIp(request);
   const rateLimit = checkRateLimit(`indiv_verify_${ip}`, { limit: 20, windowMs: 60 * 1000 });

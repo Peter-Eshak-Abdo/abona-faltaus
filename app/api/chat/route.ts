@@ -25,14 +25,14 @@ const MODELS = [
 ];
 
 import { getSubBotById } from "@/lib/orthodox-subbots";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
 
 type TopicVerse = { topic: string; verse: string; ref: string };
 type FatherQuote = { quote: string; author: string; topic?: string };
 
 export async function POST(request: Request) {
-  const rateLimited = guardRateLimit(request, "chat", 15);
+  const rateLimited = guardAiRequest(request, "chat", { perMinute: 15, perDay: 150 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 262144);
   if (tooLarge) return tooLarge;

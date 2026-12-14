@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { temperatureFor, thinkingFor } from "@/lib/ai-models";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
+import { PROMPT_GUARDRAIL, sanitizePromptFields } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -17,14 +18,14 @@ const MODELS = [
 ];
 
 export async function POST(request: Request) {
-  const rateLimited = guardRateLimit(request, "quiz-generate", 6);
+  const rateLimited = guardAiRequest(request, "quiz-generate", { perMinute: 6, perDay: 30 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 32768);
   if (tooLarge) return tooLarge;
   try {
-    const body = await request.json();
+    const body = sanitizePromptFields(await request.json(), { topic: 300, audience: 100, difficulty: 20, type: 10 });
     const { audience = "عام", type = "mixed", difficulty = "medium" } = body;
-    const topic = typeof body?.topic === "string" ? body.topic.trim().slice(0, 300) : "";
+    const topic: string = body.topic ?? "";
     // Bounded: the count goes into the prompt and decides the cost of the call.
     const count = Math.min(Math.max(Math.round(Number(body?.count) || 5), 1), 30);
 
@@ -75,7 +76,7 @@ export async function POST(request: Request) {
         const response = await generateText({
           model: google(modelName),
           providerOptions: thinkingFor(modelName),
-          system: systemPrompt,
+          system: systemPrompt + PROMPT_GUARDRAIL,
           prompt: `قم بتوليد مسابقة متكاملة عن: ${topic}`,
           temperature: temperatureFor(modelName, 0.7),
           abortSignal: controller.signal,
