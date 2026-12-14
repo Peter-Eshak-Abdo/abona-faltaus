@@ -30,7 +30,7 @@ export function LocaleSync() {
         .from("profiles")
         .select("preferred_locale")
         .eq("id", user.id)
-        .single();
+        .maybeSingle();
 
       const preferred = profile?.preferred_locale as string | undefined;
       if (!preferred || !hasLocale(routing.locales, preferred)) {

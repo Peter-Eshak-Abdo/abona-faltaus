@@ -69,17 +69,18 @@ export default function AccountInfo() {
         .from('profiles')
         .select('id, full_name, avatar_url, updated_at')
         .eq('id', session.user.id)
-        .single();
+        .maybeSingle();
 
       if (profileError) {
         setError(profileError.message);
       } else {
+        // A brand-new account may not have a profiles row yet: fall back to auth metadata.
         setUser({
-          id: profile.id,
-          full_name: profile.full_name,
-          avatar_url: profile.avatar_url,
+          id: profile?.id ?? session.user.id,
+          full_name: profile?.full_name ?? session.user.user_metadata?.full_name ?? '',
+          avatar_url: profile?.avatar_url ?? session.user.user_metadata?.avatar_url ?? null,
           email: session.user.email || '',
-          updated_at: profile.updated_at
+          updated_at: profile?.updated_at ?? ''
         });
       }
       setLoading(false);
@@ -199,7 +200,7 @@ export default function AccountInfo() {
             <div className="w-20 h-20 rounded-full p-1 bg-linear-to-tr from-amber-700 to-amber-400 shadow-sm">
               <div className="w-full h-full rounded-full overflow-hidden bg-white relative flex items-center justify-center">
                 {user.avatar_url ? (
-                  <Image src={user.avatar_url} alt={user.full_name} fill className="object-cover" sizes="80px" />
+                  <Image src={user.avatar_url} alt={user.full_name || "الصورة الشخصية"} fill className="object-cover" sizes="80px" loading="eager" fetchPriority="high" />
                 ) : (
                   <UserCircle className="w-16 h-16 text-stone-300" />
                 )}
