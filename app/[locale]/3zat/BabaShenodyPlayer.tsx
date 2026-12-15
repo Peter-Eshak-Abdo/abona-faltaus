@@ -1,7 +1,6 @@
 "use client";
-import { useTranslations } from "next-intl";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+
+import TrackList from "@/components/audio/TrackList";
 
 const sounds = [
   {
@@ -24,54 +23,6 @@ const sounds = [
   },
 ];
 
-const BabaShenodyPlayer: React.FC = () => {
-  const tx = useTranslations("Misc");
-  return (
-    <div
-      id="sec-babaShenody"
-      className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"
-    >
-      {sounds
-        .filter((sound) => sound.monasba === "babaShenody")
-        .map((sound, index) => (
-          <Card key={`babaShenody-${index}`} className="shadow-sm pt-12 ps-12">
-            <CardContent>
-              <div className="flex justify-center items-center">
-                <audio
-                  controls
-                  is="x-audio"
-                  id={`babaShenody-audio-${index}`}
-                >
-                  <source src={sound.src} type="audio/mpeg" />
-                  {tx("yourBrowserDoesNotSupportAudio")}
-                </audio>
-              </div>
-              <div className="text-left">
-                <p>
-                  <span className="font-bold">{tx("speaker")} </span>البابا شنودة الثالث
-                </p>
-                <p>
-                  <span className="font-bold">{tx("sermon")} </span>
-                  {sound.name}
-                </p>
-                <div className="flex justify-between items-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                  >
-                    {tx("details")}
-                  </Button>
-                  <small className="text-muted-foreground">
-                    {sound.duration}
-                  </small>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-    </div>
-  );
-};
-
-export default BabaShenodyPlayer;
+export default function BabaShenodyPlayer() {
+  return <TrackList tracks={sounds.filter((s) => s.monasba === "babaShenody")} />;
+}

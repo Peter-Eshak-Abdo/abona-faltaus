@@ -222,7 +222,7 @@ export default function AgpeyaPage() {
                         : "bg-card border-border text-foreground hover:border-primary/30 hover:bg-muted"
                     )}
                   >
-                    <div className="flex items-center justify-between w-full">
+                    <div className="flex items-center justify-between gap-3 w-full">
                       <span className="text-xs font-black">{locale === "ar" ? h.nameAr : h.nameEn}</span>
                       <span
                         className={cn(

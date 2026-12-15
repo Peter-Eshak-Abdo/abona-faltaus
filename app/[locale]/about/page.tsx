@@ -31,7 +31,7 @@ export default async function AboutPage() {
           title: doc.toc.tribute,
           body: (
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-              <Image src="/images/logo.webp" alt="" width={112} height={112} className="size-28 shrink-0 object-contain" />
+              <Image src="/images/logo.webp" alt="" width={112} height={112} className="size-28 shrink-0 rounded-full border-2 border-border" />
               <div className="space-y-3">{paragraphs(doc.tribute)}</div>
             </div>
           ),

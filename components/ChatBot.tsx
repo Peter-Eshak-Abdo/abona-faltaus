@@ -292,7 +292,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
 
   useEffect(() => {
     const log = logRef.current;
-    if (log && followRef.current) log.scrollTop = log.scrollHeight;
+    if (log && messages.length && followRef.current) log.scrollTop = log.scrollHeight;
   }, [messages, isLoading]);
 
   const regenerate = () => {

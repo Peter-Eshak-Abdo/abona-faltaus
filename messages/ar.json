@@ -461,11 +461,11 @@
   "Sermons": {
     "title": "العظات الأرثوذكسية",
     "subtitle": "عظات مسيحية مسموعة ومرئية لشيوخ وآباء الكنيسة القبطية",
-    "pageTitle": "صفحة أبونا فلتاؤس السرياني",
-    "dawoodSection": "قسم عظات ابونا داؤد لمعي",
-    "shenoudaSection": "قسم عظات البابا شنودة الثالث",
-    "prayerSection": "قسم الصلاة",
-    "repentanceSection": "قسم التوبة"
+    "pageTitle": "العظات",
+    "dawoodSection": "عظات أبونا داود لمعي",
+    "shenoudaSection": "عظات البابا شنودة الثالث",
+    "prayerSection": "الصلاة",
+    "repentanceSection": "التوبة"
   },
   "Articles": {
     "title": "المقالات والتأملات الروحية",
@@ -501,14 +501,9 @@
   "Tranim": {
     "title": "الترانيم الأرثوذكسية",
     "subtitle": "الترانيم المسيحية والأناشيد الكنسية والروحية",
-    "pageTitle": "صفحة أبونا فلتاؤس السرياني",
+    "pageTitle": "الترانيم",
     "meladSection": "ترانيم عيد الميلاد المجيد",
     "kyamaSection": "ترانيم عيد القيامة المجيد",
-    "hymnName": "اسم الترنيمة",
-    "occasion": "المناسبة",
-    "meladOccasion": "عيد الميلاد المجيد",
-    "kyamaOccasion": "عيد القيامة المجيد",
-    "details": "تفاصيل",
     "audioNotSupported": "متصفحك لا يدعم تشغيل ملفات الصوت."
   },
   "Slides": {
@@ -1162,7 +1157,8 @@
     "root": "الرئيسية",
     "back": "عودة",
     "coptic": "قبطي",
-    "english": "إنجليزي"
+    "english": "إنجليزي",
+    "title": "الصلوات القبطية"
   },
   "BibleUi": {
     "addToAVerseDay": "إضافة إلى آيات اليوم",
@@ -1523,7 +1519,8 @@
       "kiahk": "كيهكي",
       "shaanine": "شعانيني",
       "mourning": "حزايني (أسبوع الآلام)"
-    }
+    },
+    "year": "السنة"
   },
   "ExamUi": {
     "createAQuiz": "إنشاء مسابقة",
@@ -1727,7 +1724,7 @@
     "pleaseEnterTheExamCode": "يرجى إدخال كود الامتحان",
     "theExamCodeIsWrongOr": "كود الامتحان غير صحيح أو المسابقة غير موجودة",
     "theExamCodeCouldNotBe": "تعذر التحقق من كود الامتحان",
-    "enterTheExamCodeEG": "أدخل كود الامتحان (مثال: 819203)",
+    "enterTheExamCodeEG": "كود الامتحان",
     "enterTheExam": "دخول الامتحان",
     "showingQuizzesSavedOnThisDevice": "📱 يتم عرض المسابقات المحفوظة محلياً",
     "theCodeMustHave8To": "الكود يجب أن يكون بين 8 إلى 10 أرقام",
@@ -1964,7 +1961,7 @@
     "creating": "جاري الإنشاء...",
     "createForm": "إنشاء الاستبيان الآن",
     "checkingYourAccount": "جاري التحقق من الحساب...",
-    "serviceFormsAndSurveys": "نظام استبيانات واستمارات الخدمة (Google Forms البديل)",
+    "serviceFormsAndSurveys": "استمارات الخدمة",
     "newForm": "إنشاء استبيان جديد",
     "youHaveNoFormsYet": "لم تقم بإنشاء أي استبيان بعد",
     "exportExcel": "تصدير Excel",

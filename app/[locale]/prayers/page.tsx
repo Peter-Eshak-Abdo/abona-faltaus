@@ -80,8 +80,8 @@ export default async function PrayersPage({ searchParams }: Props) {
   return (
     <>
       <CopticFontPreload />
-      <PageHeader title={currentPath ? <ArLabel>{getDisplayName(pathParts[pathParts.length - 1])}</ArLabel> : t("root")} backHref="/">
-        <nav aria-label={t("root")} className="scrollbar-none flex items-center gap-2 overflow-x-auto whitespace-nowrap text-sm">
+      <PageHeader title={currentPath ? <ArLabel>{getDisplayName(pathParts[pathParts.length - 1])}</ArLabel> : t("title")} backHref="/">
+        {currentPath && <nav aria-label={t("root")} className="scrollbar-none flex items-center gap-2 overflow-x-auto whitespace-nowrap text-sm">
           <Link href="/prayers" className="min-h-9 content-center font-bold text-primary-readable hover:underline">{t("root")}</Link>
           {pathParts.map((part, idx) => (
             <span key={idx} className="flex items-center gap-2 text-muted-foreground">
@@ -91,7 +91,7 @@ export default async function PrayersPage({ searchParams }: Props) {
               </Link>
             </span>
           ))}
-        </nav>
+        </nav>}
       </PageHeader>
 
       {/* Error View */}

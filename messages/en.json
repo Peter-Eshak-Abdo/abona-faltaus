@@ -461,11 +461,11 @@
   "Sermons": {
     "title": "Orthodox Sermons",
     "subtitle": "Audio and video sermons by fathers and teachers of the Coptic Church",
-    "pageTitle": "Abona Faltaus Page",
-    "dawoodSection": "Fr. Dawood Lamei Sermons",
-    "shenoudaSection": "Pope Shenouda III Sermons",
-    "prayerSection": "Prayer Section",
-    "repentanceSection": "Repentance Section"
+    "pageTitle": "Sermons",
+    "dawoodSection": "Fr. Dawood Lamei",
+    "shenoudaSection": "Pope Shenouda III",
+    "prayerSection": "Prayer",
+    "repentanceSection": "Repentance"
   },
   "Articles": {
     "title": "Spiritual Articles & Meditations",
@@ -501,14 +501,9 @@
   "Tranim": {
     "title": "Orthodox Spiritual Songs",
     "subtitle": "Christian Hymns & Spiritual Songs",
-    "pageTitle": "Abona Faltaus Page",
+    "pageTitle": "Spiritual songs",
     "meladSection": "Nativity (Christmas) Hymns",
     "kyamaSection": "Resurrection (Easter) Hymns",
-    "hymnName": "Hymn Name",
-    "occasion": "Occasion",
-    "meladOccasion": "Glorious Nativity Feast",
-    "kyamaOccasion": "Glorious Resurrection Feast",
-    "details": "Details",
     "audioNotSupported": "Your browser does not support the audio element."
   },
   "Slides": {
@@ -1162,7 +1157,8 @@
     "root": "Home",
     "back": "Back",
     "coptic": "Coptic",
-    "english": "English"
+    "english": "English",
+    "title": "Coptic prayers"
   },
   "BibleUi": {
     "addToAVerseDay": "Add to a verse day",
@@ -1523,7 +1519,8 @@
       "kiahk": "Kiahk",
       "shaanine": "Palm Sunday",
       "mourning": "Mournful (Holy Week)"
-    }
+    },
+    "year": "Year"
   },
   "ExamUi": {
     "createAQuiz": "Create a quiz",
@@ -1727,7 +1724,7 @@
     "pleaseEnterTheExamCode": "Please enter the exam code",
     "theExamCodeIsWrongOr": "The exam code is wrong or the quiz does not exist",
     "theExamCodeCouldNotBe": "The exam code could not be checked",
-    "enterTheExamCodeEG": "Enter the exam code (e.g. 819203)",
+    "enterTheExamCodeEG": "Exam code",
     "enterTheExam": "Enter the exam",
     "showingQuizzesSavedOnThisDevice": "📱 Showing quizzes saved on this device",
     "theCodeMustHave8To": "The code must have 8 to 10 digits",
@@ -1964,7 +1961,7 @@
     "creating": "Creating…",
     "createForm": "Create form",
     "checkingYourAccount": "Checking your account…",
-    "serviceFormsAndSurveys": "Service forms and surveys",
+    "serviceFormsAndSurveys": "Service forms",
     "newForm": "New form",
     "youHaveNoFormsYet": "You have no forms yet",
     "exportExcel": "Export Excel",

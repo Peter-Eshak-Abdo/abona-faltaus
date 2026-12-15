@@ -304,10 +304,10 @@ export default function PreparationPage() {
             <span>{tx("export")}</span>
           </div>
 
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <button
               onClick={() => setActiveTab("slides")}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-2 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-black shadow-sm transition-all active:scale-95"
+              className="flex min-h-11 items-center justify-center gap-2 px-3 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-black shadow-sm transition-all active:scale-95"
             >
               <Presentation size={16} />
               <span>{tx("editAsSlides")}</span>
@@ -326,7 +326,7 @@ export default function PreparationPage() {
                 }
               }}
               disabled={!content.trim() || isExporting !== null}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-50"
+              className="flex min-h-11 items-center justify-center gap-2 px-3 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-50"
             >
               {isExporting === "pptx" ? <Loader2 size={16} className="animate-spin" /> : <Presentation size={16} />}
               <span>{tx("quickDownloadPptx")}</span>
@@ -345,7 +345,7 @@ export default function PreparationPage() {
                 }
               }}
               disabled={!content.trim() || isExporting !== null}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-50"
+              className="flex min-h-11 items-center justify-center gap-2 px-3 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-50"
             >
               {isExporting === "docx" ? <Loader2 size={16} className="animate-spin" /> : <FileText size={16} />}
               <span>Word (.docx)</span>
@@ -364,7 +364,7 @@ export default function PreparationPage() {
                 }
               }}
               disabled={!content.trim() || isExporting !== null}
-              className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-4 py-2 bg-card hover:bg-muted text-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-50"
+              className="flex min-h-11 items-center justify-center gap-2 px-3 py-2 bg-card hover:bg-muted text-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-50"
             >
               {isExporting === "pdf" ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
               <span>PDF (.pdf)</span>

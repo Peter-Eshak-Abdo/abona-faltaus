@@ -461,7 +461,7 @@
   "Sermons": {
     "title": "Sermons",
     "subtitle": "Orthodox Christian Sermons",
-    "pageTitle": "Abona Faltaus",
+    "pageTitle": "Sermons",
     "dawoodSection": "Fr. Dawood Lamei",
     "shenoudaSection": "Pope Shenouda III",
     "prayerSection": "Prayer",
@@ -501,14 +501,9 @@
   "Tranim": {
     "title": "Tranim",
     "subtitle": "Christian Hymns & Chants",
-    "pageTitle": "Abona Faltaus",
+    "pageTitle": "Spiritual songs",
     "meladSection": "Nativity Hymns",
     "kyamaSection": "Resurrection Hymns",
-    "hymnName": "Name",
-    "occasion": "Occasion",
-    "meladOccasion": "Nativity Feast",
-    "kyamaOccasion": "Resurrection Feast",
-    "details": "Details",
     "audioNotSupported": "Audio not supported."
   },
   "Slides": {
@@ -1162,7 +1157,8 @@
     "root": "Home",
     "back": "Back",
     "coptic": "Coptic",
-    "english": "English"
+    "english": "English",
+    "title": "Coptic prayers"
   },
   "BibleUi": {
     "addToAVerseDay": "Add to a verse day",
@@ -1523,7 +1519,8 @@
       "kiahk": "Kiahk",
       "shaanine": "Palm Sunday",
       "mourning": "Mournful (Holy Week)"
-    }
+    },
+    "year": "Year"
   },
   "ExamUi": {
     "createAQuiz": "Create a quiz",
@@ -1727,7 +1724,7 @@
     "pleaseEnterTheExamCode": "Please enter the exam code",
     "theExamCodeIsWrongOr": "The exam code is wrong or the quiz does not exist",
     "theExamCodeCouldNotBe": "The exam code could not be checked",
-    "enterTheExamCodeEG": "Enter the exam code (e.g. 819203)",
+    "enterTheExamCodeEG": "Exam code",
     "enterTheExam": "Enter the exam",
     "showingQuizzesSavedOnThisDevice": "📱 Showing quizzes saved on this device",
     "theCodeMustHave8To": "The code must have 8 to 10 digits",
@@ -1964,7 +1961,7 @@
     "creating": "Creating…",
     "createForm": "Create form",
     "checkingYourAccount": "Checking your account…",
-    "serviceFormsAndSurveys": "Service forms and surveys",
+    "serviceFormsAndSurveys": "Service forms",
     "newForm": "New form",
     "youHaveNoFormsYet": "You have no forms yet",
     "exportExcel": "Export Excel",

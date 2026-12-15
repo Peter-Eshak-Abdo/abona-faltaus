@@ -167,7 +167,9 @@ export default function PageSkeleton({ variant, title, width = "lg", backHref, r
   return (
     <>
       {title ? (
-        <PageHeader title={title} width={width} backHref={backHref} />
+        <PageHeader title={title} width={width} backHref={backHref}>
+          {rows && <Skeleton className="h-12 w-72 max-w-full rounded-full" />}
+        </PageHeader>
       ) : (
         <div data-page-header aria-hidden className="sticky top-0 z-30 border-b border-border bg-background/95">
           <div className={cn("mx-auto px-2 sm:px-4", pageWidth(width))}>

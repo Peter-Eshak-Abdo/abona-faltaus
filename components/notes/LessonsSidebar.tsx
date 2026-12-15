@@ -130,11 +130,12 @@ export default function LessonsSidebar({
           setIsOpen(true);
           fetchLessons();
         }}
-        className="flex items-center gap-1 px-2 py-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all border border-transparent active:scale-95"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-bold text-card-foreground transition-colors hover:bg-muted"
         title={tx("previousLessons")}
+        aria-label={tx("savedLessons")}
       >
         <PanelRight size={16} />
-        <span>{tx("savedLessons")}</span>
+        <span className="hidden sm:inline">{tx("savedLessons")}</span>
       </button>
 
       {/* شاشة الـ Sidebar */}

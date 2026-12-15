@@ -1,5 +1,6 @@
-import { Button } from "@/components/ui/button";
-import { useTranslations } from "next-intl";
+"use client";
+
+import TrackList from "@/components/audio/TrackList";
 
 const sounds = [
   {
@@ -58,42 +59,6 @@ const sounds = [
   },
 ];
 
-const KyamaPlayer: React.FC = () => {
-  const t = useTranslations('Tranim');
-
-  return (
-    <div id="sec-kyama" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-      {sounds
-        .filter((sound) => sound.monasba === "kyama")
-        .map((sound, index) => (
-          <div className="bg-card rounded-xl shadow-xs p-4 border border-border" key={`kyama-${index}`}>
-            <div className="flex justify-center items-center mb-4">
-              <audio controls className="w-full" id={`kyama-audio-${index}`}>
-                <source src={sound.src} type="audio/mpeg" />
-                {t('audioNotSupported')}
-              </audio>
-            </div>
-            <div className="text-right">
-              <p className="text-sm text-foreground">
-                <span className="font-bold">{t('hymnName')}: </span>
-                {sound.name}
-              </p>
-              <p className="text-sm text-foreground">
-                <span className="font-bold">{t('occasion')}: </span>
-                {t('kyamaOccasion')}
-              </p>
-              <div className="flex justify-between items-center mt-3">
-                <Button variant="outline" size="sm">
-                  {t('details')}
-                </Button>
-                <small className="text-muted-foreground">{sound.duration}</small>
-              </div>
-            </div>
-          </div>
-        ))}
-    </div>
-  );
-};
-
-export default KyamaPlayer;
-
+export default function KyamaPlayer() {
+  return <TrackList tracks={sounds.filter((s) => s.monasba === "kyama")} />;
+}

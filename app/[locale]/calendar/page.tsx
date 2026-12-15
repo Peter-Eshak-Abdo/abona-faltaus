@@ -78,13 +78,13 @@ export default function CopticCalendarPage() {
   const getFeastBadge = (type: FeastType) => {
     switch (type) {
       case "major_lord":
-        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Crown className="size-5 me-4 inline" /> {tx("majorFeastOfTheLord")}</Badge>;
+        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Crown className="size-5 me-1 inline" /> {tx("majorFeastOfTheLord")}</Badge>;
       case "minor_lord":
-        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Sparkles className="size-5 me-4 inline" /> {tx("minorFeastOfTheLord")}</Badge>;
+        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Sparkles className="size-5 me-1 inline" /> {tx("minorFeastOfTheLord")}</Badge>;
       case "virgin_mary":
-        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Heart className="size-5 me-4 inline" /> {tx("feastOfTheTheotokos")}</Badge>;
+        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Heart className="size-5 me-1 inline" /> {tx("feastOfTheTheotokos")}</Badge>;
       case "fast":
-        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Flame className="size-5 me-4 inline" /> {tx("holyFast")}</Badge>;
+        return <Badge className="bg-primary text-primary-foreground font-bold text-xs"><Flame className="size-5 me-1 inline" /> {tx("holyFast")}</Badge>;
       default:
         return null;
     }
@@ -107,14 +107,16 @@ export default function CopticCalendarPage() {
 
       <PageShell className="space-y-4">
         {/* Quick Year Selector Bar */}
-        <div className="flex items-center justify-between gap-2 overflow-x-auto pb-8 scrollbar-none">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div role="group" aria-label={tx("year")} className="scrollbar-none -mx-3 flex max-w-[calc(100%+1.5rem)] items-center gap-2 overflow-x-auto px-3 py-1">
             {YEARS.map((yr) => (
               <button
                 key={yr}
+                type="button"
+                aria-pressed={selectedYear === yr}
                 onClick={() => setSelectedYear(yr)}
                 className={cn(
-                  "px-4 py-2 rounded-xl text-sm font-black transition border",
+                  "min-h-11 shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-sm font-black transition border",
                   selectedYear === yr
                     ? "bg-primary text-primary-foreground border-transparent shadow-sm"
                     : "bg-card text-foreground border-border hover:bg-muted"
@@ -128,14 +130,14 @@ export default function CopticCalendarPage() {
           <div className="flex items-center gap-2">
             <Link
               href="/synaxarium"
-              className="px-4 py-2 text-xs font-bold bg-primary/10 text-primary-readable rounded-xl border border-primary/30 hover:bg-primary/15 transition flex items-center gap-2"
+              className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-bold text-primary-readable transition-colors hover:bg-muted"
             >
               <Scroll className="size-5" />
               <span>{tx("synaxarium")}</span>
             </Link>
             <Link
               href="/readings"
-              className="px-4 py-2 text-xs font-bold bg-primary/10 text-primary-readable rounded-xl border border-primary/30 hover:bg-primary/15 transition flex items-center gap-2"
+              className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-bold text-primary-readable transition-colors hover:bg-muted"
             >
               <BookOpen className="size-5" />
               <span>{tx("katameros")}</span>
@@ -195,7 +197,7 @@ export default function CopticCalendarPage() {
                       setActiveDay(day);
                     }}
                     className={cn(
-                      "p-2 rounded-2xl border transition cursor-pointer flex flex-col justify-between min-h-[140px]",
+                      "p-2 rounded-2xl border transition cursor-pointer flex flex-col justify-between min-h-32",
                       isToday
                         ? "border-primary bg-primary/10 shadow-sm ring-2 ring-ring"
                         : "bg-card border-border hover:border-primary/30 hover:shadow-sm"
@@ -203,8 +205,8 @@ export default function CopticCalendarPage() {
                   >
                     <div>
                       {/* Top Date Row */}
-                      <div className="flex items-center justify-between mb-6">
-                        <div className="flex items-baseline gap-6">
+                      <div className="flex items-center justify-between mb-3">
+                        <div className="flex items-baseline gap-2">
                           <span className="text-xl font-black text-foreground font-mono">
                             {day.gregorianDate.getDate()}
                           </span>
@@ -232,7 +234,7 @@ export default function CopticCalendarPage() {
                     <div className="mt-2 pt-2 border-t border-border flex items-center justify-between text-xs">
                       {/* Liturgical Tune */}
                       <span className={cn(
-                        "px-6 py-2 rounded-md font-bold text-xs",
+                        "px-2 py-1 rounded-md font-bold text-xs",
                         day.tune === "joyful" && "bg-primary/10 text-primary-readable",
                         day.tune === "lent" && "bg-primary/10 text-primary-readable",
                         day.tune === "shaanine" && "bg-success/10 text-success",
@@ -245,7 +247,7 @@ export default function CopticCalendarPage() {
 
                       {/* Fasting indicator */}
                       {day.isFastingDay ? (
-                        <span className="flex items-center gap-4 text-primary-readable font-semibold text-xs">
+                        <span className="flex items-center gap-1 text-primary-readable font-semibold text-xs">
                           <Flame className="size-5 text-primary-readable" />
                           {day.canEatFish ? tx("fishAllowed") : tx("strictFast")}
                         </span>
