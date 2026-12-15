@@ -4,9 +4,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FaCheck, FaDownload } from "react-icons/fa";
 import type { LiturgicalDay } from "@/lib/coptic-liturgical-engine";
-import { composeMassBook, composeTasbehaBook, DATA_BASE, deckUrl, resolveLinks, type Catalog } from "@/lib/liturgies/books";
+import { composeMassBook, composeTasbehaBook, type Catalog } from "@/lib/liturgies/books";
 import { useOnlineStatus } from "@/lib/use-stored-state";
-import { loadDeck, readingsUrl, whenControlled } from "./data";
+import { whenControlled } from "./data";
+import { bookFiles } from "./offline";
 
 type SaveState = { phase: "idle" } | { phase: "saving"; done: number; total: number } | { phase: "saved"; count: number } | { phase: "failed" };
 
@@ -20,21 +21,12 @@ export default function OfflineSave({ day, catalog }: { day: LiturgicalDay; cata
   const [state, setState] = useState<SaveState>({ phase: "idle" });
 
   const save = async () => {
-    const books = [composeMassBook(day, catalog), composeTasbehaBook(day, catalog)];
-    const ids = new Set(books.flatMap((b) => b.parts.map((p) => p.deckId)));
     try {
-      setState({ phase: "saving", done: 0, total: ids.size });
-      // Linked books (Aspasmos, readings responses, …) are part of the day too.
-      const idList = [...ids];
-      const decks = await Promise.all(idList.map((id) => loadDeck(id)));
-      decks.forEach((deck, i) => {
-        const book = books.find((b) => b.parts.some((p) => p.deckId === idList[i])) ?? books[0];
-        for (const links of resolveLinks(deck, day, book, catalog).values()) for (const l of links) ids.add(l.deckId);
-      });
+      setState({ phase: "saving", done: 0, total: 0 });
+      const urls = await bookFiles([composeMassBook(day, catalog), composeTasbehaBook(day, catalog)], day, catalog);
       // Request every file through the network (not the in-page cache) so the service worker stores it; on a
       // first visit, give the service worker a moment to take control of the page first.
       await Promise.race([whenControlled(), new Promise((resolve) => setTimeout(resolve, 3000))]);
-      const urls = [`${DATA_BASE}/catalog.json`, ...[...ids].map(deckUrl), readingsUrl(day)];
       let done = 0;
       await Promise.all(
         urls.map(async (url) => {
@@ -44,7 +36,7 @@ export default function OfflineSave({ day, catalog }: { day: LiturgicalDay; cata
           setState({ phase: "saving", done: ++done, total: urls.length });
         }),
       );
-      setState({ phase: "saved", count: ids.size });
+      setState({ phase: "saved", count: urls.length });
     } catch {
       setState({ phase: "failed" });
     }

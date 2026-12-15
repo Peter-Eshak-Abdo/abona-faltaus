@@ -1,4 +1,6 @@
 "use client";
+import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
+import SiteMenu from "@/components/shell/SiteMenu";
 import ArLabel from "@/components/ArLabel";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
@@ -72,25 +74,25 @@ export default function LiturgyReader({ kind }: { kind: BookKind }) {
 function TopBar({ kind, actions }: { kind: BookKind; actions?: React.ReactNode }) {
   const t = useTranslations("Reader");
   return (
-    <header className="sticky top-0 z-40 h-[var(--lr-bar)] border-b border-border bg-background/90 backdrop-blur">
-      <div className="mx-auto flex h-full max-w-[1320px] items-center gap-2 px-2 sm:px-4">
-        <BackButton
-          title={t("back")}
-          className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-        />
+    <header data-page-header className="sticky top-0 z-40 h-[var(--lr-bar)] border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 print:hidden">
+      <div className="mx-auto flex h-full max-w-[1320px] items-center gap-1 px-2 sm:gap-2 sm:px-4">
+        <BackButton title={t("back")} />
         <nav aria-label={t("book")} className="flex rounded-full bg-muted p-1">
           {(["mass", "tasbeha"] as const).map((k) => (
             <Link
               key={k}
               href={BOOK_HREF[k]}
               aria-current={k === kind ? "page" : undefined}
-              className="grid min-h-9 place-items-center rounded-full px-4 text-sm font-bold text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:text-primary aria-[current=page]:shadow-sm"
+              className="grid min-h-9 place-items-center rounded-full px-3 text-sm font-bold text-muted-foreground aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-4"
             >
               {t(`books.${k}`)}
             </Link>
           ))}
         </nav>
-        {actions && <div className="ms-auto flex items-center gap-1 sm:gap-2">{actions}</div>}
+        <div className="ms-auto flex items-center sm:gap-1">
+          {actions}
+          <SiteMenu />
+        </div>
       </div>
     </header>
   );
@@ -122,7 +124,7 @@ function ReaderBody({ kind }: { kind: BookKind }) {
         kind={kind}
         actions={
           <>
-            <button type="button" onClick={() => setLibraryOpen(true)} aria-label={t("allPrayers")} className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted sm:px-4">
+            <button type="button" onClick={() => setLibraryOpen(true)} aria-label={t("allPrayers")} className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted sm:px-4">
               <FaBookOpen aria-hidden /> <span className="hidden sm:inline">{t("allPrayers")}</span>
             </button>
             <button
@@ -131,7 +133,7 @@ function ReaderBody({ kind }: { kind: BookKind }) {
               aria-expanded={settingsOpen}
               aria-controls="lr-settings"
               onClick={() => setSettingsOpen((o) => !o)}
-              className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted sm:px-4"
+              className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted sm:px-4"
             >
               <FaFont aria-hidden /> <span className="hidden sm:inline">{t("display")}</span>
             </button>
@@ -200,10 +202,10 @@ function DayHeader({ kind, day, date, isToday, onDate, onToday }: { kind: BookKi
           type="date"
           value={day.date}
           onChange={(e) => onDate(e.target.value)}
-          className="min-h-11 rounded-md border border-border bg-card px-3 text-sm"
+          className="min-h-11 rounded-xl border border-border bg-card px-3 text-sm"
         />
         {!isToday && (
-          <button type="button" onClick={onToday} className="min-h-11 rounded-md px-3 text-sm font-bold text-primary underline-offset-4 hover:underline">
+          <button type="button" onClick={onToday} className="min-h-11 rounded-xl px-3 text-sm font-bold text-primary underline-offset-4 hover:underline">
             {t("backToToday")}
           </button>
         )}
@@ -227,7 +229,7 @@ function RolePicker({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: (pr
             data-role={r}
             aria-pressed={prefs.myRole === r}
             onClick={() => setPrefs((p) => ({ ...p, myRole: p.myRole === r ? null : r }))}
-            className="min-h-11 rounded-md border-s-4 border-[var(--role)] bg-[var(--role-bg)] px-4 text-sm font-bold text-[color:var(--role)] outline-offset-2 ring-[var(--role)] hover:ring-1 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:ring-2"
+            className="min-h-11 rounded-xl border-s-4 border-[var(--role)] bg-[var(--role-bg)] px-4 text-sm font-bold text-[color:var(--role)] outline-offset-2 ring-[var(--role)] hover:ring-1 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:ring-2"
           >
             {t(`roles.${r}`)}
             {prefs.myRole === r && <span className="ms-1 font-normal">{t("myRole")}</span>}
@@ -240,6 +242,7 @@ function RolePicker({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: (pr
 
 function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: (prev: ReaderPrefs) => ReaderPrefs) => void }) {
   const t = useTranslations("Reader");
+  const tA = useTranslations("A11y");
   const langs = [
     { key: "coptic", label: t("coptic") },
     { key: "translit", label: t("translit") },
@@ -249,7 +252,7 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
   const scaleIndex = Math.max(0, SCALES.indexOf(prefs.scale));
   return (
     <div id="lr-settings" className="mx-auto mt-2 max-w-[1320px] px-3 sm:px-4">
-      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border border-border bg-card px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border border-border bg-card px-4 py-3">
         <div role="group" aria-labelledby="lr-langs" className="flex flex-wrap items-center gap-2">
           <span id="lr-langs" className="text-sm text-muted-foreground">
             {t("shownTexts")}
@@ -294,6 +297,9 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
             <FaPlus aria-hidden />
           </button>
         </div>
+        <div className="flex items-center gap-1 text-sm text-muted-foreground">
+          {tA("readingTools")} <ReadingComfortToolbar />
+        </div>
       </div>
     </div>
   );
@@ -335,7 +341,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
                 type="button"
                 aria-current={!libraryDeck && i === partIndex ? "step" : undefined}
                 onClick={() => goToPart(i)}
-                className="flex min-h-14 w-max max-w-[16rem] items-center gap-3 rounded-lg border border-border bg-card px-3 py-2 text-start hover:bg-muted aria-[current=step]:border-primary aria-[current=step]:bg-primary aria-[current=step]:text-primary-foreground"
+                className="flex min-h-14 w-max max-w-[16rem] items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2 text-start hover:bg-muted aria-[current=step]:border-primary aria-[current=step]:bg-primary aria-[current=step]:text-primary-foreground"
               >
                 <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-full border border-current text-xs font-bold tabular-nums">
                   {i + 1}
@@ -354,7 +360,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
         <>
           <div className="mx-auto mb-3 flex max-w-[1320px] flex-wrap items-center gap-3 px-3 sm:px-4">
             <p className="text-sm text-muted-foreground">{t("fromLibrary")}</p>
-            <button type="button" onClick={() => goToPart(partIndex)} className="min-h-11 rounded-md px-3 text-sm font-bold text-primary hover:underline">
+            <button type="button" onClick={() => goToPart(partIndex)} className="min-h-11 rounded-xl px-3 text-sm font-bold text-primary hover:underline">
               {t("backToOrder")}
             </button>
           </div>
@@ -425,7 +431,7 @@ function Library({ open, onOpenChange, catalog, onPick }: { open: boolean; onOpe
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchHint")}
-            className="mb-3 min-h-11 w-full rounded-md border border-border bg-card px-3"
+            className="mb-3 min-h-11 w-full rounded-xl border border-border bg-card px-3"
           />
           {groups.length === 0 && <p className="text-sm text-muted-foreground">{t("noMatch")}</p>}
           {groups.map(([group, decks]) => (
@@ -436,7 +442,7 @@ function Library({ open, onOpenChange, catalog, onPick }: { open: boolean; onOpe
               <ul className="pb-2">
                 {decks.map((d) => (
                   <li key={d.id}>
-                    <button type="button" onClick={() => onPick(d)} className="min-h-11 w-full rounded-md px-3 py-2 text-start text-sm hover:bg-muted">
+                    <button type="button" onClick={() => onPick(d)} className="min-h-11 w-full rounded-xl px-3 py-2 text-start text-sm hover:bg-muted">
                       <ArLabel>{d.title}</ArLabel>
                       {d.folder.includes("/") && <span lang="ar" className="block text-xs text-muted-foreground">{d.folder.split("/").slice(1).join(" / ")}</span>}
                     </button>

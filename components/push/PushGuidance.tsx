@@ -61,7 +61,7 @@ export default function PushGuidance({ hint, platform }: { hint: PushHint; platf
   }
 
   return (
-    <div role="status" className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 p-2 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-50">
+    <div role="status" className="flex gap-2 rounded-xl border border-primary/30 bg-primary/10 p-2 text-sm text-primary-readable">
       <Info aria-hidden className="mt-0.5 h-5 w-5 shrink-0" />
       <div className="space-y-1">{body}</div>
     </div>

@@ -22,10 +22,20 @@
 | Server ledger | Each send claims a slot key (`verse:2026-12-15:morning`) in `notification_sends` (primary key) before calling OneSignal; a failure releases it for the retry. | `lib/notifications/send.ts`, `lib/notifications/schedule.ts` |
 | OneSignal | `idempotency_key` = UUID derived from the slot key (OneSignal drops repeats for 30 days even without the ledger) and `web_push_topic` (a device replaces rather than stacks). | `lib/notifications/send.ts` |
 | Devices | `push_subscriptions`: one row per device id, unique `subscription_id`. | `app/api/push/subscription/route.ts` |
-| Preferences | Category switches set `verse_enabled` / `mass_enabled` / `confession_enabled`; sends target "tag missing OR true". | `lib/notifications/schedule.ts` |
+| Preferences | Category switches set `verse_enabled` / `mass_enabled` / `confession_enabled`; sends target "tag missing OR true". The newer kinds (`agpeya_enabled`, `occasion_enabled`) go only to "tag = true", so nobody starts receiving something they did not ask for. | `lib/notifications/schedule.ts` |
 
 Proof: `__tests__/lib/notifications.test.ts` loads the real worker with a OneSignal SDK stand-in and
 asserts one notification per push, and three concurrent cron calls → one OneSignal request.
+
+## Kinds
+
+| Kind | Route | When (Cairo, winter) | Who |
+|---|---|---|---|
+| Verse, quote, summary, Mass, confession | existing routes | see `vercel.json` and `.github/workflows/` | everyone who allowed notifications, unless switched off |
+| Agpeya reminder | `/api/cron/agpeya` | 06:15 (first hour), 21:00 (compline) | only who switches it on |
+| Feast or fast tomorrow | `/api/cron/occasion` | 17:30, on the eve only | only who switches it on |
+
+`.github/workflows/prayer-reminders.yml` calls the last two; it needs the repository secret `CRON_SECRET`.
 
 ## Manual setup
 

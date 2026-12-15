@@ -1,0 +1,20 @@
+name: Prayer and Occasion Reminders
+
+# Sent only to people who switch these reminders on in Settings. The site refuses a second send for the same slot.
+on:
+  schedule:
+    - cron: "15 4 * * *" # Cairo 06:15 (winter) / 07:15 (summer): first hour
+    - cron: "30 15 * * *" # Cairo 17:30 / 18:30: tomorrow's feast or fast
+    - cron: "0 19 * * *" # Cairo 21:00 / 22:00: compline
+
+permissions: {}
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call the reminder route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          ROUTE: ${{ github.event.schedule == '30 15 * * *' && 'occasion' || 'agpeya' }}
+        run: curl --fail-with-body -sS --retry 2 "https://abona-faltaus.vercel.app/api/cron/$ROUTE" -H "Authorization: Bearer $CRON_SECRET"
