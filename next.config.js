@@ -30,6 +30,7 @@ const withPWA = withPWAInit({
     "!liturgy-data/**/*", // 34 MB of Mass/Tasbeha books: cached per book as they are opened
     "!**/*.{mp3,MP3,mp4,wav,ogg,m4a,pdf,gif}",
     "!*.json",
+    "!images/splash/**/*", // iOS fetches its one startup image when the app is added to the Home Screen
   ],
 
   workboxOptions: {

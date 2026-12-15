@@ -1,34 +1,46 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Download, CheckCircle, Share2, Plus } from "lucide-react";
+import { X, Download, CheckCircle, Share2, Plus, ExternalLink } from "lucide-react";
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { currentPlatform, type PlatformInfo } from "@/lib/platform";
+import { copyText } from "@/lib/share";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
-// كشف iOS Safari
-function isIosSafari(): boolean {
-  if (typeof window === "undefined") return false;
-  const ua = window.navigator.userAgent;
-  const isIOS = /iphone|ipad|ipod/i.test(ua);
-  // Safari على iOS لا يحتوي على "Chrome" أو "CriOS" أو "FxiOS"
-  const isSafari = isIOS && !/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua);
-  return isSafari;
+const CLOSED_KEY = "pwa_message_closed";
+const IN_APP_CLOSED_KEY = "inapp_banner_closed";
+const BROWSER_NAMES: Record<string, string> = { chrome: "Chrome", edge: "Edge", firefox: "Firefox", opera: "Opera", other: "—" };
+
+type Mode = "prompt" | "ios" | "in-app" | null;
+
+function readFlag(key: string, storage: "local" | "session"): boolean {
+  try {
+    return (storage === "local" ? localStorage : sessionStorage).getItem(key) === "true";
+  } catch {
+    return false;
+  }
+}
+function writeFlag(key: string, storage: "local" | "session") {
+  try {
+    (storage === "local" ? localStorage : sessionStorage).setItem(key, "true");
+  } catch {
+    // storage disabled: the banner simply shows again next visit
+  }
 }
 
-// كشف ما إذا كان التطبيق مُثبَّت مسبقاً (standalone mode)
-function isInStandaloneMode(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    window.navigator.standalone === true ||
-    window.matchMedia("(display-mode: standalone)").matches
-  );
-}
-
+/**
+ * OS-aware install help: the browser's own install prompt (Android/desktop), Add-to-Home-Screen steps
+ * on iOS (with "open in Safari" for Chrome/Edge/Firefox on iOS), and a banner in in-app browsers
+ * (Facebook, Instagram, TikTok…) where installing, push and offline storage don't work.
+ * Nothing shows before the visitor's first interaction, nor in the installed app.
+ */
 export default function PwaManager() {
+  const t = useTranslations("Install");
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [showPwaMessage, setShowPwaMessage] = useState(false);
-  const [showIosGuide, setShowIosGuide] = useState(false);
-  const [installStatus, setInstallStatus] = useState<"idle" | "installing" | "installed">("idle");
-  // The install invitations wait for the visitor's first interaction (tap, key, scroll): shown on load,
-  // they covered the page before it was read (and became its Largest Contentful Paint).
+  const [platform, setPlatform] = useState<PlatformInfo | null>(null);
+  const [mode, setMode] = useState<Mode>(null);
   const [interacted, setInteracted] = useState(false);
 
   useEffect(() => {
@@ -42,162 +54,158 @@ export default function PwaManager() {
   }, []);
 
   useEffect(() => {
-    // إذا كان التطبيق مثبتاً بالفعل → لا نعرض أي رسالة
-    if (isInStandaloneMode()) return;
-
-    const pwaClosed = localStorage.getItem("pwa_message_closed");
-    if (pwaClosed) return;
-
-    // iOS Safari → اعرض دليل التثبيت اليدوي
-    if (isIosSafari()) {
-      // تأخير قليل حتى يتحمل الموقع أولاً
-      const timer = setTimeout(() => {
-        setShowIosGuide(true);
-      }, 3000);
-      return () => clearTimeout(timer);
-    }
-
-    // Android/Desktop → استمع لـ beforeinstallprompt
-    const handleBeforeInstallPrompt = (e: BeforeInstallPromptEvent) => {
+    const p = currentPlatform();
+    if (p.standalone) return;
+    const onPrompt = (e: BeforeInstallPromptEvent) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setShowPwaMessage(true);
+      if (!readFlag(CLOSED_KEY, "local")) setMode((m) => m ?? "prompt");
     };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-
-    // The "ready for offline" notice belongs to OfflineNotification (once per device), not here.
-
+    window.addEventListener("beforeinstallprompt", onPrompt);
+    const timer = setTimeout(() => {
+      setPlatform(p);
+      if (p.inAppBrowser) {
+        if (!readFlag(IN_APP_CLOSED_KEY, "session")) setMode("in-app");
+      } else if (p.ios && !readFlag(CLOSED_KEY, "local")) {
+        setMode("ios");
+      }
+    }, 1500);
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
+      clearTimeout(timer);
+      window.removeEventListener("beforeinstallprompt", onPrompt);
     };
   }, []);
 
-  const handleInstallClick = async () => {
+  const close = () => {
+    writeFlag(mode === "in-app" ? IN_APP_CLOSED_KEY : CLOSED_KEY, mode === "in-app" ? "session" : "local");
+    setMode(null);
+  };
+  const sheetRef = useModalA11y(close, t("iosTitle"));
+
+  const install = async () => {
     if (!deferredPrompt) return;
-    setInstallStatus("installing");
-
-    deferredPrompt.prompt();
+    await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
-
-    if (outcome === "accepted") {
-      setDeferredPrompt(null);
-      setShowPwaMessage(false);
-    } else {
-      setInstallStatus("idle");
-    }
+    setDeferredPrompt(null);
+    if (outcome === "accepted") setMode(null);
   };
 
-  const closeMessage = () => {
-    localStorage.setItem("pwa_message_closed", "true");
-    setShowPwaMessage(false);
-    setShowIosGuide(false);
+  const copyLink = async () => {
+    if (await copyText(window.location.href)) toast.success(t("copied"));
   };
+
+  const visible = interacted ? mode : null;
+  const notSafari = platform?.iosBrowser && platform.iosBrowser !== "safari";
 
   return (
     <AnimatePresence>
-      {/* ===== رسالة Android/Desktop (beforeinstallprompt) ===== */}
-      {interacted && showPwaMessage && installStatus === "idle" && (
+      {visible === "prompt" && deferredPrompt && (
         <motion.div
+          key="prompt"
+          role="region"
+          aria-label={t("install")}
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-4 left-1/2 -translate-x-1/2 z-9999 bg-blue-700 text-white p-2 rounded-2xl shadow-2xl flex flex-col items-center gap-2 w-[90%] max-w-sm border border-white/20"
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-9999 flex w-[90%] max-w-sm -translate-x-1/2 flex-col items-center gap-2 rounded-2xl border border-white/20 bg-blue-700 p-2 text-white shadow-2xl print:hidden"
         >
-          <div className="flex justify-between w-full items-start">
-            <p className="text-sm font-bold leading-relaxed text-right">
-              حمل التطبيق الآن لتتصفح الألحان والكتاب المقدس بدون الحاجة للإنترنت!
-            </p>
-            <button type="button" onClick={closeMessage} aria-label="إغلاق" className="p-2 bg-white/20 rounded-full hover:bg-white/30 transition ms-4 shrink-0">
+          <div className="flex w-full items-start justify-between">
+            <p className="text-start text-sm font-bold leading-relaxed">{t("promptText")}</p>
+            <button type="button" onClick={close} aria-label={t("close")} className="ms-4 shrink-0 rounded-full bg-white/20 p-2 transition hover:bg-white/30">
               <X size={16} aria-hidden />
             </button>
           </div>
           <button
-            onClick={handleInstallClick}
-            className="w-full bg-white text-blue-700 font-bold py-4 rounded-xl flex items-center justify-center gap-4 hover:bg-gray-100 transition active:scale-95"
+            type="button"
+            onClick={install}
+            className="flex w-full items-center justify-center gap-4 rounded-xl bg-white py-3 font-bold text-blue-700 transition hover:bg-gray-100 active:scale-95"
           >
-            <Download size={10} />
-            تحميل التطبيق الفعلي
+            <Download size={18} aria-hidden />
+            {t("install")}
           </button>
         </motion.div>
       )}
 
-      {/* ===== دليل التثبيت لـ iPhone/iOS ===== */}
-      {interacted && showIosGuide && (
+      {visible === "ios" && (
         <motion.div
+          key="ios"
+          ref={sheetRef}
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-0 left-0 right-0 z-9999 bg-[#1c1c1e] text-white rounded-t-3xl shadow-2xl border-t border-white/10 p-4 sm:p-5"
+          className="fixed inset-x-0 bottom-0 z-9999 rounded-t-3xl border-t border-white/10 bg-[#1c1c1e] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-white shadow-2xl sm:p-5 print:hidden"
         >
-          {/* زر الإغلاق */}
-          <button
-            onClick={closeMessage}
-            className="absolute top-3 left-3 p-1.5 bg-white/10 rounded-full hover:bg-white/20 transition"
-          >
-            <X size={14} />
+          <button type="button" onClick={close} aria-label={t("close")} className="absolute end-3 top-3 rounded-full bg-white/10 p-1.5 transition hover:bg-white/20">
+            <X size={14} aria-hidden />
           </button>
 
-          {/* العنوان */}
-          <div className="flex items-center justify-center gap-2 mb-2">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/icons/apple-touch-icon.png"
-              alt="أيقونة التطبيق"
-              className="w-10 h-10 rounded-2xl shadow-md border border-white/20"
-            />
-            <div className="text-right">
-              <p className="font-bold text-base">تثبيت تطبيق أبونا فلتاؤس كـ App</p>
-              <p className="text-xs text-white/70">لتشغيل كامل بدون إنترنت وظهور الأيقونة على الشاشة الرئيسية</p>
+          <div className="mb-2 flex items-center justify-center gap-2">
+            <Image src="/images/icons/apple-touch-icon-180x180.png" alt="" width={40} height={40} className="rounded-2xl border border-white/20 shadow-md" />
+            <div className="text-start">
+              <p className="text-base font-bold">{t("iosTitle")}</p>
+              <p className="text-xs text-white/75">{t("iosWhy")}</p>
             </div>
           </div>
 
-          {/* الخطوات */}
-          <div className="flex flex-col gap-2 mb-2">
-            <Step number={1} icon={<Share2 size={18} className="text-blue-400 shrink-0" />}>
-              اضغط على زر <span className="font-bold text-blue-400">المشاركة (Share)</span> في شريط Safari بالأسفل
-            </Step>
-            <Step number={2} icon={<Plus size={18} className="text-green-400 shrink-0" />}>
-              مرر لأسفل واختر <span className="font-bold text-green-400">«إضافة إلى الصفحة الرئيسية (Add to Home Screen)»</span>
-            </Step>
-            <Step number={3} icon={<CheckCircle size={18} className="text-yellow-400 shrink-0" />}>
-              اضغط على <span className="font-bold text-yellow-400">«إضافة (Add)»</span> في أعلى يمين الشاشة ✅
-            </Step>
-          </div>
-
-          {/* السهم التوجيهي إلى أسفل */}
-          <div className="flex justify-center my-4">
-            <div className="flex items-center gap-2 text-white/60 text-xs font-semibold animate-bounce">
-              <span>↓</span>
-              <span>زر المشاركة موجود في أسفل متصفح Safari</span>
-              <span>↓</span>
+          {notSafari && (
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-400/15 p-2 text-sm">
+              <p>{t("iosOtherBrowser", { browser: BROWSER_NAMES[platform?.iosBrowser ?? "other"] })}</p>
+              <button type="button" onClick={copyLink} className="rounded-lg bg-white/20 px-3 py-1 font-semibold hover:bg-white/30">
+                {t("copyLink")}
+              </button>
             </div>
-          </div>
+          )}
 
-          <button
-            onClick={closeMessage}
-            className="w-full mt-4 bg-white/20 hover:bg-white/30 text-white font-bold py-1 rounded-xl text-sm transition active:scale-98"
-          >
-            حسناً، فهمت الطريقة
+          <ol className="mb-2 flex flex-col gap-2">
+            <Step number={1} icon={<Share2 size={18} className="shrink-0 text-blue-400" aria-hidden />}>{t("iosStep1")}</Step>
+            <Step number={2} icon={<Plus size={18} className="shrink-0 text-green-400" aria-hidden />}>{t("iosStep2")}</Step>
+            <Step number={3} icon={<CheckCircle size={18} className="shrink-0 text-yellow-400" aria-hidden />}>{t("iosStep3")}</Step>
+          </ol>
+
+          <button type="button" onClick={close} className="mt-2 w-full rounded-xl bg-white/20 py-2 text-sm font-bold text-white transition hover:bg-white/30">
+            {t("gotIt")}
           </button>
         </motion.div>
       )}
 
+      {visible === "in-app" && platform && (
+        <motion.div
+          key="in-app"
+          role="region"
+          aria-label={t("inAppTitle", { app: platform.inAppBrowser ?? "" })}
+          initial={{ y: -60, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          exit={{ y: -60, opacity: 0 }}
+          className="fixed inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-9999 mx-auto max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 shadow-xl dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50 print:hidden"
+        >
+          <div className="flex items-start gap-2">
+            <ExternalLink size={18} className="mt-0.5 shrink-0" aria-hidden />
+            <div className="flex-1 space-y-1">
+              <p className="font-bold">{t("inAppTitle", { app: platform.inAppBrowser ?? "" })}</p>
+              <p>{t("inAppText")}</p>
+              <p className="text-xs opacity-80">{platform.ios ? t("inAppHowIos") : t("inAppHowAndroid")}</p>
+              <button type="button" onClick={copyLink} className="mt-1 rounded-lg border border-current px-3 py-1 text-xs font-semibold">
+                {t("copyLink")}
+              </button>
+            </div>
+            <button type="button" onClick={close} aria-label={t("close")} className="shrink-0 rounded-full p-1 hover:bg-black/10 dark:hover:bg-white/10">
+              <X size={16} aria-hidden />
+            </button>
+          </div>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
 }
 
-// مكوّن خطوة بسيط
 function Step({ number, icon, children }: { number: number; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="flex items-start gap-2 bg-white/5 rounded-2xl px-2 py-1">
-      <div className="shrink-0 w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-xs font-bold text-white/60">
+    <li className="flex items-center gap-2 rounded-2xl bg-white/5 px-2 py-1">
+      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/70">
         {number}
-      </div>
-      <div className="flex items-center gap-2 flex-1">
-        {icon}
-        <p className="text-sm leading-snug text-right flex-1">{children}</p>
-      </div>
-    </div>
+      </span>
+      {icon}
+      <span className="flex-1 text-start text-sm leading-snug">{children}</span>
+    </li>
   );
 }

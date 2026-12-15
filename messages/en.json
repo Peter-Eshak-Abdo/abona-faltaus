@@ -713,5 +713,48 @@
     "more": "More",
     "dayOf": "Verse for {date}",
     "poolInfo": "{count} verses, a new one every day (Cairo time)"
+  },
+  "Push": {
+    "title": "Turn on notifications",
+    "enable": "Turn on notifications",
+    "installTitle": "Install the app first to get notifications on iPhone",
+    "installWhy": "On iPhone and iPad, notifications only work from the app added to the Home Screen (iOS 16.4 or later).",
+    "installStep1": "Open this site in Safari.",
+    "installStep2": "Tap Share, then “Add to Home Screen”.",
+    "installStep3": "Open the app from its Home Screen icon, then turn on notifications in Settings.",
+    "useSafari": "You are using {browser} on iPhone: Add to Home Screen and notifications work reliably only from Safari. Copy the link and open it in Safari.",
+    "copyLink": "Copy link",
+    "copied": "Link copied",
+    "updateIos": "Notifications need iOS 16.4 or later. Update in Settings → General → Software Update.",
+    "inApp": "You are inside the {app} browser: notifications and installing don’t work here. Open the link in your browser (Safari or Chrome).",
+    "deniedTitle": "Notifications are blocked for this site",
+    "deniedIos": "Open Settings → Notifications → Abouna Faltaous and turn on “Allow Notifications”.",
+    "deniedAndroid": "Tap the lock icon next to the address → Permissions → Notifications → Allow, then reload.",
+    "deniedDesktop": "Click the lock icon next to the address → Site settings → Notifications → Allow, then reload.",
+    "unsupported": "This browser does not support web notifications.",
+    "dismissed": "Permission was not granted. You can try again any time.",
+    "busy": "Turning on…"
+  },
+  "Install": {
+    "close": "Close",
+    "promptText": "Install the app to read the hymns, the Bible and the Liturgy offline.",
+    "install": "Install app",
+    "iosTitle": "Add Abouna Faltaous to your Home Screen",
+    "iosWhy": "So it works offline, opens full screen and can send notifications (iOS 16.4 or later).",
+    "iosStep1": "Tap the Share button in Safari’s toolbar.",
+    "iosStep2": "Choose “Add to Home Screen”.",
+    "iosStep3": "Tap “Add”, then open the app from its icon.",
+    "iosOtherBrowser": "You are using {browser}. To install and get notifications, open this link in Safari.",
+    "copyLink": "Copy link",
+    "copied": "Link copied — paste it in Safari",
+    "gotIt": "Got it",
+    "inAppTitle": "You are inside the {app} browser",
+    "inAppText": "Some features (install, notifications, offline saving) don’t work here. Open the link in your browser.",
+    "inAppHowIos": "Tap ⋯ then “Open in Safari” (or “Open in browser”).",
+    "inAppHowAndroid": "Tap ⋮ then “Open in Chrome” (or “Open in browser”)."
+  },
+  "Update": {
+    "newVersion": "A new version of the app is available.",
+    "reload": "Reload"
   }
 }

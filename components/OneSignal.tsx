@@ -1,64 +1,22 @@
 'use client';
 import { useEffect } from 'react';
-import OneSignal from 'react-onesignal';
-import { errorMessage } from "@/lib/error-message";
+import { initPush, notificationPermission } from '@/lib/push/client';
 
+/**
+ * Keeps an existing subscription alive after the page is idle. It never asks for permission: that
+ * happens only when the visitor taps "enable notifications" (Settings), which iOS requires and which
+ * replaces the old automatic prompt 5 seconds after load.
+ */
 export default function PushNotificationSetup() {
   useEffect(() => {
-    const appId = process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID;
-    if (!appId || typeof window === 'undefined') return;
-
-    let isMounted = true;
-
-    const initOneSignal = async () => {
-      try {
-        if (OneSignal.User?.PushSubscription || window.OneSignalInitialized) {
-          return;
-        }
-        window.OneSignalInitialized = true;
-        await OneSignal.init({
-          appId,
-          allowLocalhostAsSecureOrigin: process.env.NODE_ENV === 'development',
-          debug: false,
-          // The SDK types require every bell option even when the bell is disabled.
-          notifyButton: {
-            enable: false,
-          } as Parameters<typeof OneSignal.init>[0]["notifyButton"],
-          welcomeNotification: {
-            disable: true,
-            message: '',
-          },
-        });
-
-        // طلب الإذن فقط إذا لم يسبق للمستخدم الرفض أو الموافقة
-        if (isMounted && typeof window !== 'undefined' && 'Notification' in window) {
-          if (Notification.permission === 'default') {
-            setTimeout(() => {
-              try {
-                OneSignal.Slidedown.promptPush();
-              } catch {}
-            }, 5000);
-          }
-        }
-      } catch (err) {
-        if (errorMessage(err)?.includes('already initialized')) {
-          return;
-        }
-        console.warn('OneSignal initialization skipped/failed:', err);
-      }
-    };
-
-    // تأخير التهيئة لما بعد تفاعل المتصفح لتخفيف الـ Main Thread
+    if (notificationPermission() !== 'granted') return;
+    const start = () => void initPush();
     if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(() => initOneSignal());
-    } else {
-      setTimeout(initOneSignal, 2000);
+      const id = window.requestIdleCallback(start);
+      return () => window.cancelIdleCallback(id);
     }
-
-    return () => {
-      isMounted = false;
-    };
+    const t = setTimeout(start, 2000);
+    return () => clearTimeout(t);
   }, []);
-
   return null;
 }
