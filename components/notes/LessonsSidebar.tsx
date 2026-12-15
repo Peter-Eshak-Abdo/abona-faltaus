@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, Plus, Trash2, X, PanelRight, Loader2, Calendar } from "lucide-react";
 import { toast } from "sonner";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export interface LessonRequirements {
   topic?: string;
@@ -46,6 +47,7 @@ export default function LessonsSidebar({
 }: LessonsSidebarProps) {
   const [lessons, setLessons] = useState<SavedLesson[]>([]);
   const [isOpen, setIsOpen] = useState(false);
+  const panelRef = useModalA11y(() => setIsOpen(false), "دروسي المحفوظة");
   const [loading, setLoading] = useState(false);
 
   const fetchLessons = async () => {
@@ -142,7 +144,7 @@ export default function LessonsSidebar({
               onClick={() => setIsOpen(false)}
             />
 
-            <motion.div
+            <motion.div ref={panelRef}
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}

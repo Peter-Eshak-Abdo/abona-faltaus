@@ -491,16 +491,16 @@
     "audioNotSupported": "متصفحك لا يدعم تشغيل ملفات الصوت."
   },
   "Slides": {
-    "title": "صانع العروض التقديمية الكنسية (Slides AI)",
-    "subtitle": "تصميم وتوليد عروض بوربوينت ومدارس الأحد بالذكاء الاصطناعي مع التصدير المباشر",
-    "generateAi": "توليد بالـ AI 🪄",
-    "startPresentation": "بدء العرض 🖥️",
-    "exportPptx": "تصدير PowerPoint (.pptx)",
+    "title": "صانع العروض التقديمية الأرثوذكسية",
+    "subtitle": "PowerPoint & Slides AI",
+    "generateAi": "توليد بالذكاء الاصطناعي",
+    "startPresentation": "بدء العرض التقديمي",
+    "exportPptx": "تصدير PPTX",
     "exportSuccess": "تم تصدير ملف PowerPoint (.pptx) بنجاح! 🎉",
     "exportError": "فشل تصدير ملف البوربوينت",
     "titlePlaceholder": "عنوان العرض التقديمي...",
     "globalTheme": "الثيم العام:",
-    "slidesCount": "الشرائح ({count})",
+    "slidesCount": "{count} شريحة",
     "addSlide": "إضافة شريحة",
     "untitledSlide": "شريحة بدون عنوان",
     "oneSlideMin": "يجب أن يحتوي العرض على شريحة واحدة على الأقل",
@@ -523,7 +523,8 @@
       "cancel": "إلغاء",
       "submit": "ابدأ التوليد بالذكاء الاصطناعي",
       "generating": "جاري التوليد الذكي..."
-    }
+    },
+    "back": "الرجوع"
   },
   "Preparation": {
     "back": "الرجوع",
@@ -638,19 +639,6 @@
     "editQuiz": "تعديل",
     "deleteQuiz": "حذف"
   },
-  "Slides": {
-    "title": "صانع العروض التقديمية الأرثوذكسية",
-    "subtitle": "PowerPoint & Slides AI",
-    "back": "الرجوع",
-    "generateAi": "توليد بالذكاء الاصطناعي",
-    "startPresentation": "بدء العرض التقديمي",
-    "titlePlaceholder": "عنوان العرض التقديمي...",
-    "globalTheme": "الثيم العام:",
-    "exportPptx": "تصدير PPTX",
-    "slidesCount": "{count} شريحة",
-    "addSlide": "إضافة شريحة",
-    "untitledSlide": "شريحة بدون عنوان"
-  },
   "Legal": {
     "aboutTitle": "أبونا فلتاؤس السرياني",
     "aboutSubtitle": "تطبيق تفاحة - كنيسة السيدة العذراء مريم بالاسماعيلية",
@@ -661,5 +649,30 @@
     "privacyTitle": "سياسة الخصوصية — موقع ابونا فلتاؤس",
     "termsTitle": "الشروط والأحكام — موقع ابونا فلتاؤس",
     "backHome": "الرجوع للرئيسية"
+  },
+  "A11y": {
+    "skipToContent": "تخطَّ إلى المحتوى الرئيسي",
+    "footerNav": "روابط الموقع",
+    "accessibility": "إمكانية الوصول",
+    "privacy": "الخصوصية",
+    "terms": "الشروط",
+    "home": "الرئيسية",
+    "bible": "الكتاب المقدس",
+    "agpeya": "الأجبية",
+    "mass": "القداس",
+    "hymns": "الألحان",
+    "readingTools": "أدوات راحة القراءة",
+    "fontLarger": "تكبير الخط",
+    "fontSmaller": "تصغير الخط",
+    "fontReset": "حجم الخط الافتراضي",
+    "lineSpacing": "تباعد الأسطر",
+    "keepAwake": "إبقاء الشاشة مضاءة",
+    "keepAwakeOn": "الشاشة ستبقى مضاءة",
+    "keepAwakeOff": "تم إيقاف إبقاء الشاشة مضاءة",
+    "keepAwakeUnsupported": "متصفحك لا يدعم إبقاء الشاشة مضاءة",
+    "contrast": "تبديل الوضع الفاتح/الداكن",
+    "openTools": "فتح أدوات القراءة",
+    "closeTools": "إغلاق أدوات القراءة",
+    "fontSizeNow": "حجم الخط {percent}٪"
   }
 }

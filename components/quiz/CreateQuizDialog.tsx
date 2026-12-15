@@ -15,6 +15,7 @@ import { Button } from "../ui/button"
 import { savePendingQuiz } from "@/lib/offline-quiz-store"
 import { toast } from "sonner"
 import { errorMessage } from "@/lib/error-message";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 /** Question shape returned by /api/quizzes/generate (1-based correctAnswer). */
 type GeneratedQuestion = {
@@ -38,6 +39,7 @@ interface CreateQuizDialogProps {
 const COLORS = ["bg-red-500", "bg-green-500", "bg-blue-500", "bg-yellow-500"];
 
 export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initialData }: CreateQuizDialogProps) {
+  const dialogRef = useModalA11y(() => onOpenChange(false), "إنشاء مسابقة");
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<"edit">("edit");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -338,7 +340,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   if (typeof window === 'undefined' || !open) return null
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50 font-sans" dir="rtl">
+    <div ref={dialogRef} className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50 font-sans" dir="rtl">
       <motion.div
         initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
         className="bg-zinc-50 dark:bg-zinc-900 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[95vh] flex flex-col overflow-hidden border border-white/20 relative"

@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Sans_Coptic } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import SiteFooter from "@/components/a11y/SiteFooter";
+import GlobalSearchShortcut from "@/components/a11y/GlobalSearchShortcut";
 import { notFound } from "next/navigation";
 import Script from "next/script";
 import { liturgicalBootScript } from "@/lib/liturgical-theme-boot";
@@ -211,6 +213,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   setRequestLocale(locale);
   const messages = await getMessages();
+  const tA11y = await getTranslations({ locale, namespace: "A11y" });
   const dir = isRtlLocale(locale) ? "rtl" : "ltr";
   const lang = htmlLang(locale);
 
@@ -291,6 +294,9 @@ export default async function LocaleLayout({ children, params }: Props) {
               : "font-sans-ar"
         }
       >
+        <a href="#main-content" className="skip-link">
+          {tA11y("skipToContent")}
+        </a>
         <NextIntlClientProvider messages={messages}>
           <FixProcess />
           <div className="background-blur-overlay" />
@@ -304,6 +310,7 @@ export default async function LocaleLayout({ children, params }: Props) {
                   <LocaleSync />
                   {/* <UnifiedGlobalHeader /> */}
                   <ClientLayoutAnimation>{children}</ClientLayoutAnimation>
+                  <SiteFooter locale={locale} />
                 </LiturgicalThemeProvider>
               </Providers>
             </LoadingProvider>
@@ -316,6 +323,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             </>
           )}
           <Toaster />
+          <GlobalSearchShortcut />
         </NextIntlClientProvider>
       </body>
     </html>

@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useEffectEvent, useRef } from "react";
+import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import localforage from "@/lib/kv-store";
 import { loadBible, loadCopticBible, loadBibleSkeleton, loadBibleBook, isBookLoaded } from "@/lib/bible-utils";
 import { useTranslations } from "next-intl";
@@ -252,6 +253,7 @@ export default function BibleReaderPage() {
 
   return (
     <div className="min-h-screen relative flex flex-col overflow-hidden bg-zinc-50/70 dark:bg-zinc-950/70 text-zinc-900 dark:text-zinc-100">
+      <ReadingComfortToolbar />
       <div data-page-main className="w-full pt-4 h-full">
         <div className="flex flex-col w-full relative h-full" id="bible-app">
           <div className="flex flex-col w-full bg-surface-container-low">

@@ -6,6 +6,7 @@ import { Heart, BookOpen, Clock, Tag, PlusCircle, Send, Sparkles } from "lucide-
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import type { User } from "@supabase/supabase-js";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 interface Article {
   id: string;
@@ -27,6 +28,7 @@ export default function ArticlesClient() {
 
   // Form State
   const [showAddModal, setShowAddModal] = useState(false);
+  const addDialogRef = useModalA11y(() => setShowAddModal(false), "إضافة مقال");
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("faith");
@@ -290,7 +292,7 @@ export default function ArticlesClient() {
 
       {/* Add Article Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2">
+        <div ref={addDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2">
           <div className="bg-card w-full max-w-xl rounded-3xl border shadow-2xl p-2 md:p-4 relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-2 pb-2 border-b">
               <h3 className="text-2xl font-bold text-foreground">

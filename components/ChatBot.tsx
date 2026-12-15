@@ -394,7 +394,19 @@ export default function ChatBot() {
       </div>
 
       {/* --- منطقة الرسائل --- */}
-      <div data-page-main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10" id="chat-messages">
+      <div
+        data-page-main
+        className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10"
+        id="chat-messages"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-busy={isStreaming}
+        aria-label="المحادثة"
+      >
+        <p className="sr-only" role="status" aria-live="polite">
+          {isLoading && !isStreaming ? "جارٍ تجهيز الرد…" : isStreaming ? "جارٍ كتابة الرد…" : ""}
+        </p>
         {/* خلفية مزخرفة شفافة */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-[-1] opacity-30 mix-blend-multiply">
           <div className="absolute -top-10 -right-10 w-64 h-64 bg-amber-200/30 rounded-full blur-3xl"></div>

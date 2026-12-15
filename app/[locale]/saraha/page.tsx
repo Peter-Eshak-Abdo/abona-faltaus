@@ -30,6 +30,7 @@ import { fetchJsonOnce, invalidateFetchOnce } from "@/lib/dedupe-fetch";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import type { User } from "@supabase/supabase-js";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 /** saraha_links row (public view: id/slug/title/description/is_active; owner view adds user_id). */
 interface SarahaLink {
@@ -84,6 +85,7 @@ export default function SarahaPage() {
   const [customThankYouMessage, setCustomThankYouMessage] = useState("صلواتك من أجل خدمتنا، ربنا يبارك حياتك ويسندك دايماً!");
   const [isCreatingLink, setIsCreatingLink] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const createDialogRef = useModalA11y(() => setShowCreateModal(false), "إنشاء رابط صراحة");
 
 
   useEffect(() => {
@@ -613,7 +615,7 @@ export default function SarahaPage() {
 
       {/* Modal: Create New Saraha Link */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div ref={createDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 dark:border-zinc-800 space-y-4">
             <h3 className="text-base font-bold text-amber-950 dark:text-amber-200">
               إنشاء رابط صراحة جديد للخدمة

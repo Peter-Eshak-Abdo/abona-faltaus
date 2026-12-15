@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import BackButton from "@/components/navigation/BackButton";
 import {
   BookOpen,
@@ -190,6 +191,7 @@ export default function AgpeyaPage() {
           : "bg-linear-to-b from-amber-50/50 via-stone-50 to-amber-50/20 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950 text-stone-900 dark:text-zinc-100"
       )}
     >
+      <ReadingComfortToolbar />
       {/* Top Floating Control Bar */}
       <header
         className={cn(

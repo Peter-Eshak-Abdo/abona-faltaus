@@ -7,9 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { useStoredState } from "@/lib/use-stored-state";
 import { egyptIsoDate } from "@/lib/egypt-date";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export function MysteriousExperience() {
   const [activeTab, setActiveTab] = useState<"candle" | "ephemeral" | "compass" | null>(null);
+  const compassRef = useModalA11y(() => setActiveTab(null), "بوصلة الصلاة");
+  const ephemeralRef = useModalA11y(() => setActiveTab(null), "رسالة متلاشية");
+  const candleRef = useModalA11y(() => setActiveTab(null), "شمعة الصلاة");
   const [candlePos, setCandlePos] = useState({ x: 150, y: 150 });
   const [ephemeralTimer, setEphemeralTimer] = useState<number | null>(null);
   const [activeUsers, setActiveUsers] = useState(1);
@@ -125,7 +129,7 @@ export function MysteriousExperience() {
       {/* 2. مودال تأثير القلاية المظلمة (Candlelight Reveal) */}
       <AnimatePresence>
         {activeTab === "candle" && (
-          <div className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-2 select-none">
+          <div ref={candleRef} className="fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-2 select-none">
             <div className="absolute top-4 right-4 flex items-center gap-2 z-50">
               <span className="text-xs text-amber-300 font-serif">حرك إصبعك أو الفأرة لإضاءة الشمعة داخل القلاية</span>
               <button
@@ -179,7 +183,7 @@ export function MysteriousExperience() {
       {/* 3. مودال الرسالة المتلاشية (Ephemeral Message) */}
       <AnimatePresence>
         {activeTab === "ephemeral" && (
-          <div className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4" dir="rtl">
+          <div ref={ephemeralRef} className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4" dir="rtl">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -233,7 +237,7 @@ export function MysteriousExperience() {
       {/* 4. مودال بوصلة الصلاة (Spiritual Compass) */}
       <AnimatePresence>
         {activeTab === "compass" && (
-          <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4" dir="rtl">
+          <div ref={compassRef} className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4" dir="rtl">
             <motion.div
               initial={{ y: 100, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}

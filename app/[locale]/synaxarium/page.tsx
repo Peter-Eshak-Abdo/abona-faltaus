@@ -36,6 +36,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { htmlToPlainText } from "@/lib/strip-tags";
 import { egyptToday } from "@/lib/egypt-date";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 interface SynaxariumStory {
   id: string;
@@ -91,6 +92,7 @@ export default function SynaxariumPage() {
 
   // Selected story for expanded reading modal / detail view
   const [activeModalStory, setActiveModalStory] = useState<SynaxariumStory | null>(null);
+  const storyDialogRef = useModalA11y(() => setActiveModalStory(null), "قصة من السنكسار");
 
   useEffect(() => {
     const savedSize = localStorage.getItem("synaxarium-font-size");
@@ -584,7 +586,7 @@ export default function SynaxariumPage() {
 
       {/* Full Story Dialog / Expanded View */}
       {activeModalStory && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
+        <div ref={storyDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
           <div
             className="bg-white dark:bg-zinc-900 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-amber-900/20 overflow-hidden"
             dir={isRtl ? "rtl" : "ltr"}

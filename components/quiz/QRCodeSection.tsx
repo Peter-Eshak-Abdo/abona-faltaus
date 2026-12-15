@@ -3,9 +3,11 @@ import { useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Maximize2, Minimize2, Link2 } from "lucide-react"
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export default function QRCodeSection({ quizId }: { quizId: string }) {
   const [isExpanded, setIsExpanded] = useState(false)
+  const qrDialogRef = useModalA11y(() => setIsExpanded(false), "رمز QR مكبّر");
   const quizUrl = `${window.location.origin}/exam/quiz/quiz/${quizId}/join`
 
   return (
@@ -33,7 +35,7 @@ export default function QRCodeSection({ quizId }: { quizId: string }) {
       {/* Full Screen Overlay */}
       <AnimatePresence>
         {isExpanded && (
-          <motion.div
+          <motion.div ref={qrDialogRef}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

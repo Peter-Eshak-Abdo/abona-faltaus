@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { toast } from "sonner";
 import { explainCopticWords, transliterateCopticToArabized, type CopticWordDetail } from "@/lib/coptic-transliterate";
 import { loadBibleBook, type BookObj } from "@/lib/bible-utils";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 interface VerseTranslationModalProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ export default function VerseTranslationModal({
   selectedVerses,
   language,
 }: VerseTranslationModalProps) {
+  const dialogRef = useModalA11y(onClose, "ترجمات الآية");
   const [parallelVerses, setParallelVerses] = useState<ParallelVerseData[]>([]);
   const [activeTab, setActiveTab] = useState<"quad" | "words">("quad");
   const [loading, setLoading] = useState(true);
@@ -135,7 +137,7 @@ export default function VerseTranslationModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md">
+      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md">
         <motion.div
           initial={{ opacity: 0, scale: 0.92, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}

@@ -491,16 +491,16 @@
     "audioNotSupported": "Audio not supported."
   },
   "Slides": {
-    "title": "Presentation Maker",
-    "subtitle": "Slides & PowerPoint Generator",
-    "generateAi": "AI 🪄",
-    "startPresentation": "Present 🖥️",
+    "title": "Presentation Builder",
+    "subtitle": "PowerPoint & Slides AI",
+    "generateAi": "AI Generate",
+    "startPresentation": "Start Presentation",
     "exportPptx": "Export PPTX",
     "exportSuccess": "Exported successfully! 🎉",
     "exportError": "Export error",
     "titlePlaceholder": "Title...",
     "globalTheme": "Theme:",
-    "slidesCount": "Slides ({count})",
+    "slidesCount": "{count} slides",
     "addSlide": "Add Slide",
     "untitledSlide": "Untitled Slide",
     "oneSlideMin": "Must have 1 slide",
@@ -523,7 +523,8 @@
       "cancel": "Cancel",
       "submit": "Generate",
       "generating": "Generating..."
-    }
+    },
+    "back": "ⲉⲡⲁϩⲟⲩ"
   },
   "Preparation": {
     "back": "ⲉⲡⲁϩⲟⲩ",
@@ -638,19 +639,6 @@
     "editQuiz": "Edit",
     "deleteQuiz": "Delete"
   },
-  "Slides": {
-    "title": "Presentation Builder",
-    "subtitle": "PowerPoint & Slides AI",
-    "back": "ⲉⲡⲁϩⲟⲩ",
-    "generateAi": "AI Generate",
-    "startPresentation": "Start Presentation",
-    "titlePlaceholder": "Title...",
-    "globalTheme": "Theme:",
-    "exportPptx": "Export PPTX",
-    "slidesCount": "{count} slides",
-    "addSlide": "Add Slide",
-    "untitledSlide": "Untitled Slide"
-  },
   "Legal": {
     "aboutTitle": "Ⲁⲡⲁ Ⲫⲁⲗⲧⲁⲟⲩⲥ",
     "aboutSubtitle": "Abona Faltaus Platform",
@@ -661,5 +649,30 @@
     "privacyTitle": "Privacy Policy",
     "termsTitle": "Terms & Conditions",
     "backHome": "Home"
+  },
+  "A11y": {
+    "skipToContent": "Skip to main content",
+    "footerNav": "Site links",
+    "accessibility": "Accessibility",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "home": "Ⲡⲓⲏⲓ",
+    "bible": "Ϯⲅⲣⲁⲫⲏ",
+    "agpeya": "Agpeya",
+    "mass": "Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ̀",
+    "hymns": "Hymns",
+    "readingTools": "Reading comfort tools",
+    "fontLarger": "Larger text",
+    "fontSmaller": "Smaller text",
+    "fontReset": "Default text size",
+    "lineSpacing": "Line spacing",
+    "keepAwake": "Keep screen awake",
+    "keepAwakeOn": "The screen will stay awake",
+    "keepAwakeOff": "Keep-awake turned off",
+    "keepAwakeUnsupported": "Your browser cannot keep the screen awake",
+    "contrast": "Toggle light/dark mode",
+    "openTools": "Open reading tools",
+    "closeTools": "Close reading tools",
+    "fontSizeNow": "Text size {percent}%"
   }
 }

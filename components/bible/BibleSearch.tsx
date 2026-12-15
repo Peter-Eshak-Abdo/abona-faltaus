@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { FaTimes, FaSearch } from "react-icons/fa";
 import { useTranslations } from "next-intl";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 type VerseObj = { verse: number; text_plain: string; text_vocalized: string };
 type BookObj = { abbrev: string; name: string; chapters: VerseObj[][] };
@@ -29,6 +30,7 @@ const normalizeArabic = (text?: string | null) => {
 type SearchHit = { bookIdx: number; chapterIdx: number; verseNum: number; bookName: string; text: string };
 
 export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, onGoToVerse }: BibleSearchProps) {
+  const dialogRef = useModalA11y(onClose, "البحث في الكتاب المقدس");
   const t = useTranslations('Bible');
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all"); // 'all', 'old', 'new'
@@ -73,7 +75,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2">
       <div className="bg-white dark:bg-zinc-900 w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
         {/* الهيدر */}
         <div className="flex justify-between items-center p-2 border-b dark:border-zinc-800">

@@ -491,6 +491,17 @@ function IndividualQuizArena() {
                 })}
               </div>
 
+              {/* Screen readers hear the verdict as soon as the server has graded the answer. */}
+              <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+                {showExplanation && verifiedAnswers[currentQuestion.id]
+                  ? verifiedAnswers[currentQuestion.id].pending
+                    ? "حُفظت إجابتك وستُصحَّح عند عودة الاتصال."
+                    : verifiedAnswers[currentQuestion.id].isCorrect
+                      ? "إجابة صحيحة."
+                      : `إجابة خاطئة. الإجابة الصحيحة: ${verifiedAnswers[currentQuestion.id].correctAnswer}`
+                  : ""}
+              </p>
+
               {/* Explanation & Next Step */}
               {showExplanation && (
                 <motion.div

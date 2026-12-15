@@ -29,6 +29,7 @@ import { supabase } from "@/lib/supabase";
 import { fetchJsonOnce, invalidateFetchOnce } from "@/lib/dedupe-fetch";
 import type { User } from "@supabase/supabase-js";
 import type { ChurchForm, ChurchFormResponse, FormField } from "@/types/forms";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export default function ChurchFormsDashboardPage() {
   const [user, setUser] = useState<User | null>(null);
@@ -61,6 +62,7 @@ export default function ChurchFormsDashboardPage() {
 
   // Modal create
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const createDialogRef = useModalA11y(() => setShowCreateModal(false), "إنشاء استبيان");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [fields, setFields] = useState<FormField[]>([
@@ -613,7 +615,7 @@ export default function ChurchFormsDashboardPage() {
 
       {/* Modal: Create Form */}
       {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
+        <div ref={createDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
           <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-xl w-full p-4 shadow-2xl border border-stone-200 dark:border-zinc-800 space-y-2 max-h-[90vh] overflow-y-auto">
             <h3 className="text-lg font-bold text-stone-900 dark:text-zinc-100">إنشاء استبيان كنسي جديد</h3>
 

@@ -7,6 +7,7 @@ import BackButton from "@/components/navigation/BackButton";
 import al7anData from "@/public/al7an-all.json";
 import OfflineAudioButton from "@/components/al7an/OfflineAudioButton";
 import { useTranslations } from "next-intl";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 type Verse = {
   ar?: string;
@@ -66,7 +67,9 @@ export default function UnifiedAl7anClient() {
   const [layoutMode, setLayoutMode] = useState<"rows" | "cols">("cols");
 
   const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
+
   const [imageScale, setImageScale] = useState(1);
+  const imageDialogRef = useModalA11y(() => { setFullScreenImage(null); setImageScale(1); }, "صورة اللحن بملء الشاشة");
   const touchStartDist = useRef<number | null>(null);
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -633,7 +636,7 @@ export default function UnifiedAl7anClient() {
       {/* نافذة المعرض والـ Slideshow للمخطوطات */}
       <AnimatePresence>
         {fullScreenImage && selectedHymn && (
-          <motion.div
+          <motion.div ref={imageDialogRef}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

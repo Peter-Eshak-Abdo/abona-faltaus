@@ -25,6 +25,7 @@ import {
 } from "@/lib/coptic-calendar-5years";
 import { cn } from "@/lib/utils";
 import { egyptIsoDate } from "@/lib/egypt-date";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 const YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
 const MONTH_NAMES_AR = [
@@ -37,6 +38,7 @@ export default function CopticCalendarPage() {
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
   const [viewMode, setViewMode] = useState<"monthly" | "timeline">("monthly");
   const [activeDay, setActiveDay] = useState<CalendarDayInfo | null>(null);
+  const dayDialogRef = useModalA11y(() => setActiveDay(null), "تفاصيل اليوم");
 
   // Month days
   const monthDays = useMemo(() => {
@@ -340,7 +342,7 @@ export default function CopticCalendarPage() {
 
         {/* Day Details Modal */}
         {activeDay && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div ref={dayDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-4 border border-[#EBE9E0] dark:border-neutral-800 shadow-2xl space-y-4">
               <div className="flex items-start justify-between">
                 <div>

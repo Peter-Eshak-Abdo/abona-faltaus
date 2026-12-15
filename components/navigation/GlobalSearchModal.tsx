@@ -18,6 +18,7 @@ import {
   FaCalendarAlt,
   FaUsers,
 } from 'react-icons/fa';
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 interface Props {
   isOpen: boolean;
@@ -209,6 +210,7 @@ const SEARCH_CATALOG: SearchItem[] = [
 ];
 
 export default function GlobalSearchModal({ isOpen, onClose }: Props) {
+  const dialogRef = useModalA11y(onClose, "البحث في الموقع");
   const [query, setQuery] = useState('');
   const router = useRouter();
 
@@ -242,7 +244,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: Props) {
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-start justify-center p-2 sm:p-4 pt-16 sm:pt-20 bg-black/75 backdrop-blur-md">
+      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-start justify-center p-2 sm:p-4 pt-16 sm:pt-20 bg-black/75 backdrop-blur-md">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: -20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}

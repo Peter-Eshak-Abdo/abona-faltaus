@@ -15,7 +15,7 @@
 ![Tests](https://img.shields.io/badge/tests-jest-C21325?style=flat-square&logo=jest&logoColor=fff)
 ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
-**[🌐 Open the site](https://abona-faltaus.vercel.app)** · **[📖 Bible dataset & API guide](docs/BIBLE_SUPABASE_GUIDE.md)** · **[🤝 Contribute](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)**
+**[🌐 Open the site](https://abona-faltaus.vercel.app)** · **[📖 Bible dataset & API guide](docs/BIBLE_SUPABASE_GUIDE.md)** · **[🤝 Contribute](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)** · **[♿ Accessibility](ACCESSIBILITY.md)**
 
 </div>
 
@@ -237,6 +237,14 @@ a server-graded quiz answer.
 2. `vercel.json` defines the cron schedules; set `CRON_SECRET` so Vercel Cron can authenticate.
 3. In Supabase → Auth: enable **Confirm email**, add your site URL + `/api/callback` to the redirect allow-list.
 4. Apply the SQL migrations.
+
+## ♿ Accessibility
+
+The app targets **WCAG 2.1 AA** in Arabic (RTL), English and Coptic across every liturgical theme:
+skip link and landmarks, keyboard focus traps, live regions, reduced motion, a Reading Comfort Toolbar
+(text size, line spacing, light/dark, keep-screen-awake) and theme contrast enforced by tests.
+See **[ACCESSIBILITY.md](ACCESSIBILITY.md)** for the full statement, keyboard map, testing method,
+known limitations and how to report a barrier.
 
 ## 🤝 Contributing
 

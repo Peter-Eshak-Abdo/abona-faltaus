@@ -4,12 +4,14 @@ import { Quiz } from "@/types/quiz";
 import { Button } from "@/components/ui/button";
 import { Play, Edit3, Trash2, Clock, Eye, X, Check, Calendar } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 // مكون مصغر لعرض المراجعة السريعة
 function QuickPreviewModal({ quiz, onClose }: { quiz: Quiz, onClose: () => void }) {
+  const dialogRef = useModalA11y(onClose, "مراجعة سريعة للمسابقة");
   const [showAns, setShowAns] = useState(false);
   return (
-    <div className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-2" dir="rtl">
+    <div ref={dialogRef} className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-2" dir="rtl">
       <div className="bg-white dark:bg-zinc-900 w-full max-w-4xl max-h-[90vh] rounded-2xl flex flex-col overflow-hidden font-sans">
         <div className="flex justify-between items-center p-1 bg-blue-600 text-white">
           <h2 className="text-xl font-black">مراجعة: {quiz.title}</h2>

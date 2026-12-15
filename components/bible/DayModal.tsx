@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { useState } from "react"
 import { shortBookNames } from "@/lib/books";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 type VerseObj = { verse: number; text_plain: string; text_vocalized: string };
 type BookObj = { abbrev: string; name: string; chapters: VerseObj[][] };
@@ -24,6 +25,7 @@ export default function DayModal({
   setSelectedVerses,
   onClose,
 }: DayModalProps) {
+  const dialogRef = useModalA11y(onClose, "إضافة إلى آيات اليوم");
   const [dayCodeInput, setDayCodeInput] = useState("");
   const [dayMessage, setDayMessage] = useState("");
   const [isAddingToDay, setIsAddingToDay] = useState(false);
@@ -99,7 +101,7 @@ export default function DayModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 bg-black/60 z-100 flex items-center justify-center p-3 backdrop-blur-sm" dir="rtl">
+      <div ref={dialogRef} className="fixed inset-0 bg-black/60 z-100 flex items-center justify-center p-3 backdrop-blur-sm" dir="rtl">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}

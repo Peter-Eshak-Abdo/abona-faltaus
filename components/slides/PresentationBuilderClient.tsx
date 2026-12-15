@@ -18,6 +18,7 @@ import PresentationView from "@/components/slides/PresentationView";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { errorMessage } from "@/lib/error-message";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 const DEFAULT_SLIDES: Slide[] = [
   {
@@ -103,6 +104,7 @@ export default function PresentationBuilderClient({
 
   // AI Modal Generation State
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const aiDialogRef = useModalA11y(() => setIsAiModalOpen(false), "إنشاء عرض بالذكاء الاصطناعي");
   const [isGenerating, setIsGenerating] = useState(false);
   const [topic, setTopic] = useState(initialTitle || "");
   const [audience, setAudience] = useState("إعدادي وثانوي");
@@ -493,7 +495,7 @@ export default function PresentationBuilderClient({
 
       {/* AI Presentation Generator Modal */}
       {isAiModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div ref={aiDialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-zinc-900 rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-amber-200/50 dark:border-zinc-800 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-stone-100 dark:border-zinc-800 pb-12">
               <div className="flex items-center gap-2">

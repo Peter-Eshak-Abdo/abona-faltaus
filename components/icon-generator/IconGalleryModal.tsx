@@ -5,6 +5,7 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Download, Share2, Sparkles, Heart, Check, BookOpen } from "lucide-react";
 import { toast } from "sonner";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export interface GeneratedIconItem {
   id: string;
@@ -32,6 +33,7 @@ export default function IconGalleryModal({
   onClose,
   onToggleFavorite,
 }: IconGalleryModalProps) {
+  const dialogRef = useModalA11y(onClose, "تفاصيل الأيقونة");
   const [copied, setCopied] = React.useState(false);
 
   if (!isOpen || !icon) return null;
@@ -79,7 +81,7 @@ export default function IconGalleryModal({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/85 backdrop-blur-xl overflow-y-auto" dir="rtl">
+      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/85 backdrop-blur-xl overflow-y-auto" dir="rtl">
         {/* Overlay dismiss */}
         <div className="absolute inset-0" onClick={onClose} />
 

@@ -24,6 +24,7 @@ import { useTranslations } from "next-intl";
 import { errorMessage } from "@/lib/error-message";
 import OfflineAiNotice from "@/components/OfflineAiNotice";
 import { useOnlineStatus } from "@/lib/use-stored-state";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export default function PreparationPage() {
   const online = useOnlineStatus();
@@ -33,6 +34,7 @@ export default function PreparationPage() {
   const [content, setContent] = useState("");
   const [currentLessonId, setCurrentLessonId] = useState<string | null>(null);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const aiDialogRef = useModalA11y(() => setIsAiModalOpen(false), "متطلبات التحضير بالذكاء الاصطناعي");
   const [isGenerating, setIsGenerating] = useState(false);
   const [isExporting, setIsExporting] = useState<string | null>(null);
 
@@ -399,7 +401,7 @@ export default function PreparationPage() {
 
       {/* AI Requirements Modal */}
       {isAiModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div ref={aiDialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-4 sm:p-4 max-w-lg w-full shadow-2xl border border-amber-200/50 space-y-2 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-stone-100 pb-2">
               <div className="flex items-center gap-1">

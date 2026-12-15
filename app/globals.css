@@ -330,6 +330,42 @@
 
 /* 4. Base Styles */
 @layer base {
+  /* ===== Accessibility (WCAG 2.1 AA) — see ACCESSIBILITY.md ===== */
+  /* Skip link: first focusable element, visible only when focused. */
+  .skip-link {
+    position: fixed;
+    inset-inline-start: 0.75rem;
+    top: 0.75rem;
+    z-index: 10000;
+    transform: translateY(-200%);
+    border-radius: 0.75rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    padding: 0.75rem 1rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    transition: transform 0.15s ease-out;
+  }
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    transform: translateY(env(safe-area-inset-top, 0px));
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  #main-content:focus {
+    outline: none;
+  }
+
+  /* A visible keyboard focus ring everywhere (zero specificity: components can restyle it). */
+  :where(a[href], button, [role="button"], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Coptic and Latin runs inside RTL Arabic text keep their own direction. */
+  :where([lang="cop"], [lang|="en"]) {
+    unicode-bidi: isolate;
+  }
   * {
     @apply border-border outline-ring/50;
     box-sizing: border-box;
@@ -448,3 +484,23 @@
 /* ::-webkit-scrollbar {
   display: none;
 } */
+
+/* ===== Reduced motion: honour the OS setting everywhere (WCAG 2.3.3). ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reading comfort: line spacing chosen in the reading toolbar (components/a11y/ReadingComfortToolbar). */
+html[data-reading-leading="relaxed"] #main-content :where(p, li, blockquote, dd, section[data-section] div) {
+  line-height: 2;
+}
+html[data-reading-leading="loose"] #main-content :where(p, li, blockquote, dd, section[data-section] div) {
+  line-height: 2.4;
+}
