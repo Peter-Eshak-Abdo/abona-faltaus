@@ -111,20 +111,20 @@ export default function DayPortalPage() {
             <div className="flex flex-col">
               <h1 className="text-2xl font-black text-start ps-2">{tx("meetingVerses")}</h1>
               <span className="text-xs text-[#564243] flex items-center">
-                <p className="text-center text-zinc-500 mb-4 text-sm">{tx("showVersesFullScreenAndArrange")}</p>
+                <p className="text-center text-zinc-500 dark:text-zinc-300 mb-4 text-sm">{tx("showVersesFullScreenAndArrange")}</p>
               </span>
             </div>
           </div>
         </div>
         <div className="flex gap-2 mb-4 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
           <button
-            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "enter" ? "bg-white dark:bg-zinc-700 shadow text-blue-600" : "text-zinc-500"}`}
+            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "enter" ? "bg-white dark:bg-zinc-700 shadow text-blue-600 dark:text-blue-300" : "text-zinc-500 dark:text-zinc-300"}`}
             onClick={() => { setMode("enter"); setError(""); }}
           >
             {tx("openWithACode")}
           </button>
           <button
-            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "create" ? "bg-white dark:bg-zinc-700 shadow text-blue-600" : "text-zinc-500"}`}
+            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "create" ? "bg-white dark:bg-zinc-700 shadow text-blue-600 dark:text-blue-300" : "text-zinc-500 dark:text-zinc-300"}`}
             onClick={() => { setMode("create"); setError(""); }}
           >
             {tx("createNew")}
@@ -237,18 +237,18 @@ export default function DayPortalPage() {
                   <div className="flex justify-between items-center border-t border-zinc-200 dark:border-zinc-700 pt-2">
                     <button
                       onClick={() => router.push(`/bible/day/${item.code}`)}
-                      className="text-sm text-blue-600 font-bold flex items-center gap-1 hover:underline"
+                      className="text-sm text-blue-600 dark:text-blue-300 font-bold flex items-center gap-1 hover:underline"
                     >
                       {tx("open")} <FaArrowLeft aria-hidden size={10} className="ltr:rotate-180" />
                     </button>
                     <div className="flex gap-2">
-                      <button onClick={() => copyToClipboard(item.code)} className="p-2 text-zinc-500 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition" title={tx("copyCode")}>
+                      <button onClick={() => copyToClipboard(item.code)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition" title={tx("copyCode")}>
                         <FaCopy />
                       </button>
-                      <button onClick={() => startEditing(item)} className="p-2 text-zinc-500 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition" title={tx("rename")}>
+                      <button onClick={() => startEditing(item)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition" title={tx("rename")}>
                         <FaEdit />
                       </button>
-                      <button onClick={() => removeFromHistory(item.code)} className="p-2 text-zinc-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition" title={tx("delete")}>
+                      <button onClick={() => removeFromHistory(item.code)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition" title={tx("delete")}>
                         <FaTrash />
                       </button>
                     </div>

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { useLoading } from "@/app/loading-context";
+import { useStoredState } from "@/lib/use-stored-state";
 
 type Category = {
   name: string;
@@ -21,12 +22,14 @@ export default function ExamSettings() {
   const router = useRouter();
   const { setLoading } = useLoading();
 
-  const [questionCount, setQuestionCount] = useState(10);
-  const [groupCount, setGroupCount] = useState(1);
-  const [timePerGroup, setTimePerGroup] = useState(10);
+  // Remembered, so Back from the exam finds the same choices.
+  const [questionCount, setQuestionCount] = useStoredState("group_exam_questions", 10);
+  const [groupCount, setGroupCount] = useStoredState("group_exam_groups", 1);
+  const [timePerGroup, setTimePerGroup] = useStoredState("group_exam_minutes", 10);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [chosen, setChosen] = useStoredState<string[] | null>("group_exam_categories", null);
   const [maxQuestions, setMaxQuestions] = useState(0);
+  const selectedCategories = (chosen ?? categories.slice(0, 1).map((c) => c.name)).filter((name) => categories.some((c) => c.name === name));
 
   useEffect(() => {
     // Simulate page load completion
@@ -48,7 +51,6 @@ export default function ExamSettings() {
         }));
 
         setCategories(loaded);
-        setSelectedCategories([loaded[0]?.name]);
         setMaxQuestions(
           loaded.reduce((sum: number, cat: Category) => sum + cat.count, 0)
         );
@@ -61,10 +63,10 @@ export default function ExamSettings() {
   }, []);
 
   const handleCategoryToggle = (category: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(category)
-        ? prev.filter((c) => c !== category)
-        : [...prev, category]
+    setChosen(
+      selectedCategories.includes(category)
+        ? selectedCategories.filter((c) => c !== category)
+        : [...selectedCategories, category]
     );
   };
 

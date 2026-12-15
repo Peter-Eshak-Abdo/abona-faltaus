@@ -38,6 +38,7 @@ const DEFAULT_STATS: UserStats = {
 };
 
 const TIERS = [1, 2, 3, 4, 5] as const;
+const ALL_CATEGORIES: string[] = QUIZ_CATEGORIES.map((c) => c.id);
 
 export default function IndividualQuestionsHub() {
   const tx = useTranslations("ExamUi");
@@ -50,8 +51,9 @@ export default function IndividualQuestionsHub() {
   const shownTier = openTier ?? tierOfStage(nextStage);
 
   // Free practice (any subjects, one difficulty).
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(QUIZ_CATEGORIES.map((c) => c.id));
-  const [selectedLevel, setSelectedLevel] = useState<number>(1);
+  // Remembered, so Back from the exam finds the same choices.
+  const [selectedCategories, setSelectedCategories] = useStoredState<string[]>("practice_categories", ALL_CATEGORIES);
+  const [selectedLevel, setSelectedLevel] = useStoredState<number>("practice_level", 1);
   const [questionCounts, setQuestionCounts] = useState<QuestionCounts>({});
 
   useEffect(() => {

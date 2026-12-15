@@ -67,8 +67,6 @@ function watch(p) {
     if (/onesignal/i.test(where + m.text())) return; // blocked below: the SDK cannot run on localhost
     if (/registration blocked by Playwright/.test(m.text())) return; // this suite's own setting
     if (/"interactive-widget" not recognized/.test(m.text())) return; // Safari names a viewport key only Chrome uses
-    // Next preloads the CSS of links it prefetches; Chrome reports it when the link is not followed within seconds.
-    if (/was preloaded using link preload but not used/.test(m.text())) return;
     problems.push(`console.${m.type()}: ${m.text()} ${where}`);
   });
   p.on("response", (r) => {
@@ -341,7 +339,7 @@ await story("US-34", "Two open tabs share one worker and still get one notificat
 }, PUSH);
 
 // ── accessibility and comfort ────────────────────────────────────────────────────────────────────
-await story("US-35", "Skip link, and no WCAG 2.1 AA violations found by axe on 15 pages", async () => {
+await story("US-35", "Skip link, and no WCAG 2.1 AA violations found by axe on 15 pages (12 of them in dark mode too)", async () => {
   await go("/");
   if (ENGINE === "desktop") {
     await page.keyboard.press("Tab");
@@ -351,7 +349,9 @@ await story("US-35", "Skip link, and no WCAG 2.1 AA violations found by axe on 1
   }
   const failures = [];
   const pages = ["/", "/bible", "/daily-verse", "/settings", "/agpeya", "/readings", "/liturgies", "/exam", "/chat", "/review", "/auth/signin", "/slides", "/en", "/en/bible", "/cop"];
-  for (const path of pages) {
+  const runs = [...pages.map((p) => [p, "light"]), ...pages.slice(0, 12).map((p) => [p, "dark"])];
+  for (const [path, scheme] of runs) {
+    await page.evaluate((v) => localStorage.setItem("theme", v), scheme);
     await go(path);
     await page.waitForTimeout(1500);
     await page.evaluate(axe);
@@ -359,7 +359,7 @@ await story("US-35", "Skip link, and no WCAG 2.1 AA violations found by axe on 1
       const r = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] });
       return r.violations.map((x) => `${x.id}×${x.nodes.length} ${x.nodes[0].target.join(" ").slice(0, 90)} ${(x.nodes[0].any[0]?.message ?? "").slice(0, 120)}`);
     });
-    failures.push(...found.map((x) => `${path} ${x}`));
+    failures.push(...found.map((x) => `${path} (${scheme}) ${x}`));
   }
   if (failures.length) console.log(failures.map((f) => `    axe ${f}`).join("\n"));
   expect(failures.length === 0, `${failures.length} axe violations`);
@@ -644,6 +644,28 @@ await story("US-49", "Cold start in Airplane Mode with an iPhone profile: the ap
   expect(errors.length === 0, `offline page error: ${errors[0]}`);
 }, { serviceWorkers: "allow", userAgent: IPHONE, only: CHROMIUM });
 
+await story("EC-22", "Back and Forward inside an exam: same choices, same question, same answers", async () => {
+  await go("/exam/individual-questions");
+  const level = page.getByRole("button", { name: /\(3\)/ }).first();
+  await level.click();
+  await button(ar.ExamUi.startPractice).click();
+  const option = page.locator('[data-testid="answer-option"]').first();
+  await option.waitFor({ timeout: 20000 });
+  const shown = () => run(() => [...document.querySelectorAll('[data-testid="answer-option"]')].map((b) => b.innerText.split("\n").pop()).join("|"));
+  await option.click();
+  await button(ar.ExamUi.nextQuestion).click();
+  await page.waitForTimeout(400);
+  const second = await shown();
+  await page.goBack();
+  await button(ar.ExamUi.startPractice).waitFor({ timeout: 15000 });
+  expect((await run(() => localStorage.getItem("practice_level"))) === "3", "the chosen level was not kept");
+  await page.goForward();
+  await option.waitFor({ timeout: 20000 });
+  await until(async () => (await shown()) === second, `not the same question after Forward: ${await shown()} / ${second}`);
+  await page.reload();
+  await option.waitFor({ timeout: 20000 });
+  await until(async () => (await shown()) === second, "not the same question after a reload");
+});
 await story("US-50", "Changing the language keeps the page and its parameters", async () => {
   const switcher = () => page.locator("select").filter({ has: page.locator('option[value="cop"]') }).first();
   await go("/exam/individual-questions?level=2");

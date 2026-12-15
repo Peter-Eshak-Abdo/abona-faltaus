@@ -37,9 +37,12 @@ describe("Coptic text", () => {
   });
 
   it("the font swaps, and is preloaded where Coptic is the main text", () => {
-    expect(read("lib/coptic-font.ts")).toMatch(/display: "swap"[\s\S]*preload: true/);
+    expect(read("app/globals.css")).toMatch(/font-display: swap;\s+src: url\('\/fonts\/noto-sans-coptic\.woff2'\)/);
+    expect(read("app/globals.css")).toMatch(/body \[lang="cop"\],\s+\.font-coptic \{\s+font-family: 'Noto Sans Coptic'/);
+    expect(read("components/CopticFontPreload.tsx")).toContain('"/fonts/noto-sans-coptic.woff2"');
+    expect(fs.existsSync("public/fonts/noto-sans-coptic.woff2")).toBe(true);
     for (const page of ["liturgies", "tasbeha", "prayers", "al7an"]) {
-      expect(read(`app/[locale]/${page}/page.tsx`)).toContain("copticPreloaded.variable");
+      expect(read(`app/[locale]/${page}/page.tsx`)).toContain("<CopticFontPreload />");
     }
   });
 });

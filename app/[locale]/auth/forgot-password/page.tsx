@@ -120,28 +120,28 @@ export default function ForgotPasswordPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="space-y-12">
+                <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="space-y-4">
                     <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("email")}</Label>
                     <div className="relative">
-                      <Mail className="absolute right-12 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
+                      <Mail className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 w-4 h-4" />
                       <Input
                         type="email"
                         placeholder="name@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
-                        className="ps-36 bg-stone-50 dark:bg-zinc-800 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
+                        className="ps-10 bg-stone-50 dark:bg-zinc-800 text-stone-900 dark:text-zinc-100 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
                       />
                     </div>
                   </div>
 
                   <Button
                     type="submit"
-                    className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold py-8 h-40 text-sm shadow-md transition disabled:opacity-50 flex items-center justify-center gap-8"
+                    className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold py-2 h-12 text-sm shadow-md transition disabled:opacity-50 flex items-center justify-center gap-2"
                     disabled={loading || !normalizeEmail(email)}
                   >
-                    {loading && <Loader2 className="w-16 h-16 animate-spin" />}
+                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                     {loading ? t("sendingLink") : t("sendResetLink")}
                   </Button>
                 </form>

@@ -72,7 +72,7 @@ export default function SlideEditor({
       {/* Slide Type & Theme Selectors */}
       <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-stone-500">{tx("slideType")}</span>
+          <span className="text-xs font-bold text-stone-500 dark:text-stone-300">{tx("slideType")}</span>
           {[
             { type: "cover", label: tx("cover"), icon: <Sparkles size={14} /> },
             { type: "content", label: tx("content"), icon: <FileText size={14} /> },
@@ -101,7 +101,7 @@ export default function SlideEditor({
 
         {/* Individual Background Theme Override */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-stone-500">{tx("theme")}</span>
+          <span className="text-xs font-bold text-stone-500 dark:text-stone-300">{tx("theme")}</span>
           <select
             aria-label={tx("slideTheme")}
             value={slide.backgroundTheme || "default"}

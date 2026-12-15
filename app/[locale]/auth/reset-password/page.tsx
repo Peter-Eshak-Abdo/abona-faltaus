@@ -150,9 +150,9 @@ export default function ResetPasswordPage() {
                 </Button>
               </div>
             ) : !sessionActive ? (
-              <div className="space-y-16 text-center py-8">
-                <div className="w-48 h-48 bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 rounded-full flex items-center justify-center mx-auto">
-                  <AlertCircle className="w-24 h-24" />
+              <div className="space-y-4 text-center py-2">
+                <div className="w-12 h-12 bg-amber-100 dark:bg-amber-950/50 text-amber-600 dark:text-amber-400 rounded-full flex items-center justify-center mx-auto">
+                  <AlertCircle className="w-6 h-6" />
                 </div>
                 <div className="space-y-4">
                   <h3 className="text-base font-bold text-stone-900 dark:text-zinc-100">{t("invalidLink")}</h3>
@@ -186,26 +186,26 @@ export default function ResetPasswordPage() {
                   </div>
                 )}
 
-                <form onSubmit={handleResetPassword} className="space-y-12">
+                <form onSubmit={handleResetPassword} className="space-y-4">
                   <div className="space-y-4">
                     <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("newPassword")}</Label>
                     <div className="relative">
-                      <Lock className="absolute right-12 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
+                      <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 w-4 h-4" />
                       <Input
                         type={showPassword ? "text" : "password"}
                         placeholder="••••••••"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
-                        className="ps-36 pl-36 bg-stone-50 dark:bg-zinc-800 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
+                        className="ps-10 pl-10 bg-stone-50 dark:bg-zinc-800 text-stone-900 dark:text-zinc-100 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute left-12 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
+                        className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
                         tabIndex={-1}
                       >
-                        {showPassword ? <EyeOff className="w-16 h-16" /> : <Eye className="w-16 h-16" />}
+                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
 
@@ -215,9 +215,9 @@ export default function ResetPasswordPage() {
                         <p className="font-semibold text-stone-600 dark:text-zinc-400 text-[11px]">{t("requirements")}</p>
                         <div className="flex items-center gap-6">
                           {isMinLength ? (
-                            <CheckCircle2 className="w-14 h-14 text-green-600 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-green-600 shrink-0" />
                           ) : (
-                            <Circle className="w-14 h-14 text-stone-400 shrink-0" />
+                            <Circle className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                           )}
                           <span className={isMinLength ? "text-green-700 dark:text-green-400 font-medium" : "text-stone-500 dark:text-zinc-400"}>
                             {t("req.min6")}
@@ -225,9 +225,9 @@ export default function ResetPasswordPage() {
                         </div>
                         <div className="flex items-center gap-6">
                           {hasLetter ? (
-                            <CheckCircle2 className="w-14 h-14 text-green-600 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-green-600 shrink-0" />
                           ) : (
-                            <Circle className="w-14 h-14 text-stone-400 shrink-0" />
+                            <Circle className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                           )}
                           <span className={hasLetter ? "text-green-700 dark:text-green-400 font-medium" : "text-stone-500 dark:text-zinc-400"}>
                             {t("req.letters")}
@@ -235,9 +235,9 @@ export default function ResetPasswordPage() {
                         </div>
                         <div className="flex items-center gap-6">
                           {hasNumber ? (
-                            <CheckCircle2 className="w-14 h-14 text-green-600 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-green-600 shrink-0" />
                           ) : (
-                            <Circle className="w-14 h-14 text-stone-400 shrink-0" />
+                            <Circle className="w-3.5 h-3.5 text-stone-400 shrink-0" />
                           )}
                           <span className={hasNumber ? "text-green-700 dark:text-green-400 font-medium" : "text-stone-500 dark:text-zinc-400"}>
                             {t("req.numbers")}
@@ -250,22 +250,22 @@ export default function ResetPasswordPage() {
                   <div className="space-y-4">
                     <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("confirmPassword")}</Label>
                     <div className="relative">
-                      <Lock className="absolute right-12 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
+                      <Lock className="absolute right-3 top-1/2 transform -translate-y-1/2 text-stone-400 w-4 h-4" />
                       <Input
                         type={showConfirmPassword ? "text" : "password"}
                         placeholder="••••••••"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         required
-                        className="ps-36 pl-36 bg-stone-50 dark:bg-zinc-800 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
+                        className="ps-10 pl-10 bg-stone-50 dark:bg-zinc-800 text-stone-900 dark:text-zinc-100 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
                       />
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute left-12 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
+                        className="absolute left-3 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
                         tabIndex={-1}
                       >
-                        {showConfirmPassword ? <EyeOff className="w-16 h-16" /> : <Eye className="w-16 h-16" />}
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                     {confirmPassword.length > 0 && !passwordsMatch && (
@@ -275,10 +275,10 @@ export default function ResetPasswordPage() {
 
                   <Button
                     type="submit"
-                    className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold py-8 h-40 text-sm shadow-md transition disabled:opacity-50 flex items-center justify-center gap-8"
+                    className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold py-2 h-12 text-sm shadow-md transition disabled:opacity-50 flex items-center justify-center gap-2"
                     disabled={loading || !isPasswordValid || !passwordsMatch}
                   >
-                    {loading && <Loader2 className="w-16 h-16 animate-spin" />}
+                    {loading && <Loader2 className="w-4 h-4 animate-spin" />}
                     {loading ? t("saving") : t("saveNewPassword")}
                   </Button>
                 </form>

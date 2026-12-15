@@ -122,7 +122,7 @@ export default function SignInPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     required
-                    className="ps-12 bg-stone-50 dark:bg-zinc-800 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
+                    className="ps-12 bg-stone-50 dark:bg-zinc-800 text-stone-900 dark:text-zinc-100 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
                   />
                 </div>
               </div>
@@ -145,7 +145,7 @@ export default function SignInPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="ps-12 pl-4 bg-stone-50 dark:bg-zinc-800 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
+                    className="ps-12 pl-4 bg-stone-50 dark:bg-zinc-800 text-stone-900 dark:text-zinc-100 border-stone-200 dark:border-zinc-700 focus:border-amber-700 focus:ring-amber-700 rounded-xl text-sm"
                   />
                   <button
                     type="button"
@@ -171,7 +171,7 @@ export default function SignInPage() {
 
             <div className="relative my-1">
               <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-stone-200 dark:border-zinc-800"></span></div>
-              <div className="relative flex justify-center text-xs"><span className="px-1 bg-white dark:bg-zinc-900 text-stone-500 font-medium">{t("or")}</span></div>
+              <div className="relative flex justify-center text-xs"><span className="px-1 bg-white dark:bg-zinc-900 text-stone-500 dark:text-stone-300 font-medium">{t("or")}</span></div>
             </div>
 
             <Button

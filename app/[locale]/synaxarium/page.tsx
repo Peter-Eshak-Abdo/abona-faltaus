@@ -500,7 +500,7 @@ export default function SynaxariumPage() {
                 <span>{t("dayCommemorations", { day: selectedDay, month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}</span>
               )}
             </h2>
-            <p className="text-xs text-stone-500">{t("foundCount", { count: totalCount })}</p>
+            <p className="text-xs text-stone-500 dark:text-stone-300">{t("foundCount", { count: totalCount })}</p>
           </div>
         </div>
 
@@ -532,7 +532,7 @@ export default function SynaxariumPage() {
               <h3 className="text-lg font-bold text-stone-700 dark:text-zinc-200">
                 {t("noStoriesFound")}
               </h3>
-              <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-stone-500 dark:text-stone-300 max-w-md mx-auto leading-relaxed">
                 {t("noStoriesHint")}
               </p>
             </div>
@@ -579,7 +579,7 @@ export default function SynaxariumPage() {
               </div>
               <button
                 onClick={() => setActiveModalStory(null)}
-                className="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-zinc-700 text-stone-500"
+                className="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-zinc-700 text-stone-500 dark:text-stone-300"
               >
                 <X className="w-10 h-10" />
               </button>
@@ -680,7 +680,7 @@ function StoryCard({
             disabled={isLoadingAudio}
             className={cn(
               "h-8 w-8 px-2 rounded-lg",
-              isPlaying ? "text-amber-700 bg-amber-100 dark:bg-amber-950/60" : "text-stone-500"
+              isPlaying ? "text-amber-700 bg-amber-100 dark:bg-amber-950/60" : "text-stone-500 dark:text-stone-300"
             )}
             title={isPlaying ? t("stopAudio") : t("listen")}
           >
@@ -697,7 +697,7 @@ function StoryCard({
           <Button
             variant="ghost"
             onClick={handleCopy}
-            className="h-8 w-8 px-2 rounded-lg text-stone-500"
+            className="h-8 w-8 px-2 rounded-lg text-stone-500 dark:text-stone-300"
             title={t("copySuccess")}
           >
             {copied ? <Check className=" text-green-600" size={14} /> : <Copy className="" size={14} />}

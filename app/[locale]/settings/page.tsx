@@ -221,7 +221,7 @@ export default function SettingsView() {
                 <WifiOff className={isOfflineMode ? "text-red-500" : "text-green-500"} />
                 <span className="font-medium">{t("connectionStatus")}</span>
               </div>
-              <span className={`font-bold ${isOfflineMode ? "text-red-500" : "text-green-500"}`}>
+              <span className={`font-bold ${isOfflineMode ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400"}`}>
                 {isOfflineMode ? tCommon("offline") : tCommon("online")}
               </span>
             </div>

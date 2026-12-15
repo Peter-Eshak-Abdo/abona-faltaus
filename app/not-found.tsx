@@ -6,6 +6,7 @@ import Image from "next/image";
 import { motion } from "framer-motion";
 import { FaHome, FaArrowRight } from "react-icons/fa";
 import { homeHref, localeFromPath } from "@/lib/url-locale";
+import { useIsClient } from "@/lib/use-stored-state";
 
 const TEXT = {
   ar: { title: "يبدو أنك ضللت الطريق", body: "الصفحة التي تحاول الوصول إليها غير موجودة أو تم نقلها.", back: "العودة للسابق", home: "الصفحة الرئيسية" },
@@ -14,13 +15,22 @@ const TEXT = {
 
 export default function NotFound() {
   const router = useRouter();
-  const pathname = usePathname();
+  // One static file answers every unknown URL, so the address is known only in the browser: hydrate with the
+  // same Arabic text, then switch.
+  const path = usePathname();
+  const pathname = useIsClient() ? path : null;
   const locale = localeFromPath(pathname);
   const t = TEXT[locale];
   const home = homeHref(pathname);
 
+  // Rendered outside app/[locale] (the root layout is a pass-through), so it brings its own document.
   return (
-    <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col justify-center items-center p-4 bg-linear-to-b from-blue-50 to-white overflow-hidden relative">
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+      <head>
+        <title>{`404 — ${t.title}`}</title>
+      </head>
+      <body>
+    <main className="min-h-screen flex flex-col justify-center items-center p-4 bg-linear-to-b from-blue-50 to-white overflow-hidden relative">
 
       {/* خلفية زخرفية خفيفة */}
       <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none">
@@ -91,6 +101,8 @@ export default function NotFound() {
           </Link>
         </div>
       </motion.div>
-    </div>
+    </main>
+      </body>
+    </html>
   );
 }

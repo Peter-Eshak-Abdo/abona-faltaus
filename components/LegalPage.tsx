@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import docs from "@/lib/legal-docs.json";
 
 const CONTACT_EMAIL = process.env.NEXT_PUBLIC_GMAIL;
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://abona-faltaus.vercel.app";
 const REPO = process.env.NEXT_PUBLIC_GITHUB_REPO;
 
 /** Privacy policy / terms of service in the visitor's language (Arabic is the original text). */
@@ -44,7 +44,7 @@ export default async function LegalPage({ doc, showRepo = false }: { doc: "priva
               )}
               {i === sections.length - 1 && (
                 <ul className="list-disc ms-4 mt-4 space-y-4">
-                  <li><strong>{t("email")}</strong> <a href={`mailto:${CONTACT_EMAIL}`} className="underline" dir="ltr">{CONTACT_EMAIL}</a></li>
+                  {CONTACT_EMAIL && <li><strong>{t("email")}</strong> <a href={`mailto:${CONTACT_EMAIL}`} className="underline" dir="ltr">{CONTACT_EMAIL}</a></li>}
                   <li><strong>{t("site")}</strong> <a href={SITE_URL} className="underline" dir="ltr">{SITE_URL}</a></li>
                   {showRepo && REPO && <li>{t("sourceCode")} <a href={REPO} className="underline">GitHub</a></li>}
                 </ul>

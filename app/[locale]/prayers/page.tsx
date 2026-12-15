@@ -2,7 +2,7 @@ import ArLabel from "@/components/ArLabel";
 import { Link, redirect } from "@/i18n/navigation";
 import { explorePath } from '@/lib/coptic-service';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { copticPreloaded } from "@/lib/coptic-font";
+import CopticFontPreload from "@/components/CopticFontPreload";
 import PrayerViewer from '@/components/PrayerViewer';
 import { getDisplayName } from '@/lib/mappings';
 
@@ -75,7 +75,8 @@ export default async function PrayersPage({ searchParams }: Props) {
   }
 
   return (
-    <div className={`${copticPreloaded.variable} min-h-screen bg-gray-100 font-sans p-0 m-0`}>
+    <div className="min-h-screen bg-gray-100 font-sans p-0 m-0">
+      <CopticFontPreload />
 
       {/* Navbar مع الأسماء الجديدة */}
       <nav className="bg-white p-4 shadow-sm mb-4 flex gap-4 items-center text-sm overflow-x-auto whitespace-nowrap">

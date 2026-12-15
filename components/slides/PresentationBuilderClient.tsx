@@ -314,7 +314,7 @@ export default function PresentationBuilderClient({
 
             <button
               onClick={() => setIsPlaying(true)}
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
             >
               <Play size={16} />
               <span>{t('startPresentation')}</span>
@@ -364,7 +364,7 @@ export default function PresentationBuilderClient({
             <button
               onClick={handleExportPPTX}
               disabled={isExporting}
-              className="flex items-center gap-2 px-2 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-2 px-2 py-2 bg-orange-700 hover:bg-orange-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Presentation size={16} />}
               <span>{t('exportPptx')}</span>
@@ -631,7 +631,7 @@ export default function PresentationBuilderClient({
               <button
                 onClick={handleGenerateWithAI}
                 disabled={isGenerating}
-                className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-sm font-bold shadow-md transition-all cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-sm font-bold shadow-md transition-all cursor-pointer"
               >
                 {isGenerating ? (
                   <>

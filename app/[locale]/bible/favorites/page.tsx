@@ -77,7 +77,7 @@ export default function FavoritesPage() {
     }
   };
 
-  if (isLoading) return <div className="p-6 text-center text-xs text-stone-500">{tx("loadingFavourites")}</div>;
+  if (isLoading) return <div className="p-6 text-center text-xs text-stone-500 dark:text-stone-300">{tx("loadingFavourites")}</div>;
 
   return (
     <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 p-4 text-zinc-900 dark:text-zinc-100">
@@ -88,7 +88,7 @@ export default function FavoritesPage() {
         </div>
 
         {favorites.length === 0 ? (
-          <div className="text-center py-4 text-zinc-500 bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border dark:border-zinc-800">
+          <div className="text-center py-4 text-zinc-500 dark:text-zinc-300 bg-white dark:bg-zinc-900 rounded-2xl shadow-sm border dark:border-zinc-800">
             <FaBookOpen size={48} className="mx-auto mb-8 opacity-20" />
             <p>{tx("noFavouriteVersesYet")}</p>
           </div>

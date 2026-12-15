@@ -1,4 +1,5 @@
 "use client";
+import { clearRun, loadRun, saveRun, settledAnswers } from "@/lib/exam-run";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { shareOrDownloadImage } from "@/lib/share";
 import { useLocale, useTranslations } from "next-intl";
@@ -55,7 +56,18 @@ async function gradeOnServer(questionId: string, selectedAnswer: string): Promis
 
 const NO_PROFILE: { userName?: string } = {};
 
-function IndividualQuizArena() {
+type SavedRun = {
+  questions: PublicQuizLevelQuestion[];
+  currentIdx: number;
+  selectedAnswers: Record<string, string>;
+  verifiedAnswers: Record<string, Verdict>;
+  score: number;
+  streak: number;
+  maxStreak: number;
+  timeLeft: number;
+};
+
+function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart: () => void }) {
   const tx = useTranslations("ExamUi");
   const locale = useLocale();
   const searchParams = useSearchParams()!;
@@ -80,11 +92,34 @@ function IndividualQuizArena() {
   const [isFinished, setIsFinished] = useState(false);
   const [timeLeft, setTimeLeft] = useState(timeLimitParam);
   const [timerRunning, setTimerRunning] = useState(true);
+  const [verifiedAnswers, setVerifiedAnswers] = useState<Record<string, Verdict>>({});
 
   // Load questions matching level and categories. The server picks & shuffles them and never sends
   // the answers (they are revealed per question by /api/exam/individual/verify).
   useEffect(() => {
     let cancelled = false;
+    // Back/Forward or a reload in the middle of an exam: continue it instead of drawing new questions.
+    const saved = loadRun<SavedRun>(runKey);
+    if (saved?.questions?.length) {
+      void Promise.resolve().then(() => {
+        if (cancelled) return;
+        const answers = settledAnswers(saved.selectedAnswers, saved.verifiedAnswers);
+        const answered = !!answers[saved.questions[saved.currentIdx]?.id];
+        setQuestions(saved.questions);
+        setCurrentIdx(saved.currentIdx);
+        setSelectedAnswers(answers);
+        setVerifiedAnswers(saved.verifiedAnswers);
+        setScore(saved.score);
+        setStreak(saved.streak);
+        setMaxStreak(saved.maxStreak);
+        setTimeLeft(answered ? saved.timeLeft : Math.max(1, saved.timeLeft));
+        setShowExplanation(answered);
+        setTimerRunning(!answered);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const qs = stage
       ? new URLSearchParams({ stage: String(stage) })
       : new URLSearchParams({ level: String(levelParam), categories: categoriesKey, count: String(countParam) });
@@ -103,7 +138,7 @@ function IndividualQuizArena() {
     return () => {
       cancelled = true;
     };
-  }, [stage, levelParam, categoriesKey, countParam, timeLimitParam]);
+  }, [runKey, stage, levelParam, categoriesKey, countParam, timeLimitParam]);
 
   // User name saved in the quiz profile (if any)
   const [savedProfile] = useStoredState<{ userName?: string }>("church_quiz_user_profile", NO_PROFILE);
@@ -140,8 +175,13 @@ function IndividualQuizArena() {
     return () => clearInterval(timer);
   }, [timerRunning, isFinished, currentQuestion]);
 
-  const [verifiedAnswers, setVerifiedAnswers] = useState<Record<string, Verdict>>({});
   const [stageResult, setStageResult] = useState<{ correct: number; total: number; passed: boolean } | null>(null);
+
+  useEffect(() => {
+    if (questions.length === 0) return;
+    if (isFinished) clearRun(runKey);
+    else saveRun(runKey, { questions, currentIdx, selectedAnswers, verifiedAnswers, score, streak, maxStreak, timeLeft } satisfies SavedRun);
+  }, [runKey, isFinished, questions, currentIdx, selectedAnswers, verifiedAnswers, score, streak, maxStreak, timeLeft]);
 
   const handleSelectAnswer = async (option: string) => {
     if (selectedAnswers[currentQuestion?.id]) return; // already answered
@@ -275,6 +315,7 @@ function IndividualQuizArena() {
   }, []);
 
   const goToStage = (next: number) => {
+    if (next === stage) return onRestart(); // same address: start over in place
     // replace: "back" from the new stage returns to the hub, never into a finished exam.
     router.replace(`/exam/individual-questions/exam-individual?stage=${next}`);
   };
@@ -633,6 +674,7 @@ export default function ExamIndividualPage() {
 
 /** A new stage (or retry) remounts the arena so no state leaks from the previous run. */
 function ArenaForParams() {
-  const searchParams = useSearchParams()!;
-  return <IndividualQuizArena key={searchParams.toString()} />;
+  const runKey = useSearchParams()!.toString();
+  const [run, setRun] = useState(0);
+  return <IndividualQuizArena key={`${runKey}#${run}`} runKey={runKey} onRestart={() => setRun((n) => n + 1)} />;
 }

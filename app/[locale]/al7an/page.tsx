@@ -8,7 +8,7 @@ import Image from "next/image";
 import BackButton from "@/components/navigation/BackButton";
 import al7anData from "@/public/al7an-all.json";
 import OfflineAudioButton from "@/components/al7an/OfflineAudioButton";
-import { copticPreloaded } from "@/lib/coptic-font";
+import CopticFontPreload from "@/components/CopticFontPreload";
 import { useTranslations } from "next-intl";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
@@ -227,7 +227,8 @@ export default function UnifiedAl7anClient() {
   };
 
   return (
-    <div className={`${copticPreloaded.variable} flex flex-col lg:flex-row w-full h-[calc(100dvh-10px)] max-h-[100dvh] overflow-hidden bg-surface`}>
+    <div className="flex flex-col lg:flex-row w-full h-[calc(100dvh-10px)] max-h-[100dvh] overflow-hidden bg-surface">
+      <CopticFontPreload />
       <div className={`w-full ${selectedHymn ? 'hidden lg:flex' : 'flex'} lg:w-[35%] h-full flex-col bg-surface border-e border-outline-variant/30 z-10 overflow-hidden`}>
         <div className="p-2 shrink-0 flex flex-col gap-2">
           <div className="flex-none border-b border-[#dcc0c1]/20 bg-[#f6f3f2]/10 backdrop-blur-md flex items-center justify-between z-10 shadow-2xl rounded-b-4xl">

@@ -82,8 +82,9 @@ Four fonts are self-hosted by `next/font` in `app/[locale]/layout.tsx`:
 - **Libre Caslon Text**: English liturgical text.
 - **Noto Sans Coptic**: all Coptic (`font-coptic`, `font-coptic-ui`).
 
-Arabic liturgical text uses `font-naskh`: Noto Naskh Arabic where the device has it, otherwise Vazirmatn
-(`--font-naskh` is not loaded by `next/font`; add it there to self-host Naskh).
+Arabic liturgical text uses `font-naskh`: Noto Naskh Arabic, declared once in `app/[locale]/layout.tsx`. The Coptic
+face is an `@font-face` in `app/globals.css` (`public/fonts/noto-sans-coptic.woff2`); pages whose main text is Coptic
+render `<CopticFontPreload />`. Don't declare a font in a page: its CSS is preloaded with every prefetched link.
 
 Coptic is real Unicode (U+2C80–U+2CFF, plus U+03E2–U+03EF for the Coptic letters in the Greek block). Mark it
 with `lang="cop" dir="ltr"` so screen readers and line breaking treat it correctly. Text typed for legacy ASCII Coptic fonts

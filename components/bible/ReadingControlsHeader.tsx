@@ -34,6 +34,7 @@ export default function ReadingControlsHeader({
   onLanguageChange,
 }: ReadingControlsHeaderProps) {
   const tx = useTranslations("Misc");
+  const ta = useTranslations("A11y");
   const locale = useLocale();
   const t = useTranslations('Bible');
   // Read-aloud goes through the shared player: chunked neural voice, cached for offline, one sound at a time.
@@ -116,8 +117,8 @@ export default function ReadingControlsHeader({
           </div>
         )}
 
-        <button onClick={() => setFontSize(prev => prev + 2)} className="p-2 bg-cyan-200 text-on-surface text-xl rounded-lg font-bold">A+</button>
-        <button onClick={() => setFontSize(prev => prev - 2)} className="p-2 bg-cyan-200 text-on-surface text-sm rounded-lg font-bold">A-</button>
+        <button type="button" aria-label={`A+ ${ta("fontLarger")}`} onClick={() => setFontSize(prev => prev + 2)} className="p-2 min-h-11 min-w-11 bg-cyan-200 text-cyan-950 text-xl rounded-lg font-bold">A+</button>
+        <button type="button" aria-label={`A- ${ta("fontSmaller")}`} onClick={() => setFontSize(prev => prev - 2)} className="p-2 min-h-11 min-w-11 bg-cyan-200 text-cyan-950 text-sm rounded-lg font-bold">A-</button>
 
         <Link href="/bible/favorites" className="p-2 bg-yellow-100 text-yellow-600 rounded-lg font-bold flex items-center" title={t('favorites')}>
           <FaStar size={18} />

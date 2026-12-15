@@ -1,0 +1,177 @@
+[
+  {
+    "id": "US-01",
+    "title": "Home loads with today's liturgical season badge",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 1005
+  },
+  {
+    "id": "US-02",
+    "title": "Choose a liturgical theme in settings; it survives a reload",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 1294
+  },
+  {
+    "id": "US-03",
+    "title": "Bible: Isaiah 53 is Isaiah (book labels fixed)",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 850
+  },
+  {
+    "id": "US-04",
+    "title": "Bible: Revelation exists and is the last book",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 804
+  },
+  {
+    "id": "US-05",
+    "title": "Bible page renders a chapter",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 830
+  },
+  {
+    "id": "US-06",
+    "title": "Prayers page renders content",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 918
+  },
+  {
+    "id": "US-07",
+    "title": "Agpeya page renders content",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 924
+  },
+  {
+    "id": "US-08",
+    "title": "Mass (liturgy reader) page renders content",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 830
+  },
+  {
+    "id": "US-09",
+    "title": "Midnight praise (Tasbeha) page renders content",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 839
+  },
+  {
+    "id": "US-10",
+    "title": "Today's Katameros readings page renders content",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 894
+  },
+  {
+    "id": "US-11",
+    "title": "Today's Synaxarium page renders content",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 866
+  },
+  {
+    "id": "US-12",
+    "title": "Calendar marks today (Cairo date)",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 880
+  },
+  {
+    "id": "US-13",
+    "title": "Hymns: audio uses a real URL (no blob: playback)",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 811
+  },
+  {
+    "id": "US-14",
+    "title": "Orthodox Knight: play stage 1 end to end; back never re-enters the exam",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 14093
+  },
+  {
+    "id": "US-15",
+    "title": "Orthodox Knight: 'رجوع للمسابقات' goes to /exam",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 960
+  },
+  {
+    "id": "US-16",
+    "title": "Orthodox Knight: stages beyond progress are locked; stage API hides answers",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 909
+  },
+  {
+    "id": "US-17",
+    "title": "Chat: signed-out users see the sign-in wall; the API refuses them",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 837
+  },
+  {
+    "id": "US-18",
+    "title": "Forms: another user's forms cannot be listed by userId (IDOR)",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 814
+  },
+  {
+    "id": "US-19",
+    "title": "Saraha: inbox needs a session; cross-site POST is refused",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 819
+  },
+  {
+    "id": "US-20",
+    "title": "English locale renders under /en",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 833
+  },
+  {
+    "id": "US-21",
+    "title": "Unknown page: 404 with a heading and a way home",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 745
+  },
+  {
+    "id": "US-22",
+    "title": "Settings: dark mode applies and persists",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 1387
+  },
+  {
+    "id": "US-23",
+    "title": "No horizontal overflow on key pages",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 3017
+  },
+  {
+    "id": "US-24",
+    "title": "Security headers: CSP without vercel.live outside preview, no framing",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 902
+  },
+  {
+    "id": "US-25",
+    "title": "Abuse guards: cross-site mutation refused, oversized body refused",
+    "viewport": "mobile",
+    "pass": true,
+    "ms": 877
+  }
+]

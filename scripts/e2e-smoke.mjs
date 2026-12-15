@@ -76,7 +76,7 @@ async function flowBible(page, note) {
   await page.locator('button[title="بحث"]').first().click();
   const modal = page.locator("div.fixed.inset-0.z-50");
   // The full Bible is fetched (per-book chunks) only once search opens; wait until it is ready.
-  await page.waitForFunction(() => !(document.body.textContent || "").includes("جاري تجهيز البحث"), null, { timeout: 60000 });
+  await page.waitForFunction(() => !document.body.innerText.includes("جاري تجهيز البحث"), null, { timeout: 60000 });
   const input = page.locator('input[placeholder*="محبة"]');
   await input.fill("محبة"); // plain (no tashkeel) query must match vocalized verses
   await input.press("Enter");

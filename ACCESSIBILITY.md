@@ -118,11 +118,11 @@ The liturgy reader also keeps its own column, font and display options.
 | --- | --- | --- |
 | Static guards | Jest: `__tests__/lib/a11y.test.ts`, `layout-guards.test.ts`, `liturgical-themes.test.ts` | Every commit (CI) |
 | Lint | `eslint-plugin-jsx-a11y` rules from `eslint-config-next`, zero warnings | Every commit (CI) |
-| Automated audit | axe-core (WCAG 2.1 A/AA rules) and Lighthouse accessibility in headless Chrome, for core routes in `ar` and `en`, mobile and desktop | Before each release |
+| Automated audit | axe-core (WCAG 2.1 A/AA rules) and Lighthouse accessibility in headless Chrome, for core routes in `ar`, `en` and `cop`, mobile and desktop, light and dark (US-35 in `scripts/e2e-next-stage.mjs`) | Before each release |
 | End-to-end | `scripts/e2e-smoke.mjs` fails on a page without `<h1>`, duplicate titles or console errors; `scripts/e2e-user-stories.mjs` exercises keyboard paths (skip link, dialogs, <kbd>Esc</kbd>) | Before each release |
 | Keyboard | Manual pass: Tab through each core page, open and close every dialog, check that focus is visible and returns to the opener | Each release touching UI |
 | Screen readers | NVDA + Firefox/Chrome (Windows), VoiceOver + Safari (macOS and iOS), TalkBack + Chrome (Android): Arabic page with an inline Coptic hymn, quiz answer feedback, chat streaming | Each release touching UI |
-| Zoom and reflow | 200 % browser zoom and 320 px width: no horizontal scroll, no clipped text | Each release touching layout |
+| Zoom and reflow | 200 % browser zoom and 320 px width: no horizontal scroll, no clipped text (US-45 checks the main pages) | Each release touching layout |
 
 Target: a Lighthouse accessibility score of 95–100 and zero serious or critical axe violations on the
 core routes (`/`, `/prayers`, `/bible`, `/agpeya`, `/liturgies`, `/tasbeha`, `/al7an`, `/exam`).
@@ -140,8 +140,9 @@ core routes (`/`, `/prayers`, `/bible`, `/agpeya`, `/liturgies`, `/tasbeha`, `/a
   as one block when streaming ends.
 - **Wake Lock** is unavailable in Firefox and in iOS before 16.4. There the screen follows the
   system's auto-lock setting.
-- **Interactive quiz games** (timed rounds) have time limits. Solo practice mode has no timer; use it
-  if you need more time.
+- **Quizzes have time limits**: live games, group exams, and solo practice (30 seconds a question by
+  default; the `time` value in the page address sets another number of seconds). There is no switch to
+  turn the timer off yet (WCAG 2.2.1).
 
 ## Feedback and contact
 

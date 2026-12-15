@@ -1,6 +1,6 @@
 import appleSplash from "@/lib/apple-splash.json";
 import type { Metadata, Viewport } from "next";
-import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Sans_Coptic } from "next/font/google";
+import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Naskh_Arabic } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import SiteFooter from "@/components/a11y/SiteFooter";
@@ -48,14 +48,14 @@ const libreCaslon = Libre_Caslon_Text({
   variable: "--font-libre-caslon",
 });
 
-// Self-hosted by next/font (was a render-blocking fonts.googleapis.com <link>). Only Coptic pages
-// use it, so it is not preloaded on every route.
-const notoCoptic = Noto_Sans_Coptic({
-  subsets: ["coptic"],
+// Naskh for scripture, the prayers and the feast themes' headings. Declared here, not per page: a page's own
+// font CSS is preloaded whenever a link to it is prefetched. Only fetched where Naskh text is shown.
+const naskh = Noto_Naskh_Arabic({
+  subsets: ["arabic"],
   display: "swap",
-  weight: "400",
   preload: false,
-  variable: "--font-noto-coptic",
+  weight: ["400", "700"],
+  variable: "--font-naskh",
 });
 
 // Canonical site URL. VERCEL_URL is the per-deployment hostname (changes every deploy and
@@ -191,7 +191,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     <html
       lang={lang}
       dir={dir}
-      className={`${vazirmatn.variable} ${plusJakarta.variable} ${libreCaslon.variable} ${notoCoptic.variable}`}
+      className={`${vazirmatn.variable} ${plusJakarta.variable} ${libreCaslon.variable} ${naskh.variable}`}
       suppressHydrationWarning
     >
       <head>

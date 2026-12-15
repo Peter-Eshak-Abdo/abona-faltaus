@@ -1,4 +1,5 @@
 "use client";
+import { clearRun, loadRun, saveRun } from "@/lib/exam-run";
 import { shareOrDownloadImage } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -26,9 +27,21 @@ type GroupResult = {
   total: number;
 };
 
+type SavedRun = {
+  questionsPool: Question[][];
+  currentGroup: number;
+  currentQuestionIndex: number;
+  selectedAnswers: { [key: number]: string };
+  timeLeft: number;
+  groupResults: GroupResult[];
+  questionStatus: { [key: number]: boolean };
+  categoriesCount: { [key: string]: number };
+};
+
 function GroupedQuestionsContent() {
   const tx = useTranslations("ExamUi");
   const searchParams = useSearchParams()!;
+  const runKey = `groups?${searchParams.toString()}`;
   const router = useRouter();
 
   const totalQuestions = Number(searchParams.get("questions") || 10);
@@ -57,6 +70,19 @@ function GroupedQuestionsContent() {
     if (hasLoaded) return;
     const loadQuestions = async () => {
       try {
+        // Back/Forward or a reload in the middle of an exam: continue it instead of drawing new questions.
+        const saved = await Promise.resolve(loadRun<SavedRun>(runKey));
+        if (saved?.questionsPool?.length) {
+          setQuestionsPool(saved.questionsPool);
+          setCurrentGroup(saved.currentGroup);
+          setCurrentQuestionIndex(saved.currentQuestionIndex);
+          setSelectedAnswers(saved.selectedAnswers);
+          setTimeLeft(Math.max(1, saved.timeLeft));
+          setGroupResults(saved.groupResults);
+          setQuestionStatus(saved.questionStatus);
+          setCategoriesCount(saved.categoriesCount);
+          return;
+        }
         const res = await fetch("/exam/simple.json");
         if (!res.ok) throw new Error("Failed to load questions");
         const data = await res.json();
@@ -130,7 +156,13 @@ function GroupedQuestionsContent() {
       }
     };
     loadQuestions().then(() => setHasLoaded(true));
-  }, [hasLoaded, selectedCategories, totalGroups, totalQuestions]);
+  }, [hasLoaded, runKey, selectedCategories, totalGroups, totalQuestions]);
+
+  useEffect(() => {
+    if (!hasLoaded || questionsPool.length === 0) return;
+    if (quizFinished) clearRun(runKey);
+    else saveRun(runKey, { questionsPool, currentGroup, currentQuestionIndex, selectedAnswers, timeLeft, groupResults, questionStatus, categoriesCount } satisfies SavedRun);
+  }, [hasLoaded, quizFinished, runKey, questionsPool, currentGroup, currentQuestionIndex, selectedAnswers, timeLeft, groupResults, questionStatus, categoriesCount]);
 
   // إتمام المجموعة الحالية
   const finishCurrentGroup = useCallback(() => {

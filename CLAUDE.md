@@ -31,6 +31,13 @@ E2E is strict: it fails on any console error **or warning**, page error, failed 
 violation, missing media, page without `<h1>`, duplicate `<title>`. Env: `E2E_ROUTES`, `E2E_VIEWPORTS`,
 `E2E_NO_CLICKS`, `E2E_OUT` (in Git Bash prefix with `MSYS_NO_PATHCONV=1` when passing `/route` values).
 
+Next-stage stories (US-26…US-50, EC-22; Chromium + the Safari engine, AI answers mocked; reads
+`NEXT_PUBLIC_SUPABASE_URL` from the environment):
+```bash
+NODE_OPTIONS="--import ./scripts/e2e-mock-ai.mjs" GOOGLE_GENERATIVE_AI_API_KEY=test AZURE_SPEECH_KEY=test AZURE_SPEECH_REGION=test npx next start -p 3100
+E2E_ENGINE=desktop|mobile|webkit node scripts/e2e-next-stage.mjs   # webkit: npx playwright-core install webkit
+```
+
 ## Layout
 - `app/[locale]/**` pages. Locales `ar` (default, **no URL prefix**), `en`, `cop` (`localePrefix: "as-needed"`;
   `/ar/x` 307-redirects to `/x`). `i18n/routing.ts` is the source of truth; strings in `messages/*.json`.
@@ -50,6 +57,13 @@ violation, missing media, page without `<h1>`, duplicate `<title>`. Env: `E2E_RO
 - Client state helpers: `lib/use-stored-state.ts` (`useStoredState` for localStorage, `useIsClient`,
   `useOnlineStatus`), `lib/kv-store.ts` (lazy localforage — never import `localforage` directly: on Node 25+ its
   SSR probe of `localStorage` prints a warning).
+- Resilience helpers: `lib/use-draft.ts` (form text that survives a reload), `lib/exam-run.ts` (exam in progress, per
+  tab), `lib/fetch-timeout.ts`, `lib/share.ts` (share or copy), `components/LoadFailed.tsx` (failure + Retry; never show
+  "nothing found" for a failed request). Error toasts go through `serverMessage` so no technical text reaches the user.
+- AI: every Gemini call goes through `lib/ai/model-router.ts` (model lists per task, failover, circuit breaker; see
+  `docs/AI_MODEL_ROUTER.md`). Never name a model in a route. Read-aloud: `/api/tts` uses Azure Speech when
+  `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` are set, else the unofficial Edge service (answers 403 since 2026).
+- Verse of the Day: `assets/random.xls` → `public/data/daily-verses.json`. Notifications: `docs/NOTIFICATIONS.md`.
 - Shared types: `types/quiz.ts` (Quiz/Group/GameState/PublicQuestion), `types/forms.ts`, `types/global.d.ts`
   (feature-detected browser APIs). `lib/error-message.ts` turns a caught `unknown` into text.
 - `supabase/migrations/*.sql` idempotent SQL. **Never assume it was applied** — it's run by hand in the dashboard.
