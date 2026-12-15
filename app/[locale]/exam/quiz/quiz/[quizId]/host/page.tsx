@@ -1,4 +1,7 @@
 "use client"
+import PageSkeleton from "@/components/loading/PageSkeleton";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { copyWithToast } from "@/lib/share";
 import { useTranslations } from "next-intl";
@@ -12,7 +15,6 @@ import { Play, Loader2, RefreshCcw, KeyRound, ShieldAlert } from "lucide-react"
 import QuizHostGame from "@/components/quiz/QuizHostGame"
 import type { Quiz, Group, GameState } from "@/types/quiz"
 import { toast } from "sonner"
-import BackButton from "@/components/navigation/BackButton"
 
 export default function HostPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
   const tx = useTranslations("ExamUi");
@@ -166,23 +168,22 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
     window.location.reload();
   };
 
-  if (loading) return <div className="h-screen flex items-center justify-center bg-[#1a0b2e]"><Loader2 className="animate-spin text-purple-500" /></div>;
+  if (loading) return <PageSkeleton variant="cards" width="xl" title={tx("loading2")} backHref="/exam/quiz/dashboard" />;
 
   // شاشة طلب كود المسؤول إذا لم يكن مسجل دخول أو مصرحاً له
   if (!isAuthorized && quiz?.admin_code) {
     return (
-      <div className="min-h-screen bg-[#130722] text-white flex items-center justify-center p-4">
-        <div className="bg-white/5 border border-purple-500/30 rounded-3xl p-4 sm:p-4 max-w-md w-full shadow-2xl backdrop-blur-xl text-center space-y-4">
-          <div className="w-16 h-16 bg-purple-600/20 text-purple-400 rounded-2xl flex items-center justify-center mx-auto border border-purple-500/30 shadow-inner">
-            <KeyRound className="w-12 h-12" />
+      <>
+        <PageHeader title={tx("quizHostSignIn")} backHref="/exam/quiz/dashboard" width="sm" />
+        <PageShell width="sm">
+        <SurfaceCard className="space-y-4 text-center">
+          <div aria-hidden className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary/10 text-primary-readable">
+            <KeyRound className="size-7" />
           </div>
 
-          <div className="space-y-2">
-            <h2 className="text-2xl font-black text-purple-100">{tx("quizHostSignIn")}</h2>
-            <p className="text-sm text-purple-300">
+          <p className="leading-relaxed text-muted-foreground">
               {tx("enterHostCodeFor", { title: quiz?.title ?? "" })}
             </p>
-          </div>
 
           <form
             onSubmit={(e) => {
@@ -197,12 +198,12 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
                 value={enteredCode}
                 onChange={(e) => setEnteredCode(e.target.value)}
                 placeholder={tx("enterTheHostCode")}
-                className="w-full text-center text-xl font-mono uppercase tracking-widest bg-purple-950/60 border border-purple-500/40 rounded-2xl py-2 px-4 text-white placeholder-purple-400/50 outline-none focus:border-purple-400 focus:ring-2 focus:ring-purple-400/20 transition-all"
+                className="w-full rounded-xl border border-input bg-card px-4 py-2 text-center font-mono text-xl uppercase tracking-widest text-card-foreground outline-none placeholder:font-sans placeholder:text-base placeholder:normal-case placeholder:tracking-normal placeholder:text-muted-foreground focus:ring-2 focus:ring-ring"
                 autoFocus
               />
               {verifyError && (
-                <p className="text-xs text-red-400 font-bold mt-8 flex items-center justify-center gap-4">
-                  <ShieldAlert className="w-12 h-12" />
+                <p className="text-xs text-danger font-bold mt-2 flex items-center justify-center gap-2">
+                  <ShieldAlert className="size-5" />
                   {verifyError}
                 </p>
               )}
@@ -211,39 +212,35 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
             <Button
               type="submit"
               disabled={isVerifying || !enteredCode.trim()}
-              className="w-full h-48 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-2xl shadow-lg shadow-purple-600/30 transition-all text-base"
+              className="w-full"
             >
-              {isVerifying ? <Loader2 className="w-16 h-16 animate-spin" /> : tx("enterAsHost")}
+              {isVerifying ? <Loader2 className="size-5 animate-spin" /> : tx("enterAsHost")}
             </Button>
           </form>
-        </div>
-      </div>
+        </SurfaceCard>
+        </PageShell>
+      </>
     );
   }
 
   if (isStarted && quiz && gameState) return <QuizHostGame quiz={quiz} groups={groups} gameState={gameState} />;
 
   return (
-    <div className="min-h-screen bg-[#130722] text-white p-4 sm:p-4 font-sans">
-      <div className="flex justify-between items-center bg-white/5 backdrop-blur-md rounded-3xl p-4 sm:p-4 mb-2 border border-white/10 shadow-2xl flex-wrap gap-2">
-        <div className="flex items-center gap-2 flex-wrap">
-          <BackButton
-            fallbackUrl="/exam/quiz/dashboard"
-            className="p-2 bg-white/10 hover:bg-white/20 text-purple-200 rounded-2xl transition border border-purple-500/20 flex items-center justify-center"
-            iconSize={18}
-            title={tx("backToTheDashboard")}
-          />
-          <h1 className="text-2xl sm:text-4xl font-black text-purple-200">{quiz?.title}</h1>
+    <>
+      <PageHeader title={quiz?.title ?? ""} backHref="/exam/quiz/dashboard" width="xl" />
+      <PageShell width="xl">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-card p-3 shadow-sm">
+        <div className="flex flex-wrap items-center gap-2">
           {quiz?.code && (
-            <div className="flex items-center gap-1 bg-purple-950/80 border border-purple-500/30 px-4 py-1 rounded-2xl shadow-inner">
-              <span className="text-xs text-purple-300 font-bold">{tx("quizCode")}</span>
-              <span className="text-lg sm:text-xl font-black font-mono tracking-widest text-white" dir="ltr">{quiz.code}</span>
+            <div className="flex items-center gap-1 bg-primary border border-transparent px-4 py-1 rounded-2xl">
+              <span className="text-xs text-primary-foreground font-bold">{tx("quizCode")}</span>
+              <span className="text-lg sm:text-xl font-black font-mono tracking-widest text-primary-foreground" dir="ltr">{quiz.code}</span>
               <button
                 onClick={() => {
                   if (!quiz.code) return;
                   void copyWithToast(quiz.code, tx("codeCopied", { code: quiz.code }));
                 }}
-                className="text-xs bg-purple-700 hover:bg-purple-600 px-2 py-1 rounded-lg text-white font-bold transition-colors"
+                className="min-h-9 rounded-lg bg-primary-foreground/15 px-3 text-sm font-bold text-primary-foreground hover:bg-primary-foreground/25"
               >
                 {tx("copy")}
               </button>
@@ -254,16 +251,16 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
           <Button
             onClick={handleReset}
             variant="destructive"
-            className="h-12 px-4 text-xs font-bold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 rounded-2xl transition-all"
+            className="h-12 px-4 text-xs font-bold bg-danger/10 text-danger border border-danger/30 hover:bg-danger/15 rounded-2xl transition-all"
           >
-            <RefreshCcw className="w-12 h-12 ml-2" />
+            <RefreshCcw className="size-5" />
             <span>{tx("reset")}</span>
           </Button>
           <Button
             onClick={handleStart}
-            className="h-12 px-4 text-sm bg-green-600 hover:bg-green-700 text-white font-bold rounded-2xl shadow-lg shadow-green-600/30 hover:scale-105 active:scale-95 transition-all"
+            className="h-12 px-4 text-sm bg-success hover:bg-success/90 text-success-foreground font-bold rounded-2xl shadow-sm transition-all"
           >
-            <Play className="w-12 h-12 ml-2 fill-current" />
+            <Play className="size-5 fill-current" />
             <span>{tx("startNow")}</span>
           </Button>
         </div>
@@ -275,13 +272,14 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
           <QRCodeSection quizId={actualQuizId} />
         </div>
 
-        <div className="col-span-12 lg:col-span-8 xl:col-span-9 bg-white/5 border border-white/10 rounded-3xl p-4 sm:p-4 min-h-[300px] shadow-xl">
-          <h2 className="text-xl sm:text-2xl font-bold pb-2 mb-2 border-b border-white/10 text-purple-200">
+        <div className="col-span-12 lg:col-span-8 xl:col-span-9 bg-card border border-border rounded-2xl p-4 sm:p-4 min-h-[300px] shadow-sm">
+          <h2 className="text-xl sm:text-2xl font-bold pb-2 mb-2 border-b border-border text-primary-readable">
             {tx("teamsOnline", { count: groups.length })}
           </h2>
           <GroupsSection groups={groups} handleDeleteGroup={handleDeleteGroup} />
         </div>
       </div>
-    </div>
+      </PageShell>
+    </>
   );
 }

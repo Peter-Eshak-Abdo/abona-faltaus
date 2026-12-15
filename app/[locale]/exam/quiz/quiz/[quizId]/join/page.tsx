@@ -1,4 +1,7 @@
 "use client"
+import PageSkeleton from "@/components/loading/PageSkeleton";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
 import { toast } from "sonner";
 import UnavailableCard from "@/components/UnavailableCard";
 import { useTranslations } from "next-intl";
@@ -10,9 +13,7 @@ import { supabase } from "@/lib/supabase"
 import type { Quiz, Group, Saint } from "@/types/quiz"
 import { SAINTS_DATA } from "@/lib/saints-data"
 import { motion } from "framer-motion"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import BackButton from "@/components/navigation/BackButton"
 
 export default function JoinQuizPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
   const tx = useTranslations("ExamUi");
@@ -128,30 +129,30 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
     return <UnavailableCard what="quiz" reason={lookup} onRetry={() => { setLookup("loading"); setAttempt((n) => n + 1); }} />;
   }
 
-  if (!quiz) return <div role="status" className="p-8 text-center font-bold">{tx("loading2")}</div>;
+  if (!quiz) return <PageSkeleton variant="form" title={tx("loading2")} backHref="/exam" />;
 
   if (hasJoined) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#46178f] text-white p-4 text-center">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-primary text-primary-foreground p-4 text-center">
         <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
-          <div className="bg-white p-4 rounded-full inline-block shadow-xl top-4">
+          <div className="bg-card p-4 rounded-full inline-block shadow-sm mb-4">
             {selectedSaint && <Image src={selectedSaint.src} width={208} height={288} className="w-52 h-72 rounded-full object-cover" alt={selectedSaint.name} />}
           </div>
-          <h1 className="text-4xl font-black mb-4">{tx("wellDoneTeam")}
-            <p className="font-bold text-5xl mb-2">{selectedSaint?.name}</p>
-            <div className="flex flex-wrap gap-2 justify-center p-2 bg-black/20 rounded-lg overflow-y-auto custom-scrollbar">
+          <h1 className="font-heading mb-4 text-3xl font-bold sm:text-4xl">
+            {tx("wellDoneTeam")} <span className="block text-4xl sm:text-5xl">{selectedSaint?.name}</span>
+          </h1>
+            <div className="flex flex-wrap gap-2 justify-center p-2 bg-primary-foreground/15 rounded-lg overflow-y-auto custom-scrollbar">
               {members?.map((name: string, index: number) => (
-                <span key={index} className="bg-white/10 px-4 py-2 rounded text-sm text-slate-300">
+                <span key={index} className="bg-primary-foreground/15 px-4 py-2 rounded text-sm text-primary-foreground">
                   {name}
                 </span>
               ))}
             </div>
-          </h1>
 
-          <p className="text-xl opacity-80">{tx("yourTeamHasJoinedGetReady")}</p>
-          <div className="mt-6 flex gap-4 justify-center bottom-4">
+          <p className="text-xl">{tx("yourTeamHasJoinedGetReady")}</p>
+          <div className="mt-6 flex gap-4 justify-center">
             {[0, 200, 400].map((delay) => (
-              <div key={delay} className="w-16 h-16 bg-white rounded-full animate-bounce" style={{ animationDelay: `${delay}ms` }} />
+              <div key={delay} className="size-4 animate-bounce rounded-full bg-card" style={{ animationDelay: `${delay}ms` }} />
             ))}
           </div>
         </motion.div>
@@ -160,24 +161,14 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 p-2">
-      <Card className="max-w-4xl mx-auto shadow-2xl border-none overflow-hidden">
-        <CardHeader className="bg-[#46178f] text-white flex flex-row items-center justify-between py-4 px-6">
-          <BackButton
-            fallbackUrl="/exam"
-            className="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white transition flex items-center justify-center"
-            iconSize={18}
-            title={tx("backToQuizzes")}
-          />
-          <CardTitle className="text-3xl sm:text-5xl font-black text-center flex-1">{quiz.title}</CardTitle>
-          <div className="w-32" />
-        </CardHeader>
-
-        <CardContent className="p-4 space-y-4">
+    <>
+      <PageHeader title={quiz.title} backHref="/exam" width="lg" />
+      <PageShell>
+        <SurfaceCard className="space-y-4">
           {/* اختيار الشفيع */}
           <section>
-            <h3 className="text-xl font-black mb-4 text-slate-800 flex items-center gap-4">
-              <span className="bg-blue-600 text-white w-12 h-16 rounded-full flex items-center justify-center text-xl">1</span>
+            <h3 className="text-xl font-black mb-4 text-foreground flex items-center gap-4">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-base text-primary-foreground">1</span>
               {tx("chooseYourTeamSPatronSaint")}
             </h3>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
@@ -194,11 +185,11 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
                       setTimeout(() => membersSectionRef.current?.scrollIntoView({ behavior: "smooth" }), 300);
                     }}
                     className={`flex flex-col items-center rounded-2xl transition-all border-2
-                      ${isSelected ? 'border-blue-500 bg-blue-50 scale-105 shadow-md' : 'border-transparent opacity-60 hover:opacity-100'}`}
+                      ${isSelected ? 'border-primary bg-primary/10 shadow-sm' : 'border-transparent hover:border-border disabled:opacity-50'}`}
                   >
                     <Image src={saint.src} width={80} height={128} className="w-20 h-32 rounded-full object-cover mb-2 shadow-sm" alt={saint.name} />
                     <span className="text-xs font-black text-center">{saint.name}</span>
-                    {isTaken && <span className="text-[10px] text-red-500 font-bold mt-4">{tx("taken")}</span>}
+                    {isTaken && <span className="text-xs text-danger font-bold">{tx("taken")}</span>}
                   </button>
                 );
               })}
@@ -208,14 +199,14 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
           {/* أسماء الأعضاء */}
           <section ref={membersSectionRef} className="pt-4 border-t">
             <div className="flex justify-between items-center mb-4">
-              <h3 className="text-xl font-black text-slate-800 flex items-center gap-2">
-                <span className="bg-blue-600 text-white w-12 h-16 rounded-full flex items-center justify-center text-xl">2</span>
+              <h3 className="text-xl font-black text-foreground flex items-center gap-2">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-primary text-base text-primary-foreground">2</span>
                 {tx("membersNames")}
               </h3>
-              <div className="flex items-center gap-2 bg-slate-100 p-2 rounded-2xl border">
-                <button onClick={() => handleCountChange(Math.max(1, members.length - 1))} className="w-8 h-12 bg-white rounded-xl shadow-sm font-black text-xl text-blue-600 hover:bg-blue-50">-</button>
-                <span className="font-black text-2xl text-blue-700 w-8 text-center">{members.length}</span>
-                <button onClick={() => handleCountChange(Math.min(10, members.length + 1))} className="w-8 h-12 bg-white rounded-xl shadow-sm font-black text-xl text-blue-600 hover:bg-blue-50">+</button>
+              <div className="flex items-center gap-2 bg-muted p-2 rounded-2xl border">
+                <button onClick={() => handleCountChange(Math.max(1, members.length - 1))} className="size-11 bg-card rounded-xl shadow-sm font-black text-xl text-primary-readable hover:bg-primary/15">-</button>
+                <span className="font-black text-2xl text-primary-readable w-8 text-center">{members.length}</span>
+                <button onClick={() => handleCountChange(Math.min(10, members.length + 1))} className="size-11 bg-card rounded-xl shadow-sm font-black text-xl text-primary-readable hover:bg-primary/15">+</button>
               </div>
             </div>
 
@@ -225,7 +216,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
                   <input
                     type="text"
                     placeholder={tx("memberN", { n: index + 1 })}
-                    className="w-full p-4 rounded-xl border-2 border-zinc-100 focus:border-blue-500 focus:bg-white outline-none font-bold bg-zinc-50/50 transition-all"
+                    className="w-full p-4 rounded-xl border-2 border-border focus:border-primary focus:bg-muted outline-none font-bold bg-muted transition-all"
                     value={name}
                     onChange={(e) => {
                       const newMembers = [...members];
@@ -241,12 +232,12 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
           <Button
             disabled={loading}
             onClick={handleJoin}
-            className="w-full py-4 text-2xl font-black bg-green-400 hover:bg-green-700 rounded-2xl transition-all shadow-[0_8px_0_0_#15803d] active:translate-y-1 active:shadow-none"
+            className="w-full h-14 text-xl"
           >
             {loading ? tx("joining") : tx("joinNow")}
           </Button>
-        </CardContent>
-      </Card>
-    </div>
+        </SurfaceCard>
+      </PageShell>
+    </>
   );
 }

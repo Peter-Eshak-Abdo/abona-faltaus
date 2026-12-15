@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "@/components/ui/skeleton";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useDraft } from "@/lib/use-draft";
 import { serverMessage } from "@/lib/error-message";
@@ -188,7 +189,7 @@ export default function ArticlesClient() {
               aria-pressed={selectedCategory === cat.key}
               className={`min-h-9 px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 ${
                 selectedCategory === cat.key
-                  ? "bg-amber-700 text-white shadow-md shadow-amber-600/30 scale-105"
+                  ? "bg-primary text-primary-foreground shadow-sm scale-105"
                   : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -206,9 +207,9 @@ export default function ArticlesClient() {
             }
             setShowAddModal(true);
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded-xl bg-linear-to-r from-amber-600 to-orange-500 hover:from-amber-700 hover:to-orange-600 text-white font-bold shadow-md shadow-amber-600/25 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm whitespace-nowrap"
+          className="flex items-center gap-1 px-2 py-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm whitespace-nowrap"
         >
-          <PlusCircle className="w-12 h-12" />
+          <PlusCircle className="size-5" />
           <span>{t('writeNew')}</span>
         </button>
       </div>
@@ -217,15 +218,12 @@ export default function ArticlesClient() {
       {loading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           {[1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="h-64 rounded-2xl bg-muted/40 animate-pulse border"
-            />
+            <Skeleton key={i} className="h-64 rounded-2xl" />
           ))}
         </div>
       ) : filteredArticles.length === 0 ? (
-        <div className="text-center py-8 bg-card/40 rounded-3xl border border-dashed p-2">
-          <BookOpen className="w-16 h-16 mx-auto text-muted-foreground/50 mb-1" />
+        <div className="text-center py-8 bg-card/40 rounded-2xl border border-dashed p-2">
+          <BookOpen className="size-5 mx-auto text-muted-foreground/50 mb-1" />
           <h3 className="text-xl font-bold text-foreground mb-1">
             {t('noArticles')}
           </h3>
@@ -242,12 +240,12 @@ export default function ArticlesClient() {
             >
               <div>
                 <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
-                  <span className="flex items-center gap-1 bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold px-2 py-1 rounded-full">
-                    <Tag className="w-12 h-12" />
+                  <span className="flex items-center gap-1 bg-primary/10 text-primary-readable font-semibold px-2 py-1 rounded-full">
+                    <Tag className="size-5" />
                     {article.category || t('categories.general')}
                   </span>
                   <span className="flex items-center gap-2 font-medium">
-                    <Clock className="w-12 h-12" />
+                    <Clock className="size-5" />
                     {new Date(article.created_at).toLocaleDateString(dateLocale(locale), {
                       day: "numeric",
                       month: "long",
@@ -256,7 +254,7 @@ export default function ArticlesClient() {
                   </span>
                 </div>
 
-                <h2 className="text-xl font-bold text-foreground mb-2 group-hover:text-amber-600 transition-colors leading-snug">
+                <h2 className="text-xl font-bold text-foreground mb-2 group-hover:text-primary-readable transition-colors leading-snug">
                   {article.title}
                 </h2>
 
@@ -271,14 +269,14 @@ export default function ArticlesClient() {
                   onClick={() => handleLike(article.id)}
                   className={`flex items-center gap-0.25 px-0.5 py-0.25 rounded-lg transition-colors font-medium text-xs ${
                     likedArticles.has(article.id)
-                      ? "text-red-500 bg-red-50 dark:bg-red-950/30"
-                      : "text-muted-foreground hover:text-red-500 hover:bg-muted"
+                      ? "text-danger bg-danger/10"
+                      : "text-muted-foreground hover:text-danger hover:bg-muted"
                   }`}
                 >
                   <Heart
-                    className={`w-3 h-3 ${
+                    className={`size-3 ${
                       likedArticles.has(article.id)
-                        ? "fill-red-500 text-red-500"
+                        ? "fill-danger text-danger"
                         : ""
                     }`}
                   />
@@ -286,7 +284,7 @@ export default function ArticlesClient() {
                 </button>
 
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <Sparkles className="w-10 h-10 text-amber-500" />
+                  <Sparkles className="size-5 text-primary-readable" />
                   <span>{t('spiritualMeditation')}</span>
                 </div>
               </div>
@@ -298,7 +296,7 @@ export default function ArticlesClient() {
       {/* Add Article Modal */}
       {showAddModal && (
         <div ref={addDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2">
-          <div className="bg-card w-full max-w-xl rounded-3xl border shadow-2xl p-2 md:p-4 relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-card w-full max-w-xl rounded-2xl border shadow-sm p-2 md:p-4 relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-2 pb-2 border-b">
               <h3 className="text-2xl font-bold text-foreground">
                 {t('writeNewModal')}
@@ -322,7 +320,7 @@ export default function ArticlesClient() {
                   placeholder={t('titlePlaceholder')}
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-2 py-1 rounded-xl border bg-background text-foreground focus:outline-hidden focus:ring-2 focus:ring-amber-500/50 text-sm"
+                  className="w-full px-2 py-1 rounded-xl border bg-background text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring text-sm"
                 />
               </div>
 
@@ -333,7 +331,7 @@ export default function ArticlesClient() {
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-2 py-1 rounded-xl border bg-background text-foreground focus:outline-hidden focus:ring-2 focus:ring-amber-500/50 text-sm"
+                  className="w-full px-2 py-1 rounded-xl border bg-background text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring text-sm"
                 >
                   {categories
                     .filter((c) => c.key !== "all")
@@ -355,7 +353,7 @@ export default function ArticlesClient() {
                   placeholder={t('contentPlaceholder')}
                   value={content}
                   onChange={(e) => setContent(e.target.value)}
-                  className="w-full px-2 py-1 rounded-xl border bg-background text-foreground focus:outline-hidden focus:ring-2 focus:ring-amber-500/50 text-sm leading-relaxed resize-y"
+                  className="w-full px-2 py-1 rounded-xl border bg-background text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring text-sm leading-relaxed resize-y"
                 />
               </div>
 
@@ -370,9 +368,9 @@ export default function ArticlesClient() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="flex items-center gap-1 px-4 py-1 rounded-xl bg-linear-to-r from-amber-600 to-orange-500 hover:from-amber-700 hover:to-orange-600 text-white font-bold shadow-md shadow-amber-600/25 transition disabled:opacity-50 text-sm"
+                  className="flex items-center gap-1 px-4 py-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm transition disabled:opacity-50 text-sm"
                 >
-                  <Send className="w-12 h-12" />
+                  <Send className="size-5" />
                   <span>{submitting ? t('publishing') : t('publish')}</span>
                 </button>
               </div>

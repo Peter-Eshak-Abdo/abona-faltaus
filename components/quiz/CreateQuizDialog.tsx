@@ -1,4 +1,5 @@
 "use client"
+import CopticLoader from "@/components/loading/CopticLoader";
 import OfflineAiNotice from "@/components/OfflineAiNotice";
 import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useTranslations } from "next-intl";
@@ -368,26 +369,26 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   if (typeof window === 'undefined' || !open) return null
 
   return createPortal(
-    <div ref={dialogRef} className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50 font-sans">
+    <div ref={dialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-50 font-sans">
       <motion.div
         initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-        className="bg-zinc-50 dark:bg-zinc-900 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[95vh] flex flex-col overflow-hidden border border-white/20 relative"
+        className="bg-muted rounded-2xl shadow-sm max-w-5xl w-full max-h-[95vh] flex flex-col overflow-hidden border border-border relative"
       >
         {/* Modal التوليد بالذكاء الاصطناعي */}
         {isAiModalOpen && (
-          <div className="absolute inset-0 bg-black/75 backdrop-blur-md z-50 flex items-center justify-center p-2">
-            <div className="bg-white dark:bg-zinc-900 border border-amber-500/30 rounded-3xl p-2 max-w-lg w-full shadow-2xl space-y-2">
+          <div className="absolute inset-0 bg-card backdrop-blur-md z-50 flex items-center justify-center p-2">
+            <div className="bg-card border border-primary/30 rounded-2xl p-2 max-w-lg w-full shadow-sm space-y-2">
               <div className="flex justify-between items-center border-b pb-2">
                 <div className="flex items-center gap-1">
-                  <div className="p-1 bg-amber-500/10 text-amber-500 rounded-xl">
+                  <div className="p-1 bg-primary/10 text-primary-readable rounded-xl">
                     <Sparkles size={22} />
                   </div>
-                  <h3 className="text-xl font-black text-zinc-800 dark:text-white">{tx("generateAQuizWithAI")}</h3>
+                  <h3 className="text-xl font-black text-foreground">{tx("generateAQuizWithAI")}</h3>
                 </div>
                 <button
                   disabled={isGeneratingAi}
                   onClick={() => setIsAiModalOpen(false)}
-                  className="text-zinc-400 hover:text-red-500 p-2 disabled:opacity-30"
+                  className="text-muted-foreground hover:text-danger p-2 disabled:opacity-30"
                 >
                   <X size={20} />
                 </button>
@@ -396,39 +397,36 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
               {/* شاشة الـ Loading المتقدمة للـ AI */}
               {isGeneratingAi ? (
                 <div className="py-4 px-2 space-y-2 text-center">
-                  <div className="relative w-16 h-16 mx-auto flex items-center justify-center">
-                    <div className="absolute inset-0 rounded-full border-4 border-amber-500/20 border-t-amber-500 animate-spin" />
-                    <Sparkles className="text-amber-500 animate-pulse" size={16} />
-                  </div>
+                  <CopticLoader />
 
                   <div className="space-y-2">
-                    <h4 className="text-lg font-black text-zinc-800 dark:text-zinc-100">
+                    <h4 className="text-lg font-black text-foreground">
                       {tx("aiIsCreatingYourQuiz")}
                     </h4>
-                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 animate-pulse">
+                    <p className="text-xs font-semibold text-primary-readable">
                       {aiStatusMessage}
                     </p>
                   </div>
 
                   {/* شريط التقدم النسبة المئوية */}
                   <div className="space-y-2">
-                    <div className="flex justify-between items-center text-xs font-black text-zinc-500 dark:text-zinc-400">
+                    <div className="flex justify-between items-center text-xs font-black text-muted-foreground">
                       <span>{tx("progressN", { n: aiProgress })}</span>
-                      <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                      <span className="flex items-center gap-1 text-primary-readable">
                         <Clock size={13} />
                         {tx("timeLeft", { time: aiTimeLeft > 0 ? tx("secondsN", { n: aiTimeLeft }) : tx("oneMoment") })}
                       </span>
                     </div>
 
-                    <div className="w-full h-12 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden border border-zinc-200 dark:border-zinc-700 p-2">
+                    <div className="w-full h-12 bg-muted rounded-full overflow-hidden border border-border p-2">
                       <div
-                        className="h-full bg-linear-to-r from-amber-500 via-yellow-400 to-amber-600 rounded-full transition-all duration-500 ease-out shadow-sm"
+                        className="h-full bg-primary rounded-full transition-all duration-500 ease-out shadow-sm"
                         style={{ width: `${aiProgress}%` }}
                       />
                     </div>
                   </div>
 
-                  <p className="text-[11px] text-zinc-400">
+                  <p className="text-xs text-muted-foreground">
                     {tx("generatingFor", { count: aiCount, audience: aiAudience })}
                   </p>
                 </div>
@@ -436,23 +434,23 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                 <>
                   <div className="space-y-2">
                     <div>
-                      <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("topicOrBibleLiturgicalText")}</label>
+                      <label className="text-xs font-bold text-muted-foreground block mb-4">{tx("topicOrBibleLiturgicalText")}</label>
                       <input
                         type="text"
                         value={aiTopic}
                         onChange={(e) => setAiTopic(e.target.value)}
                         placeholder={tx("eGTheBookOfJonah")}
-                        className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none focus:border-amber-500"
+                        className="w-full bg-muted border border-border rounded-xl p-2 text-sm font-bold outline-none focus:border-primary"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("numberOfQuestions")}</label>
+                        <label className="text-xs font-bold text-muted-foreground block mb-4">{tx("numberOfQuestions")}</label>
                         <select
                           value={aiCount}
                           onChange={(e) => setAiCount(Number(e.target.value))}
-                          className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
+                          className="w-full bg-muted border border-border rounded-xl p-1 text-sm font-bold outline-none"
                         >
                           <option value={5}>{tx("n5Questions10S")}</option>
                           <option value={10}>{tx("n10Questions18S")}</option>
@@ -465,11 +463,11 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("ageGroup")}</label>
+                        <label className="text-xs font-bold text-muted-foreground block mb-4">{tx("ageGroup")}</label>
                         <select
                           value={aiAudience}
                           onChange={(e) => setAiAudience(e.target.value)}
-                          className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
+                          className="w-full bg-muted border border-border rounded-xl p-1 text-sm font-bold outline-none"
                         >
                           <option value={tx("sundaySchool")}>{tx("sundaySchool")}</option>
                           <option value={tx("prep")}>{tx("prep")}</option>
@@ -482,11 +480,11 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
                     <div className="grid grid-cols-2 gap-1">
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("questionType")}</label>
+                        <label className="text-xs font-bold text-muted-foreground block mb-4">{tx("questionType")}</label>
                         <select
                           value={aiType}
                           onChange={(e) => setAiType(e.target.value as typeof aiType)}
-                          className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
+                          className="w-full bg-muted border border-border rounded-xl p-1 text-sm font-bold outline-none"
                         >
                           <option value="mixed">{tx("mixedMultipleChoiceTrueFalse")}</option>
                           <option value="choice">{tx("multipleChoiceOnly")}</option>
@@ -494,11 +492,11 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("difficulty")}</label>
+                        <label className="text-xs font-bold text-muted-foreground block mb-4">{tx("difficulty")}</label>
                         <select
                           value={aiDifficulty}
                           onChange={(e) => setAiDifficulty(e.target.value)}
-                          className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
+                          className="w-full bg-muted border border-border rounded-xl p-1 text-sm font-bold outline-none"
                         >
                           <option value="سهل">{tx("easy")}</option>
                           <option value="متوسط">{tx("medium")}</option>
@@ -514,9 +512,9 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                     <Button
                       onClick={handleGenerateWithAi}
                       disabled={isGeneratingAi || !aiTopic.trim()}
-                      className="bg-amber-600 hover:bg-amber-700 text-white font-bold gap-1 w-24"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold gap-1 w-24"
                     >
-                      <Sparkles className="w-12 h-12" />
+                      <Sparkles className="size-5" />
                       {tx("generateQuestions")}
                     </Button>
                   </div>
@@ -527,21 +525,21 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         )}
 
         {/* Header Custom */}
-        <div className="p-2 border-b bg-white dark:bg-zinc-800 flex justify-between items-center">
+        <div className="p-2 border-b bg-card flex justify-between items-center">
           <div className="flex items-center gap-4">
-            <h2 className="text-2xl font-black bg-linear-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
+            <h2 className="text-2xl font-black text-primary-readable">
               {isEditing ? tx("editQuiz") : tx("newQuiz")}
             </h2>
-            <div className="flex bg-zinc-100 dark:bg-zinc-700 p-2 rounded-xl">
+            <div className="flex bg-muted p-2 rounded-xl">
               <button
                 onClick={() => setActiveTab("edit")}
-                className={`p-0.5 rounded-lg flex items-center gap-1 font-bold transition-all ${activeTab === 'edit' ? 'bg-white dark:bg-zinc-600 shadow-sm text-blue-600' : 'text-zinc-500'}`}
+                className={`p-0.5 rounded-lg flex items-center gap-1 font-bold transition-all ${activeTab === 'edit' ? 'bg-card shadow-sm text-primary-readable' : 'text-muted-foreground'}`}
               >
                 <Settings2 size={18} /> {tx("edit")}
               </button>
             </div>
           </div>
-          <button onClick={() => onOpenChange(false)} className="bg-zinc-100 hover:bg-red-100 hover:text-red-500 p-2 rounded-full transition-colors text-zinc-500">
+          <button onClick={() => onOpenChange(false)} className="bg-muted hover:bg-danger/15 hover:text-danger p-2 rounded-full transition-colors text-muted-foreground">
             <X size={24} />
           </button>
         </div>
@@ -553,36 +551,36 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
             <div className="space-y-2">
               <input
                 type="text"
-                className="w-full min-w-56 text-3xl font-black bg-transparent border-b-4 border-zinc-200 focus:border-blue-500 outline-none transition-all pb-4 dark:text-white"
+                className="w-full min-w-56 text-3xl font-black bg-transparent border-b-4 border-border focus:border-primary outline-none transition-all pb-4"
                 value={title} onChange={(e) => setTitle(e.target.value)}
                 placeholder={tx("quizTitle")}
               />
               <div className="flex flex-wrap gap-4 items-center">
                 <div className="flex-1">
                   <textarea
-                    className="w-full min-w-64 bg-white dark:bg-zinc-800 rounded-2xl border-2 border-zinc-100 dark:border-zinc-700 p-4 font-medium focus:border-blue-500 outline-none"
+                    className="w-full min-w-64 bg-card rounded-2xl border-2 border-border p-4 font-medium focus:border-primary outline-none"
                     rows={1} value={description} onChange={(e) => setDescription(e.target.value)}
                     placeholder={tx("shortDescription")}
                   />
                 </div>
-                <div className="flex flex-wrap gap-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-100 dark:border-blue-800">
-                  <label className="flex items-center gap-2 cursor-pointer font-bold text-blue-700 dark:text-blue-300">
+                <div className="flex flex-wrap gap-2 p-2 bg-primary/10 rounded-2xl border border-primary/30">
+                  <label className="flex items-center gap-2 cursor-pointer font-bold text-primary-readable">
                     <Checkbox checked={shuffleQuestions} onCheckedChange={(c) => setShuffleQuestions(!!c)} />
                     {tx("shuffleQuestions")}
                   </label>
-                  <label className="flex items-center gap-2 cursor-pointer font-bold text-blue-700 dark:text-blue-300">
+                  <label className="flex items-center gap-2 cursor-pointer font-bold text-primary-readable">
                     <Checkbox checked={shuffleChoices} onCheckedChange={(c) => setShuffleChoices(!!c)} />
                     {tx("shuffleOptions")}
                   </label>
                 </div>
-                <div className="flex flex-wrap gap-2 p-2 bg-zinc-100 dark:bg-zinc-800 rounded-2xl">
+                <div className="flex flex-wrap gap-2 p-2 bg-muted rounded-2xl">
                   <Button
                     variant="default"
                     size="normal"
                     onClick={() => setIsAiModalOpen(true)}
-                    className="h-16 text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold"
+                    className="h-16 text-xs bg-primary hover:bg-primary/90 text-primary-foreground font-bold"
                   >
-                    <Sparkles size={14} className="ml-4 text-yellow-200" /> {tx("generateAi")} 🪄
+                    <Sparkles size={14} className="ml-4 text-primary-foreground" /> {tx("generateAi")} 🪄
                   </Button>
                   <Button variant="outline" size="normal" onClick={downloadTemplate} className="h-16 text-xs">
                     <Clock size={6} /> {tx("downloadTemplate")}
@@ -601,15 +599,15 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
             {/* Questions Editor */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <h3 className="text-xl font-black text-zinc-700 dark:text-zinc-300">{tx("questions2")} ({questions.length})</h3>
+                <h3 className="text-xl font-black text-foreground">{tx("questions2")} ({questions.length})</h3>
                 <div className="flex gap-8">
                   <button
                     onClick={() => setIsAiModalOpen(true)}
-                    className="bg-amber-600 hover:bg-amber-700 text-white p-4 rounded-2xl font-bold flex items-center gap-4 text-sm shadow-md transition-all active:scale-95"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground p-4 rounded-2xl font-bold flex items-center gap-4 text-sm shadow-sm transition-all active:scale-95"
                   >
                     <Sparkles size={16} /> {tx("generateAi")}
                   </button>
-                  <button onClick={addQuestion} className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-2xl font-black shadow-lg shadow-blue-200 flex items-center gap-4 transition-transform active:scale-95">
+                  <button onClick={addQuestion} className="bg-primary hover:bg-primary/90 text-primary-foreground p-4 rounded-2xl font-black shadow-sm flex items-center gap-4 transition-transform active:scale-95">
                     <Plus size={20} /> {tx("addQuestion")}
                   </button>
                 </div>
@@ -617,20 +615,20 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
               <Accordion type="multiple" className="space-y-2">
                 {questions.map((q, idx) => (
-                  <AccordionItem key={q.id} value={q.id} className="border-2 border-zinc-100 dark:border-zinc-800 rounded-3xl overflow-hidden bg-white dark:bg-zinc-800 shadow-sm">
-                    <div className="flex items-center px-4 py-2 bg-zinc-50/50 dark:bg-zinc-800/50">
-                      <span className="w-16 h-12 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center font-black text-zinc-600 dark:text-zinc-300">{idx + 1}</span>
+                  <AccordionItem key={q.id} value={q.id} className="border-2 border-border rounded-2xl overflow-hidden bg-card shadow-sm">
+                    <div className="flex items-center px-4 py-2 bg-muted">
+                      <span className="w-16 h-12 rounded-full bg-muted flex items-center justify-center font-black text-muted-foreground">{idx + 1}</span>
                       <AccordionTrigger className="flex-1 px-2 hover:no-underline">
                         <span className="font-bold text-lg text-right truncate max-w-50">{q.text || tx("newQuestionAddText")}</span>
                       </AccordionTrigger>
-                      <button onClick={() => setQuestions(questions.filter((_, i) => i !== idx))} className="text-zinc-400 hover:text-red-500 px-4"><Trash2 size={20} /></button>
+                      <button onClick={() => setQuestions(questions.filter((_, i) => i !== idx))} className="text-muted-foreground hover:text-danger px-4"><Trash2 size={20} /></button>
                     </div>
-                    <AccordionContent className="p-2 space-y-2 border-t border-zinc-100 dark:border-zinc-700">
+                    <AccordionContent className="p-2 space-y-2 border-t border-border">
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-2">
-                          <label className="text-sm font-black text-zinc-500">{tx("questionType2")}</label>
+                          <label className="text-sm font-black text-muted-foreground">{tx("questionType2")}</label>
                           <select
-                            className="w-full p-2 rounded-xl border-2 border-zinc-100 dark:bg-zinc-700 dark:border-zinc-600 font-bold outline-none focus:border-blue-500"
+                            className="w-full p-2 rounded-xl border-2 border-border font-bold outline-none focus:border-primary"
                             value={q.type} onChange={(e) => updateQuestion(idx, { type: e.target.value as Question["type"] })}
                           >
                             <option value="multiple-choice">{tx("multipleChoice")}</option>
@@ -638,18 +636,18 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                           </select>
                         </div>
                         <div className="space-y-2">
-                          <label className="text-sm font-black text-zinc-500">{tx("timeSeconds")}</label>
-                          <div className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-700 p-2 rounded-xl">
-                            <Clock size={12} className="text-zinc-400" />
+                          <label className="text-sm font-black text-muted-foreground">{tx("timeSeconds")}</label>
+                          <div className="flex items-center gap-2 bg-muted p-2 rounded-xl">
+                            <Clock size={12} className="text-muted-foreground" />
                             <input type="number" className="bg-transparent font-bold w-full outline-none" value={q.timeLimit} onChange={(e) => updateQuestion(idx, { timeLimit: +e.target.value })} />
                           </div>
                         </div>
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-sm font-black text-zinc-500">{tx("questionText")}</label>
+                        <label className="text-sm font-black text-muted-foreground">{tx("questionText")}</label>
                         <textarea
-                          className="w-full p-2 rounded-xl border-2 border-zinc-100 dark:bg-zinc-700 dark:border-zinc-600 font-bold focus:border-blue-500 outline-none"
+                          className="w-full p-2 rounded-xl border-2 border-border font-bold focus:border-primary outline-none"
                           value={q.text} onChange={(e) => updateQuestion(idx, { text: e.target.value })}
                           placeholder={tx("whatIsTheQuestion")}
                         />
@@ -657,8 +655,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
                       <div className="grid grid-cols-2 gap-2">
                         {q.choices.map((choice, cIdx) => (
-                          <div key={cIdx} className={`flex items-center gap-0.5 p-0.5 rounded-2xl transition-all border-2 ${q.correctAnswer === cIdx ? 'border-green-500 bg-green-50 dark:bg-green-900/20 shadow-md' : 'border-transparent bg-zinc-50 dark:bg-zinc-900/50'}`}>
-                            <div className={`w-8 h-8 rounded-lg ${COLORS[cIdx]} flex items-center justify-center text-white font-black`}>
+                          <div key={cIdx} className={`flex items-center gap-0.5 p-0.5 rounded-2xl transition-all border-2 ${q.correctAnswer === cIdx ? 'border-success bg-success/10 shadow-sm' : 'border-transparent bg-muted'}`}>
+                            <div className={`w-8 h-8 rounded-lg ${COLORS[cIdx]} flex items-center justify-center text-foreground font-black`}>
                               {String.fromCharCode(65 + cIdx)}
                             </div>
                             <input
@@ -673,7 +671,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                             />
                             <button
                               onClick={() => updateQuestion(idx, { correctAnswer: cIdx })}
-                              className={`p-0.5 rounded-xl transition-all ${q.correctAnswer === cIdx ? 'bg-green-500 text-white' : 'bg-zinc-200 dark:bg-zinc-700 text-zinc-400'}`}
+                              className={`p-0.5 rounded-xl transition-all ${q.correctAnswer === cIdx ? 'bg-success text-success-foreground' : 'bg-muted text-muted-foreground'}`}
                             >
                               <Check size={12} />
                             </button>
@@ -689,12 +687,12 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         </div>
 
         {/* Footer */}
-        <div className="p-2 border-t bg-white dark:bg-zinc-800 flex justify-end gap-4">
-          <button onClick={() => onOpenChange(false)} className="p-4 font-black text-zinc-500 hover:bg-zinc-100 rounded-2xl transition-colors">{tx("cancel")}</button>
+        <div className="p-2 border-t bg-card flex justify-end gap-4">
+          <button onClick={() => onOpenChange(false)} className="p-4 font-black text-muted-foreground hover:bg-muted rounded-2xl transition-colors">{tx("cancel")}</button>
           <button
             onClick={validateAndSubmit}
             disabled={isSubmitting}
-            className="p-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-2xl font-black shadow-xl shadow-blue-200 dark:shadow-none hover:scale-105 active:scale-95 disabled:opacity-50 transition-all"
+            className="p-4 bg-primary text-primary-foreground rounded-2xl font-black shadow-sm dark:shadow-none hover:scale-105 active:scale-95 disabled:opacity-50 transition-all"
           >
             {isSubmitting ? tx("saving") : (isEditing ? tx("saveChanges") : tx("publishQuiz"))}
           </button>

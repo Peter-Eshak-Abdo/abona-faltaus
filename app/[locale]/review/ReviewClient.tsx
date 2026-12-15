@@ -70,14 +70,14 @@ export default function ReviewClient() {
   return (
     <div className="max-w-7xl mx-auto space-y-4">
       {/* نموذج إرسال تقييم جديد */}
-      <form onSubmit={handleSubmit} className="bg-white dark:bg-zinc-900 p-2 sm:p-4 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 space-y-2">
+      <form onSubmit={handleSubmit} className="bg-card p-2 sm:p-4 rounded-2xl shadow-sm border border-border space-y-2">
         <div>
-          <label htmlFor="review-text" className="block text-xs sm:text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-2">
+          <label htmlFor="review-text" className="block text-xs sm:text-sm font-bold text-foreground mb-2">
             {tx("yourOpinionOrSuggestion")}
           </label>
           <textarea
             id="review-text"
-            className="w-full p-2 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:ring-2 focus:ring-blue-500 bg-zinc-50 dark:bg-zinc-800 text-sm outline-none text-zinc-900 dark:text-zinc-100 min-h-[100px]"
+            className="w-full p-2 border border-border rounded-xl focus:ring-2 focus:ring-ring bg-muted text-sm outline-none text-foreground min-h-[100px]"
             placeholder={tx("writeYourNotesQuestionsOrSuggestions")}
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
@@ -87,7 +87,7 @@ export default function ReviewClient() {
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <span className="block text-xs sm:text-sm font-bold text-zinc-600 dark:text-zinc-400 mb-2">{tx("ratingOutOf10")}</span>
+            <span className="block text-xs sm:text-sm font-bold text-muted-foreground mb-2">{tx("ratingOutOf10")}</span>
             <div className="flex items-center gap-2 flex-wrap">
               {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((star) => (
                 <button
@@ -96,13 +96,13 @@ export default function ReviewClient() {
                   onClick={() => setRating(star)}
                   aria-label={tx("outOfTen", { n: star })}
                   aria-pressed={rating === star}
-                  className={`grid min-h-9 min-w-8 place-items-center text-xl transition-transform hover:scale-125 ${rating && star <= rating ? 'text-amber-400' : 'text-zinc-300 dark:text-zinc-600'}`}
+                  className={`grid min-h-9 min-w-8 place-items-center text-xl transition-transform hover:scale-125 ${rating && star <= rating ? 'text-primary-readable' : 'text-foreground'}`}
                   title={`${star} / 10`}
                 >
                   ★
                 </button>
               ))}
-              {rating && <span className="text-xs font-bold text-amber-500 mr-2">{rating}/10</span>}
+              {rating && <span className="text-xs font-bold text-primary-readable mr-2">{rating}/10</span>}
             </div>
           </div>
 
@@ -111,15 +111,15 @@ export default function ReviewClient() {
               type="checkbox"
               checked={isPublic}
               onChange={(e) => setIsPublic(e.target.checked)}
-              className="w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+              className="w-4 h-4 rounded text-primary-readable focus:ring-ring"
             />
-            <span className="text-xs sm:text-sm font-medium text-zinc-600 dark:text-zinc-400">{tx("showMyReviewPublicly")}</span>
+            <span className="text-xs sm:text-sm font-medium text-muted-foreground">{tx("showMyReviewPublicly")}</span>
           </label>
         </div>
 
         <button
           disabled={isSubmitting || !feedback.trim() || !rating}
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded-xl font-bold text-sm shadow-md transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed min-h-[46px]"
+          className="w-full bg-primary hover:bg-primary/90 text-primary-foreground py-2 px-4 rounded-xl font-bold text-sm shadow-sm transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed min-h-[46px]"
         >
           {isSubmitting ? tx("sending") : tx("sendReview")}
         </button>
@@ -127,35 +127,35 @@ export default function ReviewClient() {
 
       {/* عرض التقييمات السابقة */}
       <div className="space-y-2">
-        <h2 className="text-sm font-bold text-zinc-500 px-4">{tx("recentReviews")}</h2>
-        <div className="bg-zinc-50 dark:bg-zinc-900/50 p-2 sm:p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 max-h-[450px] overflow-y-auto space-y-2">
+        <h2 className="text-sm font-bold text-muted-foreground px-4">{tx("recentReviews")}</h2>
+        <div className="bg-muted p-2 sm:p-4 rounded-2xl border border-border max-h-[450px] overflow-y-auto space-y-2">
           {reviews.map((rev) => (
             <div key={rev.id} className="space-y-2">
-              <div className={`p-0.5 sm:p-1 rounded-xl ${rev.is_public ? 'bg-white dark:bg-zinc-800 border border-zinc-200/80 dark:border-zinc-700' : 'bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/40'}`}>
+              <div className={`p-0.5 sm:p-1 rounded-xl ${rev.is_public ? 'bg-card border border-border' : 'bg-primary/10 border border-primary/30'}`}>
                 <div className="flex justify-between items-center text-xs mb-2">
-                  <span className={`font-bold ${rev.is_public ? 'text-zinc-600 dark:text-zinc-400' : 'text-blue-600 dark:text-blue-300'}`}>
+                  <span className={`font-bold ${rev.is_public ? 'text-muted-foreground' : 'text-primary-readable'}`}>
                     {rev.is_public ? tx("publicReview") : tx("privateReview")}
                   </span>
                   <div className="flex items-center gap-1">
-                    <span className="text-amber-500 font-bold">{rev.rating}/10 ⭐</span>
-                    <span className="text-zinc-400 text-[10px]">{new Date(rev.created_at).toLocaleDateString(dateLocale(locale))}</span>
+                    <span className="text-primary-readable font-bold">{rev.rating}/10 ⭐</span>
+                    <span className="text-muted-foreground text-xs">{new Date(rev.created_at).toLocaleDateString(dateLocale(locale))}</span>
                   </div>
                 </div>
-                <p className="text-xs sm:text-sm text-zinc-800 dark:text-zinc-200 leading-relaxed">{rev.feedback_text}</p>
+                <p className="text-xs sm:text-sm text-foreground leading-relaxed">{rev.feedback_text}</p>
               </div>
 
               {/* رد المسؤول */}
               {rev.admin_reply && (
-                <div className="mr-2 p-2 rounded-xl bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800">
-                  <p className="text-[11px] font-bold text-green-700 dark:text-green-300 mb-2">{tx("replyFromTheTeam")}</p>
-                  <p className="text-xs sm:text-sm text-green-900 dark:text-green-100">{rev.admin_reply}</p>
+                <div className="mr-2 p-2 rounded-xl bg-success/10 border border-success/30">
+                  <p className="text-xs font-bold text-success mb-2">{tx("replyFromTheTeam")}</p>
+                  <p className="text-xs sm:text-sm text-success">{rev.admin_reply}</p>
                 </div>
               )}
             </div>
           ))}
 
           {reviews.length === 0 && (
-            <p className="text-center py-6 text-xs text-zinc-400">{tx("noReviewsYetBeTheFirst")}</p>
+            <p className="text-center py-6 text-xs text-muted-foreground">{tx("noReviewsYetBeTheFirst")}</p>
           )}
         </div>
       </div>

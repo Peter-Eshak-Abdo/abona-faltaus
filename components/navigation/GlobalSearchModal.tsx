@@ -259,30 +259,30 @@ export default function GlobalSearchModal({ isOpen, onClose }: Props) {
 
   return (
     <AnimatePresence>
-      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-start justify-center p-2 sm:p-4 pt-16 sm:pt-20 bg-black/75 backdrop-blur-md">
+      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-start justify-center p-2 sm:p-4 pt-16 sm:pt-20 bg-black/60 backdrop-blur-md">
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: -20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -20 }}
-          className="relative w-full max-w-2xl bg-neutral-900 border border-amber-500/30 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+          className="relative w-full max-w-2xl bg-card border border-primary/30 rounded-2xl shadow-sm overflow-hidden flex flex-col max-h-[80vh]"
         >
           {/* Search Header */}
-          <div className="flex items-center gap-2 p-2 border-b border-neutral-800 bg-neutral-950">
-            <FaSearch aria-hidden className="text-amber-400 text-lg shrink-0" />
+          <div className="flex items-center gap-2 p-2 border-b border-border bg-card">
+            <FaSearch aria-hidden className="text-primary-readable text-lg shrink-0" />
             <input
               type="search"
               aria-label={t("label")}
               placeholder={t("placeholder")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="flex-1 bg-transparent text-white text-sm md:text-base outline-hidden placeholder-neutral-400"
+              className="flex-1 bg-transparent text-foreground text-sm md:text-base outline-hidden placeholder:text-muted-foreground"
               autoFocus
             />
             <button
               type="button"
               onClick={onClose}
               aria-label={t("close")}
-              className="p-2 text-neutral-400 hover:text-white rounded-lg transition"
+              className="p-2 text-muted-foreground hover:text-foreground rounded-lg transition"
             >
               <FaTimes aria-hidden />
             </button>
@@ -291,7 +291,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: Props) {
           {/* Results List */}
           <div className="flex-1 overflow-y-auto p-2 space-y-2" role="list">
             {filteredItems.length === 0 ? (
-              <div role="status" className="text-center py-8 text-neutral-400 space-y-2">
+              <div role="status" className="text-center py-8 text-muted-foreground space-y-2">
                 <FaSearch aria-hidden className="mx-auto text-2xl opacity-40" />
                 <p className="text-sm break-words">{t("noResults", { query })}</p>
               </div>
@@ -305,28 +305,28 @@ export default function GlobalSearchModal({ isOpen, onClose }: Props) {
                     role="listitem"
                     key={item.id}
                     onClick={() => handleSelect(item.href)}
-                    className="w-full text-start p-2 rounded-xl bg-neutral-950/40 hover:bg-neutral-800 border border-neutral-800/80 hover:border-amber-500/30 flex items-center justify-between gap-12 transition group"
+                    className="w-full text-start p-2 rounded-xl bg-muted hover:bg-muted border border-border hover:border-primary/30 flex items-center justify-between gap-12 transition group"
                   >
                     <div className="flex items-center gap-2">
-                      <div className="p-2 rounded-xl bg-neutral-800 group-hover:bg-amber-500/20 text-amber-400 border border-neutral-700 group-hover:border-amber-500/40 transition">
+                      <div className="p-2 rounded-xl bg-card group-hover:bg-primary/15 text-primary-readable border border-border group-hover:border-primary/30 transition">
                         <Icon aria-hidden className="text-base" />
                       </div>
                       <div className="space-y-2">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-white text-sm group-hover:text-amber-300 transition">
+                          <span className="font-bold text-foreground text-sm group-hover:text-primary-readable transition">
                             {item.title}
                           </span>
-                          <span className="text-[10px] px-4 py-1 rounded-full bg-neutral-800 text-neutral-300 border border-neutral-700">
+                          <span className="text-xs px-4 py-1 rounded-full bg-card text-foreground border border-border">
                             {item.category}
                           </span>
                         </div>
-                        <p className="text-xs text-neutral-400 line-clamp-1">
+                        <p className="text-xs text-muted-foreground line-clamp-1">
                           {item.subtitle}
                         </p>
                       </div>
                     </div>
 
-                    <FaArrowRight aria-hidden className="text-xs text-neutral-500 group-hover:text-amber-400 rtl:rotate-180 transition shrink-0" />
+                    <FaArrowRight aria-hidden className="text-xs text-muted-foreground group-hover:text-primary-readable rtl:rotate-180 transition shrink-0" />
                   </button>
                 );
               })
@@ -334,7 +334,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: Props) {
           </div>
 
           {/* Footer Bar */}
-          <div className="p-4 border-t border-neutral-800 bg-neutral-950 flex items-center justify-between text-[11px] text-neutral-400">
+          <div className="p-4 border-t border-border bg-card flex items-center justify-between text-xs text-muted-foreground">
             <span>{t("hint")}</span>
             <span className="font-mono">{t("escHint")}</span>
           </div>

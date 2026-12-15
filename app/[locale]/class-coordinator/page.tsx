@@ -1,19 +1,20 @@
 "use client";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import PillTabs from "@/components/shell/PillTabs";
 import { copyWithToast } from "@/lib/share";
 import { useLocale, useTranslations } from "next-intl";
 import { dateLocale } from "@/lib/date-locale";
 
 import React, { useState } from "react";
-import BackButton from "@/components/navigation/BackButton";
 import {
-  Users,
   Calendar as CalendarIcon,
   Plus,
   Trash2,
   Share2,
   FileText,
   Printer,
-  RefreshCw,
+  RefreshCw
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -189,13 +190,13 @@ export default function ClassCoordinatorPage() {
         </style>
       </head>
       <body>
-        <h1>{tx("churchOfStMaryAndThe")}</h1>
+        <h1>${tx("churchOfStMaryAndThe")}</h1>
         <h3>${tx("scheduleFor", { name: meetingName })}</h3>
         <table>
           <thead>
             <tr>
-              <th>{tx("week")}</th>
-              <th>{tx("date")}</th>
+              <th>${tx("week")}</th>
+              <th>${tx("date")}</th>
               ${slots.map((s) => `<th>${s.defaultTitle}</th>`).join("")}
             </tr>
           </thead>
@@ -216,7 +217,7 @@ export default function ClassCoordinatorPage() {
               .join("")}
           </tbody>
         </table>
-        <p style="margin-top: 30px; text-align: center; color: #777;">{tx("madeWithAbounaFaltaous")}</p>
+        <p style="margin-top: 30px; text-align: center; color: #777;">${tx("madeWithAbounaFaltaous")}</p>
       </body>
       </html>
     `;
@@ -256,69 +257,27 @@ export default function ClassCoordinatorPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 pb-80 print:bg-white print:text-black">
-      {/* Header */}
-      <header className="border-b border-[#EBE9E0] dark:border-neutral-800 bg-white/85 dark:bg-neutral-900/85 backdrop-blur-md sticky top-0 z-30 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <BackButton />
-            <div>
-              <h1 className="text-lg md:text-xl font-black text-[#4A0012] dark:text-amber-400 flex items-center gap-2">
-                <Users className="w-8 h-8 text-amber-600" />
-                {tx("classCoordinatorServantsSchedule")}
-              </h1>
-              <p className="text-xs text-stone-500 dark:text-neutral-400">
-                {tx("aFairBalancedRotaThatRespects")}
-              </p>
-            </div>
-          </div>
+    <div className="print:bg-card print:text-foreground">
+      <PageHeader title={tx("classCoordinatorServantsSchedule")} subtitle={tx("aFairBalancedRotaThatRespects")}>
+        <PillTabs
+          size="sm"
+          label={tx("classCoordinatorServantsSchedule")}
+          value={activeTab}
+          onChange={setActiveTab}
+          options={[
+            { value: "schedule", label: tx("scheduleTab", { count: schedule.length }) },
+            { value: "servants", label: tx("servantsTab", { count: servants.length }) },
+            { value: "settings", label: tx("settings") },
+          ]}
+        />
+      </PageHeader>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="bg-stone-100 dark:bg-neutral-800 p-2 sm:p-4 rounded-xl flex flex-wrap items-center gap-2 sm:gap-4 border border-stone-200 dark:border-neutral-700">
-              <button
-                onClick={() => setActiveTab("schedule")}
-                className={cn(
-                  "px-4 py-2 rounded-lg text-xs font-bold transition",
-                  activeTab === "schedule"
-                    ? "bg-[#4A0012] text-white shadow-sm"
-                    : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
-                )}
-              >
-                {tx("scheduleTab", { count: schedule.length })}
-              </button>
-              <button
-                onClick={() => setActiveTab("servants")}
-                className={cn(
-                  "px-4 py-2 rounded-lg text-xs font-bold transition",
-                  activeTab === "servants"
-                    ? "bg-[#4A0012] text-white shadow-sm"
-                    : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
-                )}
-              >
-                {tx("servantsTab", { count: servants.length })}
-              </button>
-              <button
-                onClick={() => setActiveTab("settings")}
-                className={cn(
-                  "px-4 py-2 rounded-lg text-xs font-bold transition",
-                  activeTab === "settings"
-                    ? "bg-[#4A0012] text-white shadow-sm"
-                    : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
-                )}
-              >
-                {tx("settings")}
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div data-page-main className="max-w-7xl mx-auto px-4 py-6 space-y-2">
+      <PageShell className="space-y-3">
         {/* Printable Header for print only */}
         <div className="hidden print:block text-center border-b pb-2 mb-2">
           <h2 className="text-xl font-bold">{tx("churchOfStMarySundaySchool")}</h2>
           <h3 className="text-base font-semibold mt-4">{tx("scheduleFor", { name: meetingName })}</h3>
-          <p className="text-xs text-gray-600">{tx("startsOn", { date: startDate })}</p>
+          <p className="text-xs text-muted-foreground">{tx("startsOn", { date: startDate })}</p>
         </div>
 
         {/* Tab 1: Schedule Table View */}
@@ -329,14 +288,14 @@ export default function ClassCoordinatorPage() {
               <div className="flex items-center gap-1">
                 <Button
                   onClick={handleGenerate}
-                  className="bg-[#4A0012] hover:bg-[#6B1124] text-amber-200 font-bold text-xs rounded-xl shadow-md gap-2 px-4 py-2"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl shadow-sm gap-2 px-4 py-2"
                 >
-                  <RefreshCw className="w-4 h-4" />
+                  <RefreshCw className="size-4" />
                   {schedule.length > 0 ? tx("shuffleAgainFairly") : tx("createTheSchedule")}
                 </Button>
 
                 {schedule.length > 0 && (
-                  <Badge variant="outline" className="bg-amber-50 dark:bg-neutral-900 border-amber-300 text-amber-900 dark:text-amber-300 text-xs font-bold">
+                  <Badge variant="outline" className="bg-primary/10 border-primary/30 text-primary-readable text-xs font-bold">
                     {tx("weeksPlanned", { count: schedule.length })}
                   </Badge>
                 )}
@@ -347,25 +306,25 @@ export default function ClassCoordinatorPage() {
                   <Button
                     variant="outline"
                     onClick={handleExportWord}
-                    className="rounded-xl text-xs font-bold border-stone-300 dark:border-neutral-700 gap-2"
+                    className="rounded-xl text-xs font-bold border-border gap-2"
                   >
-                    <FileText className="w-14 h-14 text-blue-600" />
+                    <FileText className="size-5 text-primary-readable" />
                     {tx("downloadWordDoc")}
                   </Button>
                   <Button
                     variant="outline"
                     onClick={() => window.print()}
-                    className="rounded-xl text-xs font-bold border-stone-300 dark:border-neutral-700 gap-2"
+                    className="rounded-xl text-xs font-bold border-border gap-2"
                   >
-                    <Printer className="w-14 h-14 text-stone-600 dark:text-stone-300" />
+                    <Printer className="size-5 text-muted-foreground" />
                     {tx("printPDF")}
                   </Button>
                   <Button
                     variant="outline"
                     onClick={handleCopyWhatsApp}
-                    className="rounded-xl text-xs font-bold border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 gap-2"
+                    className="rounded-xl text-xs font-bold border-success/30 text-success hover:bg-success/15 gap-2"
                   >
-                    <Share2 className="w-14 h-14" />
+                    <Share2 className="size-5" />
                     {tx("copyForWhatsApp")}
                   </Button>
                 </div>
@@ -374,28 +333,28 @@ export default function ClassCoordinatorPage() {
 
             {/* Schedule Table */}
             {schedule.length === 0 ? (
-              <Card className="rounded-3xl border-dashed border-2 border-amber-900/20 dark:border-amber-500/20 bg-white/50 dark:bg-neutral-900/50 p-4 text-center">
-                <div className="w-16 h-16 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 mx-auto flex items-center justify-center mb-12">
-                  <CalendarIcon className="w-8 h-8" />
+              <Card className="rounded-2xl border-dashed border-2 border-primary/30 bg-card p-4 text-center">
+                <div className="w-16 h-16 rounded-full bg-primary/10 text-primary-readable mx-auto flex items-center justify-center mb-3">
+                  <CalendarIcon className="size-5" />
                 </div>
-                <h3 className="text-base font-bold text-[#4A0012] dark:text-amber-300">
+                <h3 className="text-base font-bold text-primary-readable">
                   {tx("noScheduleYet")}
                 </h3>
-                <p className="text-xs text-stone-500 dark:text-neutral-400 max-w-sm mx-auto mt-4 mb-2 leading-relaxed">
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-4 mb-2 leading-relaxed">
                   {tx("checkTheServantsAndPartsThen")}
                 </p>
                 <Button
                   onClick={handleGenerate}
-                  className="bg-[#4A0012] hover:bg-[#6B1124] text-white font-bold text-xs rounded-xl px-4 py-2 shadow-lg"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl px-4 py-2 shadow-sm"
                 >
                   {tx("createSchedule")}
                 </Button>
               </Card>
             ) : (
-              <div className="overflow-x-auto rounded-2xl border border-[#EBE9E0] dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
+              <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
                 <table className="w-full text-right text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#4A0012] text-white border-b border-[#4A0012]">
+                    <tr className="bg-primary text-primary-foreground border-b border-transparent">
                       <th className="p-4 font-bold w-16 text-center">{tx("week")}</th>
                       <th className="p-4 font-bold w-48">{tx("meetingDate")}</th>
                       {slots.map((s) => (
@@ -405,13 +364,13 @@ export default function ClassCoordinatorPage() {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-stone-100 dark:divide-neutral-800">
+                  <tbody className="divide-y divide-border">
                     {schedule.map((meeting) => (
-                      <tr key={meeting.weekIndex} className="hover:bg-stone-50/80 dark:hover:bg-neutral-800/40 transition">
-                        <td className="p-2 font-black text-center font-mono text-stone-500">
+                      <tr key={meeting.weekIndex} className="hover:bg-muted transition">
+                        <td className="p-2 font-black text-center font-mono text-muted-foreground">
                           {meeting.weekIndex}
                         </td>
-                        <td className="p-2 font-bold text-stone-900 dark:text-white whitespace-nowrap">
+                        <td className="p-2 font-bold text-foreground whitespace-nowrap">
                           {dateOf(meeting)}
                         </td>
                         {meeting.slots.map((sl) => (
@@ -430,7 +389,7 @@ export default function ClassCoordinatorPage() {
                                       e.target.value
                                     )
                                   }
-                                  className="bg-stone-50 dark:bg-neutral-800 border border-stone-200 dark:border-neutral-700 rounded-lg text-xs font-bold py-2 px-4 text-stone-800 dark:text-neutral-200 focus:ring-1 focus:ring-amber-500"
+                                  className="bg-muted border border-border rounded-lg text-xs font-bold py-2 px-4 text-foreground focus:ring-1 focus:ring-ring"
                                 >
                                   {servants.map((sv) => (
                                     <option key={sv.id} value={sv.id}>
@@ -453,11 +412,11 @@ export default function ClassCoordinatorPage() {
                                   )
                                 }
                                 placeholder={tx("lessonOrTopic")}
-                                className="h-8 text-xs bg-stone-50 dark:bg-neutral-800/50 border-stone-200 dark:border-neutral-700 rounded-lg"
+                                className="h-8 text-xs bg-muted border-border rounded-lg"
                               />
                             </div>
                             {sl.lessonTitle && (
-                              <div className="hidden print:block text-[11px] font-semibold text-gray-700">
+                              <div className="hidden print:block text-xs font-semibold text-foreground">
                                 {tx("topicN", { title: sl.lessonTitle })}
                               </div>
                             )}
@@ -476,9 +435,9 @@ export default function ClassCoordinatorPage() {
         {activeTab === "servants" && (
           <div className="space-y-2">
             {/* Add Servant Card */}
-            <Card className="rounded-2xl border-[#EBE9E0] dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
+            <Card className="rounded-2xl border-border bg-card shadow-sm">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base font-bold text-[#4A0012] dark:text-amber-300">
+                <CardTitle className="text-base font-bold text-primary-readable">
                   {tx("addAServant")}
                 </CardTitle>
                 <CardDescription className="text-xs">
@@ -488,7 +447,7 @@ export default function ClassCoordinatorPage() {
               <CardContent>
                 <form onSubmit={handleAddServant} className="flex flex-wrap gap-2 items-end">
                   <div className="flex-1 min-w-[200px]">
-                    <label className="block text-xs font-bold text-stone-600 dark:text-neutral-400 mb-4">
+                    <label className="block text-xs font-bold text-muted-foreground mb-4">
                       {tx("servantSName")}
                     </label>
                     <Input
@@ -499,7 +458,7 @@ export default function ClassCoordinatorPage() {
                     />
                   </div>
                   <div className="w-44">
-                    <label className="block text-xs font-bold text-stone-600 dark:text-neutral-400 mb-4">
+                    <label className="block text-xs font-bold text-muted-foreground mb-4">
                       {tx("phoneOptional")}
                     </label>
                     <Input
@@ -512,9 +471,9 @@ export default function ClassCoordinatorPage() {
                   <Button
                     type="submit"
                     disabled={!newServantName.trim()}
-                    className="bg-[#4A0012] hover:bg-[#6B1124] text-white font-bold text-xs rounded-xl h-8 px-4 gap-4"
+                    className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl h-8 px-4 gap-4"
                   >
-                    <Plus className="w-16 h-16" />
+                    <Plus className="size-5" />
                     {tx("addServant")}
                   </Button>
                 </form>
@@ -524,19 +483,19 @@ export default function ClassCoordinatorPage() {
             {/* Servants List with Constraint Controls */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
               {servants.map((s) => (
-                <Card key={s.id} className="rounded-2xl border-[#EBE9E0] dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-4 flex flex-col justify-between">
+                <Card key={s.id} className="rounded-2xl border-border bg-card shadow-sm p-4 flex flex-col justify-between">
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold flex items-center justify-center text-xs">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 text-primary-readable font-bold flex items-center justify-center text-xs">
                           {s.name.charAt(0)}
                         </div>
                         <div>
-                          <h4 className="text-sm font-bold text-stone-900 dark:text-white">
+                          <h4 className="text-sm font-bold text-foreground">
                             {s.name}
                           </h4>
                           {s.phone && (
-                            <span className="text-[11px] text-stone-400 font-mono">
+                            <span className="text-xs text-muted-foreground font-mono">
                               {s.phone}
                             </span>
                           )}
@@ -545,16 +504,16 @@ export default function ClassCoordinatorPage() {
 
                       <button
                         onClick={() => handleRemoveServant(s.id)}
-                        className="text-stone-400 hover:text-rose-600 p-4 transition"
+                        className="text-muted-foreground hover:text-danger p-4 transition"
                         title={tx("removeServant")}
                       >
-                        <Trash2 className="w-16 h-16" />
+                        <Trash2 className="size-5" />
                       </button>
                     </div>
 
                     {/* Constraint: Restrict slot */}
-                    <div className="pt-8 border-t border-stone-100 dark:border-neutral-800 space-y-4">
-                      <span className="text-[11px] font-bold text-stone-500 dark:text-neutral-400 block">
+                    <div className="pt-8 border-t border-border space-y-4">
+                      <span className="text-xs font-bold text-muted-foreground block">
                         {tx("conditions")}
                       </span>
                       <div className="flex flex-wrap gap-6">
@@ -566,10 +525,10 @@ export default function ClassCoordinatorPage() {
                               type="button"
                               onClick={() => handleToggleSlotRestriction(s.id, sl.slotIndex)}
                               className={cn(
-                                "px-6 py-4 rounded-lg text-[10px] font-bold border transition",
+                                "px-6 py-4 rounded-lg text-xs font-bold border transition",
                                 isRestricted
-                                  ? "bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-300"
-                                  : "bg-stone-50 dark:bg-neutral-800 text-stone-600 dark:text-neutral-300 border-stone-200 dark:border-neutral-700 hover:bg-stone-100"
+                                  ? "bg-danger/10 text-danger border-danger/30"
+                                  : "bg-muted text-muted-foreground border-border hover:bg-muted"
                               )}
                             >
                               {isRestricted ? `✕ ${tx("notFor", { part: sl.defaultTitle })}` : `✓ ${tx("availableFor", { part: sl.defaultTitle })}`}
@@ -587,14 +546,14 @@ export default function ClassCoordinatorPage() {
 
         {/* Tab 3: Settings */}
         {activeTab === "settings" && (
-          <Card className="rounded-2xl border-[#EBE9E0] dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-4 space-y-2 max-w-2xl">
-            <h3 className="text-base font-bold text-[#4A0012] dark:text-amber-400">
+          <Card className="rounded-2xl border-border bg-card shadow-sm p-4 space-y-2 max-w-2xl">
+            <h3 className="text-base font-bold text-primary-readable">
               {tx("meetingTimeAndRules")}
             </h3>
 
             <div className="space-y-2 text-xs">
               <div>
-                <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
+                <label className="block font-bold text-foreground mb-4">
                   {tx("classOrMeetingName")}
                 </label>
                 <Input
@@ -606,7 +565,7 @@ export default function ClassCoordinatorPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
+                  <label className="block font-bold text-foreground mb-4">
                     {tx("startDate")}
                   </label>
                   <Input
@@ -617,13 +576,13 @@ export default function ClassCoordinatorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
+                  <label className="block font-bold text-foreground mb-4">
                     {tx("weeklyMeetingDay")}
                   </label>
                   <select
                     value={meetingDayOfWeek}
                     onChange={(e) => setMeetingDayOfWeek(Number(e.target.value))}
-                    className="w-full bg-white dark:bg-neutral-900 border border-stone-200 dark:border-neutral-700 rounded-xl text-xs p-4 font-bold"
+                    className="w-full bg-card border border-border rounded-xl text-xs p-4 font-bold"
                   >
                     <option value={6}>{tx("saturday")}</option>
                     <option value={0}>{tx("sunday")}</option>
@@ -638,7 +597,7 @@ export default function ClassCoordinatorPage() {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
+                  <label className="block font-bold text-foreground mb-4">
                     {tx("numberOfWeeks")}
                   </label>
                   <Input
@@ -651,13 +610,13 @@ export default function ClassCoordinatorPage() {
                   />
                 </div>
                 <div>
-                  <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
+                  <label className="block font-bold text-foreground mb-4">
                     {tx("minimumGapBetweenAServantS")}
                   </label>
                   <select
                     value={minSpacingWeeks}
                     onChange={(e) => setMinSpacingWeeks(Number(e.target.value))}
-                    className="w-full bg-white dark:bg-neutral-900 border border-stone-200 dark:border-neutral-700 rounded-xl text-xs p-4 font-bold"
+                    className="w-full bg-card border border-border rounded-xl text-xs p-4 font-bold"
                   >
                     <option value={2}>{tx("atLeastTwoWeeksOnceEvery")}</option>
                     <option value={3}>{tx("atLeastThreeWeeksOnceEvery")}</option>
@@ -669,13 +628,13 @@ export default function ClassCoordinatorPage() {
 
             <Button
               onClick={handleGenerate}
-              className="w-full bg-[#4A0012] hover:bg-[#6B1124] text-white font-bold text-xs rounded-xl py-4 mt-4"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-xs rounded-xl py-4 mt-4"
             >
               {tx("saveAndRecreateTheSchedule")}
             </Button>
           </Card>
         )}
-      </div>
+      </PageShell>
     </div>
   );
 }

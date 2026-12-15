@@ -1,6 +1,9 @@
 "use client";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
-import ReadingSkeleton from "@/components/ReadingSkeleton";
+import { SectionSkeleton } from "@/components/loading/PageSkeleton";
 import LoadFailed from "@/components/LoadFailed";
 import { copyWithToast } from "@/lib/share";
 import ArLabel from "@/components/ArLabel";
@@ -10,7 +13,6 @@ import { useTts } from "@/lib/audio/use-tts";
 
 import React, { useRef, useState, useEffect, useEffectEvent, useMemo } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import BackButton from "@/components/navigation/BackButton";
 import {
   Flame,
   Search,
@@ -23,14 +25,12 @@ import {
   BookmarkCheck,
   ChevronLeft,
   ChevronRight,
-  ZoomIn,
-  ZoomOut,
   Copy,
   Check,
   Users,
   Cross,
   Sparkles,
-  X,
+  X
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,7 +93,6 @@ export default function SynaxariumPage() {
   const [totalCount, setTotalCount] = useState<number>(0);
 
   // Font size & audio & bookmarks
-  const [fontSize, setFontSize] = useState<number>(18);
   const [bookmarkedIds, setBookmarkedIds] = useState<Record<string, boolean>>({});
   // Read-aloud uses the shared player (chunked neural voice, offline cache, one sound at a time).
   const tts = useTts();
@@ -110,9 +109,6 @@ export default function SynaxariumPage() {
   const storyDialogRef = useModalA11y(() => setActiveModalStory(null), tx("aSynaxariumStory"));
 
   useEffect(() => {
-    const savedSize = localStorage.getItem("synaxarium-font-size");
-    if (savedSize) setFontSize(Number(savedSize));
-
     const savedBookmarks = localStorage.getItem("synaxarium-bookmarks");
     if (savedBookmarks) {
       try {
@@ -120,14 +116,6 @@ export default function SynaxariumPage() {
       } catch { }
     }
   }, []);
-
-  const updateFontSize = (delta: number) => {
-    setFontSize((prev) => {
-      const next = Math.min(Math.max(prev + delta, 14), 28);
-      localStorage.setItem("synaxarium-font-size", String(next));
-      return next;
-    });
-  };
 
   const toggleBookmark = (id: string, title: string) => {
     setBookmarkedIds((prev) => {
@@ -263,117 +251,67 @@ export default function SynaxariumPage() {
   const currentMonthMeta = COPTIC_MONTHS.find((m) => m.id === selectedMonth) || COPTIC_MONTHS[0];
 
   return (
-    <div className="min-h-screen pb-4 bg-stone-50/60 dark:bg-zinc-950 text-stone-900 dark:text-zinc-100" dir={isRtl ? "rtl" : "ltr"}>
+    <div className="text-foreground" dir={isRtl ? "rtl" : "ltr"}>
 
-      {/* Sticky Hero Bar */}
-      <div className="border-b border-amber-900/10 dark:border-amber-500/10 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md sticky top-0 z-30 shadow-xs">
-        <div className="mx-auto px-2 py-2 max-w-8xl flex flex-col md:flex-row items-center justify-between gap-2">
-          {/* Header title */}
-          <div className="flex items-center gap-2">
-            <BackButton
-              className="p-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 dark:hover:bg-zinc-700 transition self-baseline inline-flex"
-              iconSize={18}
-              title={t("back")}
-            />
-            <div className="w-12 h-12 rounded-xl bg-red-700/10 dark:bg-red-500/10 text-red-700 dark:text-red-400 flex items-center justify-center font-bold">
-              <Flame className="w-8 h-8" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold text-amber-950 dark:text-amber-400">{t("title")}</h1>
-                <Badge variant="outline" className="text-amber-800 border-amber-700/30 dark:text-amber-300 text-xs font-semibold px-2">
-                  {locale === "ar" ? todayCoptic.formattedAr : todayCoptic.formattedEn}
-                </Badge>
-              </div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <p className="text-xs text-stone-500 dark:text-zinc-400 font-medium">
-                  {t("subtitle")}
-                </p>
-                <Badge variant="outline" className="bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/60 text-[10px] font-bold">
-                  {tx("completeEditionOfTheSyrianMonastery")}
-                </Badge>
-              </div>
-            </div>
-          </div>
-
-          {/* Top Controls: Font size, Today, Katamaros link */}
-          <div className="flex items-center gap-2 flex-wrap justify-center">
-            {/* Font size */}
-            <div className="flex items-center bg-stone-100 dark:bg-zinc-800 rounded-lg p-2 border border-stone-200 dark:border-zinc-700">
-              <button
-                onClick={() => updateFontSize(-1)}
-                className="p-2 hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md text-stone-600 dark:text-zinc-300 transition"
-                title="Zoom Out"
-              >
-                <ZoomOut className="w-8 h-8" />
-              </button>
-              <span className="px-2 text-xs font-bold text-stone-700 dark:text-zinc-300 font-mono">{fontSize}</span>
-              <button
-                onClick={() => updateFontSize(1)}
-                className="p-2 hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md text-stone-600 dark:text-zinc-300 transition"
-                title="Zoom In"
-              >
-                <ZoomIn className="w-8 h-8" />
-              </button>
-            </div>
-
-            {/* <Button
-              onClick={handleTodayClick}
-              variant="outline"
-              className="h-8 text-xs font-bold border-amber-700/30 text-amber-900 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-lg"
-            >
-              {t("todaySynaxarium")}
-            </Button> */}
-
+      <PageHeader
+        title={t("title")}
+        subtitle={locale === "ar" ? todayCoptic.formattedAr : todayCoptic.formattedEn}
+        actions={
+          <>
             <Link
               href="/readings"
-              className="h-8 text-xs font-semibold px-2 rounded-lg flex items-center gap-2 border border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800"
+              title={t("dailyKatamaros")}
+              className="flex size-11 items-center justify-center gap-2 rounded-full text-sm font-bold hover:bg-muted md:w-auto md:px-4"
             >
-              <BookOpen className="w-8 h-8 text-amber-700" />
-              <span>{t("dailyKatamaros")}</span>
+              <BookOpen aria-hidden className="size-5" />
+              <span className="sr-only md:not-sr-only">{t("dailyKatamaros")}</span>
             </Link>
-          </div>
-        </div>
-      </div>
+            <ReadingComfortToolbar />
+          </>
+        }
+      />
 
-      <div className="container mx-auto px-2 py-4 max-w-8xl space-y-4">
+      <PageShell className="space-y-4">
+        <p className="text-sm text-muted-foreground">
+          {t("subtitle")} · {tx("completeEditionOfTheSyrianMonastery")}
+        </p>
         {/* Search & Month Selector Card */}
-        <Card className="rounded-2xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
+        <Card className="rounded-2xl border-border bg-card shadow-xs overflow-hidden">
           <CardContent className="p-4 space-y-2">
             {/* Search Bar */}
             <form onSubmit={handleSearchSubmit} className="flex gap-2">
               <div className="relative flex-1">
-                <Search className="absolute right-2 top-1/3 -translate-y-1/2 text-stone-400 w-6 h-6" />
+                <Search className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground size-5" />
                 <Input
                   type="text"
                   placeholder={t("searchPlaceholder")}
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="ps-12 pe-8 bg-stone-50 dark:bg-zinc-800/80 border-stone-200 dark:border-zinc-700 rounded-xl text-xs sm:text-sm h-14"
+                  className="ps-11 pe-11"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={clearSearch}
-                    className="absolute left-2 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                    className="absolute end-0 top-0 grid size-11 place-items-center text-muted-foreground hover:text-foreground"
                   >
-                    <X className="w-8 h-8" />
+                    <X className="size-5" />
                   </button>
                 )}
               </div>
               <Button
                 type="submit"
-                className="bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold px-4 h-8"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground px-5"
               >
                 {tx("search")}
               </Button>
             </form>
 
             {/* Month Carousel / Buttons */}
-            <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="space-y-2 pt-2 border-t border-border">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold text-stone-600 dark:text-zinc-400">{t("copticMonths")}</span>
-                <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-400">
+                <span className="text-xs font-bold text-muted-foreground">{t("copticMonths")}</span>
+                <span className="text-xs font-semibold text-primary-readable">
                   {locale === "en" ? currentMonthMeta.nameEn : locale === "cop" ? <span lang="cop" dir="ltr">{currentMonthMeta.nameCop}</span> : currentMonthMeta.nameAr}
                 </span>
               </div>
@@ -388,10 +326,10 @@ export default function SynaxariumPage() {
                       if (viewMode === "search") setViewMode("day");
                     }}
                     className={cn(
-                      "px-2 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition border",
+                      "min-h-11 px-4 rounded-full text-sm font-bold whitespace-nowrap transition border",
                       selectedMonth === m.id
-                        ? "bg-amber-700 text-white border-amber-700 shadow-xs"
-                        : "bg-stone-50 dark:bg-zinc-800/60 text-stone-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:bg-stone-100"
+                        ? "bg-primary text-primary-foreground border-transparent shadow-xs"
+                        : "bg-muted text-foreground border-border hover:bg-muted"
                     )}
                   >
                     {locale === "en" ? m.nameEn : locale === "cop" ? <span lang="cop" dir="ltr">{m.nameCop}</span> : m.nameAr}
@@ -401,26 +339,26 @@ export default function SynaxariumPage() {
             </div>
 
             {/* Day Selector Numbers */}
-            <div className="space-y-2 pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="space-y-2 pt-2 border-t border-border">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-stone-600 dark:text-zinc-400">
+                  <span className="text-xs font-bold text-muted-foreground">
                     {t("copticDays", { month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
                       onClick={handlePrevDay}
-                      className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-800 rounded text-stone-600 dark:text-zinc-300"
+                      className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted"
                       title="Previous Day"
                     >
-                      <ChevronRight className="ltr:rotate-180 w-10 h-10" />
+                      <ChevronRight className="ltr:rotate-180 size-5" />
                     </button>
                     <button
                       onClick={handleNextDay}
-                      className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-800 rounded text-stone-600 dark:text-zinc-300"
+                      className="grid size-11 place-items-center rounded-full text-muted-foreground hover:bg-muted"
                       title="Next Day"
                     >
-                      <ChevronLeft className="ltr:rotate-180 w-10 h-10" />
+                      <ChevronLeft className="ltr:rotate-180 size-5" />
                     </button>
                   </div>
                 </div>
@@ -430,8 +368,8 @@ export default function SynaxariumPage() {
                     className={cn(
                       "min-h-9 text-xs font-bold px-2 py-1 rounded-md border",
                       viewMode === "month"
-                        ? "bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950/60 dark:text-amber-300"
-                        : "text-stone-600 hover:text-stone-800 dark:text-stone-300"
+                        ? "bg-primary/10 text-primary-readable border-primary/30"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     {viewMode === "month" ? t("viewDay") : t("viewMonth")}
@@ -440,7 +378,7 @@ export default function SynaxariumPage() {
               </div>
 
               {viewMode !== "month" && (
-                <div className="grid grid-cols-10 sm:grid-cols-15 gap-1">
+                <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-10 lg:grid-cols-15">
                   {Array.from({ length: currentMonthMeta.days }, (_, i) => i + 1).map((d) => (
                     <button
                       key={d}
@@ -449,10 +387,10 @@ export default function SynaxariumPage() {
                         setViewMode("day");
                       }}
                       className={cn(
-                        "h-8 rounded-lg text-xs font-bold flex items-center justify-center transition border",
+                        "h-11 rounded-xl text-sm font-bold flex items-center justify-center transition border",
                         selectedDay === d && viewMode === "day"
-                          ? "bg-amber-700 text-white border-amber-700 shadow-xs"
-                          : "bg-stone-50 dark:bg-zinc-800/60 text-stone-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:bg-stone-100"
+                          ? "bg-primary text-primary-foreground border-transparent shadow-xs"
+                          : "bg-muted text-foreground border-border hover:bg-muted"
                       )}
                     >
                       {d}
@@ -463,7 +401,7 @@ export default function SynaxariumPage() {
             </div>
 
             {/* Category Filter Pills */}
-            <div className="pt-2 border-t border-stone-100 dark:border-zinc-800 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
+            <div className="pt-2 border-t border-border flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
               {CATEGORIES.map((cat) => {
                 const Icon = cat.icon;
                 const active = selectedCategory === cat.id;
@@ -472,10 +410,10 @@ export default function SynaxariumPage() {
                     key={cat.id}
                     onClick={() => setSelectedCategory(cat.id)}
                     className={cn(
-                      "px-2 py-1 rounded-lg text-xs font-semibold whitespace-nowrap flex items-center gap-1 border transition",
+                      "min-h-11 px-4 rounded-full text-sm font-bold whitespace-nowrap flex items-center gap-2 border transition",
                       active
-                        ? "bg-amber-900 text-white border-amber-900 dark:bg-amber-500 dark:text-zinc-950"
-                        : "bg-stone-50 dark:bg-zinc-800/60 text-stone-600 dark:text-zinc-400 border-stone-200 dark:border-zinc-700 hover:bg-stone-100"
+                        ? "bg-primary text-primary-foreground border-transparent"
+                        : "bg-muted text-muted-foreground border-border hover:bg-muted"
                     )}
                   >
                     <Icon className="w-8 h-8" />
@@ -490,8 +428,8 @@ export default function SynaxariumPage() {
         {/* Header for Current Selection */}
         <div className="flex items-center justify-between px-2">
           <div>
-            <h2 className="text-base font-bold text-amber-950 dark:text-amber-300 flex items-center gap-2">
-              <Flame className="w-10 h-10 text-red-500" />
+            <h2 className="text-base font-bold text-primary-readable flex items-center gap-2">
+              <Flame className="size-5 text-danger" />
               {searchQuery ? (
                 <span>{t("searchResults", { query: searchQuery })}</span>
               ) : viewMode === "month" ? (
@@ -500,13 +438,13 @@ export default function SynaxariumPage() {
                 <span>{t("dayCommemorations", { day: selectedDay, month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}</span>
               )}
             </h2>
-            <p className="text-xs text-stone-500 dark:text-stone-300">{t("foundCount", { count: totalCount })}</p>
+            <p className="text-xs text-muted-foreground">{t("foundCount", { count: totalCount })}</p>
           </div>
         </div>
 
         {/* Stories List */}
         {loading ? (
-          <ReadingSkeleton label={t("loadingStories")} />
+          <SectionSkeleton variant="reader" label={t("loadingStories")} />
         ) : failed ? (
           <LoadFailed onRetry={() => void fetchStories()} />
         ) : stories.length > 0 ? (
@@ -515,7 +453,6 @@ export default function SynaxariumPage() {
               <StoryCard
                 key={story.id}
                 story={story}
-                fontSize={fontSize}
                 isPlaying={playingId === story.id}
                 isLoadingAudio={audioLoadingId === story.id}
                 isBookmarked={!!bookmarkedIds[story.id]}
@@ -526,13 +463,13 @@ export default function SynaxariumPage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-8 px-4 bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md rounded-3xl border border-stone-200/60 dark:border-zinc-800 space-y-2">
-            <Flame className="w-12 h-12 text-amber-500/40 mx-auto" />
+          <div className="text-center py-8 px-4 bg-card rounded-2xl border border-border space-y-2">
+            <Flame className="size-5 text-primary-readable mx-auto" />
             <div className="space-y-2">
-              <h3 className="text-lg font-bold text-stone-700 dark:text-zinc-200">
+              <h3 className="text-lg font-bold text-foreground">
                 {t("noStoriesFound")}
               </h3>
-              <p className="text-xs text-stone-500 dark:text-stone-300 max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
                 {t("noStoriesHint")}
               </p>
             </div>
@@ -556,45 +493,45 @@ export default function SynaxariumPage() {
             </div>
           </div>
         )}
-      </div>
+      </PageShell>
 
       {/* Full Story Dialog / Expanded View */}
       {activeModalStory && (
         <div ref={storyDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
           <div
-            className="bg-white dark:bg-zinc-900 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-amber-900/20 overflow-hidden"
+            className="bg-card rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-sm border border-primary/30 overflow-hidden"
             dir={isRtl ? "rtl" : "ltr"}
           >
-            <div className="p-4 border-b border-stone-100 dark:border-zinc-800 flex items-center justify-between bg-amber-50/50 dark:bg-zinc-800/50">
+            <div className="p-4 border-b border-border flex items-center justify-between bg-primary/10">
               <div className="flex items-center gap-2">
-                <Flame className="w-10 h-10 text-red-500" />
+                <Flame className="size-5 text-danger" />
                 <div>
-                  <h3 lang="ar" dir="auto" className="text-sm font-bold text-amber-950 dark:text-amber-300">
+                  <h3 lang="ar" dir="auto" className="text-sm font-bold text-primary-readable">
                     {activeModalStory.titleAr || activeModalStory.titleEn}
                   </h3>
-                  <Badge variant="outline" className="text-[10px] text-amber-800 border-amber-700/30">
+                  <Badge variant="outline" className="text-xs text-primary-readable border-primary/30">
                     {activeModalStory.day} <ArLabel>{activeModalStory.monthNameAr}</ArLabel>
                   </Badge>
                 </div>
               </div>
               <button
                 onClick={() => setActiveModalStory(null)}
-                className="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-zinc-700 text-stone-500 dark:text-stone-300"
+                className="p-2 rounded-full hover:bg-muted text-muted-foreground"
               >
-                <X className="w-10 h-10" />
+                <X className="size-5" />
               </button>
             </div>
 
             <div className="p-6 overflow-y-auto space-y-4">
               <div
-                className="text-stone-800 dark:text-zinc-200 leading-relaxed font-serif text-justify"
-                style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.9}px` }}
+                className="text-foreground leading-relaxed font-serif text-justify"
+                style={{ fontSize: "1.1875rem", lineHeight: 2 }}
                 lang="ar" dir="auto"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(activeModalStory.textAr || activeModalStory.textEn) }}
               />
             </div>
 
-            <div className="p-4 border-t border-stone-100 dark:border-zinc-800 bg-stone-50 dark:bg-zinc-800/40 flex items-center justify-between">
+            <div className="p-4 border-t border-border bg-muted flex items-center justify-between">
               <Button
                 variant="outline"
                 onClick={() => playStoryNarration(activeModalStory.id, activeModalStory.textAr || activeModalStory.textEn)}
@@ -602,12 +539,12 @@ export default function SynaxariumPage() {
               >
                 {playingId === activeModalStory.id ? (
                   <>
-                    <VolumeX className="w-10 h-10 text-red-600" />
+                    <VolumeX className="size-5 text-danger" />
                     <span>{t("stopAudio")}</span>
                   </>
                 ) : (
                   <>
-                    <Volume2 className="w-10 h-10 text-amber-700" />
+                    <Volume2 className="size-5 text-primary-readable" />
                     <span>{t("listen")}</span>
                   </>
                 )}
@@ -615,7 +552,7 @@ export default function SynaxariumPage() {
 
               <Button
                 onClick={() => setActiveModalStory(null)}
-                className="bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold"
               >
                 {t("categories.all") === "All" ? "Close" : tx("close")}
               </Button>
@@ -629,7 +566,6 @@ export default function SynaxariumPage() {
 
 function StoryCard({
   story,
-  fontSize,
   isPlaying,
   isLoadingAudio,
   isBookmarked,
@@ -638,7 +574,6 @@ function StoryCard({
   onExpand,
 }: {
   story: SynaxariumStory;
-  fontSize: number;
   isPlaying: boolean;
   isLoadingAudio: boolean;
   isBookmarked: boolean;
@@ -658,16 +593,16 @@ function StoryCard({
   };
 
   return (
-    <Card className="rounded-2xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
-      <CardHeader className="py-2 px-4 bg-linear-to-r from-amber-50/60 to-transparent dark:from-amber-950/20 border-b border-stone-100 dark:border-zinc-800 flex flex-row items-center justify-between">
+    <Card className="rounded-2xl border-border bg-card shadow-xs overflow-hidden">
+      <CardHeader className="py-2 px-4 bg-primary/10 to-transparent border-b border-border flex flex-row items-center justify-between">
         <div className="flex items-center gap-2 flex-1 min-w-0">
-          <div className="w-10 h-10 rounded-lg bg-amber-700/10 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 font-bold text-[10px]">
+          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary-readable flex items-center justify-center shrink-0 font-bold text-xs">
             {story.day}
           </div>
-          <CardTitle lang="ar" dir="auto" className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-400 truncate">
+          <CardTitle lang="ar" dir="auto" className="text-xs sm:text-sm font-bold text-primary-readable truncate">
             {story.titleAr || story.titleEn}
           </CardTitle>
-          <Badge variant="outline" className="text-[10px] hidden sm:inline-flex border-amber-700/30 text-amber-800 dark:text-amber-300">
+          <Badge variant="outline" className="text-xs hidden sm:inline-flex border-primary/30 text-primary-readable">
             <ArLabel>{story.monthNameAr}</ArLabel>
           </Badge>
         </div>
@@ -679,17 +614,17 @@ function StoryCard({
             onClick={onPlay}
             disabled={isLoadingAudio}
             className={cn(
-              "h-8 w-8 px-2 rounded-lg",
-              isPlaying ? "text-amber-700 bg-amber-100 dark:bg-amber-950/60" : "text-stone-500 dark:text-stone-300"
+              "size-11 p-0 rounded-xl",
+              isPlaying ? "text-primary-readable bg-primary/10" : "text-muted-foreground"
             )}
             title={isPlaying ? t("stopAudio") : t("listen")}
           >
             {isLoadingAudio ? (
-              <Loader2 className="w-6 h-6 animate-spin" />
+              <Loader2 className="size-6 animate-spin" />
             ) : isPlaying ? (
-              <VolumeX className="w-6 h-6" />
+              <VolumeX className="size-6" />
             ) : (
-              <Volume2 className="w-6 h-6" />
+              <Volume2 className="size-6" />
             )}
           </Button>
 
@@ -697,10 +632,10 @@ function StoryCard({
           <Button
             variant="ghost"
             onClick={handleCopy}
-            className="h-8 w-8 px-2 rounded-lg text-stone-500 dark:text-stone-300"
+            className="h-8 w-8 px-2 rounded-lg text-muted-foreground"
             title={t("copySuccess")}
           >
-            {copied ? <Check className=" text-green-600" size={14} /> : <Copy className="" size={14} />}
+            {copied ? <Check className=" text-success" size={14} /> : <Copy className="" size={14} />}
           </Button>
 
           {/* Bookmark */}
@@ -708,12 +643,12 @@ function StoryCard({
             variant="ghost"
             onClick={onBookmark}
             className={cn(
-              "h-8 w-8 px-2 rounded-lg",
-              isBookmarked ? "text-amber-700" : "text-stone-400"
+              "size-11 p-0 rounded-xl",
+              isBookmarked ? "text-primary-readable" : "text-muted-foreground"
             )}
             title={isBookmarked ? t("bookmarkSaved", { title: story.titleAr || story.titleEn }) : "Bookmark"}
           >
-            {isBookmarked ? <BookmarkCheck className="w-6 h-6" /> : <Bookmark className="w-6 h-6" />}
+            {isBookmarked ? <BookmarkCheck className="size-6" /> : <Bookmark className="size-6" />}
           </Button>
         </div>
       </CardHeader>
@@ -721,18 +656,18 @@ function StoryCard({
       <CardContent className="p-2 space-y-2">
         <div
           className={cn(
-            "text-stone-800 dark:text-zinc-200 leading-relaxed font-serif text-justify transition-all",
+            "text-foreground leading-relaxed font-serif text-justify transition-all",
             !expanded && "line-clamp-4"
           )}
-          style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.8}px` }}
+          style={{ fontSize: "1.1875rem", lineHeight: 2 }}
           lang="ar" dir="auto"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(story.textAr || story.textEn) }}
         />
 
-        <div className="flex items-center justify-between pt-2 border-t border-stone-50 dark:border-zinc-800/60">
+        <div className="flex items-center justify-between pt-2 border-t border-border">
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-xs font-bold text-amber-800 dark:text-amber-400 hover:underline"
+            className="text-xs font-bold text-primary-readable hover:underline"
           >
             {expanded ? t("collapseInline") : t("expandInline")}
           </button>
@@ -740,7 +675,7 @@ function StoryCard({
           <Button
             variant="ghost"
             onClick={onExpand}
-            className="text-xs text-stone-600 dark:text-zinc-400 hover:text-amber-800 pe-12 left-4"
+            className="text-xs text-muted-foreground hover:text-primary-readable pe-12 left-4"
           >
             {t("showMore")}
           </Button>

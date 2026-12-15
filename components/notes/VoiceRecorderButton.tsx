@@ -170,10 +170,10 @@ export default function VoiceRecorderButton({
         disabled={isProcessing}
         className={`flex items-center gap-0.25 px-0.5 py-0.25 rounded-xl text-xs font-bold transition-all shadow-sm ${
           isRecording
-            ? "bg-red-600 hover:bg-red-700 text-white animate-pulse"
+            ? "bg-destructive hover:bg-destructive/90 text-destructive-foreground animate-pulse"
             : isProcessing
-            ? "bg-stone-300 dark:bg-zinc-700 text-stone-600 dark:text-stone-300 cursor-wait"
-            : "bg-amber-600/90 hover:bg-amber-600 text-white active:scale-95"
+            ? "bg-secondary text-muted-foreground cursor-wait"
+            : "bg-primary hover:bg-primary/90 text-primary-foreground active:scale-95"
         }`}
       >
         {isProcessing ? (
@@ -195,7 +195,7 @@ export default function VoiceRecorderButton({
       </button>
 
       {statusMessage && (
-        <span className="text-xs text-amber-500 font-medium animate-pulse">
+        <span className="text-xs text-primary-readable font-medium animate-pulse">
           {statusMessage}
         </span>
       )}

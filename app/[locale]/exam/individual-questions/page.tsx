@@ -1,11 +1,13 @@
 "use client";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
 import ArLabel from "@/components/ArLabel";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { motion } from "framer-motion";
-import { Sparkles, Trophy, Clock, HelpCircle, ArrowRight, Play, Award, Layers, CheckCircle2, Lock, Star } from "lucide-react";
+import { Sparkles, Clock, HelpCircle, Play, Award, Layers, CheckCircle2, Lock, Star } from "lucide-react";
 import {
   EMPTY_STAGE_PROGRESS,
   LEVEL_BADGES,
@@ -85,38 +87,28 @@ export default function IndividualQuestionsHub() {
   const percent = Math.round((progress.highestPassed / QUIZ_STAGE_COUNT) * 100);
 
   return (
-    <div className="min-h-screen bg-background p-4 font-sans text-foreground sm:p-8">
-      <div className="mx-auto max-w-7xl space-y-6">
-        {/* Navigation: a real link (router.back() re-entered the finished exam: back-button loop) */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/exam"
-              className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground transition hover:bg-muted"
-            >
-              <ArrowRight size={16} className="ltr:rotate-180" />
-              <span>{tx("backToQuizzes")}</span>
-            </Link>
-            <h1 className="flex items-center gap-3 text-xl font-black sm:text-2xl">
-              <Trophy className="text-primary-readable" size={24} />
-              {tx("orthodoxKnightSoloQuiz")}
-            </h1>
-          </div>
-          <div className="flex items-center gap-3 text-xs font-black">
-            <span className="flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-primary-foreground">
-              <Sparkles size={14} /> {tx("pointsN", { n: userStats.totalScore })}
-            </span>
-            <span className="hidden items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2 sm:flex">
-              {currentBadge.icon} {locale === "ar" ? currentBadge.nameAr : currentBadge.nameEn}
-            </span>
-          </div>
-        </div>
+    <>
+      {/* The header goes to a fixed place: router.back() re-entered the finished exam (a loop). */}
+      <PageHeader
+        title={tx("orthodoxKnightSoloQuiz")}
+        backHref="/exam"
+        backToParent
+        actions={
+          <span className="flex min-h-9 items-center gap-2 rounded-full bg-primary/10 px-3 text-sm font-bold text-primary-readable">
+            <Sparkles aria-hidden size={14} /> {tx("pointsN", { n: userStats.totalScore })}
+          </span>
+        }
+      />
+      <PageShell className="space-y-6">
+        <p className="text-sm font-bold text-muted-foreground">
+          {currentBadge.icon} {locale === "ar" ? currentBadge.nameAr : currentBadge.nameEn}
+        </p>
 
         {/* Progress */}
         <motion.section
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="rounded-3xl border border-border bg-card p-6 shadow-lg"
+          className="rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-6"
           aria-labelledby="knight-progress"
         >
           <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
@@ -165,7 +157,7 @@ export default function IndividualQuestionsHub() {
                   role="tab"
                   aria-selected={shownTier === tier}
                   onClick={() => setOpenTier(tier)}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  className={`flex items-center gap-2 rounded-xl border min-h-11 px-3 text-sm font-bold transition ${
                     shownTier === tier ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card hover:bg-muted"
                   }`}
                 >
@@ -228,7 +220,7 @@ export default function IndividualQuestionsHub() {
                 type="button"
                 onClick={() => setSelectedLevel(badge.level)}
                 aria-pressed={selectedLevel === badge.level}
-                className={`flex items-center gap-1 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                className={`flex items-center gap-1 rounded-xl border min-h-11 px-3 text-sm font-bold transition ${
                   selectedLevel === badge.level ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"
                 }`}
               >
@@ -281,7 +273,7 @@ export default function IndividualQuestionsHub() {
             </button>
           </div>
         </section>
-      </div>
-    </div>
+      </PageShell>
+    </>
   );
 }

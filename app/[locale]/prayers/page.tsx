@@ -1,3 +1,6 @@
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import { ChevronLeft, FileText, Folder } from "lucide-react";
 import ArLabel from "@/components/ArLabel";
 import { Link, redirect } from "@/i18n/navigation";
 import { explorePath } from '@/lib/coptic-service';
@@ -75,61 +78,54 @@ export default async function PrayersPage({ searchParams }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 font-sans p-0 m-0">
+    <>
       <CopticFontPreload />
-
-      {/* Navbar مع الأسماء الجديدة */}
-      <nav className="bg-white p-4 shadow-sm mb-4 flex gap-4 items-center text-sm overflow-x-auto whitespace-nowrap">
-        <Link href="/prayers" className="font-bold text-blue-600 hover:underline px-8">{t("root")}</Link>
-        {pathParts.map((part, idx) => (
-          <span key={idx} className="flex gap-4 text-gray-500 items-center">
-            <span>/</span>
-            <Link href={`/prayers?path=${pathParts.slice(0, idx + 1).join('/')}`} className="hover:text-black">
-              <ArLabel>{getDisplayName(part)}</ArLabel>
-            </Link>
-          </span>
-        ))}
-      </nav>
+      <PageHeader title={currentPath ? <ArLabel>{getDisplayName(pathParts[pathParts.length - 1])}</ArLabel> : t("root")} backHref="/">
+        <nav aria-label={t("root")} className="scrollbar-none flex items-center gap-2 overflow-x-auto whitespace-nowrap text-sm">
+          <Link href="/prayers" className="min-h-9 content-center font-bold text-primary-readable hover:underline">{t("root")}</Link>
+          {pathParts.map((part, idx) => (
+            <span key={idx} className="flex items-center gap-2 text-muted-foreground">
+              <span aria-hidden>/</span>
+              <Link href={`/prayers?path=${pathParts.slice(0, idx + 1).join('/')}`} className="min-h-9 content-center hover:text-foreground">
+                <ArLabel>{getDisplayName(part)}</ArLabel>
+              </Link>
+            </span>
+          ))}
+        </nav>
+      </PageHeader>
 
       {/* Error View */}
       {result.type === 'error' && (
-        <div className="p-4 text-center text-red-600 bg-red-50 m-4 rounded">
+        <div className="p-4 text-center text-danger bg-danger/10 m-4 rounded">
           ⚠️ {result.message}
         </div>
       )}
 
       {/* Directory View (عرض المجلدات) */}
       {result.type === 'directory' && (
-        <div className="max-w-8xl mx-auto p-4">
-          {currentPath && (
-            <Link href={`/prayers?path=${parentPath}`} className="inline-block mb-4 p-4 bg-gray-200 rounded hover:bg-gray-300">
-              ↩️ {t("back")}
-            </Link>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-4 sm:grid-cols-2 gap-4">
-            {result.items.map((item) => (
-              <Link
-                key={item.path}
-                href={`/prayers?path=${item.path}`}
-                className="bg-card text-card-foreground p-4 rounded-xl shadow hover:shadow-md transition flex items-center gap-4 border border-border"
-              >
-                <div className="text-3xl bg-blue-50 p-4 rounded-lg">
-                    {item.type === 'directory' ? '📂' : '📜'}
-                </div>
-                <div className="flex-1">
-                  <div className="font-bold text-foreground text-lg">
-                    <ArLabel>{getDisplayName(item.name)}</ArLabel>
-                  </div>
-                  <div className="text-xs text-muted-foreground font-mono mt-4">
-                    {item.name}
-                  </div>
-                </div>
-                <div className="text-gray-300">👈</div>
-              </Link>
-            ))}
-          </div>
-        </div>
+        <PageShell>
+          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {result.items.map((item) => {
+              const Icon = item.type === 'directory' ? Folder : FileText;
+              return (
+                <li key={item.path}>
+                  <Link
+                    href={`/prayers?path=${item.path}`}
+                    className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card p-3 text-card-foreground shadow-sm transition-colors hover:bg-muted"
+                  >
+                    <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-readable">
+                      <Icon className="size-5" />
+                    </span>
+                    <span className="min-w-0 flex-1 font-bold leading-snug">
+                      <ArLabel>{getDisplayName(item.name)}</ArLabel>
+                    </span>
+                    <ChevronLeft aria-hidden className="size-5 shrink-0 text-muted-foreground ltr:rotate-180" />
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </PageShell>
       )}
 
       {/* File View (عرض الملف) */}
@@ -139,6 +135,6 @@ export default async function PrayersPage({ searchParams }: Props) {
             nextDirectoryLink={nextDirectoryPath} // مررنا الرابط الجديد هنا
         />
       )}
-    </div>
+    </>
   );
 }

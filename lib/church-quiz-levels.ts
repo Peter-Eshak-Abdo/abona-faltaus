@@ -26,8 +26,8 @@ export const QUIZ_CATEGORIES: QuizCategoryMeta[] = [
     titleAr: 'اللغة القبطية',
     titleEn: 'Coptic Language',
     icon: '🔤',
-    color: 'text-amber-500',
-    bgGradient: 'from-amber-500/20 to-orange-500/20',
+    color: 'text-primary-readable',
+    bgGradient: '',
     description: 'قواعد وحروف وتصريفات وكلمات كنسية قبطية أصيلة'
   },
   {
@@ -35,8 +35,8 @@ export const QUIZ_CATEGORIES: QuizCategoryMeta[] = [
     titleAr: 'ألحان القداس والتسبحة',
     titleEn: 'Hymns & Tasbeha',
     icon: '🎵',
-    color: 'text-blue-500',
-    bgGradient: 'from-blue-500/20 to-cyan-500/20',
+    color: 'text-primary-readable',
+    bgGradient: '',
     description: 'ألحان المناسبات السنوية والصيام والأسبوع والأعياد والإبصالمودية'
   },
   {
@@ -44,8 +44,8 @@ export const QUIZ_CATEGORIES: QuizCategoryMeta[] = [
     titleAr: 'تاريخ الكنيسة والآباء',
     titleEn: 'Church History & Patristics',
     icon: '📜',
-    color: 'text-emerald-500',
-    bgGradient: 'from-emerald-500/20 to-teal-500/20',
+    color: 'text-success',
+    bgGradient: '',
     description: 'سير الآباء الأولين، المجامع المسكونية، والشهداء والمعترفين'
   },
   {
@@ -53,8 +53,8 @@ export const QUIZ_CATEGORIES: QuizCategoryMeta[] = [
     titleAr: 'الكتاب المقدس',
     titleEn: 'Holy Bible',
     icon: '📖',
-    color: 'text-purple-500',
-    bgGradient: 'from-purple-500/20 to-pink-500/20',
+    color: 'text-primary-readable',
+    bgGradient: '',
     description: 'أسفار العهدين القديم والجديد، والأسفار القانونية الثانية، والشخصيات'
   },
   {
@@ -62,8 +62,8 @@ export const QUIZ_CATEGORIES: QuizCategoryMeta[] = [
     titleAr: 'العقيدة واللاهوت',
     titleEn: 'Orthodox Dogma',
     icon: '✝️',
-    color: 'text-rose-500',
-    bgGradient: 'from-rose-500/20 to-red-500/20',
+    color: 'text-danger',
+    bgGradient: '',
     description: 'الثالوث القدوس، التجسد، الفداء، وأسرار الكنيسة السبعة'
   },
   {
@@ -71,18 +71,18 @@ export const QUIZ_CATEGORIES: QuizCategoryMeta[] = [
     titleAr: 'الطقوس والمناسبات',
     titleEn: 'Church Rites & Liturgy',
     icon: '⛪',
-    color: 'text-indigo-500',
-    bgGradient: 'from-indigo-500/20 to-blue-500/20',
+    color: 'text-primary-readable',
+    bgGradient: '',
     description: 'طقوس القداس الإلهي، الصوم الكبير، البصخة، الأعياد السيدية، والأجبية'
   },
 ];
 
 export const LEVEL_BADGES = [
-  { level: 1, nameAr: 'خادم مبتدئ', nameEn: 'Novice', minScore: 0, requiredLevel: 1, icon: '🌱', color: 'text-emerald-400' },
-  { level: 2, nameAr: 'شماس قارئ (أغنسطس)', nameEn: 'Reader (Anagnostes)', minScore: 100, requiredLevel: 2, icon: '📜', color: 'text-cyan-400' },
-  { level: 3, nameAr: 'شماس مرتّل (إبصالتيس)', nameEn: 'Cantor (Psaltis)', minScore: 300, requiredLevel: 3, icon: '🎶', color: 'text-blue-400' },
-  { level: 4, nameAr: 'مساعد شماس (إيبودياكون)', nameEn: 'Subdeacon', minScore: 600, requiredLevel: 4, icon: '🕯️', color: 'text-amber-400' },
-  { level: 5, nameAr: 'شماس كامل (دياكون / معلم)', nameEn: 'Full Deacon / Cantor', minScore: 1000, requiredLevel: 5, icon: '👑', color: 'text-yellow-300' },
+  { level: 1, nameAr: 'خادم مبتدئ', nameEn: 'Novice', minScore: 0, requiredLevel: 1, icon: '🌱', color: 'text-success' },
+  { level: 2, nameAr: 'شماس قارئ (أغنسطس)', nameEn: 'Reader (Anagnostes)', minScore: 100, requiredLevel: 2, icon: '📜', color: 'text-primary-readable' },
+  { level: 3, nameAr: 'شماس مرتّل (إبصالتيس)', nameEn: 'Cantor (Psaltis)', minScore: 300, requiredLevel: 3, icon: '🎶', color: 'text-primary-readable' },
+  { level: 4, nameAr: 'مساعد شماس (إيبودياكون)', nameEn: 'Subdeacon', minScore: 600, requiredLevel: 4, icon: '🕯️', color: 'text-primary-readable' },
+  { level: 5, nameAr: 'شماس كامل (دياكون / معلم)', nameEn: 'Full Deacon / Cantor', minScore: 1000, requiredLevel: 5, icon: '👑', color: 'text-primary-readable' },
 ];
 
 /** What players receive: the question without its answer or explanation (those come from /verify). */

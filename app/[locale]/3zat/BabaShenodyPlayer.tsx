@@ -29,7 +29,7 @@ const BabaShenodyPlayer: React.FC = () => {
   return (
     <div
       id="sec-babaShenody"
-      className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-12"
+      className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"
     >
       {sounds
         .filter((sound) => sound.monasba === "babaShenody")
@@ -62,7 +62,7 @@ const BabaShenodyPlayer: React.FC = () => {
                   >
                     {tx("details")}
                   </Button>
-                  <small className="text-gray-500">
+                  <small className="text-muted-foreground">
                     {sound.duration}
                   </small>
                 </div>

@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 
 // Route-level error boundary for every localized page. A crash in one feature (a failed fetch,
 // a broken data chunk, an external service being down — or being offline) shows this themed
-// fallback inside the normal header/footer instead of a white screen.
+// fallback instead of a white screen.
 import { useEffect } from "react";
 import { RefreshCw, Home, WifiOff } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -19,7 +19,7 @@ export default function LocaleError({ error, retry }: { error: unknown; retry: (
 
   return (
     <div data-page-main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-6 px-6 py-16 text-center">
-      <div className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary" aria-hidden="true">
+      <div className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary-readable" aria-hidden="true">
         {online ? <RefreshCw className="size-8" /> : <WifiOff className="size-8" />}
       </div>
       <h1 className="text-2xl font-bold text-foreground">

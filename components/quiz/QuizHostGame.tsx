@@ -1,4 +1,5 @@
 "use client"
+import CopticLoader from "@/components/loading/CopticLoader";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState, useEffect, useEffectEvent, useRef } from "react"
@@ -7,6 +8,9 @@ import type { Quiz, Group, GameState, GamePhase } from "@/types/quiz"
 import { motion, AnimatePresence, animate } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import { VolumeX, Volume2 } from "lucide-react"
+
+/** Same colours as the answer buttons on the phones (play/page.tsx), in every theme. */
+const CHOICE_COLORS = ["bg-red-700", "bg-green-700", "bg-blue-700", "bg-yellow-700"];
 
 const AnimatedNumber = ({ from, to }: { from: number, to: number }) => {
   const nodeRef = useRef<HTMLSpanElement>(null);
@@ -266,22 +270,22 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
   const progress = gs.phase === 'question' ? Math.min(100, (timer / qTime) * 100) : 100;
   const isDanger = timer < 5 && gs.phase === 'question' && !isIntro;
 
-  if (!currentQuestion && gs.phase !== 'final') return <div className="h-screen flex items-center justify-center text-[5vw] bg-[#1a0b2e] text-white">{tx("loading")}</div>;
+  if (!currentQuestion && gs.phase !== 'final') return <div className="flex h-dvh items-center justify-center bg-background"><CopticLoader /></div>;
 
   // --- شاشة النهاية التشويقية ---
   if (gs.phase === 'final') {
     const winners = [...groups].sort((a, b) => b.score - a.score).slice(0, 3);
     return (
-      <div className="h-screen w-screen bg-[#0a0412] text-white p-2 flex flex-col items-center justify-end font-sans pb-4 overflow-hidden relative">
+      <div className="h-screen w-screen bg-card text-foreground p-2 flex flex-col items-center justify-end font-sans pb-4 overflow-hidden relative">
         <AnimatePresence>
           {podiumStep === 0 && (
-            <motion.div exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center bg-black z-50">
-              <h1 className="text-[6vw] font-black animate-pulse text-purple-400">{tx("collectingResults")}</h1>
+            <motion.div exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center bg-card z-50">
+              <h1 className="text-[6vw] font-black text-primary-readable">{tx("collectingResults")}</h1>
             </motion.div>
           )}
         </AnimatePresence>
 
-        <motion.h1 initial={{ opacity: 0, y: -50 }} animate={{ opacity: podiumStep > 0 ? 1 : 0, y: 0 }} className="text-[6vw] font-black mb-auto mt-4 text-yellow-400 z-10">
+        <motion.h1 initial={{ opacity: 0, y: -50 }} animate={{ opacity: podiumStep > 0 ? 1 : 0, y: 0 }} className="text-[6vw] font-black mb-auto mt-4 text-primary-readable z-10">
           {tx("quizChampions")}
         </motion.h1>
 
@@ -289,51 +293,51 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
           {/* المركز الثالث */}
           {winners[2] && (
             <motion.div initial={{ y: "100%" }} animate={{ y: podiumStep >= 1 ? 0 : "100%" }} transition={{ type: "spring", bounce: 0.3 }}
-              className="bg-orange-800 w-1/3 p-2 flex flex-col items-center rounded-t-2xl shadow-lg border-t-4 border-orange-500" style={{ height: '50%' }}>
-              <Image src={winners[2].saint_image || '/images/logo.webp'} alt={winners[2].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
+              className="bg-primary w-1/3 p-2 flex flex-col items-center rounded-t-2xl shadow-sm border-t-4 border-transparent" style={{ height: '50%' }}>
+              <Image src={winners[2].saint_image || '/images/logo.webp'} alt={winners[2].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-sm border-2 border-primary-foreground/25" />
               <span className="text-[2vw] font-black text-center truncate w-full">{winners[2].group_name}</span>
               <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[2].members?.slice(0, 5).map((m, i: number) => <span key={i}>{m}</span>)}</div>
-              <div className="mt-auto text-[5vw] font-black text-white/40">3</div>
-              <div className="text-[3vw] font-black text-orange-300">{winners[2].score}</div>
+              <div className="mt-auto text-[5vw] font-black text-primary-foreground">3</div>
+              <div className="text-[3vw] font-black text-primary-foreground">{winners[2].score}</div>
             </motion.div>
           )}
 
           {/* المركز الأول */}
           {winners[0] && (
             <motion.div initial={{ y: "100%" }} animate={{ y: podiumStep >= 3 ? 0 : "100%" }} transition={{ type: "spring", bounce: 0.4 }}
-              className="bg-yellow-500 w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-[0_0_50px_rgba(234,179,8,0.8)] border-t-8 border-white z-20" style={{ height: '95%' }}>
-              <Image src={winners[0].saint_image || '/images/logo.webp'} alt={winners[0].group_name} width={360} height={400} sizes="10vw" className="w-[9vw] h-[10vw] rounded-full object-cover mb-4 shadow-2xl border-4 border-white" />
+              className="bg-primary w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-sm border-t-8 border-transparent z-20" style={{ height: '95%' }}>
+              <Image src={winners[0].saint_image || '/images/logo.webp'} alt={winners[0].group_name} width={360} height={400} sizes="10vw" className="w-[9vw] h-[10vw] rounded-full object-cover mb-4 shadow-sm border-4 border-primary-foreground/25" />
               <span className="text-[4vw] font-black text-center truncate w-full drop-shadow-lg">{winners[0].group_name}</span>
               <div className="flex flex-wrap justify-center gap-4 opacity-90 text-[1.8vw]">{winners[0].members?.slice(0, 5).map((m, i: number) => <span key={i}>{m}</span>)}</div>
-              <div className="mt-auto text-[8vw] font-black text-white/50 drop-shadow-md">1</div>
-              <div className="text-[4vw] font-black text-white">{winners[0].score}</div>
+              <div className="mt-auto text-[8vw] font-black text-primary-foreground drop-shadow-md">1</div>
+              <div className="text-[4vw] font-black text-primary-foreground">{winners[0].score}</div>
             </motion.div>
           )}
 
           {/* المركز الثاني */}
           {winners[1] && (
             <motion.div initial={{ y: "100%" }} animate={{ y: podiumStep >= 2 ? 0 : "100%" }} transition={{ type: "spring", bounce: 0.3 }}
-              className="bg-gray-400 w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-lg border-t-4 border-gray-200" style={{ height: '70%' }}>
-              <Image src={winners[1].saint_image || '/images/logo.webp'} alt={winners[1].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-2xl border-2 border-white" />
+              className="bg-secondary w-1/3 p-4 flex flex-col items-center rounded-t-2xl shadow-sm border-t-4 border-border" style={{ height: '70%' }}>
+              <Image src={winners[1].saint_image || '/images/logo.webp'} alt={winners[1].group_name} width={240} height={280} sizes="7vw" className="w-[6vw] h-[7vw] rounded-full object-cover mb-4 shadow-sm border-2 border-border" />
               <span className="text-[3.5vw] font-black text-center truncate w-full">{winners[1].group_name}</span>
               <div className="flex flex-wrap justify-center gap-4 opacity-80 text-[1.5vw]">{winners[1].members?.slice(0, 5).map((m, i: number) => <span key={i}>{m}</span>)}</div>
-              <div className="mt-auto text-[7vw] font-black text-white/40">2</div>
-              <div className="text-[3vw] font-black text-gray-100">{winners[1].score}</div>
+              <div className="mt-auto text-[7vw] font-black text-foreground">2</div>
+              <div className="text-[3vw] font-black text-foreground">{winners[1].score}</div>
             </motion.div>
           )}
         </div>
-        <Button onClick={() => window.location.reload()} className="absolute top-4 right-4 bg-white/10 text-white hover:bg-white/30 h-9 px-4 text-xs rounded-xl">{tx("close")}</Button>
+        <Button onClick={() => window.location.reload()} className="absolute top-4 right-4 bg-muted text-foreground hover:bg-muted h-9 px-4 text-xs rounded-xl">{tx("close")}</Button>
       </div>
     );
   }
 
   return (
-    <div className="h-screen w-screen bg-[#46178f] text-white p-4 flex flex-col items-center font-sans overflow-hidden">
+    <div className="h-screen w-screen bg-primary text-primary-foreground p-4 flex flex-col items-center font-sans overflow-hidden">
 
 
       {/* الشريط التقدمي والتايمر في الأعلى */}
       {gs.phase === 'question' && !isIntro && (
-        <div className="w-full h-[6vh] bg-black/40 rounded-xl mb-4 relative overflow-hidden flex items-center shadow-inner">
+        <div className="w-full h-[6vh] bg-primary-foreground/15 rounded-xl mb-4 relative overflow-hidden flex items-center">
           <motion.div
             initial={{ width: "100%" }}
             animate={{
@@ -351,11 +355,11 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
       {/* زر التخطي وعدد الإجابات تحت الشريط مباشرة */}
       {gs.phase === 'question' && !isIntro && (
         <div className="w-full flex justify-between items-center px-4 mb-4">
-          <div className="absolute top-8 right-8 bg-black/40 p-4 rounded-full text-[2.5vh] font-black shadow-lg z-50">
+          <div className="absolute top-8 right-8 bg-primary-foreground/15 p-4 rounded-full text-[2.5vh] font-black shadow-lg z-50">
             {gs.current_question_index + 1} / {quiz.questions?.length || 0}
           </div>
-          <span className="bg-black/30 p-4 rounded-lg text-[3vh] font-black">{tx("answersLabel")} <span className="text-yellow-400">{answersCount}</span> / {groups.length}</span>
-          <Button onClick={handlePhaseEnd} className="bg-white text-black hover:bg-gray-200 text-[3vh] h-[6vh] px-4 font-black shadow-lg">{tx("skip")}</Button>
+          <span className="bg-primary-foreground/15 p-4 rounded-lg text-[3vh] font-black">{tx("answersLabel")} <span className="text-primary-foreground">{answersCount}</span> / {groups.length}</span>
+          <Button onClick={handlePhaseEnd} className="bg-card text-foreground hover:bg-muted text-[3vh] h-[6vh] px-4 font-black shadow-sm">{tx("skip")}</Button>
         </div>
       )}
 
@@ -370,7 +374,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
             {!isIntro && (
               <motion.div initial={{ opacity: 0, y: 50 }} animate={{ opacity: 1, y: 0 }} className="flex-1 grid grid-cols-2 gap-4 p-4">
                 {currentQuestion?.choices.map((opt, i: number) => (
-                  <div key={i} className={`rounded-2xl flex items-center justify-center p-1 text-center shadow-[0_8px_0_rgba(0,0,0,0.2)] border-2 border-white/10 ${['bg-red-500', 'bg-green-500', 'bg-blue-500', 'bg-yellow-500'][i]}`}>
+                  <div key={i} className={`rounded-2xl flex items-center justify-center p-1 text-center shadow-sm border-2 border-primary-foreground/25 ${CHOICE_COLORS[i]}`}>
                     <span className="text-[5vw] font-black drop-shadow-lg">{opt}</span>
                   </div>
                 ))}
@@ -397,17 +401,17 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
                       opacity: isCorrect ? 1 : 0.6
                     }}
                     className={`relative rounded-2xl flex flex-col items-center justify-center p-1 text-center border-4 transition-all duration-500
-                        ${['bg-red-500', 'bg-green-500', 'bg-blue-500', 'bg-yellow-500'][i]}
-                        ${isCorrect ? 'border-white shadow-[0_0_40px_rgba(255,255,255,0.5)] z-10' : 'border-transparent shadow-none'}
+                        ${CHOICE_COLORS[i]}
+                        ${isCorrect ? 'border-success-foreground/25 shadow-sm z-10' : 'border-transparent shadow-none'}
                       `}
                   >
                     {/* علامة الصح للاختيار الصحيح */}
-                    {isCorrect && <div className="absolute -top-4 -right-4 bg-white rounded-full p-4 text-green-500 shadow-xl text-4xl">✅</div>}
+                    {isCorrect && <div className="absolute -top-4 -right-4 bg-card rounded-full p-2 text-success shadow-xl text-4xl">✅</div>}
 
                     <span className="text-[3.5vw] font-black drop-shadow-lg mb-4">{opt}</span>
 
                     {/* عدد الفرق التي اختارت هذه الإجابة */}
-                    <div className="bg-black/50 p-4 rounded-full text-[2vw] font-black flex items-center gap-4 mt-auto">
+                    <div className="bg-success-foreground/15 p-4 rounded-full text-[2vw] font-black flex items-center gap-4 mt-auto">
                       👤 {answerDistribution[i] || 0}
                     </div>
                   </motion.div>
@@ -415,7 +419,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
               })}
             </div>
             <div className="p-4 flex justify-start">
-              <Button onClick={handlePhaseEnd} className="h-[6vh] px-4 text-[3vh] font-black bg-white text-black hover:bg-gray-200 rounded-full shadow-xl">
+              <Button onClick={handlePhaseEnd} className="h-[6vh] px-4 text-[3vh] font-black bg-card text-foreground hover:bg-muted rounded-full shadow-sm">
                 {tx("next")}
               </Button>
             </div>
@@ -425,7 +429,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
         {/* السكوربورد مع الأنيميشن */}
         {gs.phase === 'scoreboard' && (
           <motion.div key="s" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 flex flex-col items-center justify-center w-full max-w-6xl mx-auto p-4">
-            <h2 className="text-[5vw] font-black mb-4 text-white drop-shadow-lg bg-white/20 px-4 py-4 rounded-lg">Scoreboard</h2>
+            <h2 className="text-[5vw] font-black mb-4 text-primary-foreground drop-shadow-lg bg-primary-foreground/15 px-4 py-4 rounded-lg">{tx("scoreboard")}</h2>
             <div className="w-full flex flex-col gap-4 relative">
               <AnimatePresence>
                 {[...displayGroups].sort((a, b) => b.score - a.score).slice(0, 5).map((g, i: number) => {
@@ -439,13 +443,13 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
                       initial={{ x: -50, opacity: 0 }}
                       animate={{ x: 0, opacity: 1 }}
                       transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                      className="flex justify-between items-center p-4 bg-[#46178f]/80 rounded-sm border-l-[1vw] border-yellow-500 text-[3.5vw] font-black shadow-[0_4px_0_rgba(0,0,0,0.2)]"
+                      className="flex justify-between items-center p-4 rounded-2xl bg-primary-foreground/15 text-[3.5vw] font-black shadow-sm"
                     >
                       <div className="flex items-center gap-4">
-                        <span className="bg-white/10 w-[5vw] h-[5vw] flex items-center justify-center rounded-full text-white/80">{i + 1}</span>
+                        <span className="bg-primary-foreground/15 w-[5vw] h-[5vw] flex items-center justify-center rounded-full text-primary-foreground">{i + 1}</span>
                         <span>{g.group_name}</span>
                       </div>
-                      <span className="text-white">
+                      <span className="text-primary-foreground">
                         <AnimatedNumber from={oldScore} to={g.score} />
                       </span>
                     </motion.div>
@@ -453,21 +457,21 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
                 })}
               </AnimatePresence>
             </div>
-            <Button onClick={handlePhaseEnd} className="absolute bottom-24 right-24 h-[8vh] px-4 text-[3vh] font-black bg-white text-black hover:bg-gray-200 rounded-full shadow-xl">
+            <Button onClick={handlePhaseEnd} className="absolute bottom-6 end-6 h-[8vh] px-4 text-[3vh] font-black bg-card text-foreground hover:bg-muted rounded-full shadow-xl">
               {tx("next")}
             </Button>
           </motion.div>
         )}
 
-        <div className="fixed bottom-4 left-4 z-50">
+        <div className="fixed bottom-4 start-4 z-50">
           <button
             onClick={() => setIsMuted(!isMuted)}
-            className="p-4 bg-white/20 backdrop-blur-lg border-2 border-white/30 rounded-full hover:scale-110 transition-all shadow-2xl"
+            className="p-4 bg-primary-foreground/15 border-2 border-primary-foreground/25 rounded-full transition-colors shadow-sm"
           >
             {isMuted ? (
-              <VolumeX className="text-red-500" size={18} />
+              <VolumeX className="text-primary-foreground" size={18} />
             ) : (
-              <Volume2 className="text-white" size={18} />
+              <Volume2 className="text-primary-foreground" size={18} />
             )}
           </button>
           <audio ref={audioRef} src="/sounds/question-music.mp3" loop />

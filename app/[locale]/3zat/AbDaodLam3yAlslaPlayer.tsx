@@ -39,7 +39,7 @@ const sounds = [
 const AbDaodLam3yAlslaPlayer: React.FC = () => {
   const tx = useTranslations("Misc");
   return (
-    <div id="sec-abDaodLam3y-alsla" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-12">
+    <div id="sec-abDaodLam3y-alsla" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
       {sounds
         .filter((sound) => sound.monasba === "abDaodLam3y-alsla")
         .map((sound, index) => (
@@ -66,7 +66,7 @@ const AbDaodLam3yAlslaPlayer: React.FC = () => {
                   <Button type="button" variant="outline" size="sm">
                     {tx("details")}
                   </Button>
-                  <small className="text-gray-500">{sound.duration}</small>
+                  <small className="text-muted-foreground">{sound.duration}</small>
                 </div>
               </div>
             </CardContent>

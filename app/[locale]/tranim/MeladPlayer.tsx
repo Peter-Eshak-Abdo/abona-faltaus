@@ -66,7 +66,7 @@ const MeladPlayer: React.FC = () => {
       {sounds
         .filter((sound) => sound.monasba === "melad")
         .map((sound, index) => (
-          <div className="bg-white dark:bg-zinc-900 rounded-xl shadow-xs p-4 border border-stone-100 dark:border-zinc-800" key={`melad-${index}`}>
+          <div className="bg-card rounded-xl shadow-xs p-4 border border-border" key={`melad-${index}`}>
             <div className="flex justify-center items-center mb-4">
               <audio controls className="w-full" id={`melad-audio-${index}`}>
                 <source src={sound.src} type="audio/mpeg" />
@@ -74,19 +74,19 @@ const MeladPlayer: React.FC = () => {
               </audio>
             </div>
             <div className="text-right">
-              <p className="text-sm text-stone-800 dark:text-zinc-200">
+              <p className="text-sm text-foreground">
                 <span className="font-bold">{t('hymnName')}: </span>
                 {sound.name}
               </p>
-              <p className="text-sm text-stone-800 dark:text-zinc-200">
+              <p className="text-sm text-foreground">
                 <span className="font-bold">{t('occasion')}: </span>
                 {t('meladOccasion')}
               </p>
-              <div className="flex justify-between items-center mt-16">
+              <div className="flex justify-between items-center mt-3">
                 <Button variant="outline" size="sm">
                   {t('details')}
                 </Button>
-                <small className="text-gray-600 dark:text-zinc-400">{sound.duration}</small>
+                <small className="text-muted-foreground">{sound.duration}</small>
               </div>
             </div>
           </div>

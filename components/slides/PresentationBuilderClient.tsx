@@ -1,4 +1,6 @@
 "use client";
+import PageHeader from "@/components/shell/PageHeader";
+import { Button } from "@/components/ui/button";
 import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 import { labelFor } from "@/lib/labels";
 
@@ -12,7 +14,6 @@ import {
   Loader2,
   Layers,
 } from "lucide-react";
-import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
 import SlideEditor from "@/components/slides/SlideEditor";
@@ -282,51 +283,29 @@ export default function PresentationBuilderClient({
   };
 
   return (
-    <div className={`min-h-screen bg-[#fdfbf7] dark:bg-zinc-950 text-[#2d1b18] dark:text-stone-100 flex flex-col font-sans ${isEmbedded ? 'pb-8' : ''}`}>
-      {/* Top Header Navbar - Hidden when embedded */}
+    <div>
       {!isEmbedded && (
-        <header className="bg-[#5c4538] dark:bg-zinc-900 text-[#e8cfae] px-4 py-2 sm:px-6 flex flex-wrap items-center justify-between gap-2 shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+8px)]">
-          <div className="flex items-center gap-2">
-            <BackButton
-              className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white flex items-center justify-center"
-              iconSize={20}
-              title={t('back')}
-            />
-            <div>
-              <div className="flex items-center gap-2">
-                <Presentation className="text-amber-400" size={20} />
-                <h1 className="text-base sm:text-lg font-black">{t('title')}</h1>
-              </div>
-              <p className="text-xs text-[#f3e3cc] hidden sm:block">
-                {t('subtitle')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setIsAiModalOpen(true)}
-              className="flex items-center gap-2 bg-linear-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-stone-950 font-black px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
-            >
-              <Sparkles size={16} />
-              <span>{t('generateAi')}</span>
-            </button>
-
-            <button
-              onClick={() => setIsPlaying(true)}
-              className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
-            >
-              <Play size={16} />
-              <span>{t('startPresentation')}</span>
-            </button>
-          </div>
-        </header>
+        <PageHeader
+          title={t('title')}
+          subtitle={t('subtitle')}
+          width="xl"
+          actions={
+            <>
+              <Button variant="outline" onClick={() => setIsAiModalOpen(true)} aria-label={t('generateAi')} className="size-11 rounded-full px-0 sm:w-auto sm:px-4">
+                <Sparkles aria-hidden /> <span className="hidden sm:inline">{t('generateAi')}</span>
+              </Button>
+              <Button onClick={() => setIsPlaying(true)} aria-label={t('startPresentation')} className="size-11 rounded-full px-0 sm:w-auto sm:px-4">
+                <Play aria-hidden /> <span className="hidden sm:inline">{t('startPresentation')}</span>
+              </Button>
+            </>
+          }
+        />
       )}
 
       {/* Main Workspace Area */}
-      <div className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 flex flex-col gap-2">
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-3 px-3 pb-16 pt-4 sm:px-4">
         {/* Title, Global Theme & Actions Bar */}
-        <div className="bg-white dark:bg-zinc-900 rounded-3xl p-2 sm:p-6 shadow-sm border border-stone-200/80 dark:border-zinc-800 flex flex-col md:flex-row gap-2 items-center justify-between">
+        <div className="bg-card rounded-2xl p-2 sm:p-6 shadow-sm border border-border flex flex-col md:flex-row gap-2 items-center justify-between">
           <input
             type="text"
             value={title}
@@ -335,13 +314,13 @@ export default function PresentationBuilderClient({
               saveToLocal(slides, e.target.value, globalTheme);
             }}
             placeholder={t('titlePlaceholder')}
-            className="w-full md:w-1/2 text-lg sm:text-xl font-black bg-transparent border-b-2 border-stone-200 dark:border-zinc-700 focus:border-amber-600 outline-none pb-4 text-[#2d1b18] dark:text-stone-100"
+            className="w-full md:w-1/2 text-lg sm:text-xl font-black bg-transparent border-b-2 border-border focus:border-primary outline-none pb-2 text-foreground"
           />
 
           <div className="flex items-center gap-2 w-full md:w-auto justify-end flex-wrap">
             {/* Global Theme Selector */}
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-stone-500 dark:text-stone-400">{t('globalTheme')}</span>
+              <span className="text-xs font-bold text-muted-foreground">{t('globalTheme')}</span>
               <select
                 aria-label={t('globalTheme')}
                 value={globalTheme}
@@ -350,7 +329,7 @@ export default function PresentationBuilderClient({
                   setGlobalTheme(newTheme);
                   saveToLocal(slides, title, newTheme);
                 }}
-                className="text-xs font-bold bg-stone-100 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl px-2 py-2 outline-none"
+                className="text-xs font-bold bg-muted border border-border rounded-xl px-2 py-2 outline-none"
               >
                 {Object.entries(SLIDE_THEMES).map(([key, item]) => (
                   <option key={key} value={key}>
@@ -364,7 +343,7 @@ export default function PresentationBuilderClient({
             <button
               onClick={handleExportPPTX}
               disabled={isExporting}
-              className="flex items-center gap-2 px-2 py-2 bg-orange-700 hover:bg-orange-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-2 px-2 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Presentation size={16} />}
               <span>{t('exportPptx')}</span>
@@ -375,15 +354,15 @@ export default function PresentationBuilderClient({
         {/* Slides Thumbnails Sidebar + Active Slide Editor Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
           {/* Thumbnails Navigator (Left/Right depending on RTL) */}
-          <div className="lg:col-span-4 bg-white dark:bg-zinc-900 rounded-3xl p-2 shadow-sm border border-stone-200/80 dark:border-zinc-800 flex flex-col gap-2 max-h-[calc(100vh-250px)] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-stone-100 dark:border-zinc-800 pb-2">
-              <div className="flex items-center gap-2 text-xs font-black text-stone-700 dark:text-stone-300">
-                <Layers size={16} className="text-amber-600" />
+          <div className="lg:col-span-4 bg-card rounded-2xl p-2 shadow-sm border border-border flex flex-col gap-2 max-h-[calc(100vh-250px)] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-border pb-2">
+              <div className="flex items-center gap-2 text-xs font-black text-foreground">
+                <Layers size={16} className="text-primary-readable" />
                 <span>{t('slidesCount', { count: slides.length })}</span>
               </div>
               <button
                 onClick={handleAddSlide}
-                className="flex items-center gap-1 text-xs font-bold px-2 py-1 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 rounded-xl transition cursor-pointer"
+                className="flex items-center gap-1 text-xs font-bold px-2 py-1 bg-primary/10 hover:bg-primary/15 text-primary-readable rounded-xl transition cursor-pointer"
               >
                 <Plus size={14} />
                 <span>{t('addSlide')}</span>
@@ -403,12 +382,12 @@ export default function PresentationBuilderClient({
                     className={cn(
                       "group p-2 rounded-2xl border transition-all cursor-pointer flex flex-col gap-2 select-none",
                       isCurrent
-                        ? "border-amber-500 ring-2 ring-amber-500/30 bg-amber-50/50 dark:bg-zinc-800"
-                        : "border-stone-200 dark:border-zinc-800 hover:border-stone-300 bg-stone-50 dark:bg-zinc-900/60"
+                        ? "border-primary ring-2 ring-ring bg-primary/10"
+                        : "border-border hover:border-border bg-muted"
                     )}
                   >
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-extrabold text-stone-600 dark:text-stone-300">
+                      <span className="font-extrabold text-muted-foreground">
                         {idx + 1}. {s.title || t('untitledSlide')}
                       </span>
                       <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
@@ -418,7 +397,7 @@ export default function PresentationBuilderClient({
                             handleReorder(idx, idx - 1);
                           }}
                           disabled={idx === 0}
-                          className="grid size-8 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
+                          className="grid size-8 place-items-center hover:bg-muted rounded-md disabled:opacity-30"
                           title={tx("moveUp")}
                           aria-label={tx("moveUp")}
                         >
@@ -430,7 +409,7 @@ export default function PresentationBuilderClient({
                             handleReorder(idx, idx + 1);
                           }}
                           disabled={idx === slides.length - 1}
-                          className="grid size-8 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
+                          className="grid size-8 place-items-center hover:bg-muted rounded-md disabled:opacity-30"
                           title={tx("moveDown")}
                           aria-label={tx("moveDown")}
                         >
@@ -441,7 +420,7 @@ export default function PresentationBuilderClient({
                             e.stopPropagation();
                             handleRemoveSlide(idx);
                           }}
-                          className="grid size-8 place-items-center hover:bg-red-100 dark:hover:bg-red-950 text-red-600 rounded-md"
+                          className="grid size-8 place-items-center hover:bg-danger/15 text-danger rounded-md"
                           title={tx("delete")}
                           aria-label={tx("deleteSlide")}
                         >
@@ -453,14 +432,14 @@ export default function PresentationBuilderClient({
                     {/* Mini Preview Box */}
                     <div
                       className={cn(
-                        "w-full h-16 rounded-xl p-2 flex flex-col justify-center border text-[10px] overflow-hidden leading-tight",
+                        "w-full h-16 rounded-xl p-2 flex flex-col justify-center border text-xs overflow-hidden leading-tight",
                         themeConf.bgClass
                       )}
                     >
                       <span className={cn("font-bold truncate", themeConf.titleColor)}>
                         {s.title}
                       </span>
-                      <span className={cn("truncate opacity-80 text-[9px]", themeConf.textColor)}>
+                      <span className={cn("truncate opacity-80 text-xs", themeConf.textColor)}>
                         {s.slideType === "verse"
                           ? `« ${s.verse?.text || ""} »`
                           : s.slideType === "quote"
@@ -475,7 +454,7 @@ export default function PresentationBuilderClient({
           </div>
 
           {/* Active Slide Editor Canvas */}
-          <div className="lg:col-span-8 bg-white dark:bg-zinc-900 rounded-3xl p-4 sm:p-6 shadow-sm border border-stone-200/80 dark:border-zinc-800">
+          <div className="lg:col-span-8 bg-card rounded-2xl p-4 sm:p-6 shadow-sm border border-border">
             {slides[activeSlideIndex] && (
               <SlideEditor
                 slide={slides[activeSlideIndex]}
@@ -501,19 +480,19 @@ export default function PresentationBuilderClient({
       {/* AI Presentation Generator Modal */}
       {isAiModalOpen && (
         <div ref={aiDialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-amber-200/50 dark:border-zinc-800 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-stone-100 dark:border-zinc-800 pb-12">
+          <div className="bg-card rounded-2xl p-6 max-w-lg w-full shadow-sm border border-primary/30 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center border-b border-border pb-12">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-amber-500/10 text-amber-600 rounded-xl">
+                <div className="p-2 bg-primary/10 text-primary-readable rounded-xl">
                   <Sparkles size={20} />
                 </div>
-                <h3 className="text-lg font-black text-stone-900 dark:text-stone-100">
+                <h3 className="text-lg font-black text-foreground">
                   {tx("generateAPresentationWithAI")}
                 </h3>
               </div>
               <button
                 onClick={() => setIsAiModalOpen(false)}
-                className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 p-2"
+                className="text-muted-foreground hover:text-foreground p-2"
               >
                 ✕
               </button>
@@ -521,7 +500,7 @@ export default function PresentationBuilderClient({
 
             <div className="space-y-2">
               <div>
-                <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-2">
+                <label className="text-xs font-bold text-muted-foreground block mb-2">
                   {tx("topic")}
                 </label>
                 <input
@@ -529,20 +508,20 @@ export default function PresentationBuilderClient({
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                   placeholder={tx("eGHumilityNoahSArk")}
-                  className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none focus:border-amber-600"
+                  className="w-full bg-muted border border-border rounded-xl p-2 text-sm font-bold outline-none focus:border-primary"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-2">
+                  <label className="text-xs font-bold text-muted-foreground block mb-2">
                     {tx("audience")}
                   </label>
                   <select
                     aria-label={tx("audience")}
                     value={audience}
                     onChange={(e) => setAudience(e.target.value)}
-                    className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
+                    className="w-full bg-muted border border-border rounded-xl p-2 text-sm font-bold outline-none"
                   >
                     <option value={tx("kindergartenAndPrimary")}>{tx("kgGrade2")}</option>
                     <option value={tx("grades36")}>{tx("grades36")}</option>
@@ -555,14 +534,14 @@ export default function PresentationBuilderClient({
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
+                  <label className="text-xs font-bold text-muted-foreground block mb-4">
                     {tx("numberOfSlides")}
                   </label>
                   <select
                     aria-label={tx("numberOfSlides")}
                     value={slidesCount}
                     onChange={(e) => setSlidesCount(Number(e.target.value))}
-                    className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
+                    className="w-full bg-muted border border-border rounded-xl p-2 text-sm font-bold outline-none"
                   >
                     <option value={5}>{tx("n5SlidesBrief")}</option>
                     <option value={6}>{tx("n6SlidesTypicalLesson")}</option>
@@ -576,14 +555,14 @@ export default function PresentationBuilderClient({
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
+                  <label className="text-xs font-bold text-muted-foreground block mb-4">
                     {tx("teachingStyle")}
                   </label>
                   <select
                     aria-label={tx("style")}
                     value={style}
                     onChange={(e) => setStyle(e.target.value)}
-                    className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
+                    className="w-full bg-muted border border-border rounded-xl p-2 text-sm font-bold outline-none"
                   >
                     <option value={tx("interactiveAndSpiritual")}>{tx("interactiveAndSpiritual")}</option>
                     <option value={tx("simpleStorytelling")}>{tx("simpleStorytelling")}</option>
@@ -593,7 +572,7 @@ export default function PresentationBuilderClient({
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
+                  <label className="text-xs font-bold text-muted-foreground block mb-4">
                     {tx("mainGoalOptional")}
                   </label>
                   <input
@@ -601,13 +580,13 @@ export default function PresentationBuilderClient({
                     value={mainGoal}
                     onChange={(e) => setMainGoal(e.target.value)}
                     placeholder={tx("eGEncourageDailyPrayer")}
-                    className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
+                    className="w-full bg-muted border border-border rounded-xl p-2 text-sm font-bold outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
+                <label className="text-xs font-bold text-muted-foreground block mb-4">
                   {tx("notesOrReferencesToFocusOn")}
                 </label>
                 <textarea
@@ -615,23 +594,23 @@ export default function PresentationBuilderClient({
                   onChange={(e) => setCustomNotes(e.target.value)}
                   placeholder={tx("eGFocusOnStAnthony")}
                   rows={2}
-                  className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-xs font-medium outline-none resize-none"
+                  className="w-full bg-muted border border-border rounded-xl p-2 text-xs font-medium outline-none resize-none"
                 />
               </div>
             </div>
 
             <OfflineAiNotice />
-            <div className="flex gap-2 justify-end pt-2 border-t border-stone-100 dark:border-zinc-800">
+            <div className="flex gap-2 justify-end pt-2 border-t border-border">
               <button
                 onClick={() => setIsAiModalOpen(false)}
-                className="px-4 py-2 text-stone-600 dark:text-stone-300 font-bold hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl text-sm"
+                className="px-4 py-2 text-muted-foreground font-bold hover:bg-muted rounded-xl text-sm"
               >
                 {tx("cancel")}
               </button>
               <button
                 onClick={handleGenerateWithAI}
                 disabled={isGenerating}
-                className="flex items-center gap-2 px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-sm font-bold shadow-md transition-all cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-sm font-bold shadow-sm transition-all cursor-pointer"
               >
                 {isGenerating ? (
                   <>

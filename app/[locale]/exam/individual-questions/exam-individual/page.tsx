@@ -1,4 +1,8 @@
 "use client";
+import PageSkeleton from "@/components/loading/PageSkeleton";
+import { ErrorState } from "@/components/shell/States";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
 import { clearRun, loadRun, saveRun, settledAnswers } from "@/lib/exam-run";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { shareOrDownloadImage } from "@/lib/share";
@@ -15,7 +19,6 @@ import {
   Trophy,
   Clock,
   HelpCircle,
-  ArrowRight,
   RotateCcw,
   CheckCircle2,
   XCircle,
@@ -349,24 +352,15 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
   };
 
   if (questions.length === 0) {
+    const title = tx("orthodoxKnightQuizAbounaFaltaous");
+    if (!loadError) return <PageSkeleton variant="question" width="md" title={title} />;
     return (
-      <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-8">
-        <div className="text-center space-y-8">
-          {loadError ? (
-            <>
-              <p className="text-lg font-bold">{tx("theQuestionsCouldNotBeLoaded")}</p>
-              <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold">
-                {tx("tryAgain2")}
-              </button>
-            </>
-          ) : (
-            <>
-              <div className="animate-spin text-primary-readable mx-auto text-3xl">⏳</div>
-              <p className="text-lg font-bold">{tx("loadingTheQuiz")}</p>
-            </>
-          )}
-        </div>
-      </div>
+      <>
+        <PageHeader title={title} width="md" backHref="/exam/individual-questions" backToParent />
+        <PageShell width="md">
+          <ErrorState title={tx("theQuestionsCouldNotBeLoaded")} onRetry={() => window.location.reload()} />
+        </PageShell>
+      </>
     );
   }
 
@@ -374,38 +368,23 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
   const currentBadge = LEVEL_BADGES.find((b) => b.level === levelParam) || LEVEL_BADGES[0];
 
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground p-2 sm:p-4 font-sans flex flex-col justify-between">
-      {/* Top HUD Bar */}
-      <div className="max-w-4xl mx-auto w-full space-y-2">
-        <div className="flex items-center justify-between border-b border-border pb-2">
-          <Link
-            href="/exam/individual-questions"
-            replace
-            className="text-xs sm:text-sm font-bold text-muted-foreground hover:text-foreground flex items-center gap-2 p-1 rounded-lg transition"
-          >
-            <ArrowRight size={16} className="ltr:rotate-180" />
-            <span>{tx("finishExit")}</span>
-          </Link>
-
-          <div className="flex items-center gap-2">
-            {streak >= 2 && (
-              <motion.div
-                initial={{ scale: 0.8 }}
-                animate={{ scale: 1 }}
-                className="flex items-center gap-1 px-2 py-1 rounded-full bg-secondary text-secondary-foreground border border-border text-xs font-black"
-              >
-                <Flame size={14} className="animate-bounce" />
-                <span>{tx("streakN", { n: streak })}</span>
-              </motion.div>
-            )}
-
-            <div className="flex items-center gap-2 px-2 py-1 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-black">
-              <Zap size={15} />
-              <span>{tx("pointsN", { n: score })}</span>
-            </div>
-          </div>
-        </div>
-
+    <>
+      <PageHeader
+        title={tx("orthodoxKnightQuizAbounaFaltaous")}
+        width="md"
+        backHref="/exam/individual-questions"
+        backToParent
+        actions={
+          <span className="flex min-h-9 items-center gap-1 rounded-full bg-primary/10 px-3 text-sm font-bold text-primary-readable">
+            <Zap aria-hidden className="size-4" /> {tx("pointsN", { n: score })}
+          </span>
+        }
+      >
+        {streak >= 2 && (
+          <motion.p initial={{ scale: 0.8 }} animate={{ scale: 1 }} className="flex items-center gap-1 text-sm font-bold text-primary-readable">
+            <Flame aria-hidden className="size-4" /> {tx("streakN", { n: streak })}
+          </motion.p>
+        )}
         {/* Progress & Timer Bar */}
         {!isFinished && (
           <div className="space-y-2">
@@ -418,7 +397,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
               </span>
             </div>
 
-            <div className="w-full h-8 bg-muted rounded-full overflow-hidden">
+            <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
               <motion.div
                 className="h-full bg-primary"
                 style={{ width: `${((currentIdx + 1) / questions.length) * 100}%` }}
@@ -426,10 +405,9 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
             </div>
           </div>
         )}
-      </div>
+      </PageHeader>
 
-      {/* Main Question / Result Area */}
-      <div data-page-main className="max-w-4xl mx-auto w-full my-auto py-2 sm:py-4">
+      <PageShell width="md">
         <AnimatePresence mode="wait">
           {!isFinished ? (
             <motion.div
@@ -437,7 +415,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -15 }}
-              className="bg-card border border-border rounded-3xl p-2 sm:p-4 shadow-2xl space-y-4 backdrop-blur-md"
+              className="bg-card border border-border rounded-2xl p-4 sm:p-6 shadow-sm space-y-4"
             >
               {/* Category & Badge Header */}
               <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -449,7 +427,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
                     <h3 className={`text-xs sm:text-sm font-black ${categoryMeta?.color}`}>
                       {locale === "ar" ? categoryMeta?.titleAr : categoryMeta?.titleEn}
                     </h3>
-                    <span className="text-[11px] text-muted-foreground">
+                    <span className="text-xs text-muted-foreground">
                       {tx("level")} {currentQuestion.level} ({locale === "ar" ? currentBadge.nameAr : currentBadge.nameEn})
                     </span>
                   </div>
@@ -489,7 +467,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
               </h2>
 
               {/* Options Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 sm:gap-2 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
                 {currentQuestion.options.map((option, idx) => {
                   const isSelected = selectedAnswers[currentQuestion.id] === option;
                   const verified = verifiedAnswers[currentQuestion.id];
@@ -499,9 +477,9 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
                   let btnStyle = "bg-background hover:bg-muted border-border text-foreground";
                   if (hasAnswered) {
                     if (isCorrect) {
-                      btnStyle = "bg-emerald-100 border-emerald-600 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-100";
+                      btnStyle = "bg-success/10 border-success text-success";
                     } else if (isSelected) {
-                      btnStyle = "bg-rose-100 border-rose-600 text-rose-900 dark:bg-rose-950 dark:text-rose-100";
+                      btnStyle = "bg-danger/10 border-danger text-danger";
                     } else {
                       btnStyle = "opacity-50 bg-muted border-border text-muted-foreground";
                     }
@@ -513,14 +491,14 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
                       data-testid="answer-option"
                       onClick={() => handleSelectAnswer(option)}
                       disabled={hasAnswered}
-                      className={`p-2 sm:p-4 rounded-2xl border-2 text-start transition-all font-bold text-xs sm:text-sm flex items-center justify-between gap-8 min-h-[52px] ${btnStyle}`}
+                      className={`p-3 sm:p-4 rounded-2xl border-2 text-start transition-colors font-bold text-base flex items-center justify-between gap-3 min-h-14 ${btnStyle}`}
                     >
                       <span lang="ar" dir="rtl" className="flex-1 leading-relaxed">{option}</span>
                       {hasAnswered && isCorrect && (
-                        <CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
+                        <CheckCircle2 size={18} className="text-success shrink-0" />
                       )}
                       {hasAnswered && isSelected && !isCorrect && (
-                        <XCircle size={18} className="text-rose-700 dark:text-rose-300 shrink-0" />
+                        <XCircle size={18} className="text-danger shrink-0" />
                       )}
                     </button>
                   );
@@ -552,7 +530,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
 
                   <button
                     onClick={handleNextQuestion}
-                    className="w-full py-2 bg-primary hover:opacity-90 text-primary-foreground font-black text-sm rounded-xl shadow-lg transition active:scale-98 flex items-center justify-center gap-2 min-h-[46px]"
+                    className="w-full py-2 bg-primary hover:opacity-90 text-primary-foreground font-black text-sm rounded-xl shadow-lg transition flex items-center justify-center gap-2 min-h-[46px]"
                   >
                     <span>
                       {currentIdx + 1 < questions.length ? tx("nextQuestion") : tx("showFinalResult")}
@@ -567,9 +545,9 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
               id="quiz-result-card"
               initial={{ scale: 0.9, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              className="bg-card border border-border rounded-3xl p-2 sm:p-4 text-center space-y-2 shadow-2xl"
+              className="bg-card border border-border rounded-2xl p-4 sm:p-6 text-center space-y-2 shadow-sm"
             >
-              <div className="w-64 h-64 rounded-full bg-primary text-primary-foreground flex items-center justify-center mx-auto text-3xl shadow-lg shadow-amber-500/20">
+              <div className="size-20 rounded-full bg-primary text-primary-foreground flex items-center justify-center mx-auto text-3xl shadow-sm">
                 <Trophy size={32} />
               </div>
 
@@ -592,16 +570,16 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
               </div>
 
               {/* Stats Box */}
-              <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto py-4">
-                <div className="p-4 rounded-2xl bg-muted border border-border">
+              <div className="grid grid-cols-3 gap-2 max-w-lg mx-auto py-4">
+                <div className="p-3 rounded-2xl bg-muted border border-border">
                   <span className="text-xs text-muted-foreground block">{tx("totalPoints")}</span>
                   <span className="text-lg sm:text-xl font-black text-primary-readable">+{score}</span>
                 </div>
-                <div className="p-4 rounded-2xl bg-muted border border-border">
+                <div className="p-3 rounded-2xl bg-muted border border-border">
                   <span className="text-xs text-muted-foreground block">{tx("bestStreak")}</span>
                   <span className="text-lg sm:text-xl font-black text-primary-readable">x{maxStreak}</span>
                 </div>
-                <div className="p-4 rounded-2xl bg-muted border border-border">
+                <div className="p-3 rounded-2xl bg-muted border border-border">
                   <span className="text-xs text-muted-foreground block">{tx("level")}</span>
                   <span className="text-lg sm:text-xl font-black text-primary-readable">
                     {currentBadge.icon} {(locale === "ar" ? currentBadge.nameAr : currentBadge.nameEn).split(" ")[0]}
@@ -610,10 +588,10 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
                 <button
                   onClick={handleShare}
-                  className="w-full sm:w-auto px-8 py-4 rounded-xl bg-secondary hover:bg-muted text-secondary-foreground border border-border font-bold text-xs flex items-center justify-center gap-2 shadow-md"
+                  className="w-full sm:w-auto min-h-11 px-6 rounded-xl bg-secondary hover:bg-muted text-secondary-foreground border border-border font-bold text-sm flex items-center justify-center gap-2"
                 >
                   <Share2 size={15} />
                   <span>{tx("shareResult")}</span>
@@ -622,7 +600,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
                   <button
                     type="button"
                     onClick={() => goToStage(stage + 1)}
-                    className="w-full sm:w-auto px-12 py-4 rounded-xl bg-primary text-primary-foreground font-black text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-90"
+                    className="w-full sm:w-auto min-h-11 px-6 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90"
                   >
                     <span>{tx("nextStage", { n: stage + 1 })}</span>
                   </button>
@@ -631,7 +609,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
                   <button
                     type="button"
                     onClick={() => goToStage(stage)}
-                    className="w-full sm:w-auto px-12 py-4 rounded-xl bg-primary text-primary-foreground font-black text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-90"
+                    className="w-full sm:w-auto min-h-11 px-6 rounded-xl bg-primary text-primary-foreground font-bold text-sm flex items-center justify-center gap-2 hover:opacity-90"
                   >
                     <RotateCcw size={15} />
                     <span>{tx("tryAgain")}</span>
@@ -640,7 +618,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
                 <Link
                   href="/exam/individual-questions"
                   replace
-                  className="w-full sm:w-auto px-12 py-4 rounded-xl border border-border bg-card text-foreground font-black text-xs flex items-center justify-center gap-2 shadow-md hover:bg-muted"
+                  className="w-full sm:w-auto min-h-11 px-6 rounded-xl border border-border bg-card text-foreground font-bold text-sm flex items-center justify-center gap-2 hover:bg-muted"
                 >
                   <span>{tx("stageMap")}</span>
                 </Link>
@@ -648,24 +626,15 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
             </motion.div>
           )}
         </AnimatePresence>
-      </div>
-
-      {/* Footer */}
-      <footer className="text-center text-[10px] text-muted-foreground py-2">
-        {tx("orthodoxKnightQuizAbounaFaltaous")}
-      </footer>
-    </div>
+      </PageShell>
+    </>
   );
 }
 
 export default function ExamIndividualPage() {
   return (
     <Suspense
-      fallback={
-        <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-          <div className="animate-spin text-primary-readable text-2xl">⏳</div>
-        </div>
-      }
+      fallback={<PageSkeleton variant="question" width="md" />}
     >
       <ArenaForParams />
     </Suspense>

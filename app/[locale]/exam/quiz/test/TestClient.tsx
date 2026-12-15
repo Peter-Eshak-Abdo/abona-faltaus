@@ -95,22 +95,22 @@ export default function FullTestPage() {
   };
 
   return (
-    <div className="p-4 font-sans bg-gray-50 min-h-screen" dir="rtl">
+    <div className="p-4 font-sans bg-muted min-h-screen" dir="rtl">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold mb-4 text-blue-900">🧪 غرفة عمليات Supabase</h1>
-        <p className="text-gray-600 mb-4">هذه الصفحة تختبر الدورة الكاملة لإنشاء مسابقة، دخول فريق، والإجابة.</p>
+        <h1 className="text-3xl font-bold mb-4 text-primary-readable">🧪 غرفة عمليات Supabase</h1>
+        <p className="text-muted-foreground mb-4">هذه الصفحة تختبر الدورة الكاملة لإنشاء مسابقة، دخول فريق، والإجابة.</p>
 
         <button
           onClick={runFullTest}
-          className="p-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg transition-all mb-4 flex items-center gap-4"
+          className="p-4 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl shadow-sm transition-all mb-4 flex items-center gap-4"
         >
           ▶️ تشغيل الاختبار الشامل (Run All)
         </button>
 
-        <div className="bg-gray-900 text-green-400 p-4 rounded-2xl h-[700px] overflow-y-auto font-mono text-sm shadow-inner border-4 border-gray-800">
-          {log.length === 0 && <span className="text-gray-500 animate-pulse">في انتظار بدء الاختبار...</span>}
+        <div className="bg-card text-success p-4 rounded-2xl h-[700px] overflow-y-auto font-mono text-sm border-4 border-border">
+          {log.length === 0 && <span className="text-muted-foreground animate-pulse">في انتظار بدء الاختبار...</span>}
           {log.map((l, i) => (
-            <div key={i} className={`mb-1 ${l.includes('❌') ? 'text-red-400' : l.includes('✅') ? 'text-green-400' : l.includes('📡') ? 'text-purple-400' : 'text-blue-300'}`}>
+            <div key={i} className={`mb-1 ${l.includes('❌') ? 'text-danger' : l.includes('✅') ? 'text-success' : l.includes('📡') ? 'text-primary-readable' : 'text-primary-readable'}`}>
               {l}
             </div>
           ))}
