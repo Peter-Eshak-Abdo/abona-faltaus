@@ -1,23 +1,12 @@
 import { NextResponse } from "next/server";
-import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
-import { temperatureFor, thinkingFor } from "@/lib/ai-models";
-import { guardAiRequest, guardBodySize, createAiBudget } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
-import { PROMPT_GUARDRAIL, sanitizePromptFields, userData } from "@/lib/prompt-safety";
+import { generateTextRouted } from "@/lib/ai/generate";
+import { failureStatus } from "@/lib/ai/model-router";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
+import { sanitizePromptFields, userData } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MODELS = [
-  "gemini-3.6-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-3-pro-preview",
-  "gemini-2.5-pro",
-  "gemini-3.1-pro",
-];
 
 export async function POST(request: Request) {
   const rateLimited = guardAiRequest(request, "prep-generate", { perMinute: 8, perDay: 30 });
@@ -57,39 +46,18 @@ ${userData("draft", draftContent || "لا توجد مسودة مسبقة، ير�
 
 اكتب الرد بتنسيق Markdown غني وجميل، مباشر ومريح للقراءة والتعديل والتصدير.`;
 
-    let generatedText = "";
-    let lastError: unknown = null;
-
-    const budget = createAiBudget(55000);
-    for (const modelName of MODELS) {
-      if (budget.expired()) break;
-      try {
-        const response = await generateText({
-          abortSignal: budget.signal(),
-          model: google(modelName),
-          providerOptions: thinkingFor(modelName),
-          system: systemPrompt + PROMPT_GUARDRAIL,
-          prompt: "قم بصياغة التحضير الآن بأعلى مستوى من الاحترافية والعمق الروحي والتربوي.",
-          temperature: temperatureFor(modelName, 0.7),
-        });
-
-        if (response.text) {
-          generatedText = response.text;
-          break;
-        }
-      } catch (err) {
-        console.warn(`Model ${modelName} in prep assistant failed:`, errorMessage(err) || err);
-        lastError = err;
-      }
-    }
-
-    if (!generatedText) {
-      console.error("preparation/generate: all models failed:", lastError);
+    const routed = await generateTextRouted(
+      "preparation",
+      { system: systemPrompt, prompt: "قم بصياغة التحضير الآن بأعلى مستوى من الاحترافية والعمق الروحي والتربوي.", temperature: 0.7 },
+      { budgetMs: 55_000, signal: request.signal },
+    );
+    if (!routed.ok) {
       return NextResponse.json(
-        { error: "تعذر توليد التحضير حالياً. يرجى المحاولة مرة أخرى." },
-        { status: 503 }
+        { error: "تعذر توليد التحضير حالياً. يرجى المحاولة مرة أخرى.", code: routed.kind === "rate_limit" ? "busy" : "unavailable" },
+        { status: failureStatus(routed.kind) },
       );
     }
+    const generatedText = routed.value;
 
     return NextResponse.json({ result: generatedText });
   } catch (error) {

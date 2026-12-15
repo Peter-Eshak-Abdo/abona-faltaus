@@ -1,3 +1,4 @@
+import { AiOutputError, runWithFallback } from "@/lib/ai/model-router";
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { buildEnhancedOrthodoxPrompt, IconStyleType, AspectRatioType, ICON_STYLES } from "@/lib/orthodox-prompts";
@@ -76,23 +77,21 @@ async function preparePromptAndInsight(
 
     // Flash with Google Search grounding (live Synaxarium records for unlisted saints); Flash-Lite when Flash is
     // over quota, so the image model still gets an English prompt instead of the raw Arabic request.
-    let textOutput = "";
-    let lastError: unknown = null;
-    for (const model of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
-      try {
+    const routed = await runWithFallback(
+      "icon-prompt",
+      async (model, signal) => {
         const response = await ai.models.generateContent({
           model,
           contents: promptEngineeringQuery,
-          config: { tools: [{ googleSearch: {} }], abortSignal: AbortSignal.timeout(15_000) },
+          config: { tools: [{ googleSearch: {} }], abortSignal: signal },
         });
-        textOutput = response.text || "";
-        if (textOutput) break;
-      } catch (err) {
-        lastError = err;
-        console.warn(`Icon prompt prep with ${model} failed:`, errorMessage(err) || err);
-      }
-    }
-    if (!textOutput) throw lastError ?? new Error("empty prompt prep");
+        if (!response.text) throw new AiOutputError("empty");
+        return response.text;
+      },
+      { budgetMs: 25_000, attemptMs: 15_000 },
+    );
+    if (!routed.ok) throw new Error(`icon prompt prep: ${routed.kind}`);
+    const textOutput = routed.value;
     let parsed: { englishPrompt?: string; theologicalInsight?: string; copticInscription?: string } = {};
     try {
       const jsonMatch = textOutput.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || textOutput.match(/\{[\s\S]*\}/);

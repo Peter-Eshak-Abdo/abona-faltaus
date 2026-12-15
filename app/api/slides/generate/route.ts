@@ -1,22 +1,13 @@
 import { NextResponse } from "next/server";
-import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
-import { temperatureFor, thinkingFor } from "@/lib/ai-models";
+import { extractJsonObject, generateTextRouted } from "@/lib/ai/generate";
+import { failureStatus } from "@/lib/ai/model-router";
 import { searchOrthodoxCorpus } from "@/lib/orthodox-rag";
-import { guardAiRequest, guardBodySize, createAiBudget } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
-import { PROMPT_GUARDRAIL, sanitizePromptFields } from "@/lib/prompt-safety";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
+import { sanitizePromptFields } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
 
-const MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.6-flash",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-pro",
-];
 
 export interface SlideItem {
   id: string;
@@ -131,40 +122,26 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
   ]
 }`;
 
-    let generatedJson: { slides?: unknown } | null = null;
-    let lastError: unknown = null;
-
-    const budget = createAiBudget(40000);
-    for (const modelName of MODELS) {
-      if (budget.expired()) break;
-      try {
-        const response = await generateText({
-          abortSignal: budget.signal(),
-          model: google(modelName),
-          providerOptions: thinkingFor(modelName),
-          system: systemPrompt + PROMPT_GUARDRAIL,
-          prompt: userPrompt,
-          temperature: temperatureFor(modelName, 0.4),
-        });
-
-        const rawText = response.text.trim();
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          const parsed: { slides?: unknown } = JSON.parse(jsonMatch[0]);
-          generatedJson = parsed;
-          if (Array.isArray(parsed.slides)) {
-            break;
-          }
-        }
-      } catch (err) {
-        lastError = err;
-        console.warn(`Model ${modelName} failed for slides generation:`, errorMessage(err));
-      }
+    const routed = await generateTextRouted(
+      "slides",
+      {
+        system: systemPrompt,
+        prompt: userPrompt,
+        temperature: 0.4,
+        parse: (text) => {
+          const parsed = extractJsonObject<{ slides?: unknown }>(text);
+          return parsed && Array.isArray(parsed.slides) && parsed.slides.length > 0 ? parsed : null;
+        },
+      },
+      { budgetMs: 40_000, signal: req.signal },
+    );
+    if (!routed.ok) {
+      return NextResponse.json(
+        { error: "تعذر إعداد العرض التقديمي الآن، حاول مرة أخرى بعد قليل.", code: routed.kind === "rate_limit" ? "busy" : "unavailable" },
+        { status: failureStatus(routed.kind) },
+      );
     }
-
-    if (!generatedJson || !generatedJson.slides) {
-      throw lastError || new Error("فشل توليد محتوى الشرائح بالذكاء الاصطناعي");
-    }
+    const generatedJson = routed.value;
 
     return NextResponse.json({
       success: true,
