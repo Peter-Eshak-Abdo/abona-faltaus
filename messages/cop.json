@@ -1350,7 +1350,12 @@
     "theUploadFailed": "The upload failed",
     "changePassword": "Change password",
     "cancel": "Cancel",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "image": {
+      "type": "Choose a JPG, PNG or WebP picture",
+      "size": "This picture is too large (20 MB at most)",
+      "unreadable": "This picture could not be read. Try another one."
+    }
   },
   "ReadingsUi": {
     "vespersRaisingOfIncense": "Vespers Raising of Incense",
@@ -2259,5 +2264,22 @@
     "portfolio": "Portfolio",
     "privacyPolicy": "Privacy policy",
     "terms": "Terms"
+  },
+  "Resilience": {
+    "retry": "Try again",
+    "keptDraft": "Not sent — check your connection. What you wrote is saved on this device.",
+    "sendFailed": "That did not go through. Please try again.",
+    "draftRestored": "Your unfinished quiz was restored",
+    "continueReading": "Continue reading",
+    "home": "Home page",
+    "otherQuizzes": "Other quizzes",
+    "offlineTitle": "Could not open this page",
+    "offlineBody": "The connection was lost or is too slow. Check your internet, then try again.",
+    "missingBody": "It may have ended or been removed, or the link is incomplete. Ask the person who sent it for a new one.",
+    "missing": {
+      "quiz": "This quiz is no longer available",
+      "question": "This question link is no longer available",
+      "form": "This form is no longer available"
+    }
   }
 }

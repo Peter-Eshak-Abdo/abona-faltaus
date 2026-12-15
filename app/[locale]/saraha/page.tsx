@@ -1,4 +1,9 @@
 "use client";
+import { useDraft } from "@/lib/use-draft";
+import { serverMessage } from "@/lib/error-message";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import UnavailableCard from "@/components/UnavailableCard";
+import { copyWithToast } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -61,6 +66,7 @@ const SARAHA_THEMES = (tx: (key: string) => string) => ([
 
 export default function SarahaPage() {
   const tx = useTranslations("Saraha");
+  const tr = useTranslations("Resilience");
   const locale = useLocale();
   const params = useParams();
   const slug = params?.slug as string | undefined;
@@ -71,7 +77,9 @@ export default function SarahaPage() {
   // حالة صفحة المخدوم (إرسال سؤال)
   const [linkData, setLinkData] = useState<SarahaLink | null>(null);
   const [loadingLink, setLoadingLink] = useState(false);
-  const [questionText, setQuestionText] = useState("");
+  const [questionText, setQuestionText, clearQuestion] = useDraft(`saraha_${slug ?? ""}`, "");
+  const [linkFailed, setLinkFailed] = useState(false);
+  const [linkAttempt, setLinkAttempt] = useState(0);
   const [isSending, setIsSending] = useState(false);
   const [isSentSuccess, setIsSentSuccess] = useState(false);
   // Honeypot: hidden from people (and from assistive tech); bots that fill every field get ignored.
@@ -101,24 +109,23 @@ export default function SarahaPage() {
 
   // جلب بيانات الرابط إذا كان هناك slug
   useEffect(() => {
-    if (slug) {
-      setLoadingLink(true);
-      fetch(`/api/saraha?slug=${encodeURIComponent(slug)}`)
-        .then((res) => res.json())
-        .then((data) => {
-          if (data.success && data.link) {
-            setLinkData(data.link);
-          } else {
-            toast.error(data.error || tx("thisLinkDoesNotExist"));
-          }
-        })
-        .catch((err) => {
-          console.error(err);
-          toast.error(tx("thePageCouldNotBeLoaded"));
-        })
-        .finally(() => setLoadingLink(false));
-    }
-  }, [slug, tx]);
+    if (!slug) return;
+    const controller = new AbortController();
+    setLoadingLink(true);
+    fetchWithTimeout(`/api/saraha?slug=${encodeURIComponent(slug)}`, { signal: controller.signal })
+      .then((res) => res.json())
+      .then((data) => {
+        setLinkFailed(false);
+        if (data.success && data.link) setLinkData(data.link);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLinkFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoadingLink(false);
+      });
+    return () => controller.abort();
+  }, [slug, linkAttempt]);
 
   // جلب بيانات الخادم إذا كان مسجلاً وبدون slug
   const fetchServantDashboard = async (userId: string, targetLinkId?: string | null) => {
@@ -147,8 +154,9 @@ export default function SarahaPage() {
   }, [slug, user?.id, selectedLinkId]);
 
   // إرسال السؤال السري المجهول
-  const handleSendQuestion = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSendQuestion = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (isSending) return;
     if (!questionText.trim()) {
       toast.error(tx("pleaseWriteYourQuestionFirst"));
       return;
@@ -158,7 +166,7 @@ export default function SarahaPage() {
 
     setIsSending(true);
     try {
-      const res = await fetch("/api/saraha", {
+      const res = await fetchWithTimeout("/api/saraha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -172,13 +180,13 @@ export default function SarahaPage() {
       const data = await res.json();
       if (res.ok && data.success) {
         setIsSentSuccess(true);
-        setQuestionText("");
+        clearQuestion();
         toast.success(tx("yourQuestionWasSentAnonymously"));
       } else {
-        toast.error(data.error || tx("theQuestionCouldNotBeSent"));
+        toast.error(serverMessage(data.error, tx("theQuestionCouldNotBeSent")));
       }
     } catch {
-      toast.error(tx("sendingFailedPleaseTryAgain"));
+      toast.error(tr("keptDraft"), { action: { label: tr("retry"), onClick: () => void handleSendQuestion() } });
     } finally {
       setIsSending(false);
     }
@@ -226,7 +234,7 @@ export default function SarahaPage() {
         invalidateFetchOnce("/api/saraha?mine=1");
         fetchServantDashboard(user.id);
       } else {
-        toast.error(data.error || tx("theLinkCouldNotBeCreated"));
+        toast.error(serverMessage(data.error, tx("theLinkCouldNotBeCreated")));
       }
     } catch {
       toast.error(tx("somethingWentWrongWhileCreatingThe"));
@@ -237,8 +245,7 @@ export default function SarahaPage() {
 
   const copyShareLink = (s: string) => {
     const fullUrl = `${window.location.origin}/saraha/${s}`;
-    navigator.clipboard.writeText(fullUrl);
-    toast.success(tx("linkCopiedReadyToShare"));
+    void copyWithToast(fullUrl, tx("linkCopiedReadyToShare"));
   };
 
   const handleDeleteMessage = async (messageId: string) => {
@@ -294,17 +301,7 @@ export default function SarahaPage() {
     }
 
     if (!linkData) {
-      return (
-        <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 text-center">
-          <Card className="max-w-md w-full p-8 border-stone-200 dark:border-zinc-800 shadow-xl">
-            <h2 className="text-lg font-bold text-rose-600 mb-2">{tx("thisLinkIsNotAvailable")}</h2>
-            <p className="text-xs text-stone-500 mb-4">{tx("checkTheLinkOrContactYour")}</p>
-            <BackButton fallbackUrl="/" className="inline-flex px-12 py-6 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-stone-100 dark:hover:bg-zinc-700 text-xs font-bold transition items-center justify-center gap-4 mx-auto text-stone-700 dark:text-zinc-200">
-              <span>{tx("backToHome")}</span>
-            </BackButton>
-          </Card>
-        </div>
-      );
+      return <UnavailableCard what="question" reason={linkFailed ? "offline" : "missing"} onRetry={() => setLinkAttempt((n) => n + 1)} />;
     }
 
     return (
@@ -381,10 +378,11 @@ export default function SarahaPage() {
                     className="absolute -start-[9999px] h-px w-px opacity-0"
                   />
                   <div>
-                    <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
+                    <label htmlFor="saraha-question" className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
                       {tx("writeYourQuestionHere")}
                     </label>
                     <Textarea
+                      id="saraha-question"
                       value={questionText}
                       onChange={(e) => setQuestionText(e.target.value)}
                       placeholder={tx("writeWhateverIsOnYourHeart")}

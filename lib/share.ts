@@ -1,5 +1,8 @@
 "use client";
 
+import { toast } from "sonner";
+import { localeFromPath } from "@/lib/url-locale";
+
 export type ShareOutcome = "shared" | "copied" | "cancelled" | "failed";
 
 /** Copies text: async Clipboard API, then the legacy textarea path (older iOS, http, webviews). */
@@ -46,4 +49,35 @@ export async function shareOrCopy(data: { title?: string; text: string; url?: st
   }
   const copied = await copyText([data.text, data.url].filter(Boolean).join("\n"));
   return copied ? "copied" : "failed";
+}
+
+const COPY_FAILED = { ar: "تعذر النسخ. اضغط مطولًا على النص لتحديده ونسخه.", en: "Could not copy. Long-press the text to select and copy it." };
+
+/** Copies, then says what really happened. Resolves to whether the text is on the clipboard. */
+export async function copyWithToast(text: string, done: string): Promise<boolean> {
+  const ok = await copyText(text);
+  if (ok) toast.success(done);
+  else toast.error(localeFromPath(window.location.pathname) === "ar" ? COPY_FAILED.ar : COPY_FAILED.en);
+  return ok;
+}
+
+/** Shares a picture where the device can; otherwise downloads it. */
+export async function shareOrDownloadImage(canvas: HTMLCanvasElement, fileName: string, data: { title: string; text: string }): Promise<void> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) return;
+  const payload = { ...data, files: [new File([blob], fileName, { type: "image/png" })] };
+  if (navigator.canShare?.(payload)) {
+    try {
+      await navigator.share(payload);
+      return;
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

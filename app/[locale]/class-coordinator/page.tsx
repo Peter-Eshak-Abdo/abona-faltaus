@@ -1,4 +1,5 @@
 "use client";
+import { copyWithToast } from "@/lib/share";
 import { useLocale, useTranslations } from "next-intl";
 import { dateLocale } from "@/lib/date-locale";
 
@@ -251,8 +252,7 @@ export default function ClassCoordinatorPage() {
     });
     text += tx("prayForUs");
 
-    navigator.clipboard.writeText(text);
-    toast.success(tx("scheduleCopiedForWhatsApp"));
+    void copyWithToast(text, tx("scheduleCopiedForWhatsApp"));
   };
 
   return (

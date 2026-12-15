@@ -1,4 +1,6 @@
 "use client";
+import { useDraft } from "@/lib/use-draft";
+import { serverMessage } from "@/lib/error-message";
 import { dateLocale } from "@/lib/date-locale";
 
 import { useState, useEffect, useEffectEvent } from "react";
@@ -31,8 +33,8 @@ export default function ArticlesClient() {
   // Form State
   const [showAddModal, setShowAddModal] = useState(false);
   const addDialogRef = useModalA11y(() => setShowAddModal(false), t("writeNewModal"));
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+  const [title, setTitle, clearTitle] = useDraft("article_title", "");
+  const [content, setContent, clearContent] = useDraft("article_content", "");
   const [category, setCategory] = useState("faith");
   const [submitting, setSubmitting] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -151,13 +153,13 @@ export default function ArticlesClient() {
 
       if (res.ok) {
         toast.success(t('publishSuccess'));
-        setTitle("");
-        setContent("");
+        clearTitle();
+        clearContent();
         setShowAddModal(false);
         fetchArticles();
       } else {
         const errData = await res.json();
-        toast.error(errData.error || t('publishError'));
+        toast.error(serverMessage(errData.error, t('publishError')));
       }
     } catch (err) {
       console.error(err);

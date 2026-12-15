@@ -1,5 +1,6 @@
 // app/auth/signup/page.tsx
 "use client";
+import { normalizeEmail } from "@/lib/normalize-input";
 import { useTranslations } from "next-intl";
 export const dynamic = 'force-dynamic';
 import { useEffect, useState } from "react";
@@ -84,7 +85,7 @@ export default function SignUpPage() {
 
     try {
       const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.trim(),
+        email: normalizeEmail(email),
         password,
         options: { data: { full_name: name.trim() } },
       });

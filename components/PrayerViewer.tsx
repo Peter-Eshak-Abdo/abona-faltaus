@@ -1,4 +1,5 @@
 'use client';
+import { saveLastReading } from "@/lib/last-reading";
 import ArLabel from "@/components/ArLabel";
 import { useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
@@ -58,6 +59,12 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
     if (nextHref) router.prefetch(nextHref);
   }, [prevHref, nextHref, router]);
 
+  const currentFile = siblings[currentIndex];
+  useEffect(() => {
+    if (!currentFile) return;
+    saveLastReading({ href: `/prayers?path=${parentPath ? `${parentPath}/${currentFile}` : currentFile}`, title: getDisplayName(currentFile.replace(".json", "")) });
+  }, [currentFile, parentPath]);
+
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart({
       x: e.touches[0].clientX,
@@ -104,7 +111,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
     return (
       <div className={wrapperClass}>
         {showArabic && content.arabic && (
-          <div className={`font-serif text-gray-800 text-lg leading-loose dir-rtl ${isGrid ? 'text-center md:text-right' : 'text-center'}`}>
+          <div lang="ar" dir="rtl" className={`font-serif text-gray-800 text-lg leading-loose ${isGrid ? 'text-center md:text-right' : 'text-center'}`}>
             {content.arabic}
           </div>
         )}

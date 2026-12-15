@@ -1,4 +1,8 @@
 "use client";
+import { useDraft } from "@/lib/use-draft";
+import { serverMessage } from "@/lib/error-message";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import UnavailableCard from "@/components/UnavailableCard";
 import { useTranslations } from "next-intl";
 
 import React, { useState, useEffect, use } from "react";
@@ -7,7 +11,6 @@ import {
   CheckCircle2,
   Send,
   Loader2,
-  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,18 +26,23 @@ const ORTHODOX_THEMES = (tx: (key: string) => string) => ([
   { id: "blue", name: tx("skyBlue"), headerBg: "bg-linear-to-r from-sky-900 via-blue-800 to-sky-950", accent: "#2563EB", border: "border-blue-600" },
 ]);
 
+const NO_ANSWERS: Record<string, FormAnswer> = {};
+
 export default function SubmitFormPage({
   params: paramsPromise,
 }: {
   params: Promise<{ formId: string }>;
 }) {
   const tx = useTranslations("Forms");
+  const tr = useTranslations("Resilience");
   const params = use(paramsPromise);
   const formId = params.formId;
 
   const [form, setForm] = useState<ChurchForm | null>(null);
   const [loading, setLoading] = useState(true);
-  const [answers, setAnswers] = useState<Record<string, FormAnswer>>({});
+  const [answers, setAnswers, clearAnswers] = useDraft<Record<string, FormAnswer>>(`form_${formId}`, NO_ANSWERS);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [activeFieldId, setActiveFieldId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -43,26 +51,29 @@ export default function SubmitFormPage({
   const currentTheme = ORTHODOX_THEMES(tx)[selectedThemeIndex];
 
   useEffect(() => {
-    fetch(`/api/forms?id=${formId}`)
+    const controller = new AbortController();
+    fetchWithTimeout(`/api/forms?id=${formId}`, { signal: controller.signal })
       .then((res) => res.json())
       .then((data) => {
-        if (data.success && data.form) {
-          setForm(data.form);
-        } else {
-          toast.error(data.error || tx("theFormCouldNotBeLoaded"));
-        }
+        setFailed(false);
+        if (data.success && data.form) setForm(data.form);
       })
-      .catch(() => toast.error(tx("connectionError")))
-      .finally(() => setLoading(false));
-  }, [formId, tx]);
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => controller.abort();
+  }, [formId, attempt]);
 
   const handleAnswerChange = (fieldId: string, val: FormAnswer) => {
     setAnswers((prev) => ({ ...prev, [fieldId]: val }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!form) return;
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!form || submitting) return;
 
     // Check required fields
     for (const f of form.fields || []) {
@@ -75,7 +86,7 @@ export default function SubmitFormPage({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/forms", {
+      const res = await fetchWithTimeout("/api/forms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -88,12 +99,13 @@ export default function SubmitFormPage({
       const data = await res.json();
       if (res.ok && data.success) {
         setSubmitted(true);
+        clearAnswers();
         toast.success(tx("yourResponseWasSent"));
       } else {
-        toast.error(data.error || tx("yourResponseWasNotSent"));
+        toast.error(serverMessage(data.error, tx("yourResponseWasNotSent")));
       }
     } catch {
-      toast.error(tx("yourResponseCouldNotBeSent"));
+      toast.error(tr("keptDraft"), { action: { label: tr("retry"), onClick: () => void handleSubmit() } });
     } finally {
       setSubmitting(false);
     }
@@ -109,12 +121,7 @@ export default function SubmitFormPage({
   }
 
   if (!form) {
-    return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
-        <AlertCircle className="w-10 h-10 text-rose-500 mb-3" />
-        <h2 className="text-base font-bold text-stone-800 dark:text-zinc-200">{tx("thisFormDoesNotExistOr")}</h2>
-      </div>
-    );
+    return <UnavailableCard what="form" reason={failed ? "offline" : "missing"} onRetry={() => { setLoading(true); setAttempt((n) => n + 1); }} />;
   }
 
   return (
@@ -167,7 +174,6 @@ export default function SubmitFormPage({
               </p>
               <Button
                 onClick={() => {
-                  setAnswers({});
                   setSubmitted(false);
                 }}
                 variant="outline"
@@ -218,6 +224,7 @@ export default function SubmitFormPage({
                   {/* Question Inputs according to field type */}
                   {field.type === "paragraph" ? (
                     <Textarea
+                      aria-label={field.label}
                       value={answers[field.id] || ""}
                       onChange={(e) => handleAnswerChange(field.id, e.target.value)}
                       onFocus={() => setActiveFieldId(field.id)}
@@ -265,6 +272,7 @@ export default function SubmitFormPage({
                     /* Default Short text */
                     <Input
                       type="text"
+                      aria-label={field.label}
                       value={answers[field.id] || ""}
                       onChange={(e) => handleAnswerChange(field.id, e.target.value)}
                       onFocus={() => setActiveFieldId(field.id)}
@@ -298,7 +306,7 @@ export default function SubmitFormPage({
 
               <button
                 type="button"
-                onClick={() => setAnswers({})}
+                onClick={clearAnswers}
                 className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-white font-medium"
               >
                 {tx("clearForm")}

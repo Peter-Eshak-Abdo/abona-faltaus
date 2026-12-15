@@ -1,4 +1,5 @@
 "use client"
+import { copyWithToast } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useState, use } from "react"
 import { supabase } from "@/lib/supabase"
@@ -239,8 +240,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
               <button
                 onClick={() => {
                   if (!quiz.code) return;
-                  navigator.clipboard.writeText(quiz.code);
-                  toast.success(tx("codeCopied", { code: quiz.code }));
+                  void copyWithToast(quiz.code, tx("codeCopied", { code: quiz.code }));
                 }}
                 className="text-xs bg-purple-700 hover:bg-purple-600 px-2 py-1 rounded-lg text-white font-bold transition-colors"
               >

@@ -1,4 +1,5 @@
 "use client";
+import { copyText } from "@/lib/share";
 import { Link } from "@/i18n/navigation";
 import { labelFor } from "@/lib/labels";
 import { useLocale, useTranslations } from "next-intl";
@@ -93,6 +94,9 @@ function htmlToText(html: string): string {
 
 /** Conversation turns sent to the API (the server trims again; this keeps requests small). */
 const HISTORY_SENT = 12;
+/** The open conversation, per account, so a reload or a killed app does not lose it. */
+const openChatKey = (userId: string) => `chat_open_${userId}`;
+const OPEN_CHAT_MESSAGES = 60;
 
 function CopyButton({ html }: { html: string }) {
   const t = useTranslations("Chat");
@@ -101,13 +105,12 @@ function CopyButton({ html }: { html: string }) {
     <button
       type="button"
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(htmlToText(html));
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        } catch {
+        if (!(await copyText(htmlToText(html)))) {
           toast.error(t("copyFailed"));
+          return;
         }
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
       }}
       className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-stone-600 hover:bg-stone-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
       aria-label={t("copyAnswer")}
@@ -215,6 +218,38 @@ export default function ChatBot() {
 
     return () => subscription.unsubscribe();
   }, [fetchConversations]);
+
+  const userId = user?.id ?? null;
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  if (userId && restoredFor !== userId) {
+    // Adjusting state during render (not in an effect): the first paint after sign-in already has the messages.
+    setRestoredFor(userId);
+    try {
+      const saved = JSON.parse(localStorage.getItem(openChatKey(userId)) ?? "null") as { convId: string | null; messages: ChatMessage[] } | null;
+      if (saved && Array.isArray(saved.messages) && messages.length === 0) {
+        setMessages(saved.messages);
+        setConvId(saved.convId ?? null);
+      }
+    } catch {
+      // corrupt entry: start with an empty chat
+    }
+  }
+  useEffect(() => {
+    if (!userId || restoredFor !== userId || isLoading || isStreaming) return;
+    try {
+      if (messages.length === 0) localStorage.removeItem(openChatKey(userId));
+      else localStorage.setItem(openChatKey(userId), JSON.stringify({ convId, messages: messages.slice(-OPEN_CHAT_MESSAGES) }));
+    } catch {
+      // storage full: the server copy remains
+    }
+  }, [userId, restoredFor, convId, messages, isLoading, isStreaming]);
+
+  const startNewChat = () => {
+    abortRef.current?.abort();
+    setMessages([]);
+    setConvId(null);
+    setSheetOpen(false);
+  };
 
   const handleSelect = async (id: string) => {
     setConvId(id);
@@ -355,7 +390,7 @@ export default function ChatBot() {
         <SheetContent side="right" className="w-64 p-0 flex flex-col">
           <SheetHeader className="p-3 border-b bg-amber-50">
             <SheetTitle className="text-right text-amber-900 font-bold pb-4">{t("previousChats")}</SheetTitle>
-            <Button onClick={() => { setMessages([]); setConvId(null); setSheetOpen(false); }} className="w-full mt-4 border-amber-200 text-amber-800 float-end">
+            <Button onClick={startNewChat} className="w-full mt-4 border-amber-200 text-amber-800 float-end">
               <Plus size={5} className="ml-4" /> {t("newChat")}
             </Button>
           </SheetHeader>

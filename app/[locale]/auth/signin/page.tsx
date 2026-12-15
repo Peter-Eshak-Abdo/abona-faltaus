@@ -1,5 +1,6 @@
 // app/auth/signin/page.tsx
 "use client";
+import { normalizeEmail } from "@/lib/normalize-input";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import LogoHeader from "@/components/home/LogoHeader";
@@ -44,7 +45,7 @@ export default function SignInPage() {
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
+        email: normalizeEmail(email),
         password,
       });
 

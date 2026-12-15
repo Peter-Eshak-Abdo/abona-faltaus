@@ -1,4 +1,5 @@
 "use client";
+import { normalizeQuizCode } from "@/lib/normalize-input";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useEffectEvent, useState, useCallback } from "react";
 import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz, PUBLIC_QUIZ_COLUMNS as PUBLIC_QUIZ_LIST_COLUMNS } from "@/lib/supabase-utils";
@@ -206,7 +207,7 @@ export default function Dashboard() {
   // دالة الدخول بالكود (من 8 إلى 10 أرقام)
   const handleEnterByCode = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const cleanCode = codeInput.trim();
+    const cleanCode = normalizeQuizCode(codeInput);
     if (cleanCode.length < 8 || cleanCode.length > 10) {
       setCodeError(t("codeLengthError") || tx("theCodeMustHave8To"));
       return;
@@ -338,9 +339,12 @@ export default function Dashboard() {
           <form onSubmit={handleEnterByCode} className="flex flex-col sm:flex-row gap-2 mt-2">
             <input
               type="text"
-              maxLength={10}
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              aria-label={t("enterByCodeTitle")}
+              aria-invalid={Boolean(codeError)}
               value={codeInput}
-              onChange={(e) => setCodeInput(e.target.value.replace(/[^0-9]/g, ""))}
+              onChange={(e) => setCodeInput(normalizeQuizCode(e.target.value))}
               placeholder={t("codePlaceholder")}
               dir="ltr"
               className="flex-1 px-4 py-2 border-2 border-blue-200 dark:border-zinc-700 rounded-2xl text-center tracking-[0.2em] font-black text-lg bg-white dark:bg-zinc-800 outline-none focus:border-blue-500 transition-colors"
@@ -355,7 +359,7 @@ export default function Dashboard() {
           </form>
 
           {codeError && (
-            <p className="text-red-500 text-xs font-bold text-center mt-4">{codeError}</p>
+            <p role="alert" className="text-red-700 dark:text-red-400 text-xs font-bold text-center mt-4">{codeError}</p>
           )}
         </div>
       </div>

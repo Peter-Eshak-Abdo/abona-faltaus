@@ -1,10 +1,13 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import ReadingSkeleton from "@/components/ReadingSkeleton";
+import { copyWithToast } from "@/lib/share";
 import ArLabel from "@/components/ArLabel";
 import { Link } from "@/i18n/navigation";
 import { speak, stop as stopTts } from "@/lib/audio/tts-player";
 import { useTts } from "@/lib/audio/use-tts";
 
-import React, { useState, useEffect, useEffectEvent, useMemo } from "react";
+import React, { useRef, useState, useEffect, useEffectEvent, useMemo } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import BackButton from "@/components/navigation/BackButton";
 import {
@@ -84,6 +87,7 @@ export default function SynaxariumPage() {
   // Data & loading
   const [stories, setStories] = useState<SynaxariumStory[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const latestRequest = useRef(0);
   const [totalCount, setTotalCount] = useState<number>(0);
 
   // Font size & audio & bookmarks
@@ -151,6 +155,8 @@ export default function SynaxariumPage() {
   };
 
   const fetchStories = async () => {
+    const request = ++latestRequest.current; // only the last request may write to the screen
+    const isLatest = () => request === latestRequest.current;
     setLoading(true);
     stopAudio();
 
@@ -180,9 +186,11 @@ export default function SynaxariumPage() {
         } catch {}
       }
 
-      const res = await fetch(`/api/synaxarium?${params.toString()}`);
+      const res = await fetchWithTimeout(`/api/synaxarium?${params.toString()}`);
+      if (!isLatest()) return;
       if (res.ok) {
         const json = await res.json();
+        if (!isLatest()) return;
         setStories(json.stories || []);
         setTotalCount(json.total || 0);
         try {
@@ -195,7 +203,7 @@ export default function SynaxariumPage() {
     } catch (err) {
       console.error("Synaxarium fetch error:", err);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   };
 
@@ -492,10 +500,7 @@ export default function SynaxariumPage() {
 
         {/* Stories List */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-8 gap-4">
-            <Loader2 className="w-20 h-20 animate-spin text-amber-600" />
-            <p className="text-sm font-bold text-stone-500">{t("loadingStories")}</p>
-          </div>
+          <ReadingSkeleton label={t("loadingStories")} />
         ) : stories.length > 0 ? (
           <div className="space-y-2">
             {stories.map((story) => (
@@ -637,11 +642,10 @@ function StoryCard({
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const clean = htmlToPlainText(story.textAr || story.textEn);
-    navigator.clipboard.writeText(`${story.titleAr || story.titleEn}\n\n${clean}`);
+    if (!(await copyWithToast(`${story.titleAr || story.titleEn}\n\n${clean}`, t("copySuccess")))) return;
     setCopied(true);
-    toast.success(t("copySuccess"));
     setTimeout(() => setCopied(false), 2000);
   };
 

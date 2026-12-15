@@ -1,4 +1,5 @@
 "use client";
+import { copyWithToast, shareOrCopy } from "@/lib/share";
 import ArLabel from "@/components/ArLabel";
 import { labelFor } from "@/lib/labels";
 
@@ -130,26 +131,15 @@ export default function AgpeyaPage() {
     setIsReadingSpeech(true);
   };
 
-  const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
+  const handleCopy = async (id: string, text: string) => {
+    if (!(await copyWithToast(text, t('copied')))) return;
     setCopiedId(id);
-    toast.success(t('copied'));
     setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handleShare = async (title: string, text: string) => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title,
-          text: `${title}\n\n${text}\n\n${t('shareFooter')}`,
-        });
-      } catch {
-        // Ignored
-      }
-    } else {
-      handleCopy("share", `${title}\n\n${text}`);
-    }
+    const outcome = await shareOrCopy({ title, text: `${title}\n\n${text}\n\n${t('shareFooter')}` });
+    if (outcome === "copied") toast.success(t('copied'));
   };
 
   const toggleSectionCompleted = (key: string) => {

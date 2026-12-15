@@ -1,11 +1,11 @@
 "use client";
+import { copyWithToast } from "@/lib/share";
 import { labelFor } from "@/lib/labels";
 import { useLocale, useTranslations } from "next-intl";
 
 import { motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaBook, FaLanguage, FaListUl, FaCopy } from "react-icons/fa";
 import { useState, useEffect } from "react";
-import { toast } from "sonner";
 import { explainCopticWords, transliterateCopticToArabized, type CopticWordDetail } from "@/lib/coptic-transliterate";
 import { loadBibleBook, type BookObj } from "@/lib/bible-utils";
 import { useModalA11y } from "@/lib/use-modal-a11y";
@@ -135,8 +135,7 @@ export default function VerseTranslationModal({
       )
       .join("\n---\n");
 
-    navigator.clipboard.writeText(`${text}\n\n📌 ${tx("reference")}: ${citation}`);
-    toast.success(tx("theFourWayTranslationWasCopied"));
+    void copyWithToast(`${text}\n\n📌 ${tx("reference")}: ${citation}`, tx("theFourWayTranslationWasCopied"));
   };
 
   return (

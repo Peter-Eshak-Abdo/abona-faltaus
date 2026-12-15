@@ -2,6 +2,7 @@
 "use client";
 export const dynamic = "force-dynamic";
 
+import { normalizeEmail } from "@/lib/normalize-input";
 import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import LogoHeader from "@/components/home/LogoHeader";
@@ -27,7 +28,7 @@ export default function ForgotPasswordPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
+    if (!normalizeEmail(email)) return;
     const wait = authCooldownSeconds("reset");
     if (wait > 0) {
       setError(cooldownMessage(wait));
@@ -41,7 +42,7 @@ export default function ForgotPasswordPage() {
 
     try {
       const redirectUrl = `${window.location.origin}/auth/reset-password`;
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(normalizeEmail(email), {
         redirectTo: redirectUrl,
       });
 
@@ -138,7 +139,7 @@ export default function ForgotPasswordPage() {
                   <Button
                     type="submit"
                     className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl font-bold py-8 h-40 text-sm shadow-md transition disabled:opacity-50 flex items-center justify-center gap-8"
-                    disabled={loading || !email.trim()}
+                    disabled={loading || !normalizeEmail(email)}
                   >
                     {loading && <Loader2 className="w-16 h-16 animate-spin" />}
                     {loading ? t("sendingLink") : t("sendResetLink")}

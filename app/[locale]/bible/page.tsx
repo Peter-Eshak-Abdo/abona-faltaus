@@ -1,4 +1,5 @@
 "use client";
+import { saveLastReading } from "@/lib/last-reading";
 import { useState, useEffect, useEffectEvent, useRef } from "react";
 import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import localforage from "@/lib/kv-store";
@@ -179,11 +180,13 @@ export default function BibleReaderPage() {
     initData();
   }, []);
 
+  const currentBookName = bibleData[currentBookIdx]?.name;
   // Persist the last-read position so it's restored on next visit
   useEffect(() => {
     if (!isInitialized.current) return;
     localStorage.setItem("bible_last_read", JSON.stringify({ bIdx: currentBookIdx, cIdx: currentChapterIdx }));
-  }, [currentBookIdx, currentChapterIdx]);
+    if (currentBookName) saveLastReading({ href: "/bible", title: currentBookName, detail: String(currentChapterIdx + 1) });
+  }, [currentBookIdx, currentChapterIdx, currentBookName]);
 
   // Persist font size so it's restored on next visit
   useEffect(() => {

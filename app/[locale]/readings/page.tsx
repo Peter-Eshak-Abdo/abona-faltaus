@@ -1,8 +1,11 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import ReadingSkeleton from "@/components/ReadingSkeleton";
+import { copyWithToast } from "@/lib/share";
 import { speak, stop as stopTts } from "@/lib/audio/tts-player";
 import { useTts } from "@/lib/audio/use-tts";
 
-import React, { useState, useEffect, useEffectEvent } from "react";
+import React, { useRef, useState, useEffect, useEffectEvent } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import BackButton from "@/components/navigation/BackButton";
 import { format } from "date-fns";
@@ -90,6 +93,7 @@ export default function KatamarosPage() {
   const [date, setDate] = useState<Date>(() => egyptToday());
   const [copticInfo, setCopticInfo] = useState<CopticDate | null>(null);
   const [loading, setLoading] = useState(false);
+  const latestRequest = useRef(0);
   const [data, setData] = useState<KatamarosResponse | null>(null);
   const [readingsLang, setReadingsLang] = useState<"ar" | "cop">("ar");
 
@@ -183,6 +187,9 @@ export default function KatamarosPage() {
   };
 
   const fetchReadings = async (targetDate: Date) => {
+    // Tapping through days quickly: only the last request may write to the screen.
+    const request = ++latestRequest.current;
+    const isLatest = () => request === latestRequest.current;
     setLoading(true);
     stopAudio();
 
@@ -211,10 +218,12 @@ export default function KatamarosPage() {
       // GET by local civil date: the server derives the Coptic day, and the service worker keeps the answer
       // for offline use.
       const iso = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
-      const res = await fetch(`/api/readings?date=${iso}`);
+      const res = await fetchWithTimeout(`/api/readings?date=${iso}`);
+      if (!isLatest()) return;
 
       if (res.ok) {
         const json = await res.json();
+        if (!isLatest()) return;
         setData(json);
         try {
           localStorage.setItem(cacheKey, JSON.stringify(json));
@@ -225,6 +234,7 @@ export default function KatamarosPage() {
         if (!cached) setData(null);
       }
     } catch {
+      if (!isLatest()) return;
       const cDate = getCopticDate(targetDate);
       const isSunday = targetDate.getDay() === 0;
       const cacheKey = `katamaros_${cDate.month}_${cDate.day}_${isSunday ? "sun" : "wk"}`;
@@ -239,7 +249,7 @@ export default function KatamarosPage() {
         setData(null);
       }
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   };
 
@@ -455,12 +465,7 @@ export default function KatamarosPage() {
 
       <div className="container mx-auto px-2 py-4 max-w-5xl space-y-2">
         {loading ? (
-          <div className="flex flex-col justify-center items-center h-48 space-y-2">
-            <Loader2 className="h-8 w-8 animate-spin text-amber-700" />
-            <span className="text-xs font-semibold text-stone-600 dark:text-zinc-400">
-              {t('loading')}
-            </span>
-          </div>
+          <ReadingSkeleton label={t('loading')} />
         ) : data ? (
           <>
             {/* Header Banner with Season / Day Name */}
@@ -864,10 +869,9 @@ function ReadingItem({
 
   if (!content) return null;
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(`${title}\n\n${content}`);
+  const handleCopy = async () => {
+    if (!(await copyWithToast(`${title}\n\n${content}`, tx("textCopied")))) return;
     setCopied(true);
-    toast.success(tx("textCopied"));
     setTimeout(() => setCopied(false), 2000);
   };
 

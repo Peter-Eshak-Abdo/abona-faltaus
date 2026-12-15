@@ -1,5 +1,7 @@
 // components/AccountInfo.tsx
 "use client";
+import { ImageError, prepareImage } from "@/lib/prepare-image";
+import { copyText } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -12,7 +14,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import BackButton from "@/components/navigation/BackButton";
-import { errorMessage } from "@/lib/error-message";
 
 interface UserProfile {
   id: string;
@@ -97,17 +98,16 @@ export default function AccountInfo() {
     if (!event.target.files || event.target.files.length === 0 || !user) return;
 
     const file = event.target.files[0];
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${user.id}-${Math.random()}.${fileExt}`;
-    const filePath = `${fileName}`;
+    const filePath = `${user.id}-${crypto.randomUUID()}.jpg`;
 
     setUploading(true);
     setError(null);
 
     try {
+      const photo = await prepareImage(file);
       const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(filePath, file, { cacheControl: '3600', upsert: true });
+        .upload(filePath, photo, { cacheControl: '3600', upsert: true, contentType: "image/jpeg" });
 
       if (uploadError) throw uploadError;
 
@@ -124,7 +124,8 @@ export default function AccountInfo() {
       setSuccessMsg(tx("profilePictureUpdated"));
       setTimeout(() => setSuccessMsg(""), 3000);
     } catch (err) {
-      setError(errorMessage(err) || tx("theUploadFailed"));
+      if (!(err instanceof ImageError)) console.error("avatar upload failed", err);
+      setError(err instanceof ImageError ? tx(`image.${err.problem}`) : tx("theUploadFailed"));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -219,7 +220,7 @@ export default function AccountInfo() {
             >
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
             </button>
-            <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
           </div>
 
           <div className="text-center mt-2">
@@ -351,7 +352,7 @@ export default function AccountInfo() {
 
         <div className="grid grid-cols-2 gap-2 pt-4">
           <Button
-            onClick={() => { navigator.clipboard.writeText(user.id); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            onClick={async () => { if (!(await copyText(user.id))) return; setCopied(true); setTimeout(() => setCopied(false), 2000); }}
             variant="outline"
             className="flex gap-4 items-center justify-center border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl text-xs font-bold h-12"
           >

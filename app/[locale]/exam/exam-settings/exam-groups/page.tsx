@@ -1,4 +1,5 @@
 "use client";
+import { shareOrDownloadImage } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState, Suspense, useCallback, useMemo } from "react";
@@ -269,18 +270,7 @@ function GroupedQuestionsContent() {
     const dataUrl = canvas.toDataURL("image/png");
     setShareImageURL(dataUrl);
 
-    // مشاركة عبر Web Share API (للأجهزة التي تدعمه)
-    if (navigator.canShare && navigator.canShare({ files: [] })) {
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const file = new File([blob], "result.png", { type: "image/png" });
-        navigator.share({
-          title: tx("myExamResult"),
-          text: tx("tryThisQuizApp"),
-          files: [file],
-        });
-      });
-    }
+    await shareOrDownloadImage(canvas, "result.png", { title: tx("myExamResult"), text: tx("tryThisQuizApp") });
   };
 
   if (isLoading) {

@@ -487,3 +487,18 @@ html[data-reading-leading="relaxed"] #main-content :where(p, li, blockquote, dd,
 html[data-reading-leading="loose"] #main-content :where(p, li, blockquote, dd, section[data-section] div) {
   line-height: 2.4;
 }
+
+/* Print: the text only — black on white, no bars, buttons, backgrounds or scroll containers. */
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, body { background: #fff !important; color: #000 !important; }
+  .background-blur-overlay, .skip-link, .reading-toolbar, .fixed, [data-sonner-toaster], [role="status"].fixed,
+  nav, button, select, input, audio, video, .no-print { display: none !important; }
+  .sticky { position: static !important; }
+  main *, [data-page-main] * { color: #000 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
+  main, main *, [data-page-main] { max-height: none !important; overflow: visible !important; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  section, article > div { break-inside: auto; }
+  a { text-decoration: none; }
+}

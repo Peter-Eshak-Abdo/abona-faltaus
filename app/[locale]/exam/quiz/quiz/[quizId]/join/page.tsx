@@ -1,4 +1,6 @@
 "use client"
+import { toast } from "sonner";
+import UnavailableCard from "@/components/UnavailableCard";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import Image from "next/image";
@@ -14,6 +16,7 @@ import BackButton from "@/components/navigation/BackButton"
 
 export default function JoinQuizPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
   const tx = useTranslations("ExamUi");
+  const tr = useTranslations("Resilience");
   const params = use(paramsPromise);
   const quizId = params.quizId;
   const router = useRouter();
@@ -21,6 +24,8 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
   const [selectedSaint, setSelectedSaint] = useState<Saint | null>(null);
   const [members, setMembers] = useState<string[]>(Array(5).fill(""));
   const [loading, setLoading] = useState(false);
+  const [lookup, setLookup] = useState<"loading" | "missing" | "offline">("loading");
+  const [attempt, setAttempt] = useState(0);
   const [hasJoined, setHasJoined] = useState(false);
   const [takenSaints, setTakenSaints] = useState<string[]>([]);
   const [takenMembers, setTakenMembers] = useState<string[]>([]);
@@ -28,9 +33,12 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
   const membersSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    let active = true;
     const fetchQuiz = async () => {
       const { getQuiz } = await import("@/lib/supabase-utils");
       const data = await getQuiz(quizId);
+      if (!active) return;
+      if (!data) setLookup(navigator.onLine ? "missing" : "offline");
 
       if (data) {
         setQuiz(data);
@@ -43,7 +51,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
         }
       }
     };
-    fetchQuiz();
+    fetchQuiz().catch(() => active && setLookup("offline"));
 
     const groupsChannel = supabase
       .channel(`groups-${quizId}`)
@@ -68,19 +76,19 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
         }
       ).subscribe();
 
-    return () => { supabase.removeChannel(groupsChannel); supabase.removeChannel(gameChannel); };
-  }, [quizId, router]);
+    return () => { active = false; supabase.removeChannel(groupsChannel); supabase.removeChannel(gameChannel); };
+  }, [quizId, router, attempt]);
 
   const handleJoin = async () => {
-    if (!selectedSaint) return alert(tx("pleaseChooseATeamNamePatron"));
+    if (!selectedSaint) return void toast.error(tx("pleaseChooseATeamNamePatron"));
 
     // تصفية الأسماء الفارغة
     const filledMembers = members.filter(n => n.trim() !== "");
-    if (filledMembers.length === 0) return alert(tx("pleaseEnterAtLeastOneMember"));
+    if (filledMembers.length === 0) return void toast.error(tx("pleaseEnterAtLeastOneMember"));
     // التحقق من تكرار الأسماء
     const duplicateMembers = filledMembers.filter(m => takenMembers.includes(m));
     if (duplicateMembers.length > 0) {
-      return alert(tx("duplicateNames", { names: duplicateMembers.join(', ') }));
+      return void toast.error(tx("duplicateNames", { names: duplicateMembers.join(', ') }));
     }
 
     setLoading(true);
@@ -96,7 +104,8 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
       .select().single();
 
     if (error) {
-      alert(error.message);
+      console.error("join quiz failed", error);
+      toast.error(tr("sendFailed"), { action: { label: tr("retry"), onClick: () => void handleJoin() } });
       setLoading(false);
     } else {
       localStorage.setItem(`team_id_${quizId}`, data.id);
@@ -115,7 +124,11 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
     });
   };
 
-  if (!quiz) return <div className="p-8 text-center font-bold">{tx("loading2")}</div>;
+  if (!quiz && lookup !== "loading") {
+    return <UnavailableCard what="quiz" reason={lookup} onRetry={() => { setLookup("loading"); setAttempt((n) => n + 1); }} />;
+  }
+
+  if (!quiz) return <div role="status" className="p-8 text-center font-bold">{tx("loading2")}</div>;
 
   if (hasJoined) {
     return (

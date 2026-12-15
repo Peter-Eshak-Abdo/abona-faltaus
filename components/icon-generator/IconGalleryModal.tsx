@@ -1,4 +1,5 @@
 "use client";
+import { shareOrCopy } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 
@@ -58,27 +59,16 @@ export default function IconGalleryModal({
   };
 
   const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: tx("iconOf", { name: icon.prompt }),
-          text: tx("shareText", { name: icon.prompt, style: icon.styleTitle }),
-          url: window.location.href,
-        });
-        return;
-      } catch {
-        // Fallback to copy link
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      toast.success(tx("iconLinkCopied"));
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast.error(tx("theLinkCouldNotBeCopied"));
-    }
+    const outcome = await shareOrCopy({
+      title: tx("iconOf", { name: icon.prompt }),
+      text: tx("shareText", { name: icon.prompt, style: icon.styleTitle }),
+      url: window.location.href,
+    });
+    if (outcome === "failed") toast.error(tx("theLinkCouldNotBeCopied"));
+    if (outcome !== "copied") return;
+    setCopied(true);
+    toast.success(tx("iconLinkCopied"));
+    setTimeout(() => setCopied(false), 2500);
   };
 
   return (

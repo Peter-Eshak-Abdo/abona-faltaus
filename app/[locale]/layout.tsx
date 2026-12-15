@@ -9,6 +9,7 @@ import AudioCoordinatorBoot from "@/components/audio/AudioCoordinatorBoot";
 import PwaLifecycle from "@/components/pwa/PwaLifecycle";
 import { notFound } from "next/navigation";
 import Script from "next/script";
+import { storageGuardScript } from "@/lib/storage-guard";
 import { liturgicalBootScript } from "@/lib/liturgical-theme-boot";
 import { LiturgicalThemeProvider } from "@/components/liturgical/LiturgicalThemeProvider";
 import LoadingProvider from "../loading-provider";
@@ -195,6 +196,7 @@ export default async function LocaleLayout({ children, params }: Props) {
     >
       <head>
         {/* Applies today's Coptic liturgical theme before first paint (generated, no user input). */}
+        <script id="storage-guard" dangerouslySetInnerHTML={{ __html: storageGuardScript }} />
         <script id="liturgical-theme-boot" dangerouslySetInnerHTML={{ __html: liturgicalBootScript() }} />
         {/* metadata.appleWebApp emits mobile-web-app-capable, the title and the status-bar style; iOS
             before 16.4 still reads the apple- prefixed capable tag. */}

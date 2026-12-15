@@ -1,4 +1,5 @@
 "use client";
+import { copyWithToast } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -243,8 +244,7 @@ export default function ChurchFormsDashboardPage() {
 
   const copyShareLink = (id: string) => {
     const fullUrl = `${window.location.origin}/forms/${id}`;
-    navigator.clipboard.writeText(fullUrl);
-    toast.success(tx("formLinkCopiedReadyToShare"));
+    void copyWithToast(fullUrl, tx("formLinkCopiedReadyToShare"));
   };
 
   if (authLoading) {

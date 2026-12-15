@@ -1,5 +1,5 @@
 "use client";
-import { toast } from "sonner";
+import { copyWithToast } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -124,8 +124,7 @@ export function QuizCard({ quiz, onEdit, onDelete, index }: QuizCardProps) {
                   onClick={() => {
                     const c = quiz.code || quiz.admin_code;
                     if (!c) return;
-                    navigator.clipboard.writeText(c);
-                    toast.success(tx("codeCopied", { code: c }));
+                    void copyWithToast(c, tx("codeCopied", { code: c }));
                   }}
                   className="px-2 py-1 text-xs bg-white dark:bg-zinc-800 border border-blue-300/80 dark:border-blue-700 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-blue-50 font-medium"
                   title={tx("copyCode")}

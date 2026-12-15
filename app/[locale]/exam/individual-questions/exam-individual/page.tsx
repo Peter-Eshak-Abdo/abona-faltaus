@@ -1,4 +1,5 @@
 "use client";
+import { shareOrDownloadImage } from "@/lib/share";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useEffect, useEffectEvent, useState, Suspense } from "react";
@@ -299,17 +300,7 @@ function IndividualQuizArena() {
           }
         },
       });
-      if (navigator.share) {
-        canvas.toBlob((blob) => {
-          if (!blob) return;
-          const file = new File([blob], "church-quiz-score.png", { type: "image/png" });
-          navigator.share({
-            title: tx("shareTitle"),
-            text: tx("shareText", { score, level: String(levelParam) }),
-            files: [file],
-          });
-        });
-      }
+      await shareOrDownloadImage(canvas, "church-quiz-score.png", { title: tx("shareTitle"), text: tx("shareText", { score, level: String(levelParam) }) });
     } catch {
       // sharing cancelled or unsupported
     }

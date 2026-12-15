@@ -1,5 +1,5 @@
 "use client";
-import { toast } from "sonner";
+import { copyWithToast } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useState } from "react";
@@ -81,8 +81,7 @@ export default function DayPortalPage() {
   };
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    toast.success(tx("codeCopied", { code: text }));
+    void copyWithToast(text, tx("codeCopied", { code: text }));
   };
 
   const startEditing = (item: DayHistory) => {

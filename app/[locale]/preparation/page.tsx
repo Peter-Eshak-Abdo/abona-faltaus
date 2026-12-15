@@ -1,5 +1,6 @@
 "use client";
 
+import { copyWithToast } from "@/lib/share";
 import React, { useState, useEffect } from "react";
 import {
   Sparkles,
@@ -21,7 +22,7 @@ import LessonsSidebar, { SavedLesson } from "@/components/notes/LessonsSidebar";
 import PresentationBuilderClient from "@/components/slides/PresentationBuilderClient";
 import { supabase } from "@/lib/supabase";
 import { useTranslations } from "next-intl";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
 import OfflineAiNotice from "@/components/OfflineAiNotice";
 import { useOnlineStatus } from "@/lib/use-stored-state";
 import { useModalA11y } from "@/lib/use-modal-a11y";
@@ -156,7 +157,7 @@ export default function PreparationPage() {
         await saveLessonToDatabase(data.result, resolvedTitle);
       }
     } catch (err) {
-      toast.error(errorMessage(err) || t('generateError'));
+      toast.error(serverMessage(errorMessage(err), t('generateError')));
     } finally {
       setIsGenerating(false);
     }
@@ -290,8 +291,7 @@ export default function PreparationPage() {
             {/* Quick Actions */}
             <button
               onClick={() => {
-                navigator.clipboard.writeText(content);
-                toast.success(tx("copied"));
+                void copyWithToast(content, tx("copied"));
               }}
               className="p-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl transition-colors"
               title={tx("copy")}

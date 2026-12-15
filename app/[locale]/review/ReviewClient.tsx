@@ -1,4 +1,6 @@
 'use client';
+import { useDraft } from "@/lib/use-draft";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -18,44 +20,48 @@ type PublicReview = {
 
 export default function ReviewClient() {
   const tx = useTranslations("Misc");
+  const tr = useTranslations("Resilience");
   const locale = useLocale();
   const [reviews, setReviews] = useState<PublicReview[]>([]);
-  const [feedback, setFeedback] = useState('');
+  const [feedback, setFeedback, clearFeedback] = useDraft("review", "");
   const [rating, setRating] = useState<number | null>(null);
   const [isPublic, setIsPublic] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   // جلب تاريخ التقييمات
   const fetchHistory = async () => {
-    const res = await fetch('/api/feedback');
-    const data = await res.json();
-    if (Array.isArray(data)) setReviews(data);
+    try {
+      const res = await fetchWithTimeout('/api/feedback');
+      const data = await res.json();
+      if (Array.isArray(data)) setReviews(data);
+    } catch {
+      // offline: the form still works as a draft
+    }
   };
 
   useEffect(() => { fetchHistory(); }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!feedback.trim() || !rating) return;
+  const handleSubmit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!feedback.trim() || !rating || isSubmitting) return;
     setIsSubmitting(true);
     try {
-      const response = await fetch('/api/feedback', {
+      const response = await fetchWithTimeout('/api/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ feedback: feedback.trim(), rating, is_public: isPublic }),
       });
 
       if (response.ok) {
-        setFeedback('');
+        clearFeedback();
         setRating(null);
         await fetchHistory(); // تحديث القائمة فوراً
         toast.success(tx("yourReviewWasSentThankYou"));
       } else {
         toast.error(tx("yourReviewCouldNotBeSent"));
       }
-    } catch (err) {
-      console.error(err);
-      toast.error(tx("theServerCouldNotBeReached"));
+    } catch {
+      toast.error(tr("keptDraft"), { action: { label: tr("retry"), onClick: () => void handleSubmit() } });
     } finally {
       setIsSubmitting(false);
     }
@@ -66,10 +72,11 @@ export default function ReviewClient() {
       {/* نموذج إرسال تقييم جديد */}
       <form onSubmit={handleSubmit} className="bg-white dark:bg-zinc-900 p-2 sm:p-4 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 space-y-2">
         <div>
-          <label className="block text-xs sm:text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-2">
+          <label htmlFor="review-text" className="block text-xs sm:text-sm font-bold text-zinc-700 dark:text-zinc-300 mb-2">
             {tx("yourOpinionOrSuggestion")}
           </label>
           <textarea
+            id="review-text"
             className="w-full p-2 border border-zinc-200 dark:border-zinc-700 rounded-xl focus:ring-2 focus:ring-blue-500 bg-zinc-50 dark:bg-zinc-800 text-sm outline-none text-zinc-900 dark:text-zinc-100 min-h-[100px]"
             placeholder={tx("writeYourNotesQuestionsOrSuggestions")}
             value={feedback}

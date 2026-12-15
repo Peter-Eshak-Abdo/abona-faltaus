@@ -1,4 +1,6 @@
 "use client";
+import { toast } from "sonner";
+import { shareOrCopy } from "@/lib/share";
 import { findCachedAudioUrl } from "@/lib/audio-cache";
 import { useState, useMemo, useRef, useEffect, TouchEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -145,15 +147,7 @@ export default function UnifiedAl7anClient() {
       text: `🎵 ${selectedHymn.name}\n📅 ${t('hymnOccasion')}: ${monasbaLabel}\n\n${t('listenFromApp')}`,
       url: window.location.href,
     };
-    try {
-      if (navigator.share) await navigator.share(shareData);
-      else {
-        await navigator.clipboard.writeText(`${shareData.text}\n${window.location.href}`);
-        alert(t('shareSuccess'));
-      }
-    } catch (err) {
-      console.error(err);
-    }
+    if ((await shareOrCopy(shareData)) === "copied") toast.success(t('shareSuccess'));
   };
 
   // تجميع النص لنسخه بضغطة واحدة

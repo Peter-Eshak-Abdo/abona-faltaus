@@ -1,5 +1,6 @@
 // app/auth/login/page.tsx
 "use client";
+import { normalizeEmail } from "@/lib/normalize-input";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import { supabase } from "@/lib/supabase";
@@ -41,7 +42,7 @@ export default function LoginPage() {
     setFormError(null);
     // Validate before calling Supabase (an empty submit was a guaranteed 400/422 round-trip).
     // (The old pattern was /^[^s@]+@…/ — it rejected every address containing the letter "s".)
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email))) {
       setFormError(t("errors.enterValidEmail"));
       return;
     }
@@ -56,8 +57,8 @@ export default function LoginPage() {
     }
     setLoading(true);
     const { error } = mode === 'signup'
-      ? await supabase.auth.signUp({ email: email.trim(), password })
-      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      ? await supabase.auth.signUp({ email: normalizeEmail(email), password })
+      : await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
 
     if (error) {
       const locked = recordAuthFailure(mode);

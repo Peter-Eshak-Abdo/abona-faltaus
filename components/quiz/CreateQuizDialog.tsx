@@ -39,8 +39,19 @@ interface CreateQuizDialogProps {
 
 const COLORS = ["bg-red-500", "bg-green-500", "bg-blue-500", "bg-yellow-500"];
 
+const QUIZ_DRAFT_KEY = "draft:quiz_new";
+function readQuizDraft(): { title: string; description: string; questions: Question[] } | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(QUIZ_DRAFT_KEY) ?? "null");
+    return d && Array.isArray(d.questions) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initialData }: CreateQuizDialogProps) {
   const tx = useTranslations("ExamUi");
+  const tr = useTranslations("Resilience");
   const dialogRef = useModalA11y(() => onOpenChange(false), tx("createAQuiz"));
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<"edit">("edit");
@@ -79,11 +90,23 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         setShuffleChoices(initialData.shuffle_choices || false);
         setIsEditing(true);
       } else {
-        setTitle(""); setDescription(""); setQuestions([]);
+        // A new quiz continues from the draft left by a crash, a reload or an accidental close.
+        const draft = readQuizDraft();
+        setTitle(draft?.title ?? ""); setDescription(draft?.description ?? ""); setQuestions(draft?.questions ?? []);
+        if (draft) toast.info(tr("draftRestored"));
         setShuffleQuestions(false); setShuffleChoices(false); setIsEditing(false);
       }
     }
-  }, [open, initialData]);
+  }, [open, initialData, tr]);
+
+  useEffect(() => {
+    if (!open || isEditing) return;
+    try {
+      if (title || questions.length > 0) localStorage.setItem(QUIZ_DRAFT_KEY, JSON.stringify({ title, description, questions }));
+    } catch {
+      // storage full or blocked
+    }
+  }, [open, isEditing, title, description, questions]);
 
   const addQuestion = () => {
     const newQuestion: Question = {
@@ -116,8 +139,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   const validateAndSubmit = async () => {
     // Synchronous guard: a double click lands before `isSubmitting` re-renders the button disabled.
     if (submitLockRef.current) return;
-    if (!title.trim()) return alert(tx("pleaseEnterTheQuizName"))
-    if (questions.length === 0) return alert(tx("addAtLeastOneQuestion"))
+    if (!title.trim()) return void toast.error(tx("pleaseEnterTheQuizName"))
+    if (questions.length === 0) return void toast.error(tx("addAtLeastOneQuestion"))
 
     submitLockRef.current = true;
     setIsSubmitting(true)
@@ -179,6 +202,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
       }
 
       onSuccess();
+      localStorage.removeItem(QUIZ_DRAFT_KEY);
       onOpenChange(false);
     } catch (error) {
       console.error("Quiz save error:", error);
@@ -207,7 +231,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
   // 2. تصدير الأسئلة الحالية لملف Excel
   const exportToExcel = () => {
-    if (questions.length === 0) return alert(tx("thereAreNoQuestionsToExport"));
+    if (questions.length === 0) return void toast.error(tx("thereAreNoQuestionsToExport"));
     const exportData = [
       [tx("question"), tx("option1"), tx("option2"), tx("option3"), tx("option4"), tx("correctOptionNumber14"), tx("timeInSeconds")],
       ...questions.map(q => [

@@ -1,3 +1,4 @@
+import { copyWithToast, shareOrCopy } from "@/lib/share";
 import { useRouter } from "@/i18n/navigation";
 import { supabase } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
@@ -80,17 +81,13 @@ export default function SelectionToolbar({
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(getSelectedText());
+    void copyWithToast(getSelectedText(), t('copied'));
     setSelectedVerses([]);
-    toast.success(t('copied'));
   };
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({ title: t('title'), text: getSelectedText() });
-    } else {
-      handleCopy();
-    }
+  const handleShare = async () => {
+    const outcome = await shareOrCopy({ title: t('title'), text: getSelectedText() });
+    if (outcome === "copied") toast.success(t('copied'));
   };
 
   const handleExplain = () => {

@@ -1,4 +1,5 @@
 "use client";
+import ContinueReading from "@/components/home/ContinueReading";
 import { dateLocale } from "@/lib/date-locale";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
@@ -214,7 +215,7 @@ export default function HomeClient() {
         <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="fixed top-72 mx-auto z-30 pointer-events-auto"
+        className="fixed top-72 mx-auto z-30 flex max-w-[90vw] flex-col-reverse items-center gap-2 pointer-events-auto"
       >
         <Link href="/exam/individual-questions">
           <div className="bg-white/80 dark:bg-zinc-900/90 backdrop-blur-md border border-amber-500/40 shadow-xl px-2 py-2 rounded-2xl flex items-center gap-2 hover:scale-105 transition-all text-xs sm:text-sm group">
@@ -229,6 +230,7 @@ export default function HomeClient() {
             </div>
           </div>
         </Link>
+        <ContinueReading />
       </motion.div>
       )}
 
