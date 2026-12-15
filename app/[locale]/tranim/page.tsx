@@ -20,7 +20,7 @@ export default function Tranim() {
       <PageHeader title={t("pageTitle")} subtitle={t("subtitle")} width="md" />
       <PageShell width="md">
         <SurfaceCard>
-      <Accordion type="single" collapsible className="w-full">
+      <Accordion type="single" collapsible defaultValue="melad" className="w-full">
         <AccordionItem value="melad">
           <AccordionTrigger>{t('meladSection')}</AccordionTrigger>
           <AccordionContent>

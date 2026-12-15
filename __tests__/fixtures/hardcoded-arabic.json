@@ -16,5 +16,5 @@
   "components/quiz/CreateQuizDialog.tsx": 7,
   "components/SearchBar.tsx": 1,
   "components/settings/AudioSettings.tsx": 1,
-  "components/settings/ReadingPreferences.tsx": 3
+  "components/settings/ReadingPreferences.tsx": 1
 }

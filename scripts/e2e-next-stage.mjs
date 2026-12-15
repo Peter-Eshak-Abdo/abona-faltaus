@@ -35,6 +35,7 @@ const DEVICE = {
 const CHROMIUM = ["desktop", "mobile"];
 
 const ar = JSON.parse(fs.readFileSync("messages/ar.json", "utf8"));
+const en = JSON.parse(fs.readFileSync("messages/en.json", "utf8"));
 const axe = fs.readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 const verses = JSON.parse(fs.readFileSync("public/data/daily-verses.json", "utf8")).verses;
 
@@ -591,7 +592,7 @@ await story("US-47", "Slow 3G shows a skeleton; a dead connection ends in Retry 
     await route.continue().catch(() => {});
   });
   await page.goto(`${BASE}/readings`, { waitUntil: "domcontentloaded" });
-  const skeleton = page.locator('[role="status"] .animate-pulse').first();
+  const skeleton = page.locator('[role="status"] .skeleton, [data-skeleton] .skeleton').first();
   await skeleton.waitFor({ timeout: 8000 });
   await skeleton.waitFor({ state: "detached", timeout: 15000 });
   mode = "dead";
@@ -668,7 +669,7 @@ await story("EC-22", "Back and Forward inside an exam: same choices, same questi
 });
 await story("US-50", "Changing the language keeps the page and its parameters", async () => {
   const choose = async (code) => {
-    await page.locator("[data-site-menu]").first().click();
+    await page.getByRole("button", { name: new RegExp(`^(${ar.Shell.menu}|${en.Shell.menu})$`) }).first().click();
     await page.locator("select").filter({ has: page.locator('option[value="cop"]') }).first().selectOption(code);
   };
   await go("/exam/individual-questions?level=2");

@@ -140,7 +140,7 @@ if (runs("pages")) {
         pages++;
         check(res.status() === 200, where, `HTTP ${res.status()}`);
         await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {});
-        await page.locator('[data-skeleton], [role="status"] .animate-pulse').first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+        await page.locator('main .skeleton').first().waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
         await page.waitForTimeout(400);
         for (const at of ["top", "bottom"]) {
           if (at === "bottom") await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -225,7 +225,7 @@ const FLOWS = {
     for (const s of ["bible", "agpeya", "liturgies", "tasbeha", "hymns"]) {
       const row = page.locator(`[data-offline="${s}"]`);
       await row.waitFor();
-      await page.waitForFunction((k) => !document.querySelector(`[data-offline="${k}"] .animate-pulse`), s, { timeout: 15000 });
+      await page.waitForFunction((k) => !document.querySelector(`[data-offline="${k}"] .skeleton`), s, { timeout: 15000 });
     }
     const row = page.locator('[data-offline="bible"]');
     await row.getByRole("button").click();
@@ -275,7 +275,7 @@ const FLOWS = {
       await r.continue().catch(() => {});
     });
     await page.goto(`${BASE}/bible`, { waitUntil: "domcontentloaded" });
-    await page.locator("[data-skeleton], .animate-pulse").first().waitFor({ timeout: 8000 });
+    await page.locator("main .skeleton").first().waitFor({ timeout: 8000 });
     await page.locator("#verse-1").waitFor({ timeout: 30000 });
     await page.waitForTimeout(500);
     const shift = await page.evaluate(() => window.shift);

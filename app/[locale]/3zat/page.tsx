@@ -16,7 +16,7 @@ export default function W3zat() {
       <PageHeader title={t("pageTitle")} subtitle={t("subtitle")} width="md" />
       <PageShell width="md">
         <SurfaceCard>
-        <Accordion type="single" collapsible>
+        <Accordion type="single" collapsible defaultValue="dawood">
           <AccordionItem value="dawood">
             <AccordionTrigger>{t('dawoodSection')}</AccordionTrigger>
             <AccordionContent>

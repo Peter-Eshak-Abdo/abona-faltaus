@@ -58,7 +58,7 @@ export function FontSizeRow() {
     <SettingRow wide label={t("fontSize")} hint={t("fontSizeHint")}>
       <div className="flex items-center gap-3">
         <span aria-hidden className="text-sm font-bold">
-          أ
+          {t("letter")}
         </span>
         <input
           type="range"
@@ -72,7 +72,7 @@ export function FontSizeRow() {
           className="h-11 min-w-0 flex-1 cursor-pointer accent-primary"
         />
         <span aria-hidden className="text-2xl font-bold">
-          أ
+          {t("letter")}
         </span>
         <output className="w-14 text-center text-sm font-bold tabular-nums text-primary-readable" dir="ltr">
           {percent}

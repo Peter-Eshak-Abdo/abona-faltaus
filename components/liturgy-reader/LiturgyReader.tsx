@@ -77,13 +77,13 @@ function TopBar({ kind, actions }: { kind: BookKind; actions?: React.ReactNode }
     <header data-page-header className="sticky top-0 z-40 h-[var(--lr-bar)] border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85 print:hidden">
       <div className="mx-auto flex h-full max-w-[1320px] items-center gap-1 px-2 sm:gap-2 sm:px-4">
         <BackButton title={t("back")} />
-        <nav aria-label={t("book")} className="flex rounded-full bg-muted p-1">
+        <nav aria-label={t("book")} className="flex min-w-0 rounded-full bg-muted p-1">
           {(["mass", "tasbeha"] as const).map((k) => (
             <Link
               key={k}
               href={BOOK_HREF[k]}
               aria-current={k === kind ? "page" : undefined}
-              className="grid min-h-9 place-items-center rounded-full px-3 text-sm font-bold text-muted-foreground aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-4"
+              className="grid min-h-9 place-items-center rounded-full px-1.5 text-sm min-[360px]:px-3 font-bold text-muted-foreground aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground sm:px-4"
             >
               {t(`books.${k}`)}
             </Link>

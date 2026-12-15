@@ -43,6 +43,7 @@ export const TITLES_MAP: Record<string, string> = {
   offertory: "صلاة الصلح",
   commemoration: "مجمع القديسين",
   doxologies: "الذكصولوجيات",
+  fractions: "صلوات القسمة",
   reconciliation: "صلاة الصلح",
   anaphora: "الأنافورا (القداس)",
   agios: "أجيوس",
