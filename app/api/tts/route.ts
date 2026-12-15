@@ -107,7 +107,7 @@ export async function POST(req: NextRequest) {
         break;
       } catch (err) {
         const reason = errorMessage(err);
-        console.warn(`[tts] voice ${v} failed`, reason);
+        console.warn("[tts] voice failed:", v, reason);
         if (/\b403\b/.test(reason)) break; // the service refused the client: another voice gets the same answer
       }
     }

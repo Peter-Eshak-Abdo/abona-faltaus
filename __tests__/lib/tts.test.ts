@@ -208,3 +208,16 @@ describe("audio coordinator (EC-06)", () => {
     expect(tts).not.toHaveBeenCalled();
   });
 });
+
+describe("hostile markup", () => {
+  it("drops script and style blocks, closed or not, whatever their case", () => {
+    expect(prepareTtsText("سلام <SCRIPT>alert(1)</script> لكم <style>p{}</style> جميعا").replace(/\s+/g, " ")).toMatch(/سلام لكم جميعا/);
+    expect(prepareTtsText("سلام <style>لكم")).toMatch(/سلام\s+لكم/);
+  });
+
+  it.each(["<style", "<script>", "<", "[", "![", "`", "```", "**a", "_a", "<br ", "1", " ", "\n", "(1"])("stays fast on thousands of %s", (piece) => {
+    const started = performance.now();
+    prepareTtsText(piece.repeat(Math.ceil(40_000 / piece.length)));
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});

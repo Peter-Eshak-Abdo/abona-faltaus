@@ -8,24 +8,38 @@ export const TTS_MAX_TOTAL = 20_000; // one "Listen" (a full reading); longer te
 const INVISIBLE = /[​-‏‪-‮⁠-⁩﻿­ـ]/g;
 const EMOJI = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}️⃣]/gu;
 
+/** Cuts <tag>…</tag> blocks with their content. A plain scan: a lazy regex is quadratic on many unclosed tags. */
+function dropBlocks(input: string, tag: string): string {
+  const lower = input.toLowerCase();
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const open = lower.indexOf(`<${tag}`, from);
+    const close = open < 0 ? -1 : lower.indexOf(`</${tag}>`, open);
+    if (close < 0) return out + input.slice(from);
+    out += `${input.slice(from, open)} `;
+    from = close + tag.length + 3;
+  }
+}
+
 /** Removes HTML tags/entities and Markdown syntax, keeping the words (and the تشكيل). */
 export function stripMarkup(input: string): string {
-  return (input ?? "")
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
-    .replace(/<br\s*\/?>|<\/(p|div|li|h[1-6])>/gi, ". ")
-    .replace(/<[^>]*>/g, " ")
+  // Every repetition below is bounded, so hostile text cannot make a pattern rescan the whole input.
+  return dropBlocks(dropBlocks(input ?? "", "script"), "style")
+    .replace(/<br\s{0,9}\/?>|<\/(p|div|li|h[1-6])>/gi, ". ")
+    .replace(/<[^<>]{0,2000}>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')
     .replace(/&#39;|&apos;/g, "'")
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`([^`]*)`/g, "$1")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
+    .replace(/```[^`]{0,5000}```/g, " ")
+    .replace(/`([^`]{0,1000})`/g, "$1")
+    .replace(/!\[[^[\]]{0,500}\]\([^()]{0,1000}\)/g, " ")
+    .replace(/\[([^[\]]{1,500})\]\([^()]{0,1000}\)/g, "$1")
     .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+[.)])\s+/gm, "")
-    .replace(/(\*\*|__|\*|_|~~)(?=\S)([\s\S]*?\S)\1/g, "$2")
+    .replace(/(\*\*|__|\*|_|~~)(?=\S)([\s\S]{0,500}?\S)\1/g, "$2")
     .replace(/https?:\/\/\S+/g, " ");
 }
 
@@ -40,18 +54,17 @@ function asciiDigits(s: string): string {
  */
 export function prepareTtsText(input: string): string {
   let s = stripMarkup(input).normalize("NFC").replace(INVISIBLE, "").replace(EMOJI, " ");
-  s = asciiDigits(s);
+  s = asciiDigits(s).replace(/\s+/g, " ");
   // "(3: 16)" / "3:16-18" after a book name → spoken chapter and verse.
-  s = s.replace(/(\d+)\s*[:：]\s*(\d+)(?:\s*[-–]\s*(\d+))?/g, (_, c, v, e) =>
+  s = s.replace(/(?<!\d)(\d{1,3}) ?[:：] ?(\d{1,3})(?: ?[-–] ?(\d{1,3}))?/g, (_, c, v, e) =>
     e ? `، الأصحاح ${c}، الآيات من ${v} إلى ${e}` : `، الأصحاح ${c}، الآية ${v}`,
   );
   // Verse numbers inside a passage: "(12)" or "[12]" or a number glued to the start of a verse.
-  s = s.replace(/[([{]\s*\d{1,3}\s*[)\]}]/g, " ").replace(/(^|[.؛:]\s*)\d{1,3}\s+(?=[ء-ي])/g, "$1");
+  s = s.replace(/[([{] ?\d{1,3} ?[)\]}]/g, " ").replace(/(^|[.؛:] ?)\d{1,3} (?=[ء-ي])/g, "$1");
   s = s.replace(/[()[\]{}«»"“”*_#|\\/<>=~^]/g, " ");
   s = s.replace(/,/g, "،").replace(/;/g, "؛").replace(/\?/g, "؟");
   s = s.replace(/([.،؛؟!:])\1+/g, "$1").replace(/\.{2,}|…/g, ".");
-  s = s.replace(/\s+([.،؛؟!:])/g, "$1");
-  return s.replace(/\s+/g, " ").trim();
+  return s.replace(/\s+/g, " ").replace(/ ([.،؛؟!:])/g, "$1").trim();
 }
 
 /** True when there is something to say (punctuation, symbols or whitespace alone are not). */
