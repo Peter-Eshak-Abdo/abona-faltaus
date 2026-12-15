@@ -1,7 +1,9 @@
 "use client";
+import { copyWithToast } from "@/lib/share";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { useState } from "react";
 import { useStoredState } from "@/lib/use-stored-state";
-import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { FaBookOpen, FaPlus, FaCopy, FaEdit, FaTrash, FaCheck, FaTimes, FaArrowLeft } from "react-icons/fa";
 import BackButton from "@/components/navigation/BackButton";
@@ -10,6 +12,7 @@ type DayHistory = { code: string; title: string };
 const NO_HISTORY: DayHistory[] = [];
 
 export default function DayPortalPage() {
+  const tx = useTranslations("BibleUi");
   const router = useRouter();
   const [code, setCode] = useState("");
   const [title, setTitle] = useState("");
@@ -30,7 +33,7 @@ export default function DayPortalPage() {
   };
 
   const removeFromHistory = async (codeToRemove: string) => {
-    if (!confirm("هل أنت متأكد من حذف هذا اليوم؟ سيتم حذفه من قاعدة البيانات أيضاً.")) return;
+    if (!confirm(tx("deleteThisDayItWillBe"))) return;
 
     await supabase.from("meeting_days").delete().eq("code", codeToRemove);
 
@@ -41,13 +44,13 @@ export default function DayPortalPage() {
     if (code.length === 12) {
       const { data, error: dbError } = await supabase.from('meeting_days').select('title').eq('code', code).maybeSingle();
       if (dbError || !data) {
-        setError("الكود غير صحيح أو اليوم غير موجود");
+        setError(tx("theCodeIsWrongOrThe"));
         return;
       }
       saveHistory(code, data.title);
       router.push(`/bible/day/${code}`);
     } else {
-      setError("الكود يجب أن يكون 12 رقم");
+      setError(tx("theCodeMustHave12Digits"));
     }
   };
 
@@ -55,7 +58,7 @@ export default function DayPortalPage() {
 
   const handleCreateDay = async () => {
     if (!title.trim()) {
-      setError("يرجى كتابة اسم اليوم/الفقرة");
+      setError(tx("pleaseEnterAName"));
       return;
     }
     setIsCreating(true);
@@ -68,7 +71,7 @@ export default function DayPortalPage() {
       .insert([{ code: newCode, title, verses: [] }]);
 
     if (dbError) {
-      setError("حدث خطأ أثناء الإنشاء، حاول مرة أخرى.");
+      setError(tx("itCouldNotBeCreatedPlease"));
     } else {
       saveHistory(newCode, title);
       setCreatedDayInfo({ code: newCode, title });
@@ -78,8 +81,7 @@ export default function DayPortalPage() {
   };
 
   const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text);
-    alert("تم نسخ الكود: " + text);
+    void copyWithToast(text, tx("codeCopied", { code: text }));
   };
 
   const startEditing = (item: DayHistory) => {
@@ -107,25 +109,25 @@ export default function DayPortalPage() {
           <div className="flex flex-row">
             <FaBookOpen size={18} />
             <div className="flex flex-col">
-              <h1 className="text-2xl font-black text-start ps-2">فقرات الاجتماع</h1>
+              <h1 className="text-2xl font-black text-start ps-2">{tx("meetingVerses")}</h1>
               <span className="text-xs text-[#564243] flex items-center">
-                <p className="text-center text-zinc-500 mb-4 text-sm">اعرض الآيات بشكل كامل ورتبها لاجتماعك بسهولة.</p>
+                <p className="text-center text-zinc-500 dark:text-zinc-300 mb-4 text-sm">{tx("showVersesFullScreenAndArrange")}</p>
               </span>
             </div>
           </div>
         </div>
         <div className="flex gap-2 mb-4 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
           <button
-            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "enter" ? "bg-white dark:bg-zinc-700 shadow text-blue-600" : "text-zinc-500"}`}
+            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "enter" ? "bg-white dark:bg-zinc-700 shadow text-blue-600 dark:text-blue-300" : "text-zinc-500 dark:text-zinc-300"}`}
             onClick={() => { setMode("enter"); setError(""); }}
           >
-            الدخول بكود
+            {tx("openWithACode")}
           </button>
           <button
-            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "create" ? "bg-white dark:bg-zinc-700 shadow text-blue-600" : "text-zinc-500"}`}
+            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "create" ? "bg-white dark:bg-zinc-700 shadow text-blue-600 dark:text-blue-300" : "text-zinc-500 dark:text-zinc-300"}`}
             onClick={() => { setMode("create"); setError(""); }}
           >
-            إنشاء فقرة جديد
+            {tx("createNew")}
           </button>
         </div>
 
@@ -134,7 +136,7 @@ export default function DayPortalPage() {
         {mode === "enter" ? (
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-bold mb-2">كود الفقرة (12 رقم)</label>
+              <label className="block text-sm font-bold mb-2">{tx("code12Digits")}</label>
               <input
                 type="text"
                 maxLength={12}
@@ -149,7 +151,7 @@ export default function DayPortalPage() {
               onClick={handleEnterDay}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition shadow-lg shadow-blue-500/30"
             >
-              عرض الآيات
+              {tx("showVerses")}
             </button>
           </div>
         ) : (
@@ -157,7 +159,7 @@ export default function DayPortalPage() {
             {createdDayInfo && (
               <div className="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 p-2 rounded-2xl text-center space-y-2">
                 <p className="text-xs font-bold text-green-700 dark:text-green-300">
-                  🎉 تم إنشاء الفقرة "{createdDayInfo.title}" بنجاح!
+                  🎉 {tx("createdDay", { title: createdDayInfo.title })}
                 </p>
                 <div className="flex items-center justify-center gap-2">
                   <span className="font-mono font-black text-xl tracking-widest text-green-900 dark:text-green-200 bg-white dark:bg-zinc-800 px-4 py-4 rounded-xl border border-green-300 dark:border-green-700" dir="ltr">
@@ -166,28 +168,28 @@ export default function DayPortalPage() {
                   <button
                     onClick={() => copyToClipboard(createdDayInfo.code)}
                     className="p-4 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold"
-                    title="نسخ الكود"
+                    title={tx("copyCode")}
                   >
-                    نسخ
+                    {tx("copy")}
                   </button>
                 </div>
                 <button
                   onClick={() => router.push(`/bible/day/${createdDayInfo.code}`)}
                   className="text-xs text-blue-600 dark:text-blue-400 font-bold hover:underline block mx-auto"
                 >
-                  الانتقال لعرض الآيات ←
+                  {tx("goToTheVerses")}
                 </button>
               </div>
             )}
 
             <div>
-              <label className="block text-sm font-bold mb-4">اسم اليوم أو عنوان الفقرة</label>
+              <label className="block text-sm font-bold mb-4">{tx("dayNameOrTitle")}</label>
               <input
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 className="w-full p-4 border rounded-xl font-bold bg-zinc-50 dark:bg-zinc-800 dark:border-zinc-700 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
-                placeholder="مثال: اجتماع الشباب - المحبة"
+                placeholder={tx("eGYouthMeetingLove")}
               />
             </div>
             <button
@@ -195,7 +197,7 @@ export default function DayPortalPage() {
               disabled={isCreating}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition shadow-lg shadow-blue-500/30 flex items-center justify-center gap-4 text-sm"
             >
-              {isCreating ? "جاري الإنشاء..." : <><FaPlus /> إنشاء الكود</>}
+              {isCreating ? tx("creating") : <><FaPlus /> {tx("createCode")}</>}
             </button>
           </div>
         )}
@@ -203,7 +205,7 @@ export default function DayPortalPage() {
 
       {history.length > 0 && (
         <div className="max-w-md w-full bg-white dark:bg-zinc-900 p-4 rounded-3xl shadow border border-zinc-200 dark:border-zinc-800">
-          <h2 className="text-lg font-black mb-4">الفقرات السابقة</h2>
+          <h2 className="text-lg font-black mb-4">{tx("previous")}</h2>
           <div className="space-y-4">
             {history.map((item) => (
               <div key={item.code} className="bg-zinc-50 dark:bg-zinc-800 p-2 rounded-xl flex flex-col gap-2 border border-zinc-100 dark:border-zinc-700">
@@ -235,18 +237,18 @@ export default function DayPortalPage() {
                   <div className="flex justify-between items-center border-t border-zinc-200 dark:border-zinc-700 pt-2">
                     <button
                       onClick={() => router.push(`/bible/day/${item.code}`)}
-                      className="text-sm text-blue-600 font-bold flex items-center gap-1 hover:underline"
+                      className="text-sm text-blue-600 dark:text-blue-300 font-bold flex items-center gap-1 hover:underline"
                     >
-                      دخول <FaArrowLeft size={10} />
+                      {tx("open")} <FaArrowLeft aria-hidden size={10} className="ltr:rotate-180" />
                     </button>
                     <div className="flex gap-2">
-                      <button onClick={() => copyToClipboard(item.code)} className="p-2 text-zinc-500 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition" title="نسخ الكود">
+                      <button onClick={() => copyToClipboard(item.code)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition" title={tx("copyCode")}>
                         <FaCopy />
                       </button>
-                      <button onClick={() => startEditing(item)} className="p-2 text-zinc-500 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition" title="تعديل الاسم">
+                      <button onClick={() => startEditing(item)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition" title={tx("rename")}>
                         <FaEdit />
                       </button>
-                      <button onClick={() => removeFromHistory(item.code)} className="p-2 text-zinc-500 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition" title="حذف">
+                      <button onClick={() => removeFromHistory(item.code)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition" title={tx("delete")}>
                         <FaTrash />
                       </button>
                     </div>

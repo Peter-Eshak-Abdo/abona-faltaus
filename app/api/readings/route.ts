@@ -410,6 +410,7 @@ function buildReadings(gDate: Date, copticMonth: number, copticDay: number) {
 
   const response = {
     title: liturgicalContext.nameAr || "قراءات اليوم المبارك",
+    titleEn: liturgicalContext.nameEn,
     season: liturgicalContext.season || "annual",
     dayTune: liturgicalContext.tune || "annual",
     liturgicalContext,

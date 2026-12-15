@@ -1,8 +1,15 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import ReadingSkeleton from "@/components/ReadingSkeleton";
+import LoadFailed from "@/components/LoadFailed";
+import { copyWithToast } from "@/lib/share";
+import ArLabel from "@/components/ArLabel";
+import { Link } from "@/i18n/navigation";
+import { speak, stop as stopTts } from "@/lib/audio/tts-player";
+import { useTts } from "@/lib/audio/use-tts";
 
-import React, { useState, useEffect, useEffectEvent, useRef, useMemo } from "react";
+import React, { useRef, useState, useEffect, useEffectEvent, useMemo } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import {
   Flame,
@@ -36,6 +43,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { htmlToPlainText } from "@/lib/strip-tags";
 import { egyptToday } from "@/lib/egypt-date";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 interface SynaxariumStory {
   id: string;
@@ -50,6 +58,7 @@ interface SynaxariumStory {
 }
 
 export default function SynaxariumPage() {
+  const tx = useTranslations("SynaxariumUi");
   const t = useTranslations("Synaxarium");
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
@@ -79,18 +88,26 @@ export default function SynaxariumPage() {
   // Data & loading
   const [stories, setStories] = useState<SynaxariumStory[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const latestRequest = useRef(0);
+  const [failed, setFailed] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
 
   // Font size & audio & bookmarks
   const [fontSize, setFontSize] = useState<number>(18);
   const [bookmarkedIds, setBookmarkedIds] = useState<Record<string, boolean>>({});
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
+  // Read-aloud uses the shared player (chunked neural voice, offline cache, one sound at a time).
+  const tts = useTts();
+  const ttsActive = tts.key?.startsWith("synax:") ? tts.key.slice(6) : null;
+  const playingId = ttsActive && (tts.status === "playing" || tts.status === "paused") ? ttsActive : null;
+  const audioLoadingId = ttsActive && tts.status === "loading" ? ttsActive : null;
+  const ttsFailed = ttsActive !== null && tts.status === "error";
+  useEffect(() => {
+    if (ttsFailed) toast.error(tx("audioIsNotAvailableRightNow"));
+  }, [ttsFailed, tx]);
 
   // Selected story for expanded reading modal / detail view
   const [activeModalStory, setActiveModalStory] = useState<SynaxariumStory | null>(null);
+  const storyDialogRef = useModalA11y(() => setActiveModalStory(null), tx("aSynaxariumStory"));
 
   useEffect(() => {
     const savedSize = localStorage.getItem("synaxarium-font-size");
@@ -117,78 +134,35 @@ export default function SynaxariumPage() {
       const updated = { ...prev, [id]: !prev[id] };
       localStorage.setItem("synaxarium-bookmarks", JSON.stringify(updated));
       if (updated[id]) {
-        toast.success(`تم حفظ "${title}" في المفضلة`);
+        toast.success(tx("savedTitle", { title }));
       } else {
-        toast.info(`تمت الإزالة من المفضلة`);
+        toast.info(tx("removed"));
       }
       return updated;
     });
   };
 
-  const stopAudio = () => {
-    try {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.removeAttribute("src");
-        audioRef.current.load();
-      }
-    } catch { }
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current); // the narration blob is no longer referenced
-      audioUrlRef.current = null;
-    }
-    setPlayingId(null);
-    setAudioLoadingId(null);
-  };
+  const stopAudio = () => stopTts();
 
-  const playStoryNarration = async (id: string, text: string) => {
-    if (playingId === id) {
-      stopAudio();
+  const playStoryNarration = (id: string, text: string) => {
+    if (playingId === id || audioLoadingId === id) {
+      stopTts();
       return;
     }
-
-    stopAudio();
-    setAudioLoadingId(id);
-
-    try {
-      // Strip HTML delimiters for TTS to avoid incomplete multi-character sanitization
-      const cleanText = (text || "").replace(/[<>]/g, "").trim();
-      if (!cleanText) {
-        toast.error("لا يوجد نص متاح للقراءة الصوتية");
-        return;
-      }
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: cleanText.substring(0, 3000) }),
-      });
-
-      if (!res.ok) throw new Error("تعذر توليد الصوت");
-
-      const blob = await res.blob();
-      if (blob.size === 0) throw new Error("تعذر توليد الصوت");
-      const url = URL.createObjectURL(blob);
-      audioUrlRef.current = url;
-
-      if (audioRef.current) {
-        audioRef.current.src = url;
-        audioRef.current.onended = () => stopAudio();
-        await audioRef.current.play().catch(() => {
-          stopAudio();
-        });
-        setPlayingId(id);
-      }
-    } catch {
-      toast.error("تعذر تشغيل الصوت حالياً");
-      stopAudio();
-    } finally {
-      setAudioLoadingId(null);
+    if (!text?.trim()) {
+      toast.error(tx("thereIsNoTextToRead"));
+      return;
     }
+    speak(text, { key: `synax:${id}` });
   };
 
   const fetchStories = async () => {
+    const request = ++latestRequest.current; // only the last request may write to the screen
+    const isLatest = () => request === latestRequest.current;
+    setFailed(false);
     setLoading(true);
     stopAudio();
+    let shown = false; // a saved copy is on the screen
 
     try {
       const params = new URLSearchParams();
@@ -211,27 +185,31 @@ export default function SynaxariumPage() {
           if (parsed.stories && parsed.stories.length > 0) {
             setStories(parsed.stories);
             setTotalCount(parsed.total || parsed.stories.length);
+            shown = true;
             setLoading(false);
           }
         } catch {}
       }
 
-      const res = await fetch(`/api/synaxarium?${params.toString()}`);
+      const res = await fetchWithTimeout(`/api/synaxarium?${params.toString()}`);
+      if (!isLatest()) return;
       if (res.ok) {
         const json = await res.json();
+        if (!isLatest()) return;
         setStories(json.stories || []);
         setTotalCount(json.total || 0);
         try {
           localStorage.setItem(cacheKey, JSON.stringify({ stories: json.stories || [], total: json.total || 0 }));
         } catch {}
-      } else if (!cached) {
+      } else if (!shown) {
         setStories([]);
         setTotalCount(0);
+        setFailed(true);
       }
-    } catch (err) {
-      console.error("Synaxarium fetch error:", err);
+    } catch {
+      if (isLatest() && !shown) setFailed(true);
     } finally {
-      setLoading(false);
+      if (isLatest()) setLoading(false);
     }
   };
 
@@ -286,7 +264,6 @@ export default function SynaxariumPage() {
 
   return (
     <div className="min-h-screen pb-4 bg-stone-50/60 dark:bg-zinc-950 text-stone-900 dark:text-zinc-100" dir={isRtl ? "rtl" : "ltr"}>
-      <audio ref={audioRef} className="hidden" />
 
       {/* Sticky Hero Bar */}
       <div className="border-b border-amber-900/10 dark:border-amber-500/10 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md sticky top-0 z-30 shadow-xs">
@@ -305,7 +282,7 @@ export default function SynaxariumPage() {
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-bold text-amber-950 dark:text-amber-400">{t("title")}</h1>
                 <Badge variant="outline" className="text-amber-800 border-amber-700/30 dark:text-amber-300 text-xs font-semibold px-2">
-                  {locale === "en" ? todayCoptic.formattedEn : todayCoptic.formattedAr}
+                  {locale === "ar" ? todayCoptic.formattedAr : todayCoptic.formattedEn}
                 </Badge>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -313,7 +290,7 @@ export default function SynaxariumPage() {
                   {t("subtitle")}
                 </p>
                 <Badge variant="outline" className="bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/60 text-[10px] font-bold">
-                  إصدار دير السريان العامر الكامل
+                  {tx("completeEditionOfTheSyrianMonastery")}
                 </Badge>
               </div>
             </div>
@@ -388,7 +365,7 @@ export default function SynaxariumPage() {
                 type="submit"
                 className="bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold px-4 h-8"
               >
-                بحث
+                {tx("search")}
               </Button>
             </form>
 
@@ -397,7 +374,7 @@ export default function SynaxariumPage() {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-stone-600 dark:text-zinc-400">{t("copticMonths")}</span>
                 <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-400">
-                  {locale === "en" ? currentMonthMeta.nameEn : locale === "cop" ? currentMonthMeta.nameCop : currentMonthMeta.nameAr}
+                  {locale === "en" ? currentMonthMeta.nameEn : locale === "cop" ? <span lang="cop" dir="ltr">{currentMonthMeta.nameCop}</span> : currentMonthMeta.nameAr}
                 </span>
               </div>
 
@@ -417,7 +394,7 @@ export default function SynaxariumPage() {
                         : "bg-stone-50 dark:bg-zinc-800/60 text-stone-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:bg-stone-100"
                     )}
                   >
-                    {locale === "en" ? m.nameEn : locale === "cop" ? m.nameCop : m.nameAr}
+                    {locale === "en" ? m.nameEn : locale === "cop" ? <span lang="cop" dir="ltr">{m.nameCop}</span> : m.nameAr}
                   </button>
                 ))}
               </div>
@@ -428,7 +405,7 @@ export default function SynaxariumPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-bold text-stone-600 dark:text-zinc-400">
-                    {t("copticDays", { month: locale === "en" ? currentMonthMeta.nameEn : currentMonthMeta.nameAr })}
+                    {t("copticDays", { month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
@@ -436,14 +413,14 @@ export default function SynaxariumPage() {
                       className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-800 rounded text-stone-600 dark:text-zinc-300"
                       title="Previous Day"
                     >
-                      <ChevronRight className="w-10 h-10" />
+                      <ChevronRight className="ltr:rotate-180 w-10 h-10" />
                     </button>
                     <button
                       onClick={handleNextDay}
                       className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-800 rounded text-stone-600 dark:text-zinc-300"
                       title="Next Day"
                     >
-                      <ChevronLeft className="w-10 h-10" />
+                      <ChevronLeft className="ltr:rotate-180 w-10 h-10" />
                     </button>
                   </div>
                 </div>
@@ -518,21 +495,20 @@ export default function SynaxariumPage() {
               {searchQuery ? (
                 <span>{t("searchResults", { query: searchQuery })}</span>
               ) : viewMode === "month" ? (
-                <span>{t("monthCommemorations", { month: locale === "en" ? currentMonthMeta.nameEn : currentMonthMeta.nameAr })}</span>
+                <span>{t("monthCommemorations", { month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}</span>
               ) : (
-                <span>{t("dayCommemorations", { day: selectedDay, month: locale === "en" ? currentMonthMeta.nameEn : currentMonthMeta.nameAr })}</span>
+                <span>{t("dayCommemorations", { day: selectedDay, month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}</span>
               )}
             </h2>
-            <p className="text-xs text-stone-500">{t("foundCount", { count: totalCount })}</p>
+            <p className="text-xs text-stone-500 dark:text-stone-300">{t("foundCount", { count: totalCount })}</p>
           </div>
         </div>
 
         {/* Stories List */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-8 gap-4">
-            <Loader2 className="w-20 h-20 animate-spin text-amber-600" />
-            <p className="text-sm font-bold text-stone-500">{t("loadingStories")}</p>
-          </div>
+          <ReadingSkeleton label={t("loadingStories")} />
+        ) : failed ? (
+          <LoadFailed onRetry={() => void fetchStories()} />
         ) : stories.length > 0 ? (
           <div className="space-y-2">
             {stories.map((story) => (
@@ -556,7 +532,7 @@ export default function SynaxariumPage() {
               <h3 className="text-lg font-bold text-stone-700 dark:text-zinc-200">
                 {t("noStoriesFound")}
               </h3>
-              <p className="text-xs text-stone-500 max-w-md mx-auto leading-relaxed">
+              <p className="text-xs text-stone-500 dark:text-stone-300 max-w-md mx-auto leading-relaxed">
                 {t("noStoriesHint")}
               </p>
             </div>
@@ -575,7 +551,7 @@ export default function SynaxariumPage() {
                 onClick={fetchStories}
                 className="rounded-xl text-xs font-bold"
               >
-                {t("refresh") || "إعادة المحاولة"}
+                {t("refresh") || tx("tryAgain")}
               </Button>
             </div>
           </div>
@@ -584,7 +560,7 @@ export default function SynaxariumPage() {
 
       {/* Full Story Dialog / Expanded View */}
       {activeModalStory && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
+        <div ref={storyDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
           <div
             className="bg-white dark:bg-zinc-900 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-amber-900/20 overflow-hidden"
             dir={isRtl ? "rtl" : "ltr"}
@@ -593,17 +569,17 @@ export default function SynaxariumPage() {
               <div className="flex items-center gap-2">
                 <Flame className="w-10 h-10 text-red-500" />
                 <div>
-                  <h3 className="text-sm font-bold text-amber-950 dark:text-amber-300">
+                  <h3 lang="ar" dir="auto" className="text-sm font-bold text-amber-950 dark:text-amber-300">
                     {activeModalStory.titleAr || activeModalStory.titleEn}
                   </h3>
                   <Badge variant="outline" className="text-[10px] text-amber-800 border-amber-700/30">
-                    {activeModalStory.day} {activeModalStory.monthNameAr}
+                    {activeModalStory.day} <ArLabel>{activeModalStory.monthNameAr}</ArLabel>
                   </Badge>
                 </div>
               </div>
               <button
                 onClick={() => setActiveModalStory(null)}
-                className="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-zinc-700 text-stone-500"
+                className="p-2 rounded-full hover:bg-stone-200 dark:hover:bg-zinc-700 text-stone-500 dark:text-stone-300"
               >
                 <X className="w-10 h-10" />
               </button>
@@ -613,6 +589,7 @@ export default function SynaxariumPage() {
               <div
                 className="text-stone-800 dark:text-zinc-200 leading-relaxed font-serif text-justify"
                 style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.9}px` }}
+                lang="ar" dir="auto"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(activeModalStory.textAr || activeModalStory.textEn) }}
               />
             </div>
@@ -640,7 +617,7 @@ export default function SynaxariumPage() {
                 onClick={() => setActiveModalStory(null)}
                 className="bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold"
               >
-                {t("categories.all") === "All" ? "Close" : "إغلاق"}
+                {t("categories.all") === "All" ? "Close" : tx("close")}
               </Button>
             </div>
           </div>
@@ -673,11 +650,10 @@ function StoryCard({
   const [copied, setCopied] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
     const clean = htmlToPlainText(story.textAr || story.textEn);
-    navigator.clipboard.writeText(`${story.titleAr || story.titleEn}\n\n${clean}`);
+    if (!(await copyWithToast(`${story.titleAr || story.titleEn}\n\n${clean}`, t("copySuccess")))) return;
     setCopied(true);
-    toast.success(t("copySuccess"));
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -688,11 +664,11 @@ function StoryCard({
           <div className="w-10 h-10 rounded-lg bg-amber-700/10 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 font-bold text-[10px]">
             {story.day}
           </div>
-          <CardTitle className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-400 truncate">
+          <CardTitle lang="ar" dir="auto" className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-400 truncate">
             {story.titleAr || story.titleEn}
           </CardTitle>
           <Badge variant="outline" className="text-[10px] hidden sm:inline-flex border-amber-700/30 text-amber-800 dark:text-amber-300">
-            {story.monthNameAr}
+            <ArLabel>{story.monthNameAr}</ArLabel>
           </Badge>
         </div>
 
@@ -704,7 +680,7 @@ function StoryCard({
             disabled={isLoadingAudio}
             className={cn(
               "h-8 w-8 px-2 rounded-lg",
-              isPlaying ? "text-amber-700 bg-amber-100 dark:bg-amber-950/60" : "text-stone-500"
+              isPlaying ? "text-amber-700 bg-amber-100 dark:bg-amber-950/60" : "text-stone-500 dark:text-stone-300"
             )}
             title={isPlaying ? t("stopAudio") : t("listen")}
           >
@@ -721,7 +697,7 @@ function StoryCard({
           <Button
             variant="ghost"
             onClick={handleCopy}
-            className="h-8 w-8 px-2 rounded-lg text-stone-500"
+            className="h-8 w-8 px-2 rounded-lg text-stone-500 dark:text-stone-300"
             title={t("copySuccess")}
           >
             {copied ? <Check className=" text-green-600" size={14} /> : <Copy className="" size={14} />}
@@ -749,6 +725,7 @@ function StoryCard({
             !expanded && "line-clamp-4"
           )}
           style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.8}px` }}
+          lang="ar" dir="auto"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(story.textAr || story.textEn) }}
         />
 

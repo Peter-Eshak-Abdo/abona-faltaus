@@ -1,7 +1,8 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
 
+import { Link } from "@/i18n/navigation";
 import React, { useState, useMemo } from "react";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import {
   Calendar as CalendarIcon,
@@ -25,18 +26,21 @@ import {
 } from "@/lib/coptic-calendar-5years";
 import { cn } from "@/lib/utils";
 import { egyptIsoDate } from "@/lib/egypt-date";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 const YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
-const MONTH_NAMES_AR = [
-  "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
-  "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"
-];
 
 export default function CopticCalendarPage() {
+  const tx = useTranslations("CalendarUi");
+  const ar = useLocale() === "ar";
+  const monthName = (m: number) => new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { month: "long" }).format(new Date(2026, m, 1));
+  const weekday = (d: { dayOfWeekAr: string; dayOfWeekEn: string }) => (ar ? d.dayOfWeekAr : d.dayOfWeekEn);
+  const copticMonth = (d: { copticDate: { monthNameAr: string; monthNameEn: string } }) => (ar ? d.copticDate.monthNameAr : d.copticDate.monthNameEn);
   const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
   const [viewMode, setViewMode] = useState<"monthly" | "timeline">("monthly");
   const [activeDay, setActiveDay] = useState<CalendarDayInfo | null>(null);
+  const dayDialogRef = useModalA11y(() => setActiveDay(null), tx("dayDetails"));
 
   // Month days
   const monthDays = useMemo(() => {
@@ -73,38 +77,38 @@ export default function CopticCalendarPage() {
   const getFeastBadge = (type: FeastType) => {
     switch (type) {
       case "major_lord":
-        return <Badge className="bg-amber-600 text-white font-bold text-[10px]"><Crown className="w-12 h-12 me-4 inline" /> عيد سيدي كبير</Badge>;
+        return <Badge className="bg-amber-600 text-white font-bold text-[10px]"><Crown className="w-12 h-12 me-4 inline" /> {tx("majorFeastOfTheLord")}</Badge>;
       case "minor_lord":
-        return <Badge className="bg-amber-500/80 text-white font-bold text-[10px]"><Sparkles className="w-12 h-12 me-4 inline" /> عيد سيدي صغير</Badge>;
+        return <Badge className="bg-amber-500/80 text-white font-bold text-[10px]"><Sparkles className="w-12 h-12 me-4 inline" /> {tx("minorFeastOfTheLord")}</Badge>;
       case "virgin_mary":
-        return <Badge className="bg-blue-600 text-white font-bold text-[10px]"><Heart className="w-12 h-12 me-4 inline" /> والدة الإله</Badge>;
+        return <Badge className="bg-blue-600 text-white font-bold text-[10px]"><Heart className="w-12 h-12 me-4 inline" /> {tx("feastOfTheTheotokos")}</Badge>;
       case "fast":
-        return <Badge className="bg-purple-700 text-white font-bold text-[10px]"><Flame className="w-12 h-12 me-4 inline" /> صوم مقدس</Badge>;
+        return <Badge className="bg-purple-700 text-white font-bold text-[10px]"><Flame className="w-12 h-12 me-4 inline" /> {tx("holyFast")}</Badge>;
       default:
         return null;
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 pb-8" dir="rtl">
+    <div className="min-h-screen bg-[#FAF9F5] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 pb-8">
       {/* Header */}
       <header className="border-b border-[#EBE9E0] dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-4">
             <BackButton />
             <div>
               <h1 className="text-lg md:text-xl font-black text-[#4A0012] dark:text-amber-400 flex items-center gap-4">
                 <CalendarIcon className="w-20 h-20" />
-                التقويم القبطي الأرثوذكسي الشامل
+                {tx("copticOrthodoxCalendar")}
               </h1>
               <p className="text-xs text-stone-600 dark:text-neutral-400">
-                الأعياد، الأصوام، والطقوس الكنسية للأعوام 2025 — 2030م (1742 — 1746 للشهداء)
+                {tx("feastsFastsAndRitesFor2025")}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="bg-stone-100 dark:bg-neutral-800 p-4 rounded-xl flex items-center gap-4 border border-stone-200 dark:border-neutral-700">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-stone-100 dark:bg-neutral-800 p-2 sm:p-4 rounded-xl flex flex-wrap items-center gap-2 sm:gap-4 border border-stone-200 dark:border-neutral-700">
               <button
                 onClick={() => setViewMode("monthly")}
                 className={cn(
@@ -114,7 +118,7 @@ export default function CopticCalendarPage() {
                     : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
                 )}
               >
-                عرض شهري
+                {tx("monthView")}
               </button>
               <button
                 onClick={() => setViewMode("timeline")}
@@ -125,7 +129,7 @@ export default function CopticCalendarPage() {
                     : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
                 )}
               >
-                أعياد 5 سنوات
+                {tx("feastsOf5Years")}
               </button>
             </div>
           </div>
@@ -135,7 +139,7 @@ export default function CopticCalendarPage() {
       <div data-page-main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
         {/* Quick Year Selector Bar */}
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-8 scrollbar-none">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {YEARS.map((yr) => (
               <button
                 key={yr}
@@ -147,7 +151,7 @@ export default function CopticCalendarPage() {
                     : "bg-white dark:bg-neutral-900 text-stone-700 dark:text-neutral-300 border-[#EBE9E0] dark:border-neutral-800 hover:bg-stone-50"
                 )}
               >
-                {yr}م <span className="text-[11px] opacity-75 font-medium">({yr - 284}ش)</span>
+                {yr} <span className="text-[11px] opacity-75 font-medium">({tx("am", { year: yr - 284 })})</span>
               </button>
             ))}
           </div>
@@ -158,14 +162,14 @@ export default function CopticCalendarPage() {
               className="px-4 py-2 text-xs font-bold bg-amber-500/10 text-amber-900 dark:text-amber-300 rounded-xl border border-amber-500/20 hover:bg-amber-500/20 transition flex items-center gap-2"
             >
               <Scroll className="w-16 h-16" />
-              <span>السنكسار</span>
+              <span>{tx("synaxarium")}</span>
             </Link>
             <Link
               href="/readings"
               className="px-4 py-2 text-xs font-bold bg-[#4A0012]/10 text-[#4A0012] dark:text-amber-300 rounded-xl border border-[#4A0012]/20 hover:bg-[#4A0012]/20 transition flex items-center gap-2"
             >
               <BookOpen className="w-16 h-16" />
-              <span>القطمارس</span>
+              <span>{tx("katameros")}</span>
             </Link>
           </div>
         </div>
@@ -178,28 +182,30 @@ export default function CopticCalendarPage() {
                 <Button
                   variant="outline"
                   onClick={handlePrevMonth}
-                  className="rounded-xl border-stone-200 dark:border-neutral-700"
+                  aria-label={tx("previousMonth")}
+                  className="min-h-11 min-w-11 shrink-0 rounded-xl border-stone-200 dark:border-neutral-700"
                 >
-                  <ChevronRight className="w-16 h-16 me-4" />
-                  الشهر السابق
+                  <ChevronRight className="ltr:rotate-180 w-16 h-16 sm:me-4" />
+                  <span className="hidden sm:inline">{tx("previousMonth")}</span>
                 </Button>
 
                 <div className="text-center">
                   <h2 className="text-xl font-black text-[#4A0012] dark:text-amber-400">
-                    {MONTH_NAMES_AR[selectedMonth - 1]} {selectedYear}
+                    {monthName(selectedMonth - 1)} {selectedYear}
                   </h2>
                   <p className="text-xs text-stone-600 dark:text-neutral-400 font-medium mt-2">
-                    الشهر {selectedMonth} من السنة الميلادية
+                    {tx("monthOfYear", { n: selectedMonth })}
                   </p>
                 </div>
 
                 <Button
                   variant="outline"
                   onClick={handleNextMonth}
-                  className="rounded-xl border-stone-200 dark:border-neutral-700"
+                  aria-label={tx("nextMonth")}
+                  className="min-h-11 min-w-11 shrink-0 rounded-xl border-stone-200 dark:border-neutral-700"
                 >
-                  الشهر التالي
-                  <ChevronLeft className="w-16 h-16 ms-4" />
+                  <span className="hidden sm:inline">{tx("nextMonth")}</span>
+                  <ChevronLeft className="ltr:rotate-180 w-16 h-16 sm:ms-4" />
                 </Button>
               </CardContent>
             </Card>
@@ -211,7 +217,14 @@ export default function CopticCalendarPage() {
                 return (
                   <div
                     key={day.dateStr}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setActiveDay(day)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      setActiveDay(day);
+                    }}
                     className={cn(
                       "p-2 rounded-2xl border transition cursor-pointer flex flex-col justify-between min-h-[140px]",
                       isToday
@@ -227,7 +240,7 @@ export default function CopticCalendarPage() {
                             {day.gregorianDate.getDate()}
                           </span>
                           <span className="text-xs font-bold text-stone-600 dark:text-neutral-400">
-                            {day.dayOfWeekAr}
+                            {weekday(day)}
                           </span>
                         </div>
 
@@ -236,13 +249,13 @@ export default function CopticCalendarPage() {
                           variant="secondary"
                           className="bg-amber-100 dark:bg-amber-950 text-amber-900 dark:text-amber-300 font-bold text-[11px] rounded-lg px-2"
                         >
-                          {day.copticDate.day} {day.copticDate.monthNameAr}
+                          {day.copticDate.day} {copticMonth(day)}
                         </Badge>
                       </div>
 
                       {/* Title & Feast */}
                       <h3 className="text-xs font-bold text-stone-800 dark:text-neutral-200 line-clamp-2 leading-relaxed">
-                        {day.titleAr}
+                        <span lang="ar">{day.titleAr}</span>
                       </h3>
                     </div>
 
@@ -258,21 +271,21 @@ export default function CopticCalendarPage() {
                         day.tune === "mourning" && "bg-neutral-800 text-white",
                         day.tune === "annual" && "bg-stone-100 text-stone-700 dark:bg-neutral-800 dark:text-neutral-300"
                       )}>
-                        {day.tuneNameAr}
+                        {tx(`tunes.${day.tune}`)}
                       </span>
 
                       {/* Fasting indicator */}
                       {day.isFastingDay ? (
                         <span className="flex items-center gap-4 text-purple-700 dark:text-purple-300 font-semibold text-[10px]">
                           <Flame className="w-12 h-12 text-purple-600" />
-                          {day.canEatFish ? "مسموح سمك" : "صوم انقطاعي"}
+                          {day.canEatFish ? tx("fishAllowed") : tx("strictFast")}
                         </span>
                       ) : day.isNonFastingPeriod ? (
                         <span className="text-amber-600 dark:text-amber-400 font-bold text-[10px]">
-                          فطار (خماسين)
+                          {tx("noFastHolyFifty")}
                         </span>
                       ) : (
-                        <span className="text-stone-400 text-[10px]">إفطار</span>
+                        <span className="text-stone-400 text-[10px]">{tx("noFast")}</span>
                       )}
                     </div>
                   </div>
@@ -288,7 +301,7 @@ export default function CopticCalendarPage() {
                 <CardHeader className="bg-[#4A0012]/5 dark:bg-neutral-800/50 border-b border-[#EBE9E0] dark:border-neutral-800 py-2 px-2">
                   <CardTitle className="text-lg font-black text-[#4A0012] dark:text-amber-400 flex items-center gap-8">
                     <Crown className="w-20 h-20 text-amber-500" />
-                    أعياد ومناسبات عام {yearGroup.year}م — ({yearGroup.year - 284} للشهداء)
+                    {tx("feastsOfYear", { year: yearGroup.year, am: yearGroup.year - 284 })}
                   </CardTitle>
                 </CardHeader>
 
@@ -305,19 +318,19 @@ export default function CopticCalendarPage() {
                             {evt.gregorianDate.getDate()}
                           </span>
                           <span className="block text-[11px] font-bold text-stone-600 dark:text-neutral-400">
-                            {MONTH_NAMES_AR[evt.gregorianDate.getMonth()]}
+                            {monthName(evt.gregorianDate.getMonth())}
                           </span>
                         </div>
 
                         <div>
                           <div className="flex items-center gap-2 mb-2">
                             <h4 className="text-sm font-bold text-stone-900 dark:text-white">
-                              {evt.titleAr}
+                              <span lang="ar">{evt.titleAr}</span>
                             </h4>
                             {getFeastBadge(evt.feastType)}
                           </div>
                           <p className="text-xs text-stone-600 dark:text-neutral-400">
-                            {evt.dayOfWeekAr} • {evt.copticDate.day} {evt.copticDate.monthNameAr} ({evt.copticDate.year} ش) • طقس {evt.tuneNameAr}
+                            {weekday(evt)} • {evt.copticDate.day} {copticMonth(evt)} ({tx("am", { year: evt.copticDate.year })}) • {tx("rite", { tune: tx(`tunes.${evt.tune}`) })}
                           </p>
                         </div>
                       </div>
@@ -325,10 +338,10 @@ export default function CopticCalendarPage() {
                       <div className="flex items-center gap-2 shrink-0">
                         {evt.isFastingDay && (
                           <Badge variant="outline" className="border-purple-300 text-purple-700 dark:text-purple-300 text-[10px]">
-                            {evt.fastingNoteAr || "صوم"}
+                            {evt.fastingNoteAr || tx("fast")}
                           </Badge>
                         )}
-                        <ChevronLeft className="w-16 h-16 text-stone-400" />
+                        <ChevronLeft className="ltr:rotate-180 w-16 h-16 text-stone-400" />
                       </div>
                     </div>
                   ))}
@@ -340,18 +353,18 @@ export default function CopticCalendarPage() {
 
         {/* Day Details Modal */}
         {activeDay && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+          <div ref={dayDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white dark:bg-neutral-900 rounded-2xl max-w-md w-full p-4 border border-[#EBE9E0] dark:border-neutral-800 shadow-2xl space-y-4">
               <div className="flex items-start justify-between">
                 <div>
                   <Badge className="bg-[#4A0012] text-amber-200 font-bold mb-4">
-                    {activeDay.dayOfWeekAr} {activeDay.gregorianDate.getDate()} {MONTH_NAMES_AR[activeDay.gregorianDate.getMonth()]} {activeDay.gregorianDate.getFullYear()}م
+                    {weekday(activeDay)} {activeDay.gregorianDate.getDate()} {monthName(activeDay.gregorianDate.getMonth())} {activeDay.gregorianDate.getFullYear()}
                   </Badge>
                   <h3 className="text-lg font-black text-[#4A0012] dark:text-amber-400 mt-4">
-                    {activeDay.titleAr}
+                    <span lang="ar">{activeDay.titleAr}</span>
                   </h3>
                   <p className="text-xs font-bold text-stone-600 dark:text-neutral-400">
-                    الموافق {activeDay.copticDate.day} {activeDay.copticDate.monthNameAr} ({activeDay.copticDate.year} للشهداء)
+                    {activeDay.copticDate.day} {copticMonth(activeDay)} {tx("am", { year: activeDay.copticDate.year })}
                   </p>
                 </div>
                 <button
@@ -364,23 +377,23 @@ export default function CopticCalendarPage() {
 
               <div className="space-y-2 py-2 border-y border-stone-100 dark:border-neutral-800 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-600 dark:text-neutral-400 font-medium">الطقس الكنسي:</span>
-                  <span className="font-bold text-amber-700 dark:text-amber-400">طقس {activeDay.tuneNameAr}</span>
+                  <span className="text-stone-600 dark:text-neutral-400 font-medium">{tx("rite")}</span>
+                  <span className="font-bold text-amber-700 dark:text-amber-400">{tx("rite", { tune: tx(`tunes.${activeDay.tune}`) })}</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-600 dark:text-neutral-400 font-medium">حالة الصوم:</span>
+                  <span className="text-stone-600 dark:text-neutral-400 font-medium">{tx("fasting")}</span>
                   <span className="font-bold">
                     {activeDay.isFastingDay ? (
-                      <span className="text-purple-700 dark:text-purple-300">{activeDay.fastingNoteAr || "صوم مقدس"}</span>
+                      <span className="text-purple-700 dark:text-purple-300">{activeDay.fastingNoteAr || tx("holyFast")}</span>
                     ) : activeDay.isNonFastingPeriod ? (
-                      <span className="text-amber-600">فترة إفطار وفرح (الخماسين)</span>
+                      <span className="text-amber-600">{tx("joyfulNoFastingHolyFiftyDays")}</span>
                     ) : (
-                      <span className="text-emerald-700">يوم إفطار عادي</span>
+                      <span className="text-emerald-700">{tx("regularNonFastingDay")}</span>
                     )}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-stone-600 dark:text-neutral-400 font-medium">الموسم:</span>
+                  <span className="text-stone-600 dark:text-neutral-400 font-medium">{tx("season")}</span>
                   <span className="font-bold text-stone-800 dark:text-neutral-200">{activeDay.seasonAr}</span>
                 </div>
               </div>
@@ -391,14 +404,14 @@ export default function CopticCalendarPage() {
                   className="w-full py-2 px-2 text-center text-xs font-bold rounded-xl bg-amber-600 text-white hover:bg-amber-700 transition flex items-center justify-center gap-2"
                 >
                   <Scroll className="w-14 h-14" />
-                  <span>سنكسار اليوم</span>
+                  <span>{tx("todaySSynaxarium")}</span>
                 </Link>
                 <Link
                   href={activeDay.readingsUrl}
                   className="w-full py-2 px-2 text-center text-xs font-bold rounded-xl bg-[#4A0012] text-white hover:bg-[#6B1124] transition flex items-center justify-center gap-2"
                 >
                   <BookOpen className="w-14 h-14" />
-                  <span>قطمارس اليوم</span>
+                  <span>{tx("todaySKatameros")}</span>
                 </Link>
               </div>
             </div>

@@ -16,6 +16,7 @@ export default function ClientLayoutAnimation({ children }: { children: ReactNod
     <AnimatePresence mode="wait" initial={false}>
       <motion.main
         id="main-content"
+        tabIndex={-1}
         key={pathname}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

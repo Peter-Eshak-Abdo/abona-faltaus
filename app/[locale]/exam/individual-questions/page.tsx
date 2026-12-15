@@ -1,4 +1,6 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
+import { useLocale, useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -36,8 +38,11 @@ const DEFAULT_STATS: UserStats = {
 };
 
 const TIERS = [1, 2, 3, 4, 5] as const;
+const ALL_CATEGORIES: string[] = QUIZ_CATEGORIES.map((c) => c.id);
 
 export default function IndividualQuestionsHub() {
+  const tx = useTranslations("ExamUi");
+  const locale = useLocale();
   const router = useRouter();
   const [userStats] = useStoredState<UserStats>("church_quiz_user_profile", DEFAULT_STATS);
   const [progress] = useStoredState<StageProgress>(STAGE_PROGRESS_KEY, EMPTY_STAGE_PROGRESS);
@@ -46,8 +51,9 @@ export default function IndividualQuestionsHub() {
   const shownTier = openTier ?? tierOfStage(nextStage);
 
   // Free practice (any subjects, one difficulty).
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(QUIZ_CATEGORIES.map((c) => c.id));
-  const [selectedLevel, setSelectedLevel] = useState<number>(1);
+  // Remembered, so Back from the exam finds the same choices.
+  const [selectedCategories, setSelectedCategories] = useStoredState<string[]>("practice_categories", ALL_CATEGORIES);
+  const [selectedLevel, setSelectedLevel] = useStoredState<number>("practice_level", 1);
   const [questionCounts, setQuestionCounts] = useState<QuestionCounts>({});
 
   useEffect(() => {
@@ -79,7 +85,7 @@ export default function IndividualQuestionsHub() {
   const percent = Math.round((progress.highestPassed / QUIZ_STAGE_COUNT) * 100);
 
   return (
-    <div className="min-h-screen bg-background p-4 font-sans text-foreground sm:p-8" dir="rtl">
+    <div className="min-h-screen bg-background p-4 font-sans text-foreground sm:p-8">
       <div className="mx-auto max-w-7xl space-y-6">
         {/* Navigation: a real link (router.back() re-entered the finished exam: back-button loop) */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border pb-4">
@@ -88,20 +94,20 @@ export default function IndividualQuestionsHub() {
               href="/exam"
               className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3 text-xs font-bold text-foreground transition hover:bg-muted"
             >
-              <ArrowRight size={16} />
-              <span>رجوع للمسابقات</span>
+              <ArrowRight size={16} className="ltr:rotate-180" />
+              <span>{tx("backToQuizzes")}</span>
             </Link>
             <h1 className="flex items-center gap-3 text-xl font-black sm:text-2xl">
               <Trophy className="text-primary-readable" size={24} />
-              مسابقة الفارس الأرثوذكسي الفردية
+              {tx("orthodoxKnightSoloQuiz")}
             </h1>
           </div>
           <div className="flex items-center gap-3 text-xs font-black">
             <span className="flex items-center gap-2 rounded-2xl bg-primary px-4 py-2 text-primary-foreground">
-              <Sparkles size={14} /> {userStats.totalScore} نقطة
+              <Sparkles size={14} /> {tx("pointsN", { n: userStats.totalScore })}
             </span>
             <span className="hidden items-center gap-2 rounded-2xl border border-border bg-card px-4 py-2 sm:flex">
-              {currentBadge.icon} {currentBadge.nameAr}
+              {currentBadge.icon} {locale === "ar" ? currentBadge.nameAr : currentBadge.nameEn}
             </span>
           </div>
         </div>
@@ -116,20 +122,18 @@ export default function IndividualQuestionsHub() {
           <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
             <div className="space-y-2 text-center md:text-start">
               <h2 id="knight-progress" className="text-2xl font-black">
-                رحلة الفارس: {QUIZ_STAGE_COUNT} مرحلة
+                {tx("journey", { count: QUIZ_STAGE_COUNT })}
               </h2>
               <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
-                خمس رتب من خادم مبتدئ إلى شماس كامل، في كل رتبة {STAGES_PER_TIER} مرحلة من 10 أسئلة. أجب على{" "}
-                {Math.round(STAGE_PASS_RATIO * 100)}% صح لتفتح المرحلة التالية. الأسئلة مأخوذة من الكتاب المقدس والسنكسار
-                والتقويم القبطي وتراث الكنيسة.
+                {tx("journeyInfo", { stages: STAGES_PER_TIER, need: Math.round(STAGE_PASS_RATIO * 100) })}
               </p>
             </div>
             <div className="w-full max-w-xs space-y-2">
               <div className="flex justify-between text-xs font-bold text-muted-foreground">
-                <span>اجتزت {progress.highestPassed} مرحلة</span>
+                <span>{tx("stagesPassed", { count: progress.highestPassed })}</span>
                 <span>{percent}%</span>
               </div>
-              <div className="h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label="تقدم المراحل">
+              <div className="h-3 overflow-hidden rounded-full bg-muted" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} aria-label={tx("stageProgress")}>
                 <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }} />
               </div>
               <button
@@ -138,7 +142,7 @@ export default function IndividualQuestionsHub() {
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-6 py-3 text-sm font-black text-primary-foreground shadow-md transition hover:opacity-90 active:scale-98"
                 data-testid="continue-stage"
               >
-                <Play size={16} /> {progress.highestPassed === 0 ? "ابدأ المرحلة الأولى" : `تابع: المرحلة ${nextStage}`}
+                <Play size={16} /> {progress.highestPassed === 0 ? tx("startStageOne") : tx("continueStage", { n: nextStage })}
               </button>
             </div>
           </div>
@@ -147,9 +151,9 @@ export default function IndividualQuestionsHub() {
         {/* Stage map */}
         <section className="space-y-3" aria-labelledby="stage-map">
           <h2 id="stage-map" className="flex items-center gap-2 text-lg font-black">
-            <Star size={18} className="text-primary-readable" /> خريطة المراحل
+            <Star size={18} className="text-primary-readable" /> {tx("stageMap")}
           </h2>
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="الرتب">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label={tx("ranks")}>
             {TIERS.map((tier) => {
               const badge = LEVEL_BADGES[tier - 1];
               const first = (tier - 1) * STAGES_PER_TIER + 1;
@@ -166,8 +170,8 @@ export default function IndividualQuestionsHub() {
                   }`}
                 >
                   <span>{badge.icon}</span>
-                  <span>{badge.nameAr}</span>
-                  {locked && <Lock size={12} aria-label="مغلقة" />}
+                  <span>{locale === "ar" ? badge.nameAr : badge.nameEn}</span>
+                  {locked && <Lock size={12} aria-label={tx("locked")} />}
                 </button>
               );
             })}
@@ -183,7 +187,7 @@ export default function IndividualQuestionsHub() {
                   type="button"
                   disabled={!unlocked}
                   onClick={() => startStage(stage)}
-                  aria-label={`المرحلة ${stage}${passed ? " (تم اجتيازها)" : unlocked ? "" : " (مغلقة)"}`}
+                  aria-label={`${tx("stageN", { n: stage })}${passed ? tx("passed") : unlocked ? "" : tx("locked2")}`}
                   className={`relative flex aspect-square flex-col items-center justify-center rounded-xl border text-sm font-black transition ${
                     passed
                       ? "border-primary bg-primary text-primary-foreground"
@@ -204,7 +208,7 @@ export default function IndividualQuestionsHub() {
         <section className="space-y-4 rounded-3xl border border-border bg-card p-6" aria-labelledby="practice">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="practice" className="flex items-center gap-2 text-lg font-black">
-              <Layers size={18} className="text-primary-readable" /> تدريب حر
+              <Layers size={18} className="text-primary-readable" /> {tx("freePractice")}
             </h2>
             <button
               type="button"
@@ -213,11 +217,11 @@ export default function IndividualQuestionsHub() {
               }
               className="min-h-8 px-1 text-xs font-bold text-primary-readable hover:underline"
             >
-              {selectedCategories.length === QUIZ_CATEGORIES.length ? "إلغاء التحديد" : "تحديد الكل"}
+              {selectedCategories.length === QUIZ_CATEGORIES.length ? tx("clearSelection") : tx("selectAll")}
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-2" aria-label="الصعوبة">
+          <div className="flex flex-wrap gap-2" aria-label={tx("difficulty2")}>
             {LEVEL_BADGES.map((badge) => (
               <button
                 key={badge.level}
@@ -228,7 +232,7 @@ export default function IndividualQuestionsHub() {
                   selectedLevel === badge.level ? "border-primary bg-primary text-primary-foreground" : "border-border bg-background hover:bg-muted"
                 }`}
               >
-                <span>{badge.icon}</span> {badge.nameAr.split(" ")[0]} ({badge.level})
+                <span>{badge.icon}</span> {(locale === "ar" ? badge.nameAr : badge.nameEn).split(" ")[0]} ({badge.level})
               </button>
             ))}
           </div>
@@ -250,11 +254,11 @@ export default function IndividualQuestionsHub() {
                   <span className="shrink-0 rounded-xl bg-muted p-3 text-2xl">{cat.icon}</span>
                   <span className="min-w-0 flex-1 space-y-1">
                     <span className="flex items-center justify-between">
-                      <span className="truncate text-sm font-bold">{cat.titleAr}</span>
+                      <span className="truncate text-sm font-bold">{locale === "ar" ? cat.titleAr : cat.titleEn}</span>
                       {isChecked && <CheckCircle2 size={16} className="text-primary-readable" />}
                     </span>
-                    <span className="line-clamp-2 block text-xs leading-relaxed text-muted-foreground">{cat.description}</span>
-                    {qCount !== undefined && <span className="block text-xs font-bold text-muted-foreground">{qCount} سؤال</span>}
+                    <span className="line-clamp-2 block text-xs leading-relaxed text-muted-foreground"><ArLabel>{cat.description}</ArLabel></span>
+                    {qCount !== undefined && <span className="block text-xs font-bold text-muted-foreground">{tx("questionsN", { count: qCount })}</span>}
                   </span>
                 </button>
               );
@@ -263,9 +267,9 @@ export default function IndividualQuestionsHub() {
 
           <div className="flex flex-col items-center justify-between gap-4 border-t border-border pt-4 sm:flex-row">
             <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-muted-foreground">
-              <span className="flex items-center gap-2"><Clock size={15} /> مؤقت لكل سؤال</span>
-              <span className="flex items-center gap-2"><Award size={15} /> نقاط تراكمية تُحفظ على جهازك</span>
-              <span className="flex items-center gap-2"><HelpCircle size={15} /> تلميحات وشرح بعد الإجابة</span>
+              <span className="flex items-center gap-2"><Clock size={15} /> {tx("aTimerForEveryQuestion")}</span>
+              <span className="flex items-center gap-2"><Award size={15} /> {tx("pointsSavedOnYourDevice")}</span>
+              <span className="flex items-center gap-2"><HelpCircle size={15} /> {tx("hintsAndAnExplanationAfterYou")}</span>
             </div>
             <button
               type="button"
@@ -273,7 +277,7 @@ export default function IndividualQuestionsHub() {
               disabled={selectedCategories.length === 0}
               className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary px-10 py-3 text-sm font-black text-primary-foreground shadow-md transition hover:opacity-90 active:scale-98 disabled:opacity-50 sm:w-auto"
             >
-              <Play size={16} /> ابدأ التدريب
+              <Play size={16} /> {tx("startPractice")}
             </button>
           </div>
         </section>

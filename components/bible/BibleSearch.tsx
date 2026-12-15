@@ -1,8 +1,10 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
 
 import { useState } from "react";
 import { FaTimes, FaSearch } from "react-icons/fa";
 import { useTranslations } from "next-intl";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 type VerseObj = { verse: number; text_plain: string; text_vocalized: string };
 type BookObj = { abbrev: string; name: string; chapters: VerseObj[][] };
@@ -29,6 +31,8 @@ const normalizeArabic = (text?: string | null) => {
 type SearchHit = { bookIdx: number; chapterIdx: number; verseNum: number; bookName: string; text: string };
 
 export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, onGoToVerse }: BibleSearchProps) {
+  const tx = useTranslations("BibleUi");
+  const dialogRef = useModalA11y(onClose, tx("searchTheBible"));
   const t = useTranslations('Bible');
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all"); // 'all', 'old', 'new'
@@ -73,7 +77,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2">
+    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2">
       <div className="bg-white dark:bg-zinc-900 w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
         {/* الهيدر */}
         <div className="flex justify-between items-center p-2 border-b dark:border-zinc-800">
@@ -122,7 +126,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, 
         {/* نتائج البحث */}
         <div className="flex-1 overflow-y-auto p-2 space-y-2">
           {!ready ? (
-            <p role="status" className="text-center text-zinc-500 py-4">جاري تجهيز البحث في الكتاب المقدس...</p>
+            <p role="status" className="text-center text-zinc-500 py-4">{tx("preparingBibleSearch")}</p>
           ) : isSearching ? (
             <p className="text-center text-zinc-500 py-4">{t('searchBtn')}...</p>
           ) : results.length > 0 ? (
@@ -136,7 +140,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, 
                 className="p-2 rounded-lg border dark:border-zinc-800 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer transition"
               >
                 <div className="text-sm font-bold text-blue-600">
-                  {res.bookName} {res.chapterIdx + 1} : {res.verseNum}
+                  <ArLabel>{res.bookName}</ArLabel> {res.chapterIdx + 1} : {res.verseNum}
                 </div>
                 <div className="text-base text-zinc-800 dark:text-zinc-200 mt-1">
                   {res.text}

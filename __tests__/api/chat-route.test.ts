@@ -166,6 +166,6 @@ test("a model out of quota is skipped on the next requests", async () => {
   });
   await (await POST(req("حصة 1 (اختبار 8)"))).text();
   await (await POST(req("حصة 2 (اختبار 8)"))).text();
-  expect(used).toEqual(["gemini-3.6-flash", "gemini-2.5-flash", "gemini-2.5-flash"]);
+  expect(used).toEqual(["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]);
   streamText.mockReset();
 });

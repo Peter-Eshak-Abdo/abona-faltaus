@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +37,7 @@ const sounds = [
 ];
 
 const AbDaodLam3yAltobaPlayer: React.FC = () => {
+  const tx = useTranslations("Misc");
   return (
     <div id="sec-abDaodLam3y-altoba" className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-12">
       {sounds
@@ -46,23 +48,23 @@ const AbDaodLam3yAltobaPlayer: React.FC = () => {
               <div className="flex justify-center items-center">
                 <audio controls is="x-audio" id={`abDaodLam3y-altoba-audio-${index}`}>
                   <source src={sound.src} type="audio/mpeg" />
-                  متصفحك لا يدعم ملفات الصوت.
+                  {tx("yourBrowserDoesNotSupportAudio")}
                 </audio>
               </div>
               <div className="text-left">
                 <p>
-                  <span className="font-bold">ابونا: </span>داؤد لمعي
+                  <span className="font-bold">{tx("speaker")} </span>داؤد لمعي
                 </p>
                 <p>
-                  <span className="font-bold">اسم الوعظة: </span>
+                  <span className="font-bold">{tx("sermon")} </span>
                   {sound.name}
                 </p>
                 <p>
-                  <span className="font-bold">تتحدث عن: </span>الصلاة
+                  <span className="font-bold">{tx("about")} </span>الصلاة
                 </p>
                 <div className="flex justify-between items-center">
                   <Button type="button" variant="outline" size="sm">
-                    تفاصيل
+                    {tx("details")}
                   </Button>
                   <small className="text-gray-500">{sound.duration}</small>
                 </div>

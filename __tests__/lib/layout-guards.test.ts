@@ -30,6 +30,8 @@ describe("layout", () => {
     expect(wrapper).toMatch(/<motion\.main\b/);
     const others = [...tsxFiles("app"), ...tsxFiles("components")]
       .filter((f) => !f.endsWith("ClientLayoutAnimation.tsx"))
+      // The global 404 is a whole document of its own, outside that wrapper.
+      .filter((f) => f.replace(/\\/g, "/") !== "app/not-found.tsx")
       .filter((f) => /<main\b/.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
     expect(others).toEqual([]);
   });

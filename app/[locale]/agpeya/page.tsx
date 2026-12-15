@@ -1,6 +1,10 @@
 "use client";
+import { copyWithToast, shareOrCopy } from "@/lib/share";
+import ArLabel from "@/components/ArLabel";
+import { labelFor } from "@/lib/labels";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import BackButton from "@/components/navigation/BackButton";
 import {
   BookOpen,
@@ -29,9 +33,11 @@ import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { AGPEYA_HOURS, AgpeyaPrayerHour } from "@/lib/agpeya-data";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 export default function AgpeyaPage() {
+  const tx = useTranslations("AgpeyaUi");
+  const locale = useLocale();
   const t = useTranslations('Agpeya');
   const [selectedHourId, setSelectedHourId] = useState<string>("baker");
   const [prayerMode, setPrayerMode] = useState<boolean>(false);
@@ -125,26 +131,15 @@ export default function AgpeyaPage() {
     setIsReadingSpeech(true);
   };
 
-  const handleCopy = (id: string, text: string) => {
-    navigator.clipboard.writeText(text);
+  const handleCopy = async (id: string, text: string) => {
+    if (!(await copyWithToast(text, t('copied')))) return;
     setCopiedId(id);
-    toast.success(t('copied'));
     setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handleShare = async (title: string, text: string) => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title,
-          text: `${title}\n\n${text}\n\n${t('shareFooter')}`,
-        });
-      } catch {
-        // Ignored
-      }
-    } else {
-      handleCopy("share", `${title}\n\n${text}`);
-    }
+    const outcome = await shareOrCopy({ title, text: `${title}\n\n${text}\n\n${t('shareFooter')}` });
+    if (outcome === "copied") toast.success(t('copied'));
   };
 
   const toggleSectionCompleted = (key: string) => {
@@ -182,7 +177,6 @@ export default function AgpeyaPage() {
 
   return (
     <div
-      dir="rtl"
       className={cn(
         "min-h-screen transition-colors duration-300 font-sans pb-4",
         prayerMode
@@ -190,6 +184,7 @@ export default function AgpeyaPage() {
           : "bg-linear-to-b from-amber-50/50 via-stone-50 to-amber-50/20 dark:from-zinc-950 dark:via-zinc-900 dark:to-zinc-950 text-stone-900 dark:text-zinc-100"
       )}
     >
+      <ReadingComfortToolbar />
       {/* Top Floating Control Bar */}
       <header
         className={cn(
@@ -199,12 +194,12 @@ export default function AgpeyaPage() {
             : "bg-white/80 dark:bg-zinc-900/80 border-stone-200 dark:border-zinc-800 shadow-xs"
         )}
       >
-        <div className="max-w-8xl mx-auto flex items-center justify-between gap-2">
+        <div className="max-w-8xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BackButton
               className="p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-zinc-800 text-stone-500 transition flex items-center justify-center"
               iconSize={18}
-              title={t('back') || 'الرجوع للخلف'}
+              title={t('back')}
             />
             <div className="flex items-center gap-2">
               <span className="text-xl font-black text-amber-700 dark:text-amber-500 flex items-center gap-2">
@@ -215,7 +210,7 @@ export default function AgpeyaPage() {
                 variant="outline"
                 className="hidden sm:inline-flex text-[11px] font-bold border-amber-600/40 text-amber-800 dark:text-amber-400 bg-amber-500/10"
               >
-                {currentHour.nameCoptic}
+                <span lang="cop" dir="ltr" className="font-coptic">{currentHour.nameCoptic}</span>
               </Badge>
             </div>
           </div>
@@ -231,7 +226,7 @@ export default function AgpeyaPage() {
                 toast(prayerMode ? t('prayerModeOff') : t('prayerModeOn'));
               }}
               className={cn(
-                "rounded-xl text-xs font-bold w-36",
+                "min-h-11 min-w-11 rounded-xl text-xs font-bold md:w-36",
                 prayerMode
                   ? "bg-amber-600 hover:bg-amber-700 text-white"
                   : "border-amber-600/40 text-amber-800 dark:text-amber-400 hover:bg-amber-500/10"
@@ -247,7 +242,7 @@ export default function AgpeyaPage() {
                 type="button"
                 onClick={() => changeFontSize(2)}
                 className="grid size-11 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 transition"
-                title="تكبير الخط"
+                title={tx("largerText")}
               >
                 <ZoomIn size={22} />
               </button>
@@ -258,7 +253,7 @@ export default function AgpeyaPage() {
                 type="button"
                 onClick={() => changeFontSize(-2)}
                 className="grid size-11 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 transition"
-                title="تصغير الخط"
+                title={tx("smallerText")}
               >
                 <ZoomOut size={22} />
               </button>
@@ -269,7 +264,7 @@ export default function AgpeyaPage() {
               type="button"
               onClick={() => toggleBookmark(currentHour.id)}
               className="p-2 rounded-xl border border-stone-200 dark:border-zinc-700 hover:bg-stone-100 dark:hover:bg-zinc-800 transition"
-              title="حفظ الصلاة"
+              title={tx("savePrayer")}
             >
               {bookmarkedHours.includes(currentHour.id) ? (
                 <BookmarkCheck size={16} className="text-amber-600" />
@@ -315,14 +310,14 @@ export default function AgpeyaPage() {
                     )}
                   >
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-xs font-black">{h.nameAr}</span>
+                      <span className="text-xs font-black">{locale === "ar" ? h.nameAr : h.nameEn}</span>
                       <span
                         className={cn(
                           "text-[10px] font-mono",
                           isSelected ? "text-amber-100" : "text-stone-600 dark:text-zinc-400"
                         )}
                       >
-                        {h.hourTime.split(" ")[0]}
+                        {/^\d/.test(h.hourTime) ? h.hourTime.split(" ")[0] : ""}
                       </span>
                     </div>
                     <span
@@ -331,7 +326,7 @@ export default function AgpeyaPage() {
                         isSelected ? "text-amber-100/90" : "text-stone-500 dark:text-zinc-400"
                       )}
                     >
-                      {h.nameEn}
+                      {locale === "ar" ? h.nameEn : <span lang="ar">{h.nameAr}</span>}
                     </span>
 
                     {/* Progress indicator line */}
@@ -365,23 +360,23 @@ export default function AgpeyaPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Badge className="bg-amber-500/20 text-amber-200 border-amber-400/30 text-xs px-2 py-2">
-                  الساعة {currentHour.order}
+                  {tx("hourN", { n: currentHour.order })}
                 </Badge>
                 <Badge className="bg-white/10 text-stone-200 border-white/20 text-xs font-mono">
-                  {currentHour.hourTime}
+                  {labelFor(currentHour.hourTime, locale)}
                 </Badge>
               </div>
               <span className="text-xs text-amber-200/80 font-mono tracking-widest">
-                {currentHour.nameCoptic}
+                <span lang="cop" dir="ltr" className="font-coptic">{currentHour.nameCoptic}</span>
               </span>
             </div>
 
             <div>
               <h1 className="text-2xl sm:text-3xl font-black text-amber-100 tracking-tight">
-                {currentHour.nameAr}
+                {locale === "ar" ? currentHour.nameAr : currentHour.nameEn}
               </h1>
               <p className="text-sm sm:text-base text-amber-200/90 font-medium mt-2">
-                {currentHour.themeAr}
+                <ArLabel>{currentHour.themeAr}</ArLabel>
               </p>
             </div>
 
@@ -433,16 +428,16 @@ export default function AgpeyaPage() {
               )}
             >
               {autoScroll ? <Pause size={14} /> : <Play size={14} />}
-              <span>{autoScroll ? "إيقاف التمرير التلقائي" : "تمرير تلقائي للقراءة"}</span>
+              <span>{autoScroll ? tx("stopAutoScroll") : tx("autoScroll")}</span>
             </Button>
 
             {autoScroll && (
               <div className="flex items-center gap-2 bg-stone-100 dark:bg-zinc-800/80 px-2 py-2 rounded-xl border border-stone-200 dark:border-zinc-700/50">
                 <span className="text-xs font-semibold text-stone-600 dark:text-zinc-300 shrink-0">
-                  السرعة: <span className="text-amber-600 dark:text-amber-400 font-bold font-mono">{scrollSpeed}</span>
+                  {tx("speed")} <span className="text-amber-600 dark:text-amber-400 font-bold font-mono">{scrollSpeed}</span>
                 </span>
                 <Slider
-                  aria-label="سرعة التمرير"
+                  aria-label={tx("scrollSpeed")}
                   value={[scrollSpeed]}
                   onValueChange={(val) => setScrollSpeed(val[0])}
                   min={10}
@@ -468,12 +463,12 @@ export default function AgpeyaPage() {
                 ].join("\n\n");
                 toggleSpeech(fullPrayerText);
               }}
-              aria-label={isReadingSpeech ? "إيقاف الصوت" : "قراءة صوتية ذكية"}
-              className="rounded-xl text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 py-2 w-48"
+              aria-label={isReadingSpeech ? tx("stopAudio") : tx("readAloud")}
+              className="rounded-xl text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 min-h-11 min-w-11 py-2 sm:w-48"
             >
               {isReadingSpeech ? <VolumeX size={14} /> : <Volume2 size={14} />}
               <span className="hidden sm:inline">
-                {isReadingSpeech ? "إيقاف الصوت" : "قراءة صوتية ذكية"}
+                {isReadingSpeech ? tx("stopAudio") : tx("readAloud")}
               </span>
             </Button>
 
@@ -492,13 +487,13 @@ export default function AgpeyaPage() {
                 });
                 allKeys[`${currentHour.id}_conclusion`] = true;
                 setCompletedSections((prev) => ({ ...prev, ...allKeys }));
-                toast.success("تم تحديد صلاة الساعة بالكامل كمكتملة 🎉");
+                toast.success(tx("theWholeHourIsMarkedAs"));
               }}
-              aria-label="إتمام الصلاة"
-              className="rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 py-2 w-36"
+              aria-label={tx("markHourAsPrayed")}
+              className="rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 min-h-11 min-w-11 py-2 sm:w-36"
             >
               <CheckCircle2 size={14} />
-              <span className="hidden sm:inline">إتمام الصلاة</span>
+              <span className="hidden sm:inline">{tx("markHourAsPrayed")}</span>
             </Button>
           </div>
         </div>
@@ -506,10 +501,10 @@ export default function AgpeyaPage() {
         {/* 1. INTRODUCTION (مقدمة الصلاة، صلاة الشكر، المزمور الخمسون) */}
         {(currentSectionTab === "all" || currentSectionTab === "intro") && (
           <section className="space-y-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <Sparkles size={18} />
-                مقدمة كل ساعة والصلوات الافتتاحية
+                {tx("introductionToEveryHour")}
               </h2>
               <button
                 onClick={() => toggleSectionCompleted(`${currentHour.id}_intro`)}
@@ -521,7 +516,7 @@ export default function AgpeyaPage() {
                 )}
               >
                 <Check size={13} />
-                {completedSections[`${currentHour.id}_intro`] ? "تمت القراءة" : "تحديد كمكتمل"}
+                {completedSections[`${currentHour.id}_intro`] ? tx("read") : tx("markAsRead")}
               </button>
             </div>
 
@@ -535,15 +530,15 @@ export default function AgpeyaPage() {
                     : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                 )}
               >
-                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
-                  <CardTitle className="text-base font-bold text-amber-700 dark:text-amber-400">
+                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
+                  <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-amber-700 dark:text-amber-400">
                     {intro.title}
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleCopy(`intro_${idx}`, intro.text.join("\n\n"))}
                       className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition"
-                      title="نسخ"
+                      title={tx("copy")}
                     >
                       {copiedId === `intro_${idx}` ? (
                         <Check size={14} className="text-emerald-500" />
@@ -554,7 +549,7 @@ export default function AgpeyaPage() {
                     <button
                       onClick={() => toggleSpeech(intro.text.join(" "))}
                       className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
-                      title="استماع"
+                      title={tx("listen")}
                     >
                       <Volume2 size={14} />
                     </button>
@@ -565,6 +560,8 @@ export default function AgpeyaPage() {
                     <p
                       key={pIdx}
                       style={{ fontSize: `${fontSize}px` }}
+                      lang="ar"
+                     
                       className="leading-loose font-serif text-stone-800 dark:text-stone-200"
                     >
                       {p}
@@ -579,11 +576,11 @@ export default function AgpeyaPage() {
         {/* 2. PSALMS (المزامير) */}
         {(currentSectionTab === "all" || currentSectionTab === "intro") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                   <BookOpen size={18} />
-                  مزامير الساعة ({currentHour.psalms.length} مزموراً)
+                  {tx("psalmsOfHour", { count: currentHour.psalms.length })}
                 </h2>
               </div>
             </div>
@@ -606,15 +603,15 @@ export default function AgpeyaPage() {
                         : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                     )}
                   >
-                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Badge
                           variant="outline"
                           className="font-mono text-xs text-amber-700 dark:text-amber-400 border-amber-600/30"
                         >
-                          مزمور {psalm.number}
+                          {tx("psalmN", { n: psalm.number })}
                         </Badge>
-                        <CardTitle className="text-base font-bold text-stone-800 dark:text-stone-200">
+                        <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-stone-800 dark:text-stone-200">
                           {psalm.title}
                         </CardTitle>
                       </div>
@@ -628,14 +625,14 @@ export default function AgpeyaPage() {
                               ? "bg-emerald-600 text-white border-emerald-600"
                               : "border-stone-200 dark:border-zinc-700 text-stone-400 hover:text-stone-700"
                           )}
-                          title="تحديد كمكتمل"
+                          title={tx("markAsRead")}
                         >
                           <Check size={13} />
                         </button>
                         <button
                           onClick={() => handleCopy(`psalm_${psalm.number}`, psalm.text)}
                           className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition"
-                          title="نسخ المزمور"
+                          title={tx("copyPsalm")}
                         >
                           {copiedId === `psalm_${psalm.number}` ? (
                             <Check size={14} className="text-emerald-500" />
@@ -646,14 +643,14 @@ export default function AgpeyaPage() {
                         <button
                           onClick={() => toggleSpeech(psalm.text)}
                           className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
-                          title="استماع للمزمور"
+                          title={tx("listenToThePsalm")}
                         >
                           <Volume2 size={14} />
                         </button>
                         <button
                           onClick={() => toggleCollapse(pKey)}
                           className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
-                          title={isCollapsed ? "عرض" : "طي"}
+                          title={isCollapsed ? tx("show") : tx("collapse")}
                         >
                           {isCollapsed ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
                         </button>
@@ -664,6 +661,8 @@ export default function AgpeyaPage() {
                       <CardContent className="p-4">
                         <p
                           style={{ fontSize: `${fontSize}px` }}
+                          lang="ar"
+                         
                           className="leading-loose font-serif text-stone-800 dark:text-stone-200 text-justify"
                         >
                           {psalm.text}
@@ -680,10 +679,10 @@ export default function AgpeyaPage() {
         {/* 3. GOSPEL (الإنجيل المقدس) */}
         {(currentSectionTab === "all" || currentSectionTab === "gospel") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <Flame size={18} />
-                فصل من الإنجيل المقدس
+                {tx("holyGospelReading")}
               </h2>
               <button
                 onClick={() => toggleSectionCompleted(`${currentHour.id}_gospel`)}
@@ -695,7 +694,7 @@ export default function AgpeyaPage() {
                 )}
               >
                 <Check size={13} />
-                {completedSections[`${currentHour.id}_gospel`] ? "تمت القراءة" : "تحديد كمكتمل"}
+                {completedSections[`${currentHour.id}_gospel`] ? tx("read") : tx("markAsRead")}
               </button>
             </div>
 
@@ -708,12 +707,12 @@ export default function AgpeyaPage() {
               )}
             >
               <div className="absolute top-0 right-0 bottom-0 w-2 bg-amber-600" />
-              <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+              <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
                   <Badge className="bg-amber-700 text-white text-[11px] mb-4">
-                    {currentHour.gospel.reference}
+                    <ArLabel>{currentHour.gospel.reference}</ArLabel>
                   </Badge>
-                  <CardTitle className="text-base font-bold text-amber-900 dark:text-amber-300">
+                  <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-amber-900 dark:text-amber-300">
                     {currentHour.gospel.title}
                   </CardTitle>
                 </div>
@@ -722,7 +721,7 @@ export default function AgpeyaPage() {
                   <button
                     onClick={() => handleCopy("gospel", currentHour.gospel.text)}
                     className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200 transition"
-                    title="نسخ الإنجيل"
+                    title={tx("copyGospel")}
                   >
                     {copiedId === "gospel" ? (
                       <Check size={14} className="text-emerald-500" />
@@ -733,14 +732,14 @@ export default function AgpeyaPage() {
                   <button
                     onClick={() => toggleSpeech(currentHour.gospel.text)}
                     className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
-                    title="استماع للإنجيل"
+                    title={tx("listenToTheGospel")}
                   >
                     <Volume2 size={14} />
                   </button>
                   <button
                     onClick={() => handleShare(currentHour.gospel.title, currentHour.gospel.text)}
                     className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
-                    title="مشاركة الإنجيل"
+                    title={tx("shareGospel")}
                   >
                     <Share2 size={14} />
                   </button>
@@ -749,6 +748,8 @@ export default function AgpeyaPage() {
               <CardContent className="p-4">
                 <div
                   style={{ fontSize: `${fontSize + 1}px` }}
+                  lang="ar"
+                 
                   className="leading-loose font-serif text-stone-900 dark:text-stone-100 whitespace-pre-line text-justify"
                 >
                   {currentHour.gospel.text}
@@ -761,10 +762,10 @@ export default function AgpeyaPage() {
         {/* 4. LITANIES & TROPARIA (القطع والطلبات) */}
         {(currentSectionTab === "all" || currentSectionTab === "litanies") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <Sparkles size={18} />
-                القطع والطلبات وتسابيح الساعة
+                {tx("litaniesAndPraisesOfTheHour")}
               </h2>
             </div>
 
@@ -785,8 +786,8 @@ export default function AgpeyaPage() {
                         : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                     )}
                   >
-                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
-                      <CardTitle className="text-base font-bold text-amber-700 dark:text-amber-400">
+                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
+                      <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-amber-700 dark:text-amber-400">
                         {lit.title}
                       </CardTitle>
                       <div className="flex items-center gap-2">
@@ -798,14 +799,14 @@ export default function AgpeyaPage() {
                               ? "bg-emerald-600 text-white border-emerald-600"
                               : "border-stone-200 dark:border-zinc-700 text-stone-400 hover:text-stone-700"
                           )}
-                          title="تحديد كمكتمل"
+                          title={tx("markAsRead")}
                         >
                           <Check size={13} />
                         </button>
                         <button
                           onClick={() => handleCopy(`lit_${idx}`, lit.text)}
                           className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
-                          title="نسخ القطعة"
+                          title={tx("copyLitany")}
                         >
                           {copiedId === `lit_${idx}` ? (
                             <Check size={14} className="text-emerald-500" />
@@ -816,7 +817,7 @@ export default function AgpeyaPage() {
                         <button
                           onClick={() => toggleSpeech(lit.text)}
                           className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
-                          title="استماع"
+                          title={tx("listen")}
                         >
                           <Volume2 size={14} />
                         </button>
@@ -825,6 +826,8 @@ export default function AgpeyaPage() {
                     <CardContent className="p-4">
                       <p
                         style={{ fontSize: `${fontSize}px` }}
+                        lang="ar"
+                       
                         className="leading-loose font-serif text-stone-800 dark:text-stone-200 text-justify"
                       >
                         {lit.text}
@@ -840,10 +843,10 @@ export default function AgpeyaPage() {
         {/* 5. CONCLUSION (كيريياليسون والختام والبركة) */}
         {(currentSectionTab === "all" || currentSectionTab === "conclusion") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <CheckCircle2 size={18} />
-                التحليل وختام كل صلاة
+                {tx("absolutionAndConclusion")}
               </h2>
               <button
                 onClick={() => toggleSectionCompleted(`${currentHour.id}_conclusion`)}
@@ -855,7 +858,7 @@ export default function AgpeyaPage() {
                 )}
               >
                 <Check size={13} />
-                {completedSections[`${currentHour.id}_conclusion`] ? "تمت القراءة" : "تحديد كمكتمل"}
+                {completedSections[`${currentHour.id}_conclusion`] ? tx("read") : tx("markAsRead")}
               </button>
             </div>
 
@@ -869,15 +872,15 @@ export default function AgpeyaPage() {
                     : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                 )}
               >
-                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
-                  <CardTitle className="text-base font-bold text-amber-700 dark:text-amber-400">
+                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
+                  <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-amber-700 dark:text-amber-400">
                     {item.title}
                   </CardTitle>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleCopy(`concl_${idx}`, item.text.join("\n\n"))}
                       className="grid size-11 place-items-center text-stone-500 hover:text-stone-700 dark:text-stone-400 transition"
-                      title="نسخ"
+                      title={tx("copy")}
                     >
                       {copiedId === `concl_${idx}` ? (
                         <Check size={14} className="text-emerald-500" />
@@ -888,7 +891,7 @@ export default function AgpeyaPage() {
                     <button
                       onClick={() => toggleSpeech(item.text.join(" "))}
                       className="grid size-11 place-items-center text-stone-500 hover:text-amber-600 dark:text-stone-400 transition"
-                      title="استماع"
+                      title={tx("listen")}
                     >
                       <Volume2 size={14} />
                     </button>
@@ -899,6 +902,8 @@ export default function AgpeyaPage() {
                     <p
                       key={pIdx}
                       style={{ fontSize: `${fontSize}px` }}
+                      lang="ar"
+                     
                       className="leading-loose font-serif text-stone-800 dark:text-stone-200"
                     >
                       {p}
@@ -911,7 +916,7 @@ export default function AgpeyaPage() {
         )}
 
         {/* Bottom Navigation Buttons to next/prev canonical hours */}
-        <section className="flex items-center pt-4 border-t justify-evenly gap-20 border-stone-200 dark:border-zinc-800">
+        <section className="flex items-center pt-4 border-t justify-between gap-2 sm:justify-evenly border-stone-200 dark:border-zinc-800">
           {(() => {
             const currentIndex = AGPEYA_HOURS.findIndex((h) => h.id === currentHour.id);
             const prevHour = currentIndex > 0 ? AGPEYA_HOURS[currentIndex - 1] : null;
@@ -927,10 +932,10 @@ export default function AgpeyaPage() {
                       setSelectedHourId(prevHour.id);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="rounded-2xl text-xs font-bold  w-40"
+                    className="h-auto min-h-11 w-40 max-w-[48%] shrink whitespace-normal rounded-2xl text-xs font-bold"
                   >
-                    <ChevronRight size={16} />
-                    <span>{prevHour.nameAr}</span>
+                    <ChevronRight size={16} className="ltr:rotate-180" />
+                    <span>{locale === "ar" ? prevHour.nameAr : prevHour.nameEn}</span>
                   </Button>
                 ) : (
                   <div />
@@ -943,10 +948,10 @@ export default function AgpeyaPage() {
                       setSelectedHourId(nextHour.id);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="rounded-2xl text-xs font-bold w-40"
+                    className="h-auto min-h-11 w-40 max-w-[48%] shrink whitespace-normal rounded-2xl text-xs font-bold"
                   >
-                    <span>{nextHour.nameAr}</span>
-                    <ChevronLeft size={16} />
+                    <span>{locale === "ar" ? nextHour.nameAr : nextHour.nameEn}</span>
+                    <ChevronLeft size={16} className="ltr:rotate-180" />
                   </Button>
                 )}
               </>

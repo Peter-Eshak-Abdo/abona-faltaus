@@ -1,4 +1,6 @@
 "use client";
+import { labelFor } from "@/lib/labels";
+import { useLocale, useTranslations } from "next-intl";
 
 import React from "react";
 import {
@@ -27,6 +29,8 @@ export default function SlideEditor({
   globalTheme,
   onUpdate,
 }: SlideEditorProps) {
+  const tx = useTranslations("Slides");
+  const locale = useLocale();
   const activeTheme = slide.backgroundTheme || globalTheme;
   const themeConfig = SLIDE_THEMES[activeTheme] || SLIDE_THEMES["orthodox-dark"];
 
@@ -45,7 +49,7 @@ export default function SlideEditor({
   };
 
   const handleAddPoint = () => {
-    onUpdate({ ...slide, points: [...(slide.points || []), "نقطة جديدة..."] });
+    onUpdate({ ...slide, points: [...(slide.points || []), tx("newPoint2")] });
   };
 
   const handleRemovePoint = (index: number) => {
@@ -55,10 +59,10 @@ export default function SlideEditor({
   const handleTypeChange = (newType: SlideType) => {
     const updated: Slide = { ...slide, slideType: newType };
     if (newType === "verse" && !updated.verse) {
-      updated.verse = { text: "اَلرَّبُّ رَاعِيَّ فَلاَ يُعْوِزُنِي شَيْءٌ", ref: "مز 23: 1" };
+      updated.verse = { text: tx("theLordIsMyShepherdI"), ref: tx("ps231") };
     }
     if (newType === "quote" && !updated.quote) {
-      updated.quote = { text: "الصلاة هي مفتاح السماء", author: "القديس يوحنا ذهبي الفم" };
+      updated.quote = { text: tx("prayerIsTheKeyToHeaven"), author: tx("stJohnChrysostom") };
     }
     onUpdate(updated);
   };
@@ -68,14 +72,14 @@ export default function SlideEditor({
       {/* Slide Type & Theme Selectors */}
       <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-stone-500">نوع الشريحة:</span>
+          <span className="text-xs font-bold text-stone-500 dark:text-stone-300">{tx("slideType")}</span>
           {[
-            { type: "cover", label: "غلاف", icon: <Sparkles size={14} /> },
-            { type: "content", label: "محتوى", icon: <FileText size={14} /> },
-            { type: "verse", label: "آية", icon: <BookOpen size={14} /> },
-            { type: "quote", label: "قول آبائي", icon: <Quote size={14} /> },
-            { type: "activity", label: "نشاط", icon: <Target size={14} /> },
-            { type: "conclusion", label: "خاتمة", icon: <CheckCircle size={14} /> },
+            { type: "cover", label: tx("cover"), icon: <Sparkles size={14} /> },
+            { type: "content", label: tx("content"), icon: <FileText size={14} /> },
+            { type: "verse", label: tx("verse"), icon: <BookOpen size={14} /> },
+            { type: "quote", label: tx("saying"), icon: <Quote size={14} /> },
+            { type: "activity", label: tx("activity"), icon: <Target size={14} /> },
+            { type: "conclusion", label: tx("ending"), icon: <CheckCircle size={14} /> },
           ].map(({ type, label, icon }) => (
             <button
               key={type}
@@ -97,9 +101,9 @@ export default function SlideEditor({
 
         {/* Individual Background Theme Override */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-stone-500">الثيم:</span>
+          <span className="text-xs font-bold text-stone-500 dark:text-stone-300">{tx("theme")}</span>
           <select
-            aria-label="ثيم الشريحة"
+            aria-label={tx("slideTheme")}
             value={slide.backgroundTheme || "default"}
             onChange={(e) =>
               onUpdate({
@@ -109,10 +113,10 @@ export default function SlideEditor({
             }
             className="text-xs font-bold bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl px-2 py-2 outline-none text-stone-800 dark:text-stone-200"
           >
-            <option value="default">حسب الثيم العام</option>
+            <option value="default">{tx("sameAsPresentation")}</option>
             {Object.entries(SLIDE_THEMES).map(([key, item]) => (
               <option key={key} value={key}>
-                {item.name}
+                {labelFor(item.name, locale)}
               </option>
             ))}
           </select>
@@ -136,9 +140,9 @@ export default function SlideEditor({
           <div className="space-y-4">
             <div className="flex justify-between items-center text-xs opacity-70">
               <span className={themeConfig.accentColor}>
-                {slide.slideType.toUpperCase()} • شريحة {slideIndex + 1}
+                {slide.slideType.toUpperCase()} • {tx("slideN", { n: slideIndex + 1 })}
               </span>
-              <span className={themeConfig.textColor}>منصة أبونا فلتاؤس</span>
+              <span className={themeConfig.textColor}>{tx("abounaFaltaous")}</span>
             </div>
 
             {/* Editable Title */}
@@ -146,7 +150,7 @@ export default function SlideEditor({
               type="text"
               value={slide.title}
               onChange={(e) => handleTitleChange(e.target.value)}
-              placeholder="اكتب عنوان الشريحة هنا..."
+              placeholder={tx("slideTitle")}
               className={cn(
                 "w-full bg-transparent border-b border-white/20 focus:border-amber-400 outline-none pb-4 font-black text-xl sm:text-2xl md:text-3xl",
                 themeConfig.titleColor
@@ -159,7 +163,7 @@ export default function SlideEditor({
                 type="text"
                 value={slide.subtitle || ""}
                 onChange={(e) => handleSubtitleChange(e.target.value)}
-                placeholder="عنوان فرعي توضيحي..."
+                placeholder={tx("subtitle2")}
                 className={cn(
                   "w-full bg-transparent border-b border-white/10 focus:border-amber-400 outline-none pb-4 font-medium text-sm sm:text-lg",
                   themeConfig.subtitleColor
@@ -180,7 +184,7 @@ export default function SlideEditor({
                   })
                 }
                 rows={2}
-                placeholder="نص الآية الذهبية..."
+                placeholder={tx("goldenVerseText")}
                 className={cn(
                   "w-full bg-black/20 rounded-xl p-2 border border-amber-400/30 text-lg sm:text-xl font-bold outline-none text-center resize-none",
                   themeConfig.accentColor
@@ -195,7 +199,7 @@ export default function SlideEditor({
                     verse: { text: slide.verse?.text || "", ref: e.target.value },
                   })
                 }
-                placeholder="شاهد الآية (مثال: مت 5: 14)"
+                placeholder={tx("referenceEGMt514")}
                 className={cn(
                   "w-full bg-transparent border-b border-white/20 text-center font-bold text-sm outline-none",
                   themeConfig.titleColor
@@ -216,7 +220,7 @@ export default function SlideEditor({
                   })
                 }
                 rows={2}
-                placeholder="قول الأب القديس..."
+                placeholder={tx("theSaintSSaying")}
                 className={cn(
                   "w-full bg-black/20 rounded-xl p-2 border border-rose-400/30 text-base sm:text-xl font-bold italic outline-none text-center resize-none",
                   themeConfig.textColor
@@ -231,7 +235,7 @@ export default function SlideEditor({
                     quote: { text: slide.quote?.text || "", author: e.target.value },
                   })
                 }
-                placeholder="اسم القديس (مثال: القديس ماراسحق السرياني)"
+                placeholder={tx("saintSNameEGSt")}
                 className={cn(
                   "w-full bg-transparent border-b border-white/20 text-center font-bold text-sm outline-none",
                   themeConfig.titleColor
@@ -250,7 +254,7 @@ export default function SlideEditor({
                     type="text"
                     value={pt}
                     onChange={(e) => handlePointChange(pIdx, e.target.value)}
-                    placeholder="نقطة فرعية أو عنصر..."
+                    placeholder={tx("point")}
                     className={cn(
                       "flex-1 bg-transparent border-b border-white/10 focus:border-amber-400 outline-none pb-2 text-sm sm:text-lg font-medium",
                       themeConfig.textColor
@@ -260,7 +264,7 @@ export default function SlideEditor({
                     type="button"
                     onClick={() => handleRemovePoint(pIdx)}
                     className="text-stone-400 hover:text-red-400 p-2"
-                    title="حذف النقطة"
+                    title={tx("deletePoint")}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -273,7 +277,7 @@ export default function SlideEditor({
                 className="flex min-h-9 items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 mt-2"
               >
                 <Plus size={14} />
-                <span>إضافة نقطة أخرى</span>
+                <span>{tx("addAPoint")}</span>
               </button>
             </div>
           )}
@@ -281,7 +285,7 @@ export default function SlideEditor({
           {/* Footer of Slide */}
           <div className="flex justify-between items-center text-xs opacity-60 pt-2 border-t border-white/10">
             <span className={themeConfig.textColor}>
-              {slide.illustrationPrompt ? `🎨 ${slide.illustrationPrompt}` : "محتوى درس مدارس الأحد"}
+              {slide.illustrationPrompt ? `🎨 ${slide.illustrationPrompt}` : tx("sundaySchoolLessonContent")}
             </span>
           </div>
         </div>
@@ -291,12 +295,12 @@ export default function SlideEditor({
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
         <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-2 space-y-2">
           <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block">
-            🗣️ ملاحظات وتوجيهات الإلقاء للخادم (Speaker Notes):
+            {tx("speakerNotes")}
           </label>
           <textarea
             value={slide.notes || ""}
             onChange={(e) => onUpdate({ ...slide, notes: e.target.value })}
-            placeholder="توجيهات الشرح، أفكار لتشجيع التفاعل، تساؤلات تفتح النقاش..."
+            placeholder={tx("guidanceIdeasAndQuestionsThatOpen")}
             rows={2}
             className="w-full bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-xs font-medium outline-none resize-none"
           />
@@ -304,14 +308,14 @@ export default function SlideEditor({
 
         <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-2 space-y-2">
           <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block">
-            🖼️ وصف الأيقونة أو الصورة القبطية المقترحة:
+            {tx("suggestedCopticIconOrPicture")}
           </label>
           <div className="flex gap-2">
             <input
               type="text"
               value={slide.illustrationPrompt || ""}
               onChange={(e) => onUpdate({ ...slide, illustrationPrompt: e.target.value })}
-              placeholder="مثال: أيقونة الراعي الصالح، مشهد السامرية عند البئر..."
+              placeholder={tx("eGTheGoodShepherdThe")}
               className="flex-1 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-xs font-medium outline-none"
             />
           </div>

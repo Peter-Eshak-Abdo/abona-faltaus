@@ -1,4 +1,5 @@
 "use client"
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState, useEffect, useEffectEvent, useRef } from "react"
 import { supabase } from "@/lib/supabase"
@@ -30,6 +31,7 @@ interface QuizHostGameProps {
 }
 
 export default function QuizHostGame({ quiz, groups, gameState: initialGS }: QuizHostGameProps) {
+  const tx = useTranslations("ExamUi");
   const [gs, setGs] = useState(initialGS);
   const [timer, setTimer] = useState(0);
   const [answersCount, setAnswersCount] = useState(0);
@@ -109,7 +111,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
       }
       const playPromise = audio.play();
       if (playPromise !== undefined) {
-        playPromise.catch(error => console.log("تم تجاهل التشغيل:", error));
+        playPromise.catch(error => console.log("playback skipped:", error));
       }
     } else stopAllMusic();
   }, [gs.phase, isIntro]);
@@ -264,7 +266,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
   const progress = gs.phase === 'question' ? Math.min(100, (timer / qTime) * 100) : 100;
   const isDanger = timer < 5 && gs.phase === 'question' && !isIntro;
 
-  if (!currentQuestion && gs.phase !== 'final') return <div className="h-screen flex items-center justify-center text-[5vw] bg-[#1a0b2e] text-white">جاري التحميل...</div>;
+  if (!currentQuestion && gs.phase !== 'final') return <div className="h-screen flex items-center justify-center text-[5vw] bg-[#1a0b2e] text-white">{tx("loading")}</div>;
 
   // --- شاشة النهاية التشويقية ---
   if (gs.phase === 'final') {
@@ -274,13 +276,13 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
         <AnimatePresence>
           {podiumStep === 0 && (
             <motion.div exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center bg-black z-50">
-              <h1 className="text-[6vw] font-black animate-pulse text-purple-400">جاري تجميع النتائج...</h1>
+              <h1 className="text-[6vw] font-black animate-pulse text-purple-400">{tx("collectingResults")}</h1>
             </motion.div>
           )}
         </AnimatePresence>
 
         <motion.h1 initial={{ opacity: 0, y: -50 }} animate={{ opacity: podiumStep > 0 ? 1 : 0, y: 0 }} className="text-[6vw] font-black mb-auto mt-4 text-yellow-400 z-10">
-          أبطال المسابقة 🏆
+          {tx("quizChampions")}
         </motion.h1>
 
         <div className="flex items-end justify-center gap-4 w-full h-[75vh] max-w-7xl z-10">
@@ -320,7 +322,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
             </motion.div>
           )}
         </div>
-        <Button onClick={() => window.location.reload()} className="absolute top-4 right-4 bg-white/10 text-white hover:bg-white/30 h-9 px-4 text-xs rounded-xl">إغلاق</Button>
+        <Button onClick={() => window.location.reload()} className="absolute top-4 right-4 bg-white/10 text-white hover:bg-white/30 h-9 px-4 text-xs rounded-xl">{tx("close")}</Button>
       </div>
     );
   }
@@ -352,8 +354,8 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
           <div className="absolute top-8 right-8 bg-black/40 p-4 rounded-full text-[2.5vh] font-black shadow-lg z-50">
             {gs.current_question_index + 1} / {quiz.questions?.length || 0}
           </div>
-          <span className="bg-black/30 p-4 rounded-lg text-[3vh] font-black">إجابات: <span className="text-yellow-400">{answersCount}</span> / {groups.length}</span>
-          <Button onClick={handlePhaseEnd} className="bg-white text-black hover:bg-gray-200 text-[3vh] h-[6vh] px-4 font-black shadow-lg">تخطي</Button>
+          <span className="bg-black/30 p-4 rounded-lg text-[3vh] font-black">{tx("answersLabel")} <span className="text-yellow-400">{answersCount}</span> / {groups.length}</span>
+          <Button onClick={handlePhaseEnd} className="bg-white text-black hover:bg-gray-200 text-[3vh] h-[6vh] px-4 font-black shadow-lg">{tx("skip")}</Button>
         </div>
       )}
 
@@ -381,7 +383,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
         {gs.phase === 'result' && (
           <motion.div key="r" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 flex flex-col w-full h-full">
             <div className="h-[6vh] flex items-center justify-center">
-              <span className="text-[4vw] opacity-80 font-black uppercase tracking-widest text-center">النتيجة</span>
+              <span className="text-[4vw] opacity-80 font-black uppercase tracking-widest text-center">{tx("result")}</span>
             </div>
             <div className="flex-1 grid grid-cols-2 gap-4 p-4 w-full max-w-7xl mx-auto">
               {currentQuestion?.choices.map((opt, i: number) => {
@@ -414,7 +416,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
             </div>
             <div className="p-4 flex justify-start">
               <Button onClick={handlePhaseEnd} className="h-[6vh] px-4 text-[3vh] font-black bg-white text-black hover:bg-gray-200 rounded-full shadow-xl">
-                التالي ❯
+                {tx("next")}
               </Button>
             </div>
           </motion.div>
@@ -452,7 +454,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
               </AnimatePresence>
             </div>
             <Button onClick={handlePhaseEnd} className="absolute bottom-24 right-24 h-[8vh] px-4 text-[3vh] font-black bg-white text-black hover:bg-gray-200 rounded-full shadow-xl">
-              التالي ❯
+              {tx("next")}
             </Button>
           </motion.div>
         )}

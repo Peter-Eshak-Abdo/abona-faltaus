@@ -1,5 +1,7 @@
 "use client";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 
+import { copyWithToast } from "@/lib/share";
 import React, { useState, useEffect } from "react";
 import {
   Sparkles,
@@ -21,11 +23,13 @@ import LessonsSidebar, { SavedLesson } from "@/components/notes/LessonsSidebar";
 import PresentationBuilderClient from "@/components/slides/PresentationBuilderClient";
 import { supabase } from "@/lib/supabase";
 import { useTranslations } from "next-intl";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
 import OfflineAiNotice from "@/components/OfflineAiNotice";
 import { useOnlineStatus } from "@/lib/use-stored-state";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export default function PreparationPage() {
+  const tx = useTranslations("Lesson");
   const online = useOnlineStatus();
   const t = useTranslations('Preparation');
   const [activeTab, setActiveTab] = useState<"notes" | "slides">("notes");
@@ -33,14 +37,15 @@ export default function PreparationPage() {
   const [content, setContent] = useState("");
   const [currentLessonId, setCurrentLessonId] = useState<string | null>(null);
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const aiDialogRef = useModalA11y(() => setIsAiModalOpen(false), tx("aiLessonRequirements"));
   const [isGenerating, setIsGenerating] = useState(false);
   const [isExporting, setIsExporting] = useState<string | null>(null);
 
   // Form State for AI Prep Modal
   const [topic, setTopic] = useState("");
-  const [audience, setAudience] = useState("إعدادي وثانوي");
-  const [duration, setDuration] = useState("30 دقيقة");
-  const [style, setStyle] = useState("تفاعلي وقصصي");
+  const [audience, setAudience] = useState(tx("prepAndSecondary"));
+  const [duration, setDuration] = useState(tx("n30Minutes"));
+  const [style, setStyle] = useState(tx("interactiveStorytelling"));
   const [mainGoal, setMainGoal] = useState("");
 
   // New features state
@@ -122,7 +127,7 @@ export default function PreparationPage() {
   const handleGeneratePrep = async () => {
     setIsGenerating(true);
     try {
-      const res = await fetch("/api/notes/generate", {
+      const res = await fetchWithTimeout("/api/notes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -139,7 +144,7 @@ export default function PreparationPage() {
           extraSources,
           format: "full",
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t('generateError'));
@@ -153,7 +158,7 @@ export default function PreparationPage() {
         await saveLessonToDatabase(data.result, resolvedTitle);
       }
     } catch (err) {
-      toast.error(errorMessage(err) || t('generateError'));
+      toast.error(serverMessage(errorMessage(err), t('generateError')));
     } finally {
       setIsGenerating(false);
     }
@@ -189,14 +194,14 @@ export default function PreparationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#fdfbf7] text-[#2d1b18] flex flex-col font-sans pb-[calc(env(safe-area-inset-bottom,0px)+5px)]" dir="rtl">
+    <div className="min-h-screen bg-[#fdfbf7] text-[#2d1b18] flex flex-col font-sans pb-[calc(env(safe-area-inset-bottom,0px)+5px)]">
       {/* Header */}
-      <header className="bg-[#5c4538] text-[#e8cfae] px-4 py-2 sm:px-4 flex items-center justify-between shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+3px)]">
+      <header className="bg-[#5c4538] text-[#e8cfae] px-4 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2 shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+3px)]">
         <div className="flex items-center gap-2">
           <BackButton
             className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white flex items-center justify-center"
             iconSize={20}
-            title={t('back') || 'الرجوع للخلف'}
+            title={t('back')}
           />
           <div>
             <h1 className="text-lg sm:text-xl font-black">{t('title')}</h1>
@@ -204,7 +209,7 @@ export default function PreparationPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* View Mode Toggle: Notes vs PowerPoint Slides */}
           <div className="bg-white/10 p-2 rounded-xl flex items-center gap-2 border border-white/10">
             <button
@@ -272,7 +277,7 @@ export default function PreparationPage() {
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
             className="text-xl sm:text-2xl font-black bg-transparent border-b-2 border-stone-200 focus:border-amber-600 outline-none pb-2 flex-1 text-[#2d1b18]"
-            placeholder="عنوان الدرس أو العظة..."
+            placeholder={tx("lessonOrSermonTitle")}
           />
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -287,23 +292,22 @@ export default function PreparationPage() {
             {/* Quick Actions */}
             <button
               onClick={() => {
-                navigator.clipboard.writeText(content);
-                toast.success("تم نسخ المحتوى!");
+                void copyWithToast(content, tx("copied"));
               }}
               className="p-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl transition-colors"
-              title="نسخ"
+              title={tx("copy")}
             >
               <Copy size={16} />
             </button>
 
             <button
               onClick={() => {
-                if (confirm("هل تريد مسح المسودة والبدء من جديد؟")) {
+                if (confirm(tx("clearTheDraftAndStartAgain"))) {
                   handleNewLesson();
                 }
               }}
               className="p-2 bg-stone-100 hover:bg-red-100 text-red-600 rounded-xl transition-colors"
-              title="مسح"
+              title={tx("clear")}
             >
               <Trash2 size={16} />
             </button>
@@ -315,7 +319,7 @@ export default function PreparationPage() {
           <textarea
             value={content}
             onChange={(e) => handleContentChange(e.target.value)}
-            placeholder="اكتب أفكار ومسودة تحضير الدرس هنا، أو سجل صوتك، أو اضغط على 'توليد بالـ AI' لصياغة الدرس بالكامل..."
+            placeholder={tx("writeYourLessonDraftHereRecord")}
             className="w-full flex-1 min-h-[320px] bg-transparent outline-none resize-none leading-relaxed text-stone-800 text-base sm:text-lg font-medium"
           />
         </div>
@@ -324,7 +328,7 @@ export default function PreparationPage() {
         <div className="bg-white rounded-3xl p-4 sm:p-4 shadow-sm border border-stone-200/80 flex flex-col sm:flex-row items-center justify-between gap-12">
           <div className="flex items-center gap-1 text-stone-600 text-sm font-bold">
             <Download size={18} className="text-amber-700" />
-            <span>تصدير ملف التحضير:</span>
+            <span>{tx("export")}</span>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
@@ -333,7 +337,7 @@ export default function PreparationPage() {
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-2 py-2 bg-linear-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-stone-950 rounded-xl text-xs sm:text-sm font-black shadow-md transition-all active:scale-95"
             >
               <Presentation size={16} />
-              <span>تعديل كعرض شرائح تفاعلي (Slides) 🎨</span>
+              <span>{tx("editAsSlides")}</span>
             </button>
 
             <button
@@ -341,9 +345,9 @@ export default function PreparationPage() {
                 setIsExporting("pptx");
                 try {
                   await exportToPowerPoint(title, content);
-                  toast.success("تم تصدير PowerPoint بنجاح!");
+                  toast.success(tx("powerpointExported"));
                 } catch {
-                  toast.error("فشل تصدير PowerPoint");
+                  toast.error(tx("powerpointExportFailed"));
                 } finally {
                   setIsExporting(null);
                 }
@@ -352,7 +356,7 @@ export default function PreparationPage() {
               className="flex-1 sm:flex-none flex items-center justify-center gap-1 px-4 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all disabled:opacity-50"
             >
               {isExporting === "pptx" ? <Loader2 size={16} className="animate-spin" /> : <Presentation size={16} />}
-              <span>تنزيل سريع (.pptx)</span>
+              <span>{tx("quickDownloadPptx")}</span>
             </button>
 
             <button
@@ -360,9 +364,9 @@ export default function PreparationPage() {
                 setIsExporting("docx");
                 try {
                   await exportToWord(title, content);
-                  toast.success("تم تصدير Word بنجاح!");
+                  toast.success(tx("wordExported"));
                 } catch {
-                  toast.error("فشل تصدير Word");
+                  toast.error(tx("wordExportFailed"));
                 } finally {
                   setIsExporting(null);
                 }
@@ -379,9 +383,9 @@ export default function PreparationPage() {
                 setIsExporting("pdf");
                 try {
                   await exportToPDF(title, content);
-                  toast.success("تم تصدير PDF بنجاح!");
+                  toast.success(tx("pdfExported"));
                 } catch {
-                  toast.error("فشل تصدير PDF");
+                  toast.error(tx("pdfExportFailed"));
                 } finally {
                   setIsExporting(null);
                 }
@@ -399,14 +403,14 @@ export default function PreparationPage() {
 
       {/* AI Requirements Modal */}
       {isAiModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div ref={aiDialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-4 sm:p-4 max-w-lg w-full shadow-2xl border border-amber-200/50 space-y-2 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-stone-100 pb-2">
               <div className="flex items-center gap-1">
                 <div className="p-2 bg-amber-500/10 text-amber-600 rounded-xl">
                   <Sparkles size={20} />
                 </div>
-                <h3 className="text-lg font-black text-stone-900">توليد تحضير الدرس بالذكاء الاصطناعي</h3>
+                <h3 className="text-lg font-black text-stone-900">{tx("generateTheLessonWithAI")}</h3>
               </div>
               <button onClick={() => setIsAiModalOpen(false)} className="text-stone-400 hover:text-stone-700 p-2">
                 ✕
@@ -415,70 +419,70 @@ export default function PreparationPage() {
 
             <div className="space-y-2">
               <div>
-                <label className="text-xs font-bold text-stone-600 block mb-2">موضوع أو عنوان الدرس</label>
+                <label className="text-xs font-bold text-stone-600 block mb-2">{tx("lessonTopicOrTitle")}</label>
                 <input
                   type="text"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  placeholder="مثال: فضيلة المحبة، داود النبي وجليات، الأمانة..."
+                  placeholder={tx("eGLoveDavidAndGoliath")}
                   className="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-sm font-bold outline-none focus:border-amber-600"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-stone-600 block mb-2">المرحلة والسن المستهدف</label>
+                  <label className="text-xs font-bold text-stone-600 block mb-2">{tx("ageGroup")}</label>
                   <select
                     value={audience}
                     onChange={(e) => setAudience(e.target.value)}
                     className="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-sm font-bold outline-none"
                   >
-                    <option value="حضانة وأولى وثانية ابتدائي">حضانة+ 1و2 ابتدائي</option>
-                    <option value="تالتة ورابعة وخامسة وسادسة ابتدائي">3و4و5و6 ابتدائي</option>
-                    <option value="إعدادي">إعدادي</option>
-                    <option value="ثانوي">ثانوي</option>
-                    <option value="شباب وخريجين">شباب وخريجين</option>
-                    <option value="الشعب">الشعب</option>
+                    <option value={tx("kindergartenGrade2")}>{tx("kgGrade2")}</option>
+                    <option value={tx("grades36")}>{tx("grades362")}</option>
+                    <option value={tx("prep")}>{tx("prep")}</option>
+                    <option value={tx("secondary")}>{tx("secondary")}</option>
+                    <option value={tx("youthAndGraduates")}>{tx("youthAndGraduates")}</option>
+                    <option value={tx("congregation")}>{tx("congregation")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-600 block mb-2">مدة الشرح التقريبية</label>
+                  <label className="text-xs font-bold text-stone-600 block mb-2">{tx("approximateLength")}</label>
                   <select
                     value={duration}
                     onChange={(e) => setDuration(e.target.value)}
                     className="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-sm font-bold outline-none"
                   >
-                    <option value="15 دقيقة (موجز)">15 دقيقة (موجز)</option>
-                    <option value="30 دقيقة (قياسي)">30 دقيقة (قياسي)</option>
-                    <option value="45 دقيقة (مفصل)">45 دقيقة (مفصل)</option>
-                    <option value="ساعة كاملة (دراسة)">ساعة كاملة (دراسة)</option>
+                    <option value={tx("n15MinutesBrief")}>{tx("n15MinutesBrief")}</option>
+                    <option value={tx("n30MinutesStandard")}>{tx("n30MinutesStandard")}</option>
+                    <option value={tx("n45MinutesDetailed")}>{tx("n45MinutesDetailed")}</option>
+                    <option value={tx("oneHourStudy")}>{tx("oneHourStudy")}</option>
                   </select>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-xs font-bold text-stone-600 block mb-2">أسلوب وطريقة الشرح</label>
+                  <label className="text-xs font-bold text-stone-600 block mb-2">{tx("teachingStyle")}</label>
                   <select
                     value={style}
                     onChange={(e) => setStyle(e.target.value)}
                     className="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-sm font-bold outline-none"
                   >
-                    <option value="قصصي وتفاعلي">قصصي وتفاعلي</option>
-                    <option value="روحي وتأملي عميق">روحي وتأملي عميق</option>
-                    <option value="دراسي وعقيدي">دراسي وعقيدي</option>
-                    <option value="أنشطة وألعاب تطبيقية">أنشطة وألعاب</option>
+                    <option value={tx("storytelling")}>{tx("storytelling")}</option>
+                    <option value={tx("spiritualAndContemplative")}>{tx("spiritualAndContemplative")}</option>
+                    <option value={tx("studyAndDoctrine")}>{tx("studyAndDoctrine")}</option>
+                    <option value={tx("activitiesAndGames")}>{tx("activitiesAndGames2")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-stone-600 block mb-2">الهدف المركزي (اختياري)</label>
+                  <label className="text-xs font-bold text-stone-600 block mb-2">{tx("mainGoalOptional")}</label>
                   <input
                     type="text"
                     value={mainGoal}
                     onChange={(e) => setMainGoal(e.target.value)}
-                    placeholder="مثال: تطبيق عملي للأمانة في المذاكرة"
+                    placeholder={tx("eGBeingHonestWhileStudying")}
                     className="w-full bg-stone-50 border border-stone-200 rounded-xl p-2 text-sm font-bold outline-none"
                   />
                 </div>
@@ -486,14 +490,14 @@ export default function PreparationPage() {
 
               {/* عناصر ومحتويات الدرس (Checkboxes) */}
               <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/80 space-y-2">
-                <h4 className="font-bold text-xs text-stone-700">عناصر الدرس المطلوب تضمينها:</h4>
+                <h4 className="font-bold text-xs text-stone-700">{tx("include")}</h4>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-1 text-xs font-semibold text-stone-700">
                   {[
-                    { key: "includeVerses", label: "آيات كتابية", icon: "📖" },
-                    { key: "includeFatherQuotes", label: "أقوال آباء", icon: "✝️" },
-                    { key: "includePrayer", label: "صلاة", icon: "🙏" },
-                    { key: "includeActivity", label: "نشاط وتطبيق", icon: "🎯" },
-                    { key: "includeSummary", label: "خلاصة الدرس", icon: "📝" },
+                    { key: "includeVerses", label: tx("bibleVerses"), icon: "📖" },
+                    { key: "includeFatherQuotes", label: tx("sayingsOfTheFathers"), icon: "✝️" },
+                    { key: "includePrayer", label: tx("prayer"), icon: "🙏" },
+                    { key: "includeActivity", label: tx("activity"), icon: "🎯" },
+                    { key: "includeSummary", label: tx("summary"), icon: "📝" },
                   ].map(({ key, label, icon }) => (
                     <label key={key} className="flex items-center gap-1 cursor-pointer select-none">
                       <input
@@ -513,7 +517,7 @@ export default function PreparationPage() {
               {/* تفاصيل إضافية من الخادم */}
               <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/80 space-y-1">
                 <div className="flex justify-between items-center">
-                  <label className="text-xs font-bold text-stone-700">✨ ملاحظات وتفاصيل إضافية للخادم:</label>
+                  <label className="text-xs font-bold text-stone-700">{tx("extraNotes")}</label>
                   <VoiceRecorderButton
                     onTranscript={(text) => setExtraDetails((prev) => (prev ? `${prev} ${text}` : text))}
                   />
@@ -521,7 +525,7 @@ export default function PreparationPage() {
                 <textarea
                   value={extraDetails}
                   onChange={(e) => setExtraDetails(e.target.value)}
-                  placeholder="مثال: عندي شباب بيعانوا من ضغط الامتحانات، أو التركيز على موقف معين..."
+                  placeholder={tx("eGMyGroupIsUnder")}
                   rows={2}
                   className="w-full bg-white border border-stone-200 rounded-xl p-2 text-xs font-medium outline-none focus:border-amber-600 resize-none"
                 />
@@ -529,7 +533,7 @@ export default function PreparationPage() {
 
               {/* مصادر إضافية مخصصة */}
               <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/80 space-y-2">
-                <label className="text-xs font-bold text-stone-700 block">📚 مصادر ومراجع إضافية (روابط أو نصوص):</label>
+                <label className="text-xs font-bold text-stone-700 block">{tx("extraSourcesLinksOrText")}</label>
                 {extraSources.map((src, i) => (
                   <div key={i} className="flex gap-1">
                     <input
@@ -540,7 +544,7 @@ export default function PreparationPage() {
                         updated[i] = e.target.value;
                         setExtraSources(updated);
                       }}
-                      placeholder="رابط تفسير أو نص مرجع..."
+                      placeholder={tx("commentaryLinkOrReferenceText")}
                       className="flex-1 bg-white border border-stone-200 rounded-xl px-4 py-2 text-xs font-medium outline-none focus:border-amber-600"
                     />
                     {extraSources.length > 1 && (
@@ -559,7 +563,7 @@ export default function PreparationPage() {
                   onClick={() => setExtraSources((prev) => [...prev, ""])}
                   className="text-xs text-amber-700 hover:text-amber-800 font-bold flex items-center gap-1"
                 >
-                  <Plus size={13} /> إضافة مرجع آخر
+                  <Plus size={13} /> {tx("addSource")}
                 </button>
               </div>
             </div>
@@ -569,7 +573,7 @@ export default function PreparationPage() {
                 onClick={() => setIsAiModalOpen(false)}
                 className="px-4 py-2 text-stone-600 font-bold hover:bg-stone-100 rounded-xl text-sm"
               >
-                إلغاء
+                {tx("cancel")}
               </button>
               <OfflineAiNotice className="me-auto" />
               <button
@@ -580,12 +584,12 @@ export default function PreparationPage() {
                 {isGenerating ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    <span>جاري كتابة وتوليد الدرس...</span>
+                    <span>{tx("writingTheLesson")}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles size={16} />
-                    <span>توليد التحضير 🪄</span>
+                    <span>{tx("generate")}</span>
                   </>
                 )}
               </button>

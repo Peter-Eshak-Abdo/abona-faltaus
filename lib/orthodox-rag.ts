@@ -1,3 +1,4 @@
+import { AiOutputError, runWithFallback } from "@/lib/ai/model-router";
 import { GoogleGenAI } from "@google/genai";
 import { supabase } from "@/lib/supabase";
 import { errorMessage } from "@/lib/error-message";
@@ -75,28 +76,24 @@ async function computeEmbedding(text: string): Promise<number[]> {
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY;
 
   if (apiKey) {
-    const models = ["gemini-embedding-001", "text-embedding-004", "gemini-embedding-2"];
-    for (const modelName of models) {
-      try {
-        const ai = new GoogleGenAI({ apiKey });
+    const ai = new GoogleGenAI({ apiKey });
+    const routed = await runWithFallback(
+      "embedding",
+      async (model, signal) => {
         const response = await ai.models.embedContent({
-          model: modelName,
+          model,
           contents: text,
-          config: {
-            outputDimensionality: 768,
-          },
+          config: { outputDimensionality: 768, abortSignal: signal },
         });
-
         // current SDK: embeddings[]; some models/versions answered with a single `embedding`
         const legacy = response as { embedding?: { values?: number[] } };
         const values = response.embeddings?.[0]?.values || legacy.embedding?.values;
-        if (values && Array.isArray(values) && values.length === 768) {
-          return values;
-        }
-      } catch {
-        continue;
-      }
-    }
+        if (!values || !Array.isArray(values) || values.length !== 768) throw new AiOutputError("invalid");
+        return values;
+      },
+      { budgetMs: 8_000, attemptMs: 4_000 },
+    );
+    if (routed.ok) return routed.value;
   }
 
   // Local fallback

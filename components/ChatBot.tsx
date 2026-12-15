@@ -1,4 +1,8 @@
 "use client";
+import { copyText } from "@/lib/share";
+import { Link } from "@/i18n/navigation";
+import { labelFor } from "@/lib/labels";
+import { useLocale, useTranslations } from "next-intl";
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -10,7 +14,6 @@ import { ScrollArea } from "@radix-ui/react-scroll-area";
 import { Button } from "react-day-picker";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import TextareaAutosize from "react-textarea-autosize";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import { ORTHODOX_SUB_BOTS, SubBotPersona, getSubBotById } from "@/lib/orthodox-subbots";
@@ -71,9 +74,9 @@ function decodeSources(header: string | null): ChatSource[] {
   }
 }
 
-/** Arabic error text the API sent (JSON {error}), or a generic one. */
-async function apiErrorText(response: Response): Promise<string> {
-  try {
+/** The API's own error text (Arabic, shown in the Arabic UI), else a localized one by status. */
+async function apiErrorText(response: Response, locale: string, fallback: { tooMany: string; failed: string }): Promise<string> {
+  if (locale === "ar") try {
     const data: unknown = await response.json();
     if (data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string") {
       return (data as { error: string }).error;
@@ -81,7 +84,7 @@ async function apiErrorText(response: Response): Promise<string> {
   } catch {
     // not JSON
   }
-  return response.status === 429 ? "طلبات كثيرة، انتظر قليلاً ثم حاول مرة أخرى." : "تعذر الحصول على إجابة الآن، حاول مرة أخرى.";
+  return response.status === 429 ? fallback.tooMany : fallback.failed;
 }
 
 function htmlToText(html: string): string {
@@ -91,31 +94,36 @@ function htmlToText(html: string): string {
 
 /** Conversation turns sent to the API (the server trims again; this keeps requests small). */
 const HISTORY_SENT = 12;
+/** The open conversation, per account, so a reload or a killed app does not lose it. */
+const openChatKey = (userId: string) => `chat_open_${userId}`;
+const OPEN_CHAT_MESSAGES = 60;
 
 function CopyButton({ html }: { html: string }) {
+  const t = useTranslations("Chat");
   const [copied, setCopied] = useState(false);
   return (
     <button
       type="button"
       onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(htmlToText(html));
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        } catch {
-          toast.error("تعذر النسخ");
+        if (!(await copyText(htmlToText(html)))) {
+          toast.error(t("copyFailed"));
+          return;
         }
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
       }}
       className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-stone-600 hover:bg-stone-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
-      aria-label="نسخ الإجابة"
+      aria-label={t("copyAnswer")}
     >
       {copied ? <Check size={14} /> : <Copy size={14} />}
-      <span>{copied ? "تم النسخ" : "نسخ"}</span>
+      <span>{copied ? t("copied") : t("copy")}</span>
     </button>
   );
 }
 
 export default function ChatBot() {
+  const t = useTranslations("Chat");
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const [user, setUser] = useState<UserProfile | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -211,6 +219,38 @@ export default function ChatBot() {
     return () => subscription.unsubscribe();
   }, [fetchConversations]);
 
+  const userId = user?.id ?? null;
+  const [restoredFor, setRestoredFor] = useState<string | null>(null);
+  if (userId && restoredFor !== userId) {
+    // Adjusting state during render (not in an effect): the first paint after sign-in already has the messages.
+    setRestoredFor(userId);
+    try {
+      const saved = JSON.parse(localStorage.getItem(openChatKey(userId)) ?? "null") as { convId: string | null; messages: ChatMessage[] } | null;
+      if (saved && Array.isArray(saved.messages) && messages.length === 0) {
+        setMessages(saved.messages);
+        setConvId(saved.convId ?? null);
+      }
+    } catch {
+      // corrupt entry: start with an empty chat
+    }
+  }
+  useEffect(() => {
+    if (!userId || restoredFor !== userId || isLoading || isStreaming) return;
+    try {
+      if (messages.length === 0) localStorage.removeItem(openChatKey(userId));
+      else localStorage.setItem(openChatKey(userId), JSON.stringify({ convId, messages: messages.slice(-OPEN_CHAT_MESSAGES) }));
+    } catch {
+      // storage full: the server copy remains
+    }
+  }, [userId, restoredFor, convId, messages, isLoading, isStreaming]);
+
+  const startNewChat = () => {
+    abortRef.current?.abort();
+    setMessages([]);
+    setConvId(null);
+    setSheetOpen(false);
+  };
+
   const handleSelect = async (id: string) => {
     setConvId(id);
     setSheetOpen(false);
@@ -234,8 +274,8 @@ export default function ChatBot() {
     if (!text || isLoading || !user || sendingRef.current) return;
 
     if (!navigator.onLine) {
-      toast.error("🔌 لا يوجد اتصال بالإنترنت", {
-        description: "الشات يحتاج اتصال بالنت لإرسال الرسائل. تحقق من اتصالك وحاول مرة أخرى.",
+      toast.error(t("offlineTitle"), {
+        description: t("offlineBody"),
         duration: 5000,
       });
       return;
@@ -284,7 +324,7 @@ export default function ChatBot() {
       });
 
       if (!response.ok || !response.body) {
-        toast.error(await apiErrorText(response));
+        toast.error(await apiErrorText(response, locale, { tooMany: t("tooMany"), failed: t("answerFailed") }));
         return;
       }
 
@@ -304,7 +344,7 @@ export default function ChatBot() {
       aiContent += decoder.decode();
     } catch (err) {
       if ((err as { name?: string })?.name !== "AbortError") {
-        toast.error("انقطع الاتصال أثناء الإجابة، حاول مرة أخرى.");
+        toast.error(t("interrupted"));
       }
     } finally {
       // 5. حفظ الرد (حتى لو أوقفه المستخدم) — لا نحفظ رداً فارغاً
@@ -331,7 +371,7 @@ export default function ChatBot() {
 
   const handleSuggestionClick = (suggestion: string) => {
     if (!user) {
-      toast.error("برجاء تسجيل الدخول أولاً");
+      toast.error(t("signInFirst"));
       return;
     }
     void sendText(suggestion);
@@ -339,26 +379,26 @@ export default function ChatBot() {
 
   const handleSelectPersona = (bot: SubBotPersona) => {
     setSelectedBotId(bot.id);
-    toast.success(`تم التبديل إلى: ${bot.name}`);
+    toast.success(t("switchedTo", { name: labelFor(bot.name, locale) }));
   };
 
   return (
-    <div className="flex flex-col h-full w-full relative overflow-hidden bg-[#fcf9f850]" dir="rtl" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="flex flex-col h-full w-full relative overflow-hidden bg-[#fcf9f850]" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
 
       {/* --- Sidebar المحادثات (Sheet) --- */}
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent side="right" className="w-64 p-0 flex flex-col">
           <SheetHeader className="p-3 border-b bg-amber-50">
-            <SheetTitle className="text-right text-amber-900 font-bold pb-4">المحادثات السابقة</SheetTitle>
-            <Button onClick={() => { setMessages([]); setConvId(null); setSheetOpen(false); }} className="w-full mt-4 border-amber-200 text-amber-800 float-end">
-              <Plus size={5} className="ml-4" /> محادثة جديدة
+            <SheetTitle className="text-right text-amber-900 font-bold pb-4">{t("previousChats")}</SheetTitle>
+            <Button onClick={startNewChat} className="w-full mt-4 border-amber-200 text-amber-800 float-end">
+              <Plus size={5} className="ml-4" /> {t("newChat")}
             </Button>
           </SheetHeader>
           <ScrollArea className="flex-1">
             {convs.map((c) => (
-              <div key={c.id} onClick={() => handleSelect(c.id)} className={cn("p-4 border-b cursor-pointer text-right text-sm hover:bg-gray-50 transition-colors", convId === c.id && "bg-amber-100")}>
+              <button type="button" key={c.id} onClick={() => handleSelect(c.id)} aria-current={convId === c.id ? "true" : undefined} className={cn("block w-full p-4 border-b cursor-pointer text-start text-sm hover:bg-gray-50 transition-colors", convId === c.id && "bg-amber-100")}>
                 {c.title}
-              </div>
+              </button>
             ))}
           </ScrollArea>
         </SheetContent>
@@ -367,7 +407,7 @@ export default function ChatBot() {
       {/* --- Header المحادثة --- */}
       <div className="flex-none border-b border-[#dcc0c1]/40 bg-[#fbf9f6]/95 dark:bg-zinc-950/90 backdrop-blur-md px-2 sm:px-4 py-2 flex items-center justify-between z-10 shadow-xs gap-2">
         <div className="flex items-center gap-2">
-          <BackButton iconSize={18} title="الرجوع للصفحة السابقة" />
+          <BackButton iconSize={18} title={t("back")} />
           <PersonaSelector
             selectedBotId={selectedBotId}
             onSelectBot={handleSelectPersona}
@@ -378,15 +418,15 @@ export default function ChatBot() {
           <Link
             href="/icon-generator"
             className="flex items-center gap-2 bg-amber-500/10 hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 border border-amber-500/30 px-2 py-2 rounded-xl text-xs font-bold transition-all shadow-2xs"
-            title="توليد أيقونات وصور بالذكاء الاصطناعي"
+            title={t("iconTitle")}
           >
             <Sparkles size={14} className="text-amber-600 dark:text-amber-400" />
-            <span className="hidden sm:inline">مولد الأيقونات</span>
+            <span className="hidden sm:inline">{t("icons")}</span>
           </Link>
           <button
             onClick={() => setSheetOpen(true)}
             className="p-2 flex items-center justify-center rounded-xl text-[#564243] dark:text-zinc-400 hover:bg-stone-200/60 dark:hover:bg-zinc-800 transition-colors"
-            title="سجل المحادثات"
+            title={t("history")}
           >
             <PanelRight size={18} />
           </button>
@@ -394,7 +434,19 @@ export default function ChatBot() {
       </div>
 
       {/* --- منطقة الرسائل --- */}
-      <div data-page-main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10" id="chat-messages">
+      <div
+        data-page-main
+        className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10"
+        id="chat-messages"
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-busy={isStreaming}
+        aria-label={t("conversation")}
+      >
+        <p className="sr-only" role="status" aria-live="polite">
+          {isLoading && !isStreaming ? t("preparing") : isStreaming ? t("writing") : ""}
+        </p>
         {/* خلفية مزخرفة شفافة */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-[-1] opacity-30 mix-blend-multiply">
           <div className="absolute -top-10 -right-10 w-64 h-64 bg-amber-200/30 rounded-full blur-3xl"></div>
@@ -404,9 +456,9 @@ export default function ChatBot() {
         <AnimatePresence>
           {!user && (
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="my-2 mx-auto p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/50 rounded-2xl text-center max-w-md shadow-sm z-20">
-              <p className="text-amber-900 dark:text-amber-200 font-bold text-sm mb-2">برجاء تسجيل الدخول أولاً لاستخدام شات أبونا فلتاؤس والمساعدين المتخصصين</p>
+              <p className="text-amber-900 dark:text-amber-200 font-bold text-sm mb-2">{t("signInIntro")}</p>
               <Link href="/auth/signin" className="inline-block bg-[#4a0012] hover:bg-[#6b1124] text-white font-bold px-4 py-2 rounded-xl text-xs transition-all shadow-md">
-                تسجيل الدخول
+                {t("signIn")}
               </Link>
             </motion.div>
           )}
@@ -418,13 +470,13 @@ export default function ChatBot() {
                 <Sparkles size={28} className="text-amber-800 dark:text-amber-200" />
               </div>
               <h2 className="text-xl font-bold text-stone-900 dark:text-stone-100 mb-2">
-                {currentPersona.name}
+                {labelFor(currentPersona.name, locale)}
               </h2>
               <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 mb-2">
-                {currentPersona.title}
+                {labelFor(currentPersona.title, locale)}
               </p>
               <p className="text-sm text-stone-600 dark:text-stone-300 leading-relaxed max-w-md mb-2">
-                {currentPersona.description}
+                {locale === "ar" && currentPersona.description}
               </p>
             </motion.div>
           )}
@@ -456,12 +508,12 @@ export default function ChatBot() {
                     {m.sources && m.sources.length > 0 && (
                       <details className="mt-2 rounded-xl border border-amber-900/10 bg-amber-50/60 p-2 text-xs dark:border-zinc-800 dark:bg-zinc-950/40" data-testid="chat-sources">
                         <summary className="flex cursor-pointer items-center gap-1 font-bold text-stone-700 dark:text-zinc-200">
-                          <BookOpen size={14} /> المراجع ({m.sources.length})
+                          <BookOpen size={14} /> {t("sources", { count: m.sources.length })}
                         </summary>
                         <ol className="mt-1 list-none space-y-1 ps-0">
                           {m.sources.map((src) => (
                             <li key={src.n} className="text-stone-700 dark:text-zinc-300">
-                              <span className="font-bold">[مرجع {src.n}]</span> {src.author} — {src.work}
+                              <span className="font-bold">{t("sourceN", { n: src.n })}</span> {src.author} — {src.work}
                               {src.ref ? ` (${src.ref})` : ""}
                             </li>
                           ))}
@@ -490,7 +542,7 @@ export default function ChatBot() {
       {/* --- Quick Suggestions (Chips) --- */}
       <div className="flex-none px-2 py-2 overflow-x-auto whitespace-nowrap hide-scrollbar border-t border-[#dcc0c1]/20 bg-linear-to-t from-[#fcf9f8] dark:from-zinc-950 to-transparent z-10">
         <div className="flex gap-2 max-w-4xl mx-auto">
-          {currentPersona.defaultSuggestions.map((item, idx) => (
+          {currentPersona.defaultSuggestions.map((s) => labelFor(s, locale)).map((item, idx) => (
             <button
               key={idx}
               type="button"
@@ -517,7 +569,7 @@ export default function ChatBot() {
           <div
             onClickCapture={() => {
               if (!user) {
-                toast.error("برجاء تسجيل الدخول أولاً");
+                toast.error(t("signInFirst"));
               }
             }}
             className={cn(
@@ -530,7 +582,7 @@ export default function ChatBot() {
             <TextareaAutosize
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={user ? "اكتب رسالتك أو سؤالك هنا..." : "برجاء تسجيل الدخول أولاً"}
+              placeholder={user ? t("placeholder") : t("signInFirst")}
               className="flex-1 resize-none bg-transparent outline-none pe-8 text-[15px] leading-relaxed overflow-y-auto text-stone-900 dark:text-zinc-100 placeholder:text-stone-400"
               disabled={!user || isLoading}
               minRows={1}
@@ -552,8 +604,8 @@ export default function ChatBot() {
               <button
                 type="button"
                 onClick={stopAnswer}
-                aria-label="إيقاف الإجابة"
-                title="إيقاف الإجابة"
+                aria-label={t("stop")}
+                title={t("stop")}
                 className="w-12 h-12 flex-none rounded-xl flex items-center justify-center bg-stone-700 text-white shadow-md transition-all hover:bg-stone-800 active:scale-95"
               >
                 <Square size={16} fill="currentColor" />
@@ -561,11 +613,11 @@ export default function ChatBot() {
               ) : (
               <button
                 type={user ? "submit" : "button"}
-                aria-label="إرسال الرسالة"
+                aria-label={t("send")}
                 onClick={(e) => {
                   if (!user) {
                     e.preventDefault();
-                    toast.error("برجاء تسجيل الدخول أولاً");
+                    toast.error(t("signInFirst"));
                   }
                 }}
                 className={cn(
@@ -582,7 +634,7 @@ export default function ChatBot() {
             </div>
           </div>
           <div className="text-center mt-2">
-            <span className="text-[11px] text-stone-500 dark:text-zinc-400">قد يخطئ الذكاء الاصطناعي أحياناً. يرجى مراجعة الإجابات اللاهوتية.</span>
+            <span className="text-[11px] text-stone-500 dark:text-zinc-400">{t("disclaimer")}</span>
           </div>
         </form>
       </footer>

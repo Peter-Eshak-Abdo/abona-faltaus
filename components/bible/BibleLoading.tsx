@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import EagleLoader from "@/components/EagleLoader";
 
 interface BibleLoadingProps {
@@ -13,9 +14,10 @@ export default function BibleLoading({
   loadProgress,
   tips,
 }: BibleLoadingProps) {
+  const t = useTranslations("Chrome");
   return (
     <EagleLoader
-      statusText={loadingStatus || "جاري مزامنة وتجهيز الكتاب المقدس..."}
+      statusText={loadingStatus || t("loadingBible")}
       progress={loadProgress}
       tips={tips}
       fullScreen={true}

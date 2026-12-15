@@ -1,9 +1,10 @@
 // app/auth/login/page.tsx
 "use client";
+import { normalizeEmail } from "@/lib/normalize-input";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { supabase } from "@/lib/supabase";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -11,6 +12,7 @@ import { Mail, Lock } from "lucide-react";
 import { authCooldownSeconds, clearAuthFailures, cooldownMessage, isAuthRateLimitError, recordAuthFailure } from "@/lib/auth-throttle";
 
 export default function LoginPage() {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -40,12 +42,12 @@ export default function LoginPage() {
     setFormError(null);
     // Validate before calling Supabase (an empty submit was a guaranteed 400/422 round-trip).
     // (The old pattern was /^[^s@]+@…/ — it rejected every address containing the letter "s".)
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setFormError("من فضلك أدخل بريداً إلكترونياً صحيحاً.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizeEmail(email))) {
+      setFormError(t("errors.enterValidEmail"));
       return;
     }
     if (password.length < (mode === 'signup' ? 8 : 1)) {
-      setFormError(mode === 'signup' ? "كلمة المرور يجب ألا تقل عن 8 أحرف." : "من فضلك أدخل كلمة المرور.");
+      setFormError(mode === 'signup' ? t("errors.min8") : t("errors.enterPassword"));
       return;
     }
     const wait = authCooldownSeconds(mode);
@@ -55,15 +57,15 @@ export default function LoginPage() {
     }
     setLoading(true);
     const { error } = mode === 'signup'
-      ? await supabase.auth.signUp({ email: email.trim(), password })
-      : await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      ? await supabase.auth.signUp({ email: normalizeEmail(email), password })
+      : await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
 
     if (error) {
       const locked = recordAuthFailure(mode);
       if (isAuthRateLimitError(error)) setFormError(cooldownMessage(Math.max(locked, 60)));
-      else if (/invalid login credentials/i.test(error.message)) setFormError("البريد الإلكتروني أو كلمة المرور غير صحيحة");
-      else if (/email not confirmed/i.test(error.message)) setFormError("يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول.");
-      else setFormError(locked ? cooldownMessage(locked) : "تعذر إتمام العملية، حاول مرة أخرى.");
+      else if (/invalid login credentials/i.test(error.message)) setFormError(t("errors.invalidCredentials"));
+      else if (/email not confirmed/i.test(error.message)) setFormError(t("errors.confirmEmailFirst"));
+      else setFormError(locked ? cooldownMessage(locked) : t("errors.generic"));
     } else {
       clearAuthFailures(mode);
       router.replace("/auth/profile");
@@ -72,24 +74,24 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex flex-col items-center min-h-screen bg-stone-50 text-stone-800 pt-4" dir="rtl">
+    <div className="flex flex-col items-center min-h-screen bg-stone-50 text-stone-800 pt-4">
       <Card className="w-full max-w-md shadow-xl border-amber-900/10 rounded-2xl overflow-hidden mx-auto my-4 px-4">
         <CardHeader className="bg-stone-100 border-b border-stone-200 pb-4">
-          <CardTitle className="text-center text-amber-900 font-bold text-lg">بوابة الدخول</CardTitle>
+          <CardTitle className="text-center text-amber-900 font-bold text-lg">{t("portalTitle")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4 p-4 mt-4">
           <div className="space-y-4">
             <div className="relative">
               <Mail className="absolute right-4 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
-              <Input type="email" placeholder="البريد الإلكتروني" value={email} onChange={(e) => setEmail(e.target.value)} className="pr-8 bg-stone-50 border-stone-200 focus:border-amber-700 rounded-lg" />
+              <Input type="email" placeholder={t("email")} value={email} onChange={(e) => setEmail(e.target.value)} className="pr-8 bg-stone-50 border-stone-200 focus:border-amber-700 rounded-lg" />
             </div>
             <div className="relative">
               <Lock className="absolute right-4 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
-              <Input type="password" placeholder="كلمة المرور" value={password} onChange={(e) => setPassword(e.target.value)} className="pr-8 bg-stone-50 border-stone-200 focus:border-amber-700 rounded-lg" />
+              <Input type="password" placeholder={t("password")} value={password} onChange={(e) => setPassword(e.target.value)} className="pr-8 bg-stone-50 border-stone-200 focus:border-amber-700 rounded-lg" />
             </div>
             <div className="text-left pt-4">
               <Link href="/auth/forgot-password" className="text-xs text-amber-700 hover:underline font-semibold">
-                نسيت كلمة المرور؟
+                {t("forgotLink")}
               </Link>
             </div>
           </div>
@@ -101,13 +103,13 @@ export default function LoginPage() {
           )}
 
           <div className="grid grid-cols-2 gap-4 mt-4">
-            <Button onClick={() => handleEmailAuth('login')} disabled={loading} className="bg-amber-700 hover:bg-amber-800 text-white rounded-lg">دخول</Button>
-            <Button variant="outline" onClick={() => handleEmailAuth('signup')} disabled={loading} className="border-amber-700 text-amber-800 hover:bg-amber-50 rounded-lg">حساب جديد</Button>
+            <Button onClick={() => handleEmailAuth('login')} disabled={loading} className="bg-amber-700 hover:bg-amber-800 text-white rounded-lg">{t("signInButton")}</Button>
+            <Button variant="outline" onClick={() => handleEmailAuth('signup')} disabled={loading} className="border-amber-700 text-amber-800 hover:bg-amber-50 rounded-lg">{t("newAccount")}</Button>
           </div>
 
           <div className="relative my-4">
             <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-stone-200"></span></div>
-            <div className="relative flex justify-center text-xs"><span className="bg-white px-4 text-stone-500 font-medium">أو عبر</span></div>
+            <div className="relative flex justify-center text-xs"><span className="bg-white px-4 text-stone-500 font-medium">{t("orVia")}</span></div>
           </div>
 
           <div className="flex flex-col gap-4">

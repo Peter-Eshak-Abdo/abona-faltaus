@@ -1,7 +1,11 @@
 "use client";
+import { clearRun, loadRun, saveRun } from "@/lib/exam-run";
+import { shareOrDownloadImage } from "@/lib/share";
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState, Suspense, useCallback, useMemo } from "react";
 import Image from "next/image";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import confetti from "canvas-confetti";
 import "../../exam.model.css";
@@ -23,8 +27,21 @@ type GroupResult = {
   total: number;
 };
 
+type SavedRun = {
+  questionsPool: Question[][];
+  currentGroup: number;
+  currentQuestionIndex: number;
+  selectedAnswers: { [key: number]: string };
+  timeLeft: number;
+  groupResults: GroupResult[];
+  questionStatus: { [key: number]: boolean };
+  categoriesCount: { [key: string]: number };
+};
+
 function GroupedQuestionsContent() {
+  const tx = useTranslations("ExamUi");
   const searchParams = useSearchParams()!;
+  const runKey = `groups?${searchParams.toString()}`;
   const router = useRouter();
 
   const totalQuestions = Number(searchParams.get("questions") || 10);
@@ -53,6 +70,19 @@ function GroupedQuestionsContent() {
     if (hasLoaded) return;
     const loadQuestions = async () => {
       try {
+        // Back/Forward or a reload in the middle of an exam: continue it instead of drawing new questions.
+        const saved = await Promise.resolve(loadRun<SavedRun>(runKey));
+        if (saved?.questionsPool?.length) {
+          setQuestionsPool(saved.questionsPool);
+          setCurrentGroup(saved.currentGroup);
+          setCurrentQuestionIndex(saved.currentQuestionIndex);
+          setSelectedAnswers(saved.selectedAnswers);
+          setTimeLeft(Math.max(1, saved.timeLeft));
+          setGroupResults(saved.groupResults);
+          setQuestionStatus(saved.questionStatus);
+          setCategoriesCount(saved.categoriesCount);
+          return;
+        }
         const res = await fetch("/exam/simple.json");
         if (!res.ok) throw new Error("Failed to load questions");
         const data = await res.json();
@@ -126,7 +156,13 @@ function GroupedQuestionsContent() {
       }
     };
     loadQuestions().then(() => setHasLoaded(true));
-  }, [hasLoaded, selectedCategories, totalGroups, totalQuestions]);
+  }, [hasLoaded, runKey, selectedCategories, totalGroups, totalQuestions]);
+
+  useEffect(() => {
+    if (!hasLoaded || questionsPool.length === 0) return;
+    if (quizFinished) clearRun(runKey);
+    else saveRun(runKey, { questionsPool, currentGroup, currentQuestionIndex, selectedAnswers, timeLeft, groupResults, questionStatus, categoriesCount } satisfies SavedRun);
+  }, [hasLoaded, quizFinished, runKey, questionsPool, currentGroup, currentQuestionIndex, selectedAnswers, timeLeft, groupResults, questionStatus, categoriesCount]);
 
   // إتمام المجموعة الحالية
   const finishCurrentGroup = useCallback(() => {
@@ -266,18 +302,7 @@ function GroupedQuestionsContent() {
     const dataUrl = canvas.toDataURL("image/png");
     setShareImageURL(dataUrl);
 
-    // مشاركة عبر Web Share API (للأجهزة التي تدعمه)
-    if (navigator.canShare && navigator.canShare({ files: [] })) {
-      canvas.toBlob((blob) => {
-        if (!blob) return;
-        const file = new File([blob], "result.png", { type: "image/png" });
-        navigator.share({
-          title: "نتيجتي في الامتحان 🎉",
-          text: "جرب تطبيق الاختبارات هذا!",
-          files: [file],
-        });
-      });
-    }
+    await shareOrDownloadImage(canvas, "result.png", { title: tx("myExamResult"), text: tx("tryThisQuizApp") });
   };
 
   if (isLoading) {
@@ -314,11 +339,11 @@ function GroupedQuestionsContent() {
                 animate={{ scale: 1, opacity: 1 }}
                 className="bg-green-500 text-white p-4 sm:p-6 rounded-xl shadow-lg border border-green-400"
               >
-                <h2 className="text-xl mb-4 font-bold">🏆 النتائج النهائية</h2>
+                <h2 className="text-xl mb-4 font-bold">{tx("finalResults")}</h2>
 
                 {groupResults.map((group) => (
                   <div key={group.group} className="my-12 text-lg">
-                    <span className="font-bold">المجموعة {group.group}: </span>
+                    <span className="font-bold">{tx("groupN", { n: group.group })}: </span>
                     <span className="text-yellow-500">
                       {group.score}/{group.total}
                     </span>
@@ -326,7 +351,7 @@ function GroupedQuestionsContent() {
                 ))}
 
                 <div className="mt-16">
-                  <h5 className="text-lg mb-12">توزيع الأسئلة:</h5>
+                  <h5 className="text-lg mb-12">{tx("questionBreakdown")}</h5>
                   <div className="flex flex-wrap justify-center gap-12">
                     {Object.entries(categoriesCount).map(([cat, count]) => (
                       <span key={cat} className="bg-blue-500 text-white px-8 py-4 rounded">
@@ -344,7 +369,7 @@ function GroupedQuestionsContent() {
                   <Image
                     src="/exam/celebration.webp"
                     unoptimized
-                    alt="احتفال"
+                    alt={tx("celebration")}
                     width={125}
                     height={125}
                     className="w-1/2 mx-auto rounded-full shadow"
@@ -356,7 +381,7 @@ function GroupedQuestionsContent() {
                     onClick={generateShareImage}
                     className="bg-blue-600 hover:bg-blue-700"
                   >
-                    مشاركة نتيجتي
+                    {tx("shareMyResult")}
                   </Button>
 
                   {shareImageURL && (
@@ -365,7 +390,7 @@ function GroupedQuestionsContent() {
                       download="my_exam_result.png"
                       className="text-sm text-blue-500 underline"
                     >
-                      تحميل الصورة
+                      {tx("downloadImage")}
                     </a>
                   )}
                 </div>
@@ -375,7 +400,7 @@ function GroupedQuestionsContent() {
                   variant="secondary"
                   className="mt-16 px-20 py-8 text-lg"
                 >
-                  العودة للرئيسية
+                  {tx("backToHome")}
                 </Button>
               </motion.div>
             </div>
@@ -383,10 +408,10 @@ function GroupedQuestionsContent() {
             <>
               <div className="flex justify-between items-center mb-12">
                 <span className="text-gray-500">
-                  المجموعة {currentGroup + 1} - سؤال {currentQuestionIndex + 1} من {currentQuestions.length}
+                  {tx("groupN", { n: currentGroup + 1 })} - {tx("questionOf", { n: currentQuestionIndex + 1, total: currentQuestions.length })}
                 </span>
                 <div className={`px-2 py-1 rounded ${timeLeft < 60 ? 'bg-red-500' : 'bg-yellow-500'} text-black`}>
-                  الوقت المتبقي: {formatTime(timeLeft)}
+                  {tx("timeLeft", { time: formatTime(timeLeft) })}
                 </div>
               </div>
 
@@ -399,7 +424,7 @@ function GroupedQuestionsContent() {
               <div className="mb-16">
                 <h2 className="text-lg">{currentQuestion.text}</h2>
                 {currentQuestion.type === "mcq" && (
-                  <small className="text-gray-500">اختر الإجابة الصحيحة</small>
+                  <small className="text-gray-500">{tx("chooseTheCorrectAnswer")}</small>
                 )}
               </div>
 
@@ -424,14 +449,14 @@ function GroupedQuestionsContent() {
                   disabled={currentQuestionIndex === 0}
                   variant="secondary"
                 >
-                  السابق
+                  {tx("previous")}
                 </Button>
 
                 <Button
                   onClick={handleNextOrFinish}
                   variant="default"
                 >
-                  {currentQuestionIndex === currentQuestions.length - 1 ? "إنهاء المجموعة" : "التالي"}
+                  {currentQuestionIndex === currentQuestions.length - 1 ? tx("finishGroup") : tx("next2")}
                 </Button>
               </div>
             </>
@@ -444,8 +469,9 @@ function GroupedQuestionsContent() {
 }
 
 export default function GroupedQuestionsPage() {
+  const tx = useTranslations("ExamUi");
   return (
-    <Suspense fallback={<div className="min-h-screen flex justify-center items-center">جاري التحميل...</div>}>
+    <Suspense fallback={<div className="min-h-screen flex justify-center items-center">{tx("loading")}</div>}>
       <GroupedQuestionsContent />
     </Suspense>
   );

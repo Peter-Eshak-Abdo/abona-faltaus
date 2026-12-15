@@ -32,11 +32,12 @@ interface Ctx {
   /** Today's occasion, whatever the mode (null during server render / hydration). */
   today: LiturgicalThemeMeta | null;
   todayName: string;
+  todayNameEn: string;
 }
 
 const LiturgicalThemeContext = createContext<Ctx | null>(null);
 
-type Today = { key: LiturgicalThemeKey; name: string; date: string };
+type Today = { key: LiturgicalThemeKey; name: string; nameEn: string; date: string };
 
 // "Today" is an external store keyed by Cairo's date: stable snapshot per day (useSyncExternalStore
 // requires it), null on the server so the static HTML never embeds a build-time day (no hydration
@@ -46,7 +47,7 @@ function todaySnapshot(): Today {
   const date = egyptIsoDate();
   if (todayCache?.date !== date) {
     const day = getLiturgicalDay(egyptToday());
-    todayCache = { key: themeKeyForDay(day), name: day.nameAr, date };
+    todayCache = { key: themeKeyForDay(day), name: day.nameAr, nameEn: day.nameEn, date };
   }
   return todayCache;
 }
@@ -84,6 +85,7 @@ export function LiturgicalThemeProvider({ children }: { children: ReactNode }) {
       active: activeKey ? LITURGICAL_THEMES[activeKey] : null,
       today: today ? LITURGICAL_THEMES[today.key] : null,
       todayName: today?.name ?? "",
+      todayNameEn: today?.nameEn ?? "",
     }),
     [mode, setMode, activeKey, today],
   );

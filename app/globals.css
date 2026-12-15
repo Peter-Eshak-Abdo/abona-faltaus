@@ -147,8 +147,20 @@
   font-display: swap;
 } */
 
+/* The Coptic face, Coptic letters only; preloaded on Coptic pages by components/CopticFontPreload. */
+@font-face {
+  font-family: 'Noto Sans Coptic';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/noto-sans-coptic.woff2') format('woff2');
+  unicode-range: U+0300-0302, U+0304-0305, U+0307-0308, U+0311, U+0323, U+033F, U+035E, U+0361, U+0374-0375, U+03E2-03EF, U+1DCD, U+2010, U+2053, U+2056, U+2058-2059, U+25CC, U+2C80-2CFF, U+2E17, U+2E33-2E34, U+FE24-FE26, U+102E0-102FB;
+}
+
+/* `lang="cop"` alone is enough: never fall back to a font without U+2C80–2CFF glyphs. */
+body [lang="cop"],
 .font-coptic {
-  font-family: var(--font-noto-coptic), 'Noto Sans Coptic', 'Segoe UI Historic', var(--font-vazirmatn), sans-serif;
+  font-family: 'Noto Sans Coptic', 'Segoe UI Historic', var(--font-vazirmatn), sans-serif;
 }
 
 .font-sans-ar {
@@ -160,7 +172,7 @@
 }
 
 .font-coptic-ui {
-  font-family: var(--font-noto-coptic), 'Noto Sans Coptic', 'Segoe UI Historic', var(--font-vazirmatn), sans-serif;
+  font-family: 'Noto Sans Coptic', 'Segoe UI Historic', var(--font-vazirmatn), sans-serif;
 }
 
 /* Liturgy reader. Role colours follow the St. Mary Elnozha projector decks the congregation already knows:
@@ -330,6 +342,42 @@
 
 /* 4. Base Styles */
 @layer base {
+  /* ===== Accessibility (WCAG 2.1 AA) — see ACCESSIBILITY.md ===== */
+  /* Skip link: first focusable element, visible only when focused. */
+  .skip-link {
+    position: fixed;
+    inset-inline-start: 0.75rem;
+    top: 0.75rem;
+    z-index: 10000;
+    transform: translateY(-200%);
+    border-radius: 0.75rem;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    padding: 0.75rem 1rem;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+    transition: transform 0.15s ease-out;
+  }
+  .skip-link:focus,
+  .skip-link:focus-visible {
+    transform: translateY(env(safe-area-inset-top, 0px));
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  #main-content:focus {
+    outline: none;
+  }
+
+  /* A visible keyboard focus ring everywhere (zero specificity: components can restyle it). */
+  :where(a[href], button, [role="button"], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  /* Coptic and Latin runs inside RTL Arabic text keep their own direction. */
+  :where([lang="cop"], [lang|="en"]) {
+    unicode-bidi: isolate;
+  }
   * {
     @apply border-border outline-ring/50;
     box-sizing: border-box;
@@ -363,28 +411,9 @@
     @apply no-underline text-inherit;
   }
 
-  /* iOS Dynamic Viewport & Safe Area Optimization */
-  html {
-    height: -webkit-fill-available;
-  }
-
-  body {
-    min-height: 100vh;
-    min-height: 100dvh;
-    min-height: -webkit-fill-available;
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    padding-left: env(safe-area-inset-left, 0px);
-    padding-right: env(safe-area-inset-right, 0px);
-  }
-
-  /* PWA standalone mode على iOS */
-  @media (display-mode: standalone) {
-    body {
-      padding-top: env(safe-area-inset-top, 16px);
-      padding-bottom: env(safe-area-inset-bottom, 16px);
-    }
-  }
+  /* The body above already pads for the notch / Dynamic Island / home indicator (viewport-fit=cover +
+     black-translucent status bar). A second block here overrode 100dvh with -webkit-fill-available,
+     which leaves a gap under the iOS keyboard. Fixed bars add env(safe-area-inset-*) themselves. */
 
   /* Page containers (the layout's <main> is the landmark; pages use div[data-page-main]). */
   [data-page-main] > :first-child {
@@ -448,3 +477,38 @@
 /* ::-webkit-scrollbar {
   display: none;
 } */
+
+/* ===== Reduced motion: honour the OS setting everywhere (WCAG 2.3.3). ===== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Reading comfort: line spacing chosen in the reading toolbar (components/a11y/ReadingComfortToolbar). */
+html[data-reading-leading="relaxed"] #main-content :where(p, li, blockquote, dd, section[data-section] div) {
+  line-height: 2;
+}
+html[data-reading-leading="loose"] #main-content :where(p, li, blockquote, dd, section[data-section] div) {
+  line-height: 2.4;
+}
+
+/* Print: the text only — black on white, no bars, buttons, backgrounds or scroll containers. */
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root, body { background: #fff !important; color: #000 !important; }
+  .background-blur-overlay, .skip-link, .reading-toolbar, .fixed, [data-sonner-toaster], [role="status"].fixed,
+  nav, button, select, input, audio, video, .no-print { display: none !important; }
+  .sticky { position: static !important; }
+  main *, [data-page-main] * { color: #000 !important; background: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
+  main, main *, [data-page-main] { max-height: none !important; overflow: visible !important; }
+  h1, h2, h3, h4 { break-after: avoid; }
+  p, li { orphans: 3; widows: 3; }
+  section, article > div { break-inside: auto; }
+  a { text-decoration: none; }
+}

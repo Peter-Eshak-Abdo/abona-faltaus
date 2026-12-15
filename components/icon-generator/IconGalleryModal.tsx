@@ -1,10 +1,13 @@
 "use client";
+import { shareOrCopy } from "@/lib/share";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Download, Share2, Sparkles, Heart, Check, BookOpen } from "lucide-react";
 import { toast } from "sonner";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export interface GeneratedIconItem {
   id: string;
@@ -32,6 +35,8 @@ export default function IconGalleryModal({
   onClose,
   onToggleFavorite,
 }: IconGalleryModalProps) {
+  const tx = useTranslations("Icons");
+  const dialogRef = useModalA11y(onClose, tx("iconDetails"));
   const [copied, setCopied] = React.useState(false);
 
   if (!isOpen || !icon) return null;
@@ -47,39 +52,28 @@ export default function IconGalleryModal({
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      toast.success("تم بدء تحميل الأيقونة بجودة عالية");
+      toast.success(tx("downloadStarted"));
     } catch {
-      toast.error("حدث خطأ أثناء التنزيل");
+      toast.error(tx("theDownloadFailed"));
     }
   };
 
   const handleShare = async () => {
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: `أيقونة: ${icon.prompt}`,
-          text: `${icon.prompt} - تم توليدها بالذكاء الاصطناعي الأرثوذكسي (${icon.styleTitle})`,
-          url: window.location.href,
-        });
-        return;
-      } catch {
-        // Fallback to copy link
-      }
-    }
-
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      setCopied(true);
-      toast.success("تم نسخ رابط الأيقونة بنجاح");
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      toast.error("تعذر نسخ الرابط");
-    }
+    const outcome = await shareOrCopy({
+      title: tx("iconOf", { name: icon.prompt }),
+      text: tx("shareText", { name: icon.prompt, style: icon.styleTitle }),
+      url: window.location.href,
+    });
+    if (outcome === "failed") toast.error(tx("theLinkCouldNotBeCopied"));
+    if (outcome !== "copied") return;
+    setCopied(true);
+    toast.success(tx("iconLinkCopied"));
+    setTimeout(() => setCopied(false), 2500);
   };
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/85 backdrop-blur-xl overflow-y-auto" dir="rtl">
+      <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/85 backdrop-blur-xl overflow-y-auto">
         {/* Overlay dismiss */}
         <div className="absolute inset-0" onClick={onClose} />
 
@@ -93,7 +87,7 @@ export default function IconGalleryModal({
           <button
             onClick={onClose}
             className="absolute top-4 left-4 z-20 w-8 h-8 rounded-full bg-black/60 text-stone-300 hover:text-white hover:bg-black/90 flex items-center justify-center transition-colors border border-white/10"
-            title="إغلاق"
+            title={tx("close")}
           >
             <X size={18} />
           </button>
@@ -127,7 +121,7 @@ export default function IconGalleryModal({
                   {icon.styleTitle}
                 </span>
                 <span className="text-xs text-stone-400 bg-stone-800 px-2 py-1 rounded-full">
-                  نسبة {icon.aspectRatio}
+                  {tx("ratioN", { ratio: icon.aspectRatio })}
                 </span>
               </div>
 
@@ -139,7 +133,7 @@ export default function IconGalleryModal({
                 <div className="my-4 p-4 rounded-2xl bg-amber-950/30 border border-amber-500/20 relative">
                   <div className="flex items-center gap-2 text-amber-400 text-xs font-bold mb-2">
                     <BookOpen size={14} />
-                    <span>التأمل والشرح اللاهوتي للأيقونة</span>
+                    <span>{tx("meditationOnTheIcon2")}</span>
                   </div>
                   <p className="text-sm text-amber-100/90 leading-relaxed font-serif">
                     {icon.theologicalInsight}
@@ -155,7 +149,7 @@ export default function IconGalleryModal({
                 className="flex-1 min-w-[130px] flex items-center justify-center gap-8 bg-linear-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold py-2 px-4 rounded-xl shadow-lg transition-all text-sm"
               >
                 <Download size={16} />
-                <span>تحميل بدقة عالية</span>
+                <span>{tx("download")}</span>
               </button>
 
               <button
@@ -163,7 +157,7 @@ export default function IconGalleryModal({
                 className="flex items-center justify-center gap-2 bg-stone-800 hover:bg-stone-700 text-stone-200 py-2 px-4 rounded-xl border border-stone-700 transition-all text-sm"
               >
                 {copied ? <Check size={16} className="text-emerald-400" /> : <Share2 size={16} />}
-                <span>{copied ? "تم النسخ" : "مشاركة"}</span>
+                <span>{copied ? tx("copied") : tx("share")}</span>
               </button>
 
               {onToggleFavorite && (
@@ -174,7 +168,7 @@ export default function IconGalleryModal({
                       ? "bg-rose-500/20 border-rose-500/40 text-rose-400"
                       : "bg-stone-800 border-stone-700 text-stone-400 hover:text-rose-400"
                   }`}
-                  title="حفظ في المفضلة"
+                  title={tx("saveToFavourites")}
                 >
                   <Heart size={18} fill={icon.isFavorite ? "currentColor" : "none"} />
                 </button>

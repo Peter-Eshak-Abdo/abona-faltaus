@@ -105,6 +105,6 @@ describe("/bible never renders an empty page", () => {
     const page = fs.readFileSync(path.join(ROOT, "app", "[locale]", "bible", "page.tsx"), "utf8");
     expect(page).not.toMatch(/if \(!bibleData\.length\) return null;/);
     expect(page).toMatch(/role="alert"/);
-    expect(page).toContain("إعادة المحاولة");
+    expect(page).toContain('tx("tryAgain")');
   });
 });

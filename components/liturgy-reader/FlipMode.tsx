@@ -1,9 +1,13 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
+import ArLabel from "@/components/ArLabel";
+import { isRtlLocale } from "@/i18n/routing";
+import { labelFor } from "@/lib/labels";
 
 import { useEffect, useEffectEvent, useRef } from "react";
 import { FaChevronLeft, FaChevronRight, FaTimes } from "react-icons/fa";
 import type { DeckSection } from "@/lib/liturgies/books";
-import { ROLE_LABEL, type ReaderPrefs } from "./prefs";
+import type { ReaderPrefs } from "./prefs";
 import Section, { sectionLabel } from "./Section";
 
 interface Props {
@@ -18,10 +22,13 @@ interface Props {
 
 /**
  * Full-screen, one section per page — for following along on a phone or projecting from a laptop.
- * Next: ← / PageDown / Space / swipe right (Arabic pages turn that way); previous: → / PageUp /
- * Shift+Space / swipe left; Home / End; Esc closes.
+ * In Arabic, next is ← or a swipe to the right; in English and Coptic, → or a swipe to the left. Also
+ * PageDown / Space, PageUp / Shift+Space, Home / End; Esc closes.
  */
 export default function FlipMode({ title, repeatedTitle, sections, index, onIndex, onClose, prefs }: Props) {
+  const t = useTranslations("Reader");
+  const locale = useLocale();
+  const rtl = isRtlLocale(locale);
   const dialogRef = useRef<HTMLDivElement>(null);
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const last = sections.length - 1;
@@ -31,8 +38,8 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
     const target = e.target as HTMLElement | null;
     if (target && /^(SELECT|INPUT|TEXTAREA)$/.test(target.tagName)) return;
     if (e.key === "Escape") onClose();
-    else if (e.key === "ArrowLeft" || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) go(index + 1);
-    else if (e.key === "ArrowRight" || e.key === "PageUp" || (e.key === " " && e.shiftKey)) go(index - 1);
+    else if (e.key === (rtl ? "ArrowLeft" : "ArrowRight") || e.key === "PageDown" || (e.key === " " && !e.shiftKey)) go(index + 1);
+    else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft") || e.key === "PageUp" || (e.key === " " && e.shiftKey)) go(index - 1);
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(last);
     else return;
@@ -59,11 +66,13 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
       ref={dialogRef}
       role="dialog"
       aria-modal="true"
-      aria-label={`وضع التقليب: ${title}`}
+      aria-label={t("flipTitle", { title: labelFor(title, locale) })}
       tabIndex={-1}
       className="fixed inset-0 z-50 flex flex-col bg-background outline-none"
       onPointerDown={(e) => {
-        pointer.current = { x: e.clientX, y: e.clientY };
+        // A mouse drag selects text, and a touch that starts at the edge is the iOS back gesture.
+        const atEdge = e.clientX < 24 || e.clientX > window.innerWidth - 24;
+        pointer.current = e.pointerType === "mouse" || atEdge ? null : { x: e.clientX, y: e.clientY };
       }}
       onPointerUp={(e) => {
         const start = pointer.current;
@@ -71,21 +80,21 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
         if (!start) return;
         const dx = e.clientX - start.x;
         const dy = e.clientY - start.y;
-        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx > 0 ? index + 1 : index - 1);
+        if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx > 0 === rtl ? index + 1 : index - 1);
       }}
     >
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
         <button
           type="button"
           onClick={onClose}
-          aria-label="إغلاق وضع التقليب"
+          aria-label={t("closeFlip")}
           className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         >
           <FaTimes aria-hidden />
         </button>
-        <p className="min-w-0 flex-1 truncate font-naskh font-bold">{title}</p>
+        <p className="min-w-0 flex-1 truncate font-naskh font-bold"><ArLabel>{title}</ArLabel></p>
         <label className="sr-only" htmlFor="lr-flip-jump">
-          انتقل إلى جزء
+          {t("goToPart")}
         </label>
         <select
           id="lr-flip-jump"
@@ -95,7 +104,7 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
         >
           {sections.map((s, i) => (
             <option key={s.id} value={i}>
-              {i + 1}. {sectionLabel(s, repeatedTitle) || ROLE_LABEL[s.speaker]}
+              {i + 1}. {labelFor(sectionLabel(s, repeatedTitle) ?? "", locale) || t(`roles.${s.speaker}`)}
             </option>
           ))}
         </select>
@@ -114,7 +123,7 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
           disabled={index === 0}
           className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-muted font-bold disabled:opacity-40"
         >
-          <FaChevronRight aria-hidden /> السابق
+          <FaChevronRight aria-hidden className="ltr:rotate-180" /> {t("previous")}
         </button>
         <p className="shrink-0 text-sm tabular-nums text-muted-foreground" aria-live="polite">
           {index + 1} / {sections.length}
@@ -125,7 +134,7 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
           disabled={index === last}
           className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-lg bg-primary font-bold text-primary-foreground disabled:opacity-40"
         >
-          التالي <FaChevronLeft aria-hidden />
+          {t("next")} <FaChevronLeft aria-hidden className="ltr:rotate-180" />
         </button>
       </div>
     </div>

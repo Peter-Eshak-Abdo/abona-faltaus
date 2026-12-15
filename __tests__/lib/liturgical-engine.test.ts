@@ -32,6 +32,7 @@ describe("Coptic Easter (Alexandrian computus)", () => {
   it.each([
     [2023, "2023-04-16"], [2024, "2024-05-05"], [2025, "2025-04-20"], [2026, "2026-04-12"],
     [2027, "2027-05-02"], [2028, "2028-04-16"], [2029, "2029-04-08"], [2030, "2030-04-28"],
+    [2010, "2010-04-04"], [1983, "1983-05-08"], [2078, "2078-05-08"], // EC-05: earliest and latest, 1901-2099
   ])("%i", (year, expected) => {
     const g = jdnToGregorian(copticEasterJDN(year));
     expect(`${g.year}-${String(g.month).padStart(2, "0")}-${String(g.day).padStart(2, "0")}`).toBe(expected);

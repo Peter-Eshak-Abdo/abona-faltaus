@@ -1,9 +1,15 @@
+import appleSplash from "@/lib/apple-splash.json";
 import type { Metadata, Viewport } from "next";
-import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Sans_Coptic } from "next/font/google";
+import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Naskh_Arabic } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
-import { getMessages, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import SiteFooter from "@/components/a11y/SiteFooter";
+import GlobalSearchShortcut from "@/components/a11y/GlobalSearchShortcut";
+import AudioCoordinatorBoot from "@/components/audio/AudioCoordinatorBoot";
+import PwaLifecycle from "@/components/pwa/PwaLifecycle";
 import { notFound } from "next/navigation";
 import Script from "next/script";
+import { storageGuardScript } from "@/lib/storage-guard";
 import { liturgicalBootScript } from "@/lib/liturgical-theme-boot";
 import { LiturgicalThemeProvider } from "@/components/liturgical/LiturgicalThemeProvider";
 import LoadingProvider from "../loading-provider";
@@ -42,14 +48,14 @@ const libreCaslon = Libre_Caslon_Text({
   variable: "--font-libre-caslon",
 });
 
-// Self-hosted by next/font (was a render-blocking fonts.googleapis.com <link>). Only Coptic pages
-// use it, so it is not preloaded on every route.
-const notoCoptic = Noto_Sans_Coptic({
-  subsets: ["coptic"],
+// Naskh for scripture, the prayers and the feast themes' headings. Declared here, not per page: a page's own
+// font CSS is preloaded whenever a link to it is prefetched. Only fetched where Naskh text is shown.
+const naskh = Noto_Naskh_Arabic({
+  subsets: ["arabic"],
   display: "swap",
-  weight: "400",
   preload: false,
-  variable: "--font-noto-coptic",
+  weight: ["400", "700"],
+  variable: "--font-naskh",
 });
 
 // Canonical site URL. VERCEL_URL is the per-deployment hostname (changes every deploy and
@@ -66,133 +72,99 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 5,
   viewportFit: "cover",
+  // The on-screen keyboard shrinks the layout viewport (Android Chrome), so focused fields and bottom
+  // bars stay above it instead of under it.
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#E7D0AE" },
     { media: "(prefers-color-scheme: dark)", color: "#121214" },
   ],
 };
 
-export const metadata: Metadata = {
-  metadataBase: new URL(baseUrl),
-  title: "أبونا فلتاؤس تفاحة",
-  description:
-    "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
-  keywords: [
-    "الحان",
-    "عظات",
-    "وعظات",
-    "ترانيم",
-    "مقالات دينية",
-    "امتحانات",
-    "اسئلة دينية",
-    "ابونا فلتاؤس السرياني",
-    "الكتاب المقدس",
-    "كنيسة",
-    "ارثوذكسية",
-    "تفاحة",
-  ],
-  authors: [{ name: "Peter Eshak Abdo", url: baseUrl }],
-  creator: "Peter Eshak Abdo",
-  icons: {
-    icon: "/images/icons/favicon.ico",
-    apple: "/images/icons/apple-touch-icon.png",
-  },
-  openGraph: {
+const SITE_COPY = {
+  ar: {
     title: "أبونا فلتاؤس تفاحة",
     description:
-      "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية.",
-    url: baseUrl,
-    siteName: "Abona Faltaus",
-    images: [
-      {
-        url: "/images/logo.webp",
-        width: 512,
-        height: 512,
-        alt: "أبونا فلتاؤس تفاحة",
-      },
+      "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
+    app: "أبونا فلتاؤس",
+    og: "ar_EG",
+  },
+  en: {
+    title: "Abouna Faltaous",
+    description:
+      "Coptic Orthodox hymns, liturgies, the Bible in Arabic and Coptic, the Agpeya, daily readings, the Synaxarium, sermons and quizzes.",
+    app: "Abouna Faltaous",
+    og: "en_US",
+  },
+} as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const copy = SITE_COPY[(await params).locale === "ar" ? "ar" : "en"];
+  return {
+    metadataBase: new URL(baseUrl),
+    title: copy.title,
+    description: copy.description,
+    keywords: [
+      "الحان",
+      "عظات",
+      "وعظات",
+      "ترانيم",
+      "مقالات دينية",
+      "امتحانات",
+      "اسئلة دينية",
+      "ابونا فلتاؤس السرياني",
+      "الكتاب المقدس",
+      "كنيسة",
+      "ارثوذكسية",
+      "تفاحة",
     ],
-    locale: "ar_EG",
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
-    title: "أبونا فلتاؤس تفاحة",
-    description: "ألحان وترانيم وعظات والكتاب المقدس وامتحانات دينية.",
-    images: ["/images/logo.webp"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "أبونا فلتاؤس",
-    startupImage: [
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (prefers-color-scheme: light)",
-      },
-      {
-        url: "/images/icons/apple-touch-icon.png",
-        media:
-          "(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3)",
-      },
-    ],
-  },
-};
+    authors: [{ name: "Peter Eshak Abdo", url: baseUrl }],
+    creator: "Peter Eshak Abdo",
+    icons: {
+      icon: "/images/icons/favicon.ico",
+      apple: [
+        { url: "/images/icons/apple-touch-icon-180x180.png", sizes: "180x180" },
+        { url: "/images/icons/apple-touch-icon-167x167.png", sizes: "167x167" },
+        { url: "/images/icons/apple-touch-icon-152x152.png", sizes: "152x152" },
+      ],
+    },
+    openGraph: {
+      title: copy.title,
+      description: copy.description,
+      url: baseUrl,
+      siteName: "Abona Faltaus",
+      images: [
+        {
+          url: "/images/logo.webp",
+          width: 512,
+          height: 512,
+          alt: copy.title,
+        },
+      ],
+      locale: copy.og,
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: copy.title,
+      description: copy.description,
+      images: ["/images/logo.webp"],
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: copy.app,
+      // Exact-size portrait splash screens (iOS ignores a startup image whose size does not match the
+      // device; all of them used to point at the 180×180 icon). Generated into public/images/splash/.
+      startupImage: appleSplash,
+    },
+  };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -211,6 +183,7 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   setRequestLocale(locale);
   const messages = await getMessages();
+  const tA11y = await getTranslations({ locale, namespace: "A11y" });
   const dir = isRtlLocale(locale) ? "rtl" : "ltr";
   const lang = htmlLang(locale);
 
@@ -218,28 +191,17 @@ export default async function LocaleLayout({ children, params }: Props) {
     <html
       lang={lang}
       dir={dir}
-      className={`${vazirmatn.variable} ${plusJakarta.variable} ${libreCaslon.variable} ${notoCoptic.variable}`}
+      className={`${vazirmatn.variable} ${plusJakarta.variable} ${libreCaslon.variable} ${naskh.variable}`}
       suppressHydrationWarning
     >
       <head>
         {/* Applies today's Coptic liturgical theme before first paint (generated, no user input). */}
+        <script id="storage-guard" dangerouslySetInnerHTML={{ __html: storageGuardScript }} />
         <script id="liturgical-theme-boot" dangerouslySetInnerHTML={{ __html: liturgicalBootScript() }} />
-        <meta name="mobile-web-app-capable" content="yes" />
+        {/* metadata.appleWebApp emits mobile-web-app-capable, the title and the status-bar style; iOS
+            before 16.4 still reads the apple- prefixed capable tag. */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta
-          name="apple-mobile-web-app-status-bar-style"
-          content="black-translucent"
-        />
-        <meta name="apple-mobile-web-app-title" content="أبونا فلتاؤس" />
-        <meta name="apple-touch-fullscreen" content="yes" />
         <meta name="format-detection" content="telephone=no" />
-
-        <link rel="apple-touch-icon" href="/images/icons/apple-touch-icon.png" />
-        <link
-          rel="apple-touch-icon"
-          sizes="180x180"
-          href="/images/icons/apple-touch-icon.png"
-        />
         <Script
           id="structured-data"
           type="application/ld+json"
@@ -291,6 +253,9 @@ export default async function LocaleLayout({ children, params }: Props) {
               : "font-sans-ar"
         }
       >
+        <a href="#main-content" className="skip-link">
+          {tA11y("skipToContent")}
+        </a>
         <NextIntlClientProvider messages={messages}>
           <FixProcess />
           <div className="background-blur-overlay" />
@@ -304,6 +269,7 @@ export default async function LocaleLayout({ children, params }: Props) {
                   <LocaleSync />
                   {/* <UnifiedGlobalHeader /> */}
                   <ClientLayoutAnimation>{children}</ClientLayoutAnimation>
+                  <SiteFooter locale={locale} />
                 </LiturgicalThemeProvider>
               </Providers>
             </LoadingProvider>
@@ -316,6 +282,9 @@ export default async function LocaleLayout({ children, params }: Props) {
             </>
           )}
           <Toaster />
+          <GlobalSearchShortcut />
+          <AudioCoordinatorBoot />
+          <PwaLifecycle />
         </NextIntlClientProvider>
       </body>
     </html>

@@ -143,8 +143,9 @@ async function seedCorpus() {
     try {
       const fullText = `${item.work_title} - ${item.author} - ${item.reference_location}\n${item.content}`;
       const response = await ai.models.embedContent({
-        model: "text-embedding-004",
+        model: "gemini-embedding-001", // must be the model of lib/ai/model-router.ts ("embedding")
         contents: fullText,
+        config: { outputDimensionality: 768 },
       });
 
       const embedding = response.embeddings?.values;

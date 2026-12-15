@@ -1,15 +1,10 @@
+import ArLabel from "@/components/ArLabel";
+import { Link, redirect } from "@/i18n/navigation";
 import { explorePath } from '@/lib/coptic-service';
-import { redirect } from 'next/navigation';
-import Link from 'next/link';
+import { getLocale, getTranslations } from 'next-intl/server';
+import CopticFontPreload from "@/components/CopticFontPreload";
 import PrayerViewer from '@/components/PrayerViewer';
 import { getDisplayName } from '@/lib/mappings';
-import type { Metadata } from 'next';
-
-export const metadata: Metadata = {
-  title: 'الصلوات القبطية - ابونا فلتاؤس تفاحة',
-  description: 'قطارات وصلوات الكنيسة القبطية الأرثوذكسية كاملة - قداسات ومزامير وتراتيل مسيحية',
-  keywords: ['صلوات قبطية', 'قداس', 'مزامير', 'قطارات', 'الكنيسة القبطية', 'تراتيل مسيحية'],
-};
 
 type Props = {
   searchParams: Promise<{ [key: string]: string | undefined }>;
@@ -52,6 +47,7 @@ async function getNextDirectoryStart(currentPath: string): Promise<string | null
 }
 
 export default async function PrayersPage({ searchParams }: Props) {
+  const t = await getTranslations('PrayerFiles');
   const resolvedParams = await searchParams;
   const currentPath = resolvedParams.path || '';
 
@@ -60,7 +56,7 @@ export default async function PrayersPage({ searchParams }: Props) {
 
   // 2. التحويل التلقائي
   if (result.type === 'redirect') {
-    redirect(`/prayers?path=${result.path}`);
+    redirect({ href: `/prayers?path=${result.path}`, locale: await getLocale() });
   }
 
   // حساب مسار العودة
@@ -79,16 +75,17 @@ export default async function PrayersPage({ searchParams }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-gray-100 font-sans p-0 m-0" dir="rtl">
+    <div className="min-h-screen bg-gray-100 font-sans p-0 m-0">
+      <CopticFontPreload />
 
       {/* Navbar مع الأسماء الجديدة */}
       <nav className="bg-white p-4 shadow-sm mb-4 flex gap-4 items-center text-sm overflow-x-auto whitespace-nowrap">
-        <Link href="/prayers" className="font-bold text-blue-600 hover:underline px-8">الرئيسية</Link>
+        <Link href="/prayers" className="font-bold text-blue-600 hover:underline px-8">{t("root")}</Link>
         {pathParts.map((part, idx) => (
           <span key={idx} className="flex gap-4 text-gray-500 items-center">
             <span>/</span>
             <Link href={`/prayers?path=${pathParts.slice(0, idx + 1).join('/')}`} className="hover:text-black">
-              {getDisplayName(part)}
+              <ArLabel>{getDisplayName(part)}</ArLabel>
             </Link>
           </span>
         ))}
@@ -106,7 +103,7 @@ export default async function PrayersPage({ searchParams }: Props) {
         <div className="max-w-8xl mx-auto p-4">
           {currentPath && (
             <Link href={`/prayers?path=${parentPath}`} className="inline-block mb-4 p-4 bg-gray-200 rounded hover:bg-gray-300">
-              ↩️ عودة
+              ↩️ {t("back")}
             </Link>
           )}
 
@@ -122,7 +119,7 @@ export default async function PrayersPage({ searchParams }: Props) {
                 </div>
                 <div className="flex-1">
                   <div className="font-bold text-foreground text-lg">
-                    {getDisplayName(item.name)}
+                    <ArLabel>{getDisplayName(item.name)}</ArLabel>
                   </div>
                   <div className="text-xs text-muted-foreground font-mono mt-4">
                     {item.name}

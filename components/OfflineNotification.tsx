@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useEffect, useState } from "react";
 import { FaCheck, FaWifi } from "react-icons/fa";
@@ -24,6 +25,7 @@ async function keepLandingPage() {
  * that navigation never went through its page cache and would otherwise be missing offline.
  */
 export default function OfflineNotification() {
+  const tx = useTranslations("Misc");
   const online = useOnlineStatus();
   const [ready, setReady] = useState(false);
 
@@ -52,8 +54,8 @@ export default function OfflineNotification() {
       >
         <FaWifi aria-hidden className="mt-1 shrink-0 text-muted-foreground" />
         <p className="text-sm leading-relaxed">
-          <span className="block font-bold">أنت غير متصل بالإنترنت</span>
-          الصفحات والكتب التي فتحتها من قبل متاحة. المحادثة والتوليد بالذكاء الاصطناعي والبحث تحتاج اتصالاً.
+          <span className="block font-bold">{tx("youAreOffline")}</span>
+          {tx("pagesAndBooksYouHaveOpened")}
         </p>
       </div>
     );
@@ -69,8 +71,8 @@ export default function OfflineNotification() {
         <FaCheck aria-hidden />
       </span>
       <p className="text-sm">
-        <span className="block font-bold">الموقع جاهز للعمل دون اتصال</span>
-        الصفحات التي تفتحها تُحفظ لتصفحها بدون إنترنت.
+        <span className="block font-bold">{tx("readyToWorkOffline")}</span>
+        {tx("pagesYouOpenAreSavedSo")}
       </p>
     </div>
   );

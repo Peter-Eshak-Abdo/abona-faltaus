@@ -1,41 +1,28 @@
 import { NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/api-guard";
+import { egyptDateParts } from "@/lib/egypt-date";
+import { sendKey } from "@/lib/notifications/schedule";
+import { outcomeResponse, sendBroadcastOnce } from "@/lib/notifications/send";
 
+const MESSAGES = [
+  "«يا ابني اعطني قلبك».. لا تنسَ موعدك مع أب اعترافك هذا الشهر لتجديد قلبك.",
+  "الاعتراف هو غسل للنفس.. حدد موعداً مع أب اعترافك لتنال الحل والراحة.",
+  "فرصة جديدة للبداية.. لا تؤجل اعترافك الدوري، مسيحنا ينتظرك.",
+];
+
+/** Confession reminder, at most once a day; the text rotates by date (a retry sends the same text). */
 export async function GET(request: Request) {
   const denied = verifyCronAuth(request);
   if (denied) return denied;
 
-  const confessionMessages = [
-    "«يا ابني اعطني قلبك».. لا تنسَ موعدك مع أب اعترافك هذا الشهر لتجديد قلبك.",
-    "الاعتراف هو غسل للنفس.. حدد موعداً مع أب اعترافك لتنال الحل والراحة.",
-    "فرصة جديدة للبداية.. لا تؤجل اعترافك الدوري، مسيحنا ينتظرك.",
-  ];
-
-  const randomMessage =
-    confessionMessages[Math.floor(Math.random() * confessionMessages.length)];
-
-  try {
-    const response = await fetch("https://onesignal.com/api/v1/notifications", {
-      signal: AbortSignal.timeout(20_000),
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        Authorization: `Basic ${process.env.ONESIGNAL_REST_API_KEY}`,
-      },
-      body: JSON.stringify({
-        app_id: process.env.NEXT_PUBLIC_ONESIGNAL_APP_ID,
-        included_segments: ["All"],
-        headings: { en: "تذكير بالاعتراف", ar: "تذكير بالاعتراف" },
-        contents: { en: randomMessage, ar: randomMessage },
-      }),
-    });
-
-    if (!response.ok) {
-      console.error("send-confession-notification: OneSignal responded", response.status);
-      return NextResponse.json({ error: "Failed to send confession notification" }, { status: 502 });
-    }
-    return NextResponse.json({ success: true });
-  } catch {
-    return NextResponse.json({ error: "Failed to send confession notification" }, { status: 500 });
-  }
+  const { day, month } = egyptDateParts();
+  const outcome = await sendBroadcastOnce({
+    kind: "confession",
+    key: sendKey("confession"),
+    title: "تذكير بالاعتراف",
+    body: MESSAGES[(day + month) % MESSAGES.length],
+    path: "/",
+  });
+  const { body, status } = outcomeResponse(outcome);
+  return NextResponse.json(body, { status });
 }

@@ -1,8 +1,27 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { homeHref, localeFromPath } from "@/lib/url-locale";
 import { motion } from "framer-motion";
 import { FaRedo, FaExclamationTriangle } from "react-icons/fa";
+
+const TEXT = {
+  ar: {
+    title: "حدث خطأ غير متوقع!",
+    body: "نعتذر عن هذا العطل. قد تكون مشكلة مؤقتة في الاتصال أو في السيرفر.",
+    verse: "وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ الأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ اللهَ",
+    retry: "حاول مرة أخرى",
+    home: "أو العودة للصفحة الرئيسية",
+  },
+  en: {
+    title: "Something went wrong",
+    body: "We are sorry. It may be a temporary connection or server problem.",
+    verse: "And we know that all things work together for good to them that love God",
+    retry: "Try again",
+    home: "or go back to the home page",
+  },
+} as const;
 
 export default function Error({
   error,
@@ -11,12 +30,15 @@ export default function Error({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const pathname = usePathname();
+  const locale = localeFromPath(pathname);
+  const t = TEXT[locale];
   useEffect(() => {
     console.error(error);
   }, [error]);
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 bg-red-50/50">
+    <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col justify-center items-center p-4 bg-red-50/50">
 
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
@@ -32,10 +54,10 @@ export default function Error({
           <FaExclamationTriangle />
         </motion.div>
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">حدث خطأ غير متوقع!</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-4">{t.title}</h2>
 
         <p className="text-gray-500 mb-4 leading-relaxed">
-          نعتذر عن هذا العطل. قد تكون مشكلة مؤقتة في الاتصال أو في السيرفر.
+          {t.body}
         </p>
 
         <div className="bg-gray-50 p-4 rounded-xl mb-4 border border-gray-100">
@@ -54,14 +76,14 @@ export default function Error({
             className="w-full flex items-center justify-center gap-8 bg-red-600 hover:bg-red-700 text-white p-4 rounded-xl font-bold transition-colors shadow-lg shadow-red-500/20"
           >
             <FaRedo />
-            حاول مرة أخرى
+            {t.retry}
           </motion.button>
 
           <button
-            onClick={() => window.location.href = '/'}
+            onClick={() => window.location.href = homeHref(pathname)}
             className="text-gray-500 hover:text-gray-800 text-sm mt-4 underline decoration-gray-300 underline-offset-4"
           >
-            أو العودة للصفحة الرئيسية
+            {t.home}
           </button>
         </div>
       </motion.div>

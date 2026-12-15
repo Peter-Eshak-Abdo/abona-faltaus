@@ -1,16 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { FaHome, FaArrowRight } from "react-icons/fa";
+import { homeHref, localeFromPath } from "@/lib/url-locale";
+import { useIsClient } from "@/lib/use-stored-state";
+
+const TEXT = {
+  ar: { title: "يبدو أنك ضللت الطريق", body: "الصفحة التي تحاول الوصول إليها غير موجودة أو تم نقلها.", back: "العودة للسابق", home: "الصفحة الرئيسية" },
+  en: { title: "It seems you lost your way", body: "This page does not exist or has moved.", back: "Go back", home: "Home page" },
+} as const;
 
 export default function NotFound() {
   const router = useRouter();
+  // One static file answers every unknown URL, so the address is known only in the browser: hydrate with the
+  // same Arabic text, then switch.
+  const path = usePathname();
+  const pathname = useIsClient() ? path : null;
+  const locale = localeFromPath(pathname);
+  const t = TEXT[locale];
+  const home = homeHref(pathname);
 
+  // Rendered outside app/[locale] (the root layout is a pass-through), so it brings its own document.
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center p-4 bg-linear-to-b from-blue-50 to-white overflow-hidden relative">
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
+      <head>
+        <title>{`404 — ${t.title}`}</title>
+      </head>
+      <body>
+    <main className="min-h-screen flex flex-col justify-center items-center p-4 bg-linear-to-b from-blue-50 to-white overflow-hidden relative">
 
       {/* خلفية زخرفية خفيفة */}
       <div className="absolute top-0 left-0 w-full h-full opacity-30 pointer-events-none">
@@ -33,8 +53,8 @@ export default function NotFound() {
           404
         </motion.h1>
 
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">يبدو أنك ضللت الطريق</h2>
-        <p className="text-gray-600 mb-6">الصفحة التي تحاول الوصول إليها غير موجودة أو تم نقلها.</p>
+        <h2 className="text-2xl font-bold text-gray-800 mb-4">{t.title}</h2>
+        <p className="text-gray-600 mb-6">{t.body}</p>
 
         {/* الصورة تطفو لأعلى وأسفل */}
         <motion.div
@@ -60,27 +80,29 @@ export default function NotFound() {
               if (typeof window !== "undefined" && window.history.length > 1) {
                 router.back();
               } else {
-                router.push("/");
+                router.push(home);
               }
             }}
             className="flex items-center justify-center gap-8 bg-gray-100 hover:bg-gray-200 text-gray-800 p-4 rounded-xl font-medium transition-colors"
           >
-            <FaArrowRight />
-            العودة للسابق
+            <FaArrowRight aria-hidden className="ltr:rotate-180" />
+            {t.back}
           </motion.button>
 
-          <Link href="/">
+          <Link href={home}>
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className="flex items-center justify-center gap-8 bg-linear-to-r from-blue-600 to-purple-600 text-white p-4 rounded-xl font-medium shadow-lg shadow-blue-500/30 w-full sm:w-auto"
             >
               <FaHome />
-              الصفحة الرئيسية
+              {t.home}
             </motion.button>
           </Link>
         </div>
       </motion.div>
-    </div>
+    </main>
+      </body>
+    </html>
   );
 }

@@ -1,17 +1,19 @@
 "use client"
+import { useTranslations } from "next-intl";
 import { Clock, HelpCircle, Users, Trophy } from "lucide-react"
 import type { Quiz, Group } from "@/types/quiz"
 
 export function QuizStats({ quiz, groups }: { quiz: Quiz | null; groups: Group[] }) {
+  const tx = useTranslations("ExamUi");
   // حساب إجمالي الدقائق بناءً على وقت كل سؤال
   const totalSeconds = quiz?.questions?.reduce((acc, q) => acc + (q.timeLimit || 20), 0) || 0;
   const totalMinutes = Math.ceil(totalSeconds / 60);
 
   const stats = [
-    { label: "سؤال", value: quiz?.questions?.length || 0, icon: HelpCircle, color: "bg-blue-500" },
-    { label: "فريق", value: groups.length, icon: Users, color: "bg-green-500" },
-    { label: "عضو", value: groups.reduce((acc, g) => acc + (g.members?.length || 0), 0), icon: Trophy, color: "bg-purple-500" },
-    { label: "دقيقة (تقريباً)", value: totalMinutes, icon: Clock, color: "bg-orange-500" },
+    { label: tx("questions2"), value: quiz?.questions?.length || 0, icon: HelpCircle, color: "bg-blue-500" },
+    { label: tx("teams"), value: groups.length, icon: Users, color: "bg-green-500" },
+    { label: tx("members"), value: groups.reduce((acc, g) => acc + (g.members?.length || 0), 0), icon: Trophy, color: "bg-purple-500" },
+    { label: tx("minutesApprox"), value: totalMinutes, icon: Clock, color: "bg-orange-500" },
   ]
 
   return (

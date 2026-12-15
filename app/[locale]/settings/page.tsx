@@ -15,18 +15,13 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import OneSignal from 'react-onesignal';
+import { disablePush, enablePushFromTap, initPush, isPushOptedIn, notificationPermission } from "@/lib/push/client";
+import { currentPlatform, detectPlatform, pushRequirement } from "@/lib/platform";
+import PushGuidance, { type PushHint } from "@/components/push/PushGuidance";
 import { Link } from "@/i18n/navigation";
 import BackButton from "@/components/navigation/BackButton";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import type { User as AuthUser } from "@supabase/supabase-js";
-
-const PRESET_COLORS = [
-  { name: 'افتراضي', primary: '#4a0012', secondary: '#735c00' },
-  { name: 'ذهبي قبطي', primary: '#d4af37', secondary: '#b8860b' },
-  { name: 'رهباني', primary: '#2c3e50', secondary: '#95a5a6' },
-  { name: 'أزرق ملكي', primary: '#1a237e', secondary: '#0d47a1' },
-];
-void PRESET_COLORS;
 
 export default function SettingsView() {
   const t = useTranslations("Settings");
@@ -47,6 +42,9 @@ export default function SettingsView() {
   const isOfflineMode = !useOnlineStatus();
 
   const [isOptedIn, setIsOptedIn] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushHint, setPushHint] = useState<PushHint>(null);
+  const platform = useMemo(() => (mounted ? currentPlatform() : detectPlatform("")), [mounted]);
   const [tags, setTags] = useState<Record<string, string>>({});
   const [settings, setSettings] = useState({
     displayName: "",
@@ -61,10 +59,18 @@ export default function SettingsView() {
     const initNotifications = async () => {
       if (typeof window === "undefined") return;
 
-      try {
-        const optedIn = OneSignal.User.PushSubscription.optedIn;
-        setIsOptedIn(!!optedIn);
+      // Say up front what blocks push on this device (iOS outside the Home Screen app, in-app
+      // browsers, a permission revoked in the system settings).
+      const need = pushRequirement(currentPlatform());
+      const permission = notificationPermission();
+      if (need !== "ok") setPushHint(need === "install" ? "needs-install" : need);
+      else if (permission === "denied") setPushHint("denied");
+      else if (permission === "unsupported") setPushHint("unsupported");
+      if (permission !== "granted") return;
 
+      try {
+        if (!(await initPush())) return;
+        setIsOptedIn(isPushOptedIn());
         const currentTags = await OneSignal.User.getTags();
         setTags(currentTags || {});
       } catch (err) {
@@ -113,29 +119,31 @@ export default function SettingsView() {
     loadInitialData();
   }, []);
 
+  // Runs from the switch tap: enablePushFromTap asks for permission before anything is awaited (iOS
+  // only allows the request inside the user gesture).
   const toggleMainSubscription = async () => {
+    if (pushBusy) return;
+    setPushBusy(true);
     try {
       if (isOptedIn) {
-        await OneSignal.User.PushSubscription.optOut();
-        setIsOptedIn(!!OneSignal.User.PushSubscription.optedIn);
+        await disablePush();
+        setIsOptedIn(isPushOptedIn());
         toast.success(t("notifOff"));
         return;
       }
-
-      await OneSignal.Notifications.requestPermission();
-      await OneSignal.User.PushSubscription.optIn();
-
-      const optedIn = OneSignal.User.PushSubscription.optedIn;
-      setIsOptedIn(!!optedIn);
-
-      if (optedIn) {
+      const result = await enablePushFromTap();
+      setIsOptedIn(result === "granted");
+      setPushHint(result === "granted" || result === "error" ? null : result);
+      if (result === "granted") {
         toast.success(t("notifOn"));
-      } else {
-        toast.error(t("notifFail"));
-      }
+        setTags((await OneSignal.User.getTags()) || {});
+      } else if (result === "error") toast.error(t("notifError"));
+      else if (result === "denied" || result === "dismissed") toast.error(t("notifFail"));
     } catch (error) {
       console.error("Notification permission error:", error);
       toast.error(t("notifError"));
+    } finally {
+      setPushBusy(false);
     }
   };
 
@@ -145,7 +153,7 @@ export default function SettingsView() {
       return;
     }
 
-    const currentValue = tags[tagId] === "true";
+    const currentValue = tags[tagId] !== "false";
     const newValue = !currentValue;
 
     setTags(prev => ({ ...prev, [tagId]: String(newValue) }));
@@ -213,7 +221,7 @@ export default function SettingsView() {
                 <WifiOff className={isOfflineMode ? "text-red-500" : "text-green-500"} />
                 <span className="font-medium">{t("connectionStatus")}</span>
               </div>
-              <span className={`font-bold ${isOfflineMode ? "text-red-500" : "text-green-500"}`}>
+              <span className={`font-bold ${isOfflineMode ? "text-red-700 dark:text-red-400" : "text-green-800 dark:text-green-400"}`}>
                 {isOfflineMode ? tCommon("offline") : tCommon("online")}
               </span>
             </div>
@@ -275,11 +283,15 @@ export default function SettingsView() {
               </div>
               <Switch
                 checked={isOptedIn}
+                disabled={pushBusy}
+                aria-busy={pushBusy}
                 onCheckedChange={() => toggleMainSubscription()}
                 aria-label={t("notificationsMain")}
                 className="shrink-0 data-[state=checked]:bg-green-600"
               />
             </div>
+
+            <PushGuidance hint={pushHint} platform={platform} />
 
             <div className="grid gap-1 transition-opacity" style={{ opacity: isOptedIn ? 1 : 0.75 }}>
               <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">{t("notificationsCustomize")}</p>
@@ -291,7 +303,7 @@ export default function SettingsView() {
                   </div>
                   <Switch
                     disabled={!isOptedIn}
-                    checked={tags[cat.id] === 'true' && isOptedIn}
+                    checked={tags[cat.id] !== 'false' && isOptedIn}
                     onCheckedChange={() => toggleTag(cat.id)}
                     aria-label={cat.name}
                     className="shrink-0 data-[state=checked]:bg-blue-600"

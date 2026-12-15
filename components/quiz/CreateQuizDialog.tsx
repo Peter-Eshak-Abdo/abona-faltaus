@@ -1,4 +1,7 @@
 "use client"
+import OfflineAiNotice from "@/components/OfflineAiNotice";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
+import { useTranslations } from "next-intl";
 
 import { useState, useRef, useEffect } from "react"
 import { createPortal } from "react-dom"
@@ -14,7 +17,8 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "../ui/button"
 import { savePendingQuiz } from "@/lib/offline-quiz-store"
 import { toast } from "sonner"
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 /** Question shape returned by /api/quizzes/generate (1-based correctAnswer). */
 type GeneratedQuestion = {
@@ -37,7 +41,20 @@ interface CreateQuizDialogProps {
 
 const COLORS = ["bg-red-500", "bg-green-500", "bg-blue-500", "bg-yellow-500"];
 
+const QUIZ_DRAFT_KEY = "draft:quiz_new";
+function readQuizDraft(): { title: string; description: string; questions: Question[] } | null {
+  try {
+    const d = JSON.parse(localStorage.getItem(QUIZ_DRAFT_KEY) ?? "null");
+    return d && Array.isArray(d.questions) ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initialData }: CreateQuizDialogProps) {
+  const tx = useTranslations("ExamUi");
+  const tr = useTranslations("Resilience");
+  const dialogRef = useModalA11y(() => onOpenChange(false), tx("createAQuiz"));
   const [user, setUser] = useState<User | null>(null);
   const [activeTab, setActiveTab] = useState<"edit">("edit");
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -56,7 +73,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   const [isAiModalOpen, setIsAiModalOpen] = useState(false)
   const [aiTopic, setAiTopic] = useState("")
   const [aiCount, setAiCount] = useState(5)
-  const [aiAudience, setAiAudience] = useState("إعدادي وثانوي")
+  const [aiAudience, setAiAudience] = useState(tx("prepAndSecondary"))
   const [aiType, setAiType] = useState<"choice" | "tf" | "mixed">("mixed")
   const [aiDifficulty, setAiDifficulty] = useState("متوسط")
   const [isGeneratingAi, setIsGeneratingAi] = useState(false)
@@ -75,11 +92,23 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         setShuffleChoices(initialData.shuffle_choices || false);
         setIsEditing(true);
       } else {
-        setTitle(""); setDescription(""); setQuestions([]);
+        // A new quiz continues from the draft left by a crash, a reload or an accidental close.
+        const draft = readQuizDraft();
+        setTitle(draft?.title ?? ""); setDescription(draft?.description ?? ""); setQuestions(draft?.questions ?? []);
+        if (draft) toast.info(tr("draftRestored"));
         setShuffleQuestions(false); setShuffleChoices(false); setIsEditing(false);
       }
     }
-  }, [open, initialData]);
+  }, [open, initialData, tr]);
+
+  useEffect(() => {
+    if (!open || isEditing) return;
+    try {
+      if (title || questions.length > 0) localStorage.setItem(QUIZ_DRAFT_KEY, JSON.stringify({ title, description, questions }));
+    } catch {
+      // storage full or blocked
+    }
+  }, [open, isEditing, title, description, questions]);
 
   const addQuestion = () => {
     const newQuestion: Question = {
@@ -112,8 +141,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   const validateAndSubmit = async () => {
     // Synchronous guard: a double click lands before `isSubmitting` re-renders the button disabled.
     if (submitLockRef.current) return;
-    if (!title.trim()) return alert("يجب إدخال اسم المسابقة")
-    if (questions.length === 0) return alert("يجب إضافة سؤال واحد على الأقل")
+    if (!title.trim()) return void toast.error(tx("pleaseEnterTheQuizName"))
+    if (questions.length === 0) return void toast.error(tx("addAtLeastOneQuestion"))
 
     submitLockRef.current = true;
     setIsSubmitting(true)
@@ -135,8 +164,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
       if (isEditing && initialData) {
         if (!navigator.onLine) {
-          toast.error("🔌 لا يوجد إنترنت", {
-            description: "لا يمكن تعديل المسابقة في وضع الأوفلاين. يُرجى الاتصال بالإنترنت أولاً.",
+          toast.error(tx("noInternet"), {
+            description: tx("aQuizCanTBeEdited"),
           });
           return;
         }
@@ -154,8 +183,8 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
       } else if (!navigator.onLine) {
         // أوفلاين: حفظ محلياً للرفع لاحقاً
         await savePendingQuiz(quizData, user?.id || "guest");
-        toast.success("💾 تم حفظ المسابقة محلياً!", {
-          description: "ستُرفع تلقائياً عند عودة الاتصال بالإنترنت.",
+        toast.success(tx("quizSavedOnThisDevice"), {
+          description: tx("itWillUploadWhenYouAre"),
           duration: 6000,
         });
       } else {
@@ -169,16 +198,17 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         history.unshift({ id: newId, code: newCode, title: quizData.title });
         localStorage.setItem("my_quizzes_history", JSON.stringify(history));
 
-        toast.success(`🎉 تم إنشاء المسابقة! كود الدخول: ${newCode}`, {
+        toast.success(tx("quizCreated", { code: newCode }), {
           duration: 8000,
         });
       }
 
       onSuccess();
+      localStorage.removeItem(QUIZ_DRAFT_KEY);
       onOpenChange(false);
     } catch (error) {
       console.error("Quiz save error:", error);
-      toast.error(errorMessage(error) || "حدث خطأ أثناء الحفظ");
+      toast.error(serverMessage(errorMessage(error), tx("theQuizCouldNotBeSaved")));
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false)
@@ -188,24 +218,24 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   // 1. تحميل ملف Template
   const downloadTemplate = () => {
     const templateData = [
-      ["# معلومات المسابقة (اختياري)", "اسم المسابقة:", "مسابقة تجريبية", "الوصف:", "وصف المسابقة هنا"],
+      [tx("quizInformationOptional"), tx("quizName"), tx("sampleQuiz"), tx("description"), tx("quizDescriptionHere")],
       [],
-      ["السؤال", "الاختيار 1", "الاختيار 2", "الاختيار 3", "الاختيار 4", "رقم الإجابة الصحيحة (1-4)", "الوقت بالثواني"],
-      ["ما هو عاصمة مصر؟", "القاهرة", "الإسكندرية", "أسوان", "الجيزة", "1", "20"],
-      ["10 + 5 يساوي؟", "10", "15", "20", "25", "2", "15"],
-      ["السماء لونها أزرق", "صح", "خطأ", "", "", "1", "10"]
+      [tx("question"), tx("option1"), tx("option2"), tx("option3"), tx("option4"), tx("correctOptionNumber14"), tx("timeInSeconds")],
+      [tx("whatIsTheCapitalOfEgypt"), tx("cairo"), tx("alexandria"), tx("aswan"), tx("giza"), "1", "20"],
+      [tx("n105Equals"), "10", "15", "20", "25", "2", "15"],
+      [tx("theSkyIsBlue"), "صح", "خطأ", "", "", "1", "10"]
     ];
     const ws = XLSX.utils.aoa_to_sheet(templateData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "الأسئلة");
+    XLSX.utils.book_append_sheet(wb, ws, tx("questions"));
     XLSX.writeFile(wb, "quiz_template.xlsx");
   };
 
   // 2. تصدير الأسئلة الحالية لملف Excel
   const exportToExcel = () => {
-    if (questions.length === 0) return alert("لا توجد أسئلة لتصديرها");
+    if (questions.length === 0) return void toast.error(tx("thereAreNoQuestionsToExport"));
     const exportData = [
-      ["السؤال", "الاختيار 1", "الاختيار 2", "الاختيار 3", "الاختيار 4", "رقم الإجابة الصحيحة (1-4)", "الوقت بالثواني"],
+      [tx("question"), tx("option1"), tx("option2"), tx("option3"), tx("option4"), tx("correctOptionNumber14"), tx("timeInSeconds")],
       ...questions.map(q => [
         q.text,
         q.choices[0], q.choices[1], q.choices[2], q.choices[3],
@@ -215,7 +245,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
     ];
     const ws = XLSX.utils.aoa_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "أسئلة المسابقة");
+    XLSX.utils.book_append_sheet(wb, ws, tx("quizQuestions"));
     XLSX.writeFile(wb, `${title || "quiz"}_export.xlsx`);
   };
 
@@ -244,9 +274,9 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         }));
 
         setQuestions(prev => [...prev, ...importedQuestions]);
-        alert(`تم استيراد ${importedQuestions.length} سؤال بنجاح`);
+        toast.success(tx("imported", { count: importedQuestions.length }));
       } catch {
-        alert("فشل في قراءة الملف. تأكد من استخدام الـ Template الصحيح.");
+        toast.error(tx("theFileCouldNotBeRead"));
       }
     };
     reader.readAsArrayBuffer(file);
@@ -255,7 +285,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   // 4. توليد بالذكاء الاصطناعي
   const handleGenerateWithAi = async () => {
     if (!aiTopic.trim()) {
-      toast.error("يرجى إدخال موضوع المسابقة");
+      toast.error(tx("pleaseEnterAQuizTopic"));
       return;
     }
     setIsGeneratingAi(true);
@@ -264,7 +294,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
     // حساب وقت واقعي وديناميكي
     const estimatedTotalSeconds = Math.max(12, Math.round(aiCount * 2.5));
     setAiTimeLeft(estimatedTotalSeconds);
-    setAiStatusMessage("جاري الاتصال بالذكاء الاصطناعي وصياغة الأسئلة...");
+    setAiStatusMessage(tx("writingTheQuestions"));
 
     let elapsed = 0;
     const interval = setInterval(() => {
@@ -277,18 +307,18 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
       setAiProgress(progressVal);
 
       if (elapsed < 4) {
-        setAiStatusMessage("جاري استحضار الشواهد الكتابية والمراجع الأرثوذكسية...");
+        setAiStatusMessage(tx("findingBibleAndOrthodoxReferences"));
       } else if (elapsed < 10) {
-        setAiStatusMessage("جاري صياغة الأسئلة والخيارات الذكية وتحديد الإجابات...");
+        setAiStatusMessage(tx("preparingOptionsAndAnswers"));
       } else if (elapsed < 16) {
-        setAiStatusMessage("جاري مراجعة دقة الإجابات وتوزيع درجات الصعوبة...");
+        setAiStatusMessage(tx("checkingAnswersAndDifficulty"));
       } else {
-        setAiStatusMessage("جاري التجهيز النهائي للمسابقة...");
+        setAiStatusMessage(tx("finishingTheQuiz"));
       }
     }, 500);
 
     try {
-      const res = await fetch("/api/quizzes/generate", {
+      const res = await fetchWithTimeout("/api/quizzes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -298,16 +328,16 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
           type: aiType,
           difficulty: aiDifficulty,
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "فشل التوليد");
+      if (!res.ok) throw new Error(data.error || tx("generationFailed"));
 
       const genQuiz = data.quiz;
       if (genQuiz) {
         setAiProgress(100);
         setAiTimeLeft(0);
-        setAiStatusMessage("اكتمل التوليد بنجاح!");
+        setAiStatusMessage(tx("theQuizIsReady"));
 
         if (genQuiz.title && !title) setTitle(genQuiz.title);
         if (genQuiz.description && !description) setDescription(genQuiz.description);
@@ -322,13 +352,13 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         }));
 
         setQuestions(prev => [...prev, ...mappedQuestions]);
-        toast.success(`🎉 تم توليد ${mappedQuestions.length} سؤال بنجاح!`);
+        toast.success(tx("generated", { count: mappedQuestions.length }));
         setTimeout(() => {
           setIsAiModalOpen(false);
         }, 500);
       }
     } catch (err) {
-      toast.error(errorMessage(err) || "حدث خطأ أثناء التوليد");
+      toast.error(serverMessage(errorMessage(err), tx("somethingWentWrongWhileGenerating")));
     } finally {
       clearInterval(interval);
       setIsGeneratingAi(false);
@@ -338,7 +368,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
   if (typeof window === 'undefined' || !open) return null
 
   return createPortal(
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50 font-sans" dir="rtl">
+    <div ref={dialogRef} className="fixed inset-0 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 z-50 font-sans">
       <motion.div
         initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
         className="bg-zinc-50 dark:bg-zinc-900 rounded-3xl shadow-2xl max-w-5xl w-full max-h-[95vh] flex flex-col overflow-hidden border border-white/20 relative"
@@ -352,7 +382,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                   <div className="p-1 bg-amber-500/10 text-amber-500 rounded-xl">
                     <Sparkles size={22} />
                   </div>
-                  <h3 className="text-xl font-black text-zinc-800 dark:text-white">توليد مسابقة بالذكاء الاصطناعي</h3>
+                  <h3 className="text-xl font-black text-zinc-800 dark:text-white">{tx("generateAQuizWithAI")}</h3>
                 </div>
                 <button
                   disabled={isGeneratingAi}
@@ -373,7 +403,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
                   <div className="space-y-2">
                     <h4 className="text-lg font-black text-zinc-800 dark:text-zinc-100">
-                      الذكاء الاصطناعي يُنشئ مسابقتك الآن
+                      {tx("aiIsCreatingYourQuiz")}
                     </h4>
                     <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 animate-pulse">
                       {aiStatusMessage}
@@ -383,10 +413,10 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                   {/* شريط التقدم النسبة المئوية */}
                   <div className="space-y-2">
                     <div className="flex justify-between items-center text-xs font-black text-zinc-500 dark:text-zinc-400">
-                      <span>التقدم: {aiProgress}%</span>
+                      <span>{tx("progressN", { n: aiProgress })}</span>
                       <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
                         <Clock size={13} />
-                        الوقت المتبقي التقديري: {aiTimeLeft > 0 ? `${aiTimeLeft} ثانية` : "لحظات..."}
+                        {tx("timeLeft", { time: aiTimeLeft > 0 ? tx("secondsN", { n: aiTimeLeft }) : tx("oneMoment") })}
                       </span>
                     </div>
 
@@ -399,94 +429,95 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                   </div>
 
                   <p className="text-[11px] text-zinc-400">
-                    جاري توليد {aiCount} أسئلة دقيقة بمستوى {aiDifficulty} لفئة {aiAudience}...
+                    {tx("generatingFor", { count: aiCount, audience: aiAudience })}
                   </p>
                 </div>
               ) : (
                 <>
                   <div className="space-y-2">
                     <div>
-                      <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">الموضوع أو النص الكتابي / الطقسي</label>
+                      <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("topicOrBibleLiturgicalText")}</label>
                       <input
                         type="text"
                         value={aiTopic}
                         onChange={(e) => setAiTopic(e.target.value)}
-                        placeholder="مثال: سفر يونان، شخصية مارمرقس، صوم الرسل..."
+                        placeholder={tx("eGTheBookOfJonah")}
                         className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">عدد الأسئلة</label>
+                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("numberOfQuestions")}</label>
                         <select
                           value={aiCount}
                           onChange={(e) => setAiCount(Number(e.target.value))}
                           className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
                         >
-                          <option value={5}>5 أسئلة (~10 ث)</option>
-                          <option value={10}>10 أسئلة (~18 ث)</option>
-                          <option value={15}>15 سؤال (~25 ث)</option>
-                          <option value={20}>20 سؤال (~35 ث)</option>
-                          <option value={25}>25 سؤال (~45 ث)</option>
-                          <option value={30}>30 سؤال (~55 ث)</option>
-                          <option value={40}>40 سؤال (~70 ث)</option>
-                          <option value={50}>50 سؤال (~90 ث)</option>
+                          <option value={5}>{tx("n5Questions10S")}</option>
+                          <option value={10}>{tx("n10Questions18S")}</option>
+                          <option value={15}>{tx("n15Questions25S")}</option>
+                          <option value={20}>{tx("n20Questions35S")}</option>
+                          <option value={25}>{tx("n25Questions45S")}</option>
+                          <option value={30}>{tx("n30Questions55S")}</option>
+                          <option value={40}>{tx("n40Questions70S")}</option>
+                          <option value={50}>{tx("n50Questions90S")}</option>
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">المرحلة المستهدفة</label>
+                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("ageGroup")}</label>
                         <select
                           value={aiAudience}
                           onChange={(e) => setAiAudience(e.target.value)}
                           className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
                         >
-                          <option value="مدارس أحد">مدارس أحد</option>
-                          <option value="إعدادي">إعدادي</option>
-                          <option value="ثانوي">ثانوي</option>
-                          <option value="شباب وخريجين">شباب وخريجين</option>
-                          <option value="خدام وشعب">خدام وشعب</option>
+                          <option value={tx("sundaySchool")}>{tx("sundaySchool")}</option>
+                          <option value={tx("prep")}>{tx("prep")}</option>
+                          <option value={tx("secondary")}>{tx("secondary")}</option>
+                          <option value={tx("youthAndGraduates")}>{tx("youthAndGraduates")}</option>
+                          <option value={tx("servantsAndCongregation")}>{tx("servantsAndCongregation")}</option>
                         </select>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-1">
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">نوع الأسئلة</label>
+                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("questionType")}</label>
                         <select
                           value={aiType}
                           onChange={(e) => setAiType(e.target.value as typeof aiType)}
                           className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
                         >
-                          <option value="mixed">ميكس (اختر + صح وخطأ)</option>
-                          <option value="choice">اختيار من متعدد فقط</option>
-                          <option value="tf">صح أو خطأ فقط</option>
+                          <option value="mixed">{tx("mixedMultipleChoiceTrueFalse")}</option>
+                          <option value="choice">{tx("multipleChoiceOnly")}</option>
+                          <option value="tf">{tx("trueOrFalseOnly")}</option>
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">مستوى الصعوبة</label>
+                        <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 block mb-4">{tx("difficulty")}</label>
                         <select
                           value={aiDifficulty}
                           onChange={(e) => setAiDifficulty(e.target.value)}
                           className="w-full bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl p-1 text-sm font-bold outline-none"
                         >
-                          <option value="سهل">سهل ومباشر</option>
-                          <option value="متوسط">متوسط</option>
-                          <option value="تحدي وصعب">تحدي وأسئلة ذكاء</option>
+                          <option value="سهل">{tx("easy")}</option>
+                          <option value="متوسط">{tx("medium")}</option>
+                          <option value="تحدي وصعب">{tx("challenging")}</option>
                         </select>
                       </div>
                     </div>
                   </div>
 
+                  <OfflineAiNotice />
                   <div className="flex gap-1 justify-end pt-1">
-                    <Button variant="ghost" onClick={() => setIsAiModalOpen(false)}>إلغاء</Button>
+                    <Button variant="ghost" onClick={() => setIsAiModalOpen(false)}>{tx("cancel")}</Button>
                     <Button
                       onClick={handleGenerateWithAi}
                       disabled={isGeneratingAi || !aiTopic.trim()}
                       className="bg-amber-600 hover:bg-amber-700 text-white font-bold gap-1 w-24"
                     >
                       <Sparkles className="w-12 h-12" />
-                      توليد الأسئلة 🪄
+                      {tx("generateQuestions")}
                     </Button>
                   </div>
                 </>
@@ -499,14 +530,14 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         <div className="p-2 border-b bg-white dark:bg-zinc-800 flex justify-between items-center">
           <div className="flex items-center gap-4">
             <h2 className="text-2xl font-black bg-linear-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
-              {isEditing ? 'تعديل المسابقة' : 'مسابقة جديدة'}
+              {isEditing ? tx("editQuiz") : tx("newQuiz")}
             </h2>
             <div className="flex bg-zinc-100 dark:bg-zinc-700 p-2 rounded-xl">
               <button
                 onClick={() => setActiveTab("edit")}
                 className={`p-0.5 rounded-lg flex items-center gap-1 font-bold transition-all ${activeTab === 'edit' ? 'bg-white dark:bg-zinc-600 shadow-sm text-blue-600' : 'text-zinc-500'}`}
               >
-                <Settings2 size={18} /> التعديل
+                <Settings2 size={18} /> {tx("edit")}
               </button>
             </div>
           </div>
@@ -524,24 +555,24 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                 type="text"
                 className="w-full min-w-56 text-3xl font-black bg-transparent border-b-4 border-zinc-200 focus:border-blue-500 outline-none transition-all pb-4 dark:text-white"
                 value={title} onChange={(e) => setTitle(e.target.value)}
-                placeholder="عنوان المسابقة..."
+                placeholder={tx("quizTitle")}
               />
               <div className="flex flex-wrap gap-4 items-center">
                 <div className="flex-1">
                   <textarea
                     className="w-full min-w-64 bg-white dark:bg-zinc-800 rounded-2xl border-2 border-zinc-100 dark:border-zinc-700 p-4 font-medium focus:border-blue-500 outline-none"
                     rows={1} value={description} onChange={(e) => setDescription(e.target.value)}
-                    placeholder="وصف بسيط..."
+                    placeholder={tx("shortDescription")}
                   />
                 </div>
                 <div className="flex flex-wrap gap-2 p-2 bg-blue-50 dark:bg-blue-900/20 rounded-2xl border border-blue-100 dark:border-blue-800">
                   <label className="flex items-center gap-2 cursor-pointer font-bold text-blue-700 dark:text-blue-300">
                     <Checkbox checked={shuffleQuestions} onCheckedChange={(c) => setShuffleQuestions(!!c)} />
-                    أسئلة عشوائية
+                    {tx("shuffleQuestions")}
                   </label>
                   <label className="flex items-center gap-2 cursor-pointer font-bold text-blue-700 dark:text-blue-300">
                     <Checkbox checked={shuffleChoices} onCheckedChange={(c) => setShuffleChoices(!!c)} />
-                    خيارات عشوائية
+                    {tx("shuffleOptions")}
                   </label>
                 </div>
                 <div className="flex flex-wrap gap-2 p-2 bg-zinc-100 dark:bg-zinc-800 rounded-2xl">
@@ -551,17 +582,17 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                     onClick={() => setIsAiModalOpen(true)}
                     className="h-16 text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold"
                   >
-                    <Sparkles size={14} className="ml-4 text-yellow-200" /> توليد بالـ AI 🪄
+                    <Sparkles size={14} className="ml-4 text-yellow-200" /> {tx("generateAi")} 🪄
                   </Button>
                   <Button variant="outline" size="normal" onClick={downloadTemplate} className="h-16 text-xs">
-                    <Clock size={6} /> تحميل Template
+                    <Clock size={6} /> {tx("downloadTemplate")}
                   </Button>
                   <Button variant="outline" size="normal" onClick={() => fileInputRef.current?.click()} className="h-16 text-xs">
-                    <Upload size={6} /> استيراد Excel
+                    <Upload size={6} /> {tx("importExcel")}
                   </Button>
                   <input ref={fileInputRef} type="file" accept=".xlsx, .xls" className="hidden" onChange={handleFileUpload} />
                   <Button variant="outline" size="normal" onClick={exportToExcel} className="h-16 text-xs">
-                    <LayoutDashboard size={6} /> تصدير الأسئلة
+                    <LayoutDashboard size={6} /> {tx("exportQuestions")}
                   </Button>
                 </div>
               </div>
@@ -570,16 +601,16 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
             {/* Questions Editor */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">
-                <h3 className="text-xl font-black text-zinc-700 dark:text-zinc-300">الأسئلة ({questions.length})</h3>
+                <h3 className="text-xl font-black text-zinc-700 dark:text-zinc-300">{tx("questions2")} ({questions.length})</h3>
                 <div className="flex gap-8">
                   <button
                     onClick={() => setIsAiModalOpen(true)}
                     className="bg-amber-600 hover:bg-amber-700 text-white p-4 rounded-2xl font-bold flex items-center gap-4 text-sm shadow-md transition-all active:scale-95"
                   >
-                    <Sparkles size={16} /> توليد بالـ AI
+                    <Sparkles size={16} /> {tx("generateAi")}
                   </button>
                   <button onClick={addQuestion} className="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-2xl font-black shadow-lg shadow-blue-200 flex items-center gap-4 transition-transform active:scale-95">
-                    <Plus size={20} /> إضافة سؤال
+                    <Plus size={20} /> {tx("addQuestion")}
                   </button>
                 </div>
               </div>
@@ -590,24 +621,24 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                     <div className="flex items-center px-4 py-2 bg-zinc-50/50 dark:bg-zinc-800/50">
                       <span className="w-16 h-12 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center font-black text-zinc-600 dark:text-zinc-300">{idx + 1}</span>
                       <AccordionTrigger className="flex-1 px-2 hover:no-underline">
-                        <span className="font-bold text-lg text-right truncate max-w-50">{q.text || "سؤال جديد يحتاج نص..."}</span>
+                        <span className="font-bold text-lg text-right truncate max-w-50">{q.text || tx("newQuestionAddText")}</span>
                       </AccordionTrigger>
                       <button onClick={() => setQuestions(questions.filter((_, i) => i !== idx))} className="text-zinc-400 hover:text-red-500 px-4"><Trash2 size={20} /></button>
                     </div>
                     <AccordionContent className="p-2 space-y-2 border-t border-zinc-100 dark:border-zinc-700">
                       <div className="grid grid-cols-2 gap-2">
                         <div className="space-y-2">
-                          <label className="text-sm font-black text-zinc-500">نوع السؤال</label>
+                          <label className="text-sm font-black text-zinc-500">{tx("questionType2")}</label>
                           <select
                             className="w-full p-2 rounded-xl border-2 border-zinc-100 dark:bg-zinc-700 dark:border-zinc-600 font-bold outline-none focus:border-blue-500"
                             value={q.type} onChange={(e) => updateQuestion(idx, { type: e.target.value as Question["type"] })}
                           >
-                            <option value="multiple-choice">اختيارات متعددة</option>
-                            <option value="true-false">صح / خطأ</option>
+                            <option value="multiple-choice">{tx("multipleChoice")}</option>
+                            <option value="true-false">{tx("trueFalse")}</option>
                           </select>
                         </div>
                         <div className="space-y-2">
-                          <label className="text-sm font-black text-zinc-500">الوقت (ثواني)</label>
+                          <label className="text-sm font-black text-zinc-500">{tx("timeSeconds")}</label>
                           <div className="flex items-center gap-2 bg-zinc-100 dark:bg-zinc-700 p-2 rounded-xl">
                             <Clock size={12} className="text-zinc-400" />
                             <input type="number" className="bg-transparent font-bold w-full outline-none" value={q.timeLimit} onChange={(e) => updateQuestion(idx, { timeLimit: +e.target.value })} />
@@ -616,11 +647,11 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-sm font-black text-zinc-500">نص السؤال</label>
+                        <label className="text-sm font-black text-zinc-500">{tx("questionText")}</label>
                         <textarea
                           className="w-full p-2 rounded-xl border-2 border-zinc-100 dark:bg-zinc-700 dark:border-zinc-600 font-bold focus:border-blue-500 outline-none"
                           value={q.text} onChange={(e) => updateQuestion(idx, { text: e.target.value })}
-                          placeholder="ما هو السؤال؟"
+                          placeholder={tx("whatIsTheQuestion")}
                         />
                       </div>
 
@@ -638,7 +669,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                                 updateQuestion(idx, { choices: newChoices });
                               }}
                               disabled={q.type === 'true-false'}
-                              placeholder={`اختيار ${cIdx + 1}`}
+                              placeholder={tx("optionN", { n: cIdx + 1 })}
                             />
                             <button
                               onClick={() => updateQuestion(idx, { correctAnswer: cIdx })}
@@ -659,13 +690,13 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
 
         {/* Footer */}
         <div className="p-2 border-t bg-white dark:bg-zinc-800 flex justify-end gap-4">
-          <button onClick={() => onOpenChange(false)} className="p-4 font-black text-zinc-500 hover:bg-zinc-100 rounded-2xl transition-colors">إلغاء</button>
+          <button onClick={() => onOpenChange(false)} className="p-4 font-black text-zinc-500 hover:bg-zinc-100 rounded-2xl transition-colors">{tx("cancel")}</button>
           <button
             onClick={validateAndSubmit}
             disabled={isSubmitting}
             className="p-4 bg-linear-to-r from-blue-600 to-indigo-600 text-white rounded-2xl font-black shadow-xl shadow-blue-200 dark:shadow-none hover:scale-105 active:scale-95 disabled:opacity-50 transition-all"
           >
-            {isSubmitting ? "جاري الحفظ..." : (isEditing ? "حفظ التعديلات ✨" : "نشر المسابقة 🚀")}
+            {isSubmitting ? tx("saving") : (isEditing ? tx("saveChanges") : tx("publishQuiz"))}
           </button>
         </div>
       </motion.div>

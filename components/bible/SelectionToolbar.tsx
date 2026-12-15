@@ -1,6 +1,7 @@
+import { copyWithToast, shareOrCopy } from "@/lib/share";
+import { useRouter } from "@/i18n/navigation";
 import { supabase } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
-import { useRouter } from "next/navigation";
 import { FaCopy, FaShareAlt, FaStar, FaTimes, FaPlusSquare, FaComments, FaBookOpen, FaLanguage } from "react-icons/fa";
 import localforage from "@/lib/kv-store";
 import { shortBookNames } from "@/lib/books";
@@ -36,6 +37,7 @@ export default function SelectionToolbar({
   setIsDayModalOpen,
   onOpenTranslation,
 }: SelectionToolbarProps) {
+  const tx = useTranslations("BibleUi");
   const router = useRouter();
   const t = useTranslations('Bible');
 
@@ -79,22 +81,18 @@ export default function SelectionToolbar({
   };
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(getSelectedText());
+    void copyWithToast(getSelectedText(), t('copied'));
     setSelectedVerses([]);
-    toast.success(t('copied'));
   };
 
-  const handleShare = () => {
-    if (navigator.share) {
-      navigator.share({ title: t('title'), text: getSelectedText() });
-    } else {
-      handleCopy();
-    }
+  const handleShare = async () => {
+    const outcome = await shareOrCopy({ title: t('title'), text: getSelectedText() });
+    if (outcome === "copied") toast.success(t('copied'));
   };
 
   const handleExplain = () => {
     const text = getSelectedText();
-    const prompt = `من فضلك فسر لي هذه الآية تفسيراً كنسياً وتأملياً مع ذكر الشواهد المرتبطة:\n${text}`;
+    const prompt = `${tx("explainPrompt")}\n${text}`;
     router.push(`/chat?prompt=${encodeURIComponent(prompt)}`);
   };
 
@@ -102,7 +100,7 @@ export default function SelectionToolbar({
     const text = getSelectedText();
     try {
       const currentDraft = localStorage.getItem("prep_draft_content") || "";
-      const updated = currentDraft ? `${currentDraft}\n\n📌 **شاهد كتابي:**\n${text}` : `📌 **شاهد كتابي:**\n${text}`;
+      const updated = currentDraft ? `${currentDraft}\n\n📌 **${tx("bibleReference")}**\n${text}` : `📌 **${tx("bibleReference")}**\n${text}`;
       localStorage.setItem("prep_draft_content", updated);
       toast.success(t('prepSuccess'));
       setSelectedVerses([]);
@@ -163,10 +161,10 @@ export default function SelectionToolbar({
           <button
             onClick={onOpenTranslation}
             className="px-2 py-2 flex flex-col items-center justify-center rounded-xl text-emerald-300 hover:bg-white/10 transition-colors"
-            title="ترجمة ومعاني الآيات"
+            title={tx("translationsAndMeanings")}
           >
             <FaLanguage size={16} />
-            <span className="text-[10px] font-bold mt-2 whitespace-nowrap">ترجمة</span>
+            <span className="text-[10px] font-bold mt-2 whitespace-nowrap">{tx("translate")}</span>
           </button>
         )}
         <button onClick={handleExplain} className="px-2 py-2 flex flex-col items-center justify-center rounded-xl text-cyan-300 hover:bg-white/10 transition-colors" title={t('explain')}>

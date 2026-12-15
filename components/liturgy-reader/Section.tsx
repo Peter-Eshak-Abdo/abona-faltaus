@@ -1,7 +1,9 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
+import { useTranslations } from "next-intl";
 
 import type { DeckSection } from "@/lib/liturgies/books";
-import { ROLE_LABEL, type ReaderPrefs } from "./prefs";
+import type { ReaderPrefs } from "./prefs";
 
 export const sectionAnchor = (id: string) => `lr-${id}`;
 
@@ -33,6 +35,7 @@ export function sectionLabel(section: DeckSection, repeatedTitle?: string): stri
  * side like the church's projector slides (Arabic on the right, Coptic on the left).
  */
 export default function Section({ section, prefs, anchored = false, headingLevel = "h3", repeatedTitle }: Props) {
+  const t = useTranslations("Reader");
   const Heading = headingLevel;
   const has = {
     arabic: prefs.arabic && section.verses.some((v) => v.arabic),
@@ -58,35 +61,35 @@ export default function Section({ section, prefs, anchored = false, headingLevel
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         {section.speaker !== "all" && (
           <span className="lr-cue rounded-full bg-[var(--lr-paper)] px-3 py-0.5 text-sm font-bold text-[color:var(--role)] shadow-sm">
-            {ROLE_LABEL[section.speaker]}
-            {mine && <span className="ms-1 font-normal">(دورك)</span>}
+            {t(`roles.${section.speaker}`)}
+            {mine && <span className="ms-1 font-normal">{t("yourRole")}</span>}
           </span>
         )}
         {title && (
           <Heading id={titleId} className="font-naskh text-lg font-bold leading-relaxed text-foreground">
-            {title}
+            <ArLabel>{title}</ArLabel>
           </Heading>
         )}
       </div>
       {section.rubric?.arabic && (
-        <p className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{section.rubric.arabic}</p>
+        <p lang="ar" dir="rtl" className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{section.rubric.arabic}</p>
       )}
 
       {columns === 0 ? (
-        <p className="mt-2 text-sm text-muted-foreground">نص هذا الجزء مخفي في إعدادات العرض الحالية.</p>
+        <p className="mt-2 text-sm text-muted-foreground">{t("hiddenText")}</p>
       ) : (
         <div className="mt-2 space-y-3">
           {section.verses.map((v, i) => (
-            <div key={i} className={`grid gap-x-6 gap-y-1 ${GRID_COLS[columns]}`}>
+            <div key={i} dir="rtl" className={`grid gap-x-6 gap-y-1 ${GRID_COLS[columns]}`}>
               {has.arabic &&
                 (v.arabic ? (
-                  <p className="lr-ar order-3 whitespace-pre-line font-naskh text-foreground lg:order-1">{v.arabic}</p>
+                  <p lang="ar" dir="rtl" className="lr-ar order-3 whitespace-pre-line font-naskh text-foreground lg:order-1">{v.arabic}</p>
                 ) : (
                   <span aria-hidden className="hidden lg:order-1 lg:block" />
                 ))}
               {has.translit &&
                 (v.coptic_arabic ? (
-                  <p className="lr-tr order-2 whitespace-pre-line text-muted-foreground lg:order-2">{v.coptic_arabic}</p>
+                  <p lang="ar" dir="rtl" className="lr-tr order-2 whitespace-pre-line text-muted-foreground lg:order-2">{v.coptic_arabic}</p>
                 ) : (
                   <span aria-hidden className="hidden lg:order-2 lg:block" />
                 ))}

@@ -1,11 +1,16 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { useDraft } from "@/lib/use-draft";
+import { serverMessage } from "@/lib/error-message";
+import { dateLocale } from "@/lib/date-locale";
 
 import { useState, useEffect, useEffectEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { Heart, BookOpen, Clock, Tag, PlusCircle, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { User } from "@supabase/supabase-js";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 interface Article {
   id: string;
@@ -20,6 +25,7 @@ interface Article {
 
 export default function ArticlesClient() {
   const t = useTranslations('Articles');
+  const locale = useLocale();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -27,8 +33,9 @@ export default function ArticlesClient() {
 
   // Form State
   const [showAddModal, setShowAddModal] = useState(false);
-  const [title, setTitle] = useState("");
-  const [content, setContent] = useState("");
+  const addDialogRef = useModalA11y(() => setShowAddModal(false), t("writeNewModal"));
+  const [title, setTitle, clearTitle] = useDraft("article_title", "");
+  const [content, setContent, clearContent] = useDraft("article_content", "");
   const [category, setCategory] = useState("faith");
   const [submitting, setSubmitting] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -45,7 +52,7 @@ export default function ArticlesClient() {
   const fetchArticles = async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/articles");
+      const res = await fetchWithTimeout("/api/articles");
       if (res.ok) {
         const data = await res.json();
         setArticles(Array.isArray(data) ? data : []);
@@ -111,7 +118,7 @@ export default function ArticlesClient() {
         })
       );
 
-      const res = await fetch(`/api/articles/${articleId}/like`, {
+      const res = await fetchWithTimeout(`/api/articles/${articleId}/like`, {
         method: "POST",
       });
 
@@ -139,7 +146,7 @@ export default function ArticlesClient() {
 
     try {
       setSubmitting(true);
-      const res = await fetch("/api/articles", {
+      const res = await fetchWithTimeout("/api/articles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, content, category }),
@@ -147,13 +154,13 @@ export default function ArticlesClient() {
 
       if (res.ok) {
         toast.success(t('publishSuccess'));
-        setTitle("");
-        setContent("");
+        clearTitle();
+        clearContent();
         setShowAddModal(false);
         fetchArticles();
       } else {
         const errData = await res.json();
-        toast.error(errData.error || t('publishError'));
+        toast.error(serverMessage(errData.error, t('publishError')));
       }
     } catch (err) {
       console.error(err);
@@ -181,7 +188,7 @@ export default function ArticlesClient() {
               aria-pressed={selectedCategory === cat.key}
               className={`min-h-9 px-3 py-1 rounded-full text-sm font-semibold transition-all duration-200 ${
                 selectedCategory === cat.key
-                  ? "bg-amber-600 text-white shadow-md shadow-amber-600/30 scale-105"
+                  ? "bg-amber-700 text-white shadow-md shadow-amber-600/30 scale-105"
                   : "bg-muted/80 text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
@@ -241,7 +248,7 @@ export default function ArticlesClient() {
                   </span>
                   <span className="flex items-center gap-2 font-medium">
                     <Clock className="w-12 h-12" />
-                    {new Date(article.created_at).toLocaleDateString("ar-EG", {
+                    {new Date(article.created_at).toLocaleDateString(dateLocale(locale), {
                       day: "numeric",
                       month: "long",
                       year: "numeric",
@@ -290,7 +297,7 @@ export default function ArticlesClient() {
 
       {/* Add Article Modal */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2">
+        <div ref={addDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2">
           <div className="bg-card w-full max-w-xl rounded-3xl border shadow-2xl p-2 md:p-4 relative max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-2 pb-2 border-b">
               <h3 className="text-2xl font-bold text-foreground">

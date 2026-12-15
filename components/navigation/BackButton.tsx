@@ -3,7 +3,7 @@
 import React from "react";
 import { useRouter } from "@/i18n/navigation";
 import { FaArrowRight } from "react-icons/fa";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 interface BackButtonProps {
   className?: string;
@@ -16,12 +16,14 @@ interface BackButtonProps {
 export default function BackButton({
   className = "p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 dark:hover:bg-zinc-700 transition self-baseline text-zinc-700 dark:text-zinc-200 flex items-center justify-center",
   iconSize = 18,
-  title = "الرجوع للخلف",
+  title: titleProp,
   fallbackUrl = "/",
   children,
 }: BackButtonProps) {
   const router = useRouter();
   const locale = useLocale();
+  const t = useTranslations("Navigation");
+  const title = titleProp ?? t("back");
   const isRtl = locale === "ar";
 
   const handleBack = (e: React.MouseEvent) => {

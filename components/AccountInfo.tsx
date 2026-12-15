@@ -1,16 +1,19 @@
 // components/AccountInfo.tsx
 "use client";
+import { ImageError, prepareImage } from "@/lib/prepare-image";
+import { copyText } from "@/lib/share";
+import { dateLocale } from "@/lib/date-locale";
+import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState, useRef } from "react";
 import { Copy, LogOut, X, Loader2, Camera, UserCircle, Calendar, Hash, ArrowRight, KeyRound, CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import BackButton from "@/components/navigation/BackButton";
-import { errorMessage } from "@/lib/error-message";
 
 interface UserProfile {
   id: string;
@@ -21,6 +24,8 @@ interface UserProfile {
 }
 
 export default function AccountInfo() {
+  const tx = useTranslations("Account");
+  const locale = useLocale();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -59,7 +64,7 @@ export default function AccountInfo() {
     const getProfile = async () => {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !session) {
-        setError(sessionError?.message || "لا يوجد جلسة");
+        setError(tx("noSession"));
         setLoading(false);
         router.push('/auth/signin');
         return;
@@ -72,7 +77,7 @@ export default function AccountInfo() {
         .maybeSingle();
 
       if (profileError) {
-        setError(profileError.message);
+        setError(tx("somethingWentWrongPleaseTryAgain"));
       } else {
         // A brand-new account may not have a profiles row yet: fall back to auth metadata.
         setUser({
@@ -87,23 +92,22 @@ export default function AccountInfo() {
     };
 
     getProfile();
-  }, [router]);
+  }, [router, tx]);
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     if (!event.target.files || event.target.files.length === 0 || !user) return;
 
     const file = event.target.files[0];
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${user.id}-${Math.random()}.${fileExt}`;
-    const filePath = `${fileName}`;
+    const filePath = `${user.id}-${crypto.randomUUID()}.jpg`;
 
     setUploading(true);
     setError(null);
 
     try {
+      const photo = await prepareImage(file);
       const { error: uploadError } = await supabase.storage
         .from('avatars')
-        .upload(filePath, file, { cacheControl: '3600', upsert: true });
+        .upload(filePath, photo, { cacheControl: '3600', upsert: true, contentType: "image/jpeg" });
 
       if (uploadError) throw uploadError;
 
@@ -117,10 +121,11 @@ export default function AccountInfo() {
       if (updateError) throw updateError;
 
       setUser((prevUser) => prevUser ? { ...prevUser, avatar_url: publicUrl } : null);
-      setSuccessMsg("تم تحديث الصورة الشخصية بنجاح!");
+      setSuccessMsg(tx("profilePictureUpdated"));
       setTimeout(() => setSuccessMsg(""), 3000);
     } catch (err) {
-      setError(errorMessage(err) || 'حدث خطأ أثناء الرفع');
+      if (!(err instanceof ImageError)) console.error("avatar upload failed", err);
+      setError(err instanceof ImageError ? tx(`image.${err.problem}`) : tx("theUploadFailed"));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -132,12 +137,12 @@ export default function AccountInfo() {
     setPasswordError(null);
 
     if (!isPasswordValid) {
-      setPasswordError("يرجى التأكد من استيفاء جميع شروط كلمة المرور.");
+      setPasswordError(tx("pleaseMeetAllThePasswordRequirements"));
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      setPasswordError("كلمتا المرور غير متطابقتين.");
+      setPasswordError(tx("thePasswordsDonTMatch"));
       return;
     }
 
@@ -149,16 +154,16 @@ export default function AccountInfo() {
       });
 
       if (updateError) {
-        setPasswordError(updateError.message || "فشل تغيير كلمة المرور.");
+        setPasswordError(updateError.message || tx("thePasswordCouldNotBeChanged"));
       } else {
-        setSuccessMsg("تم تغيير كلمة المرور بنجاح!");
+        setSuccessMsg(tx("passwordChanged"));
         setShowPasswordModal(false);
         setNewPassword("");
         setConfirmPassword("");
         setTimeout(() => setSuccessMsg(""), 4000);
       }
     } catch {
-      setPasswordError("حدث خطأ غير متوقع، يرجى المحاولة لاحقاً.");
+      setPasswordError(tx("somethingWentWrongPleaseTryAgain"));
     } finally {
       setUpdatingPassword(false);
     }
@@ -174,17 +179,17 @@ export default function AccountInfo() {
   if (!user) return null;
 
   return (
-    <Card className="w-full max-w-sm mx-auto shadow-md rounded-2xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden" dir="rtl">
+    <Card className="w-full max-w-sm mx-auto shadow-md rounded-2xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 overflow-hidden">
       <div className="flex items-center justify-between px-3 py-1.5 border-b border-stone-100 dark:border-zinc-800">
         <BackButton
           fallbackUrl="/"
           className="flex items-center gap-2 text-xs font-semibold text-stone-600 hover:text-stone-900 dark:text-zinc-400 dark:hover:text-zinc-100 transition-colors p-1.5 rounded-lg hover:bg-stone-100 dark:hover:bg-zinc-800"
-          title="رجوع"
+          title={tx("back")}
         >
-          <ArrowRight className="w-4 h-4" />
-          <span>رجوع</span>
+          <ArrowRight className="ltr:rotate-180 w-4 h-4" />
+          <span>{tx("back")}</span>
         </BackButton>
-        <span className="text-xs font-bold text-stone-400">الملف الشخصي</span>
+        <span className="text-xs font-bold text-stone-400">{tx("profile")}</span>
       </div>
 
       {successMsg && (
@@ -200,7 +205,7 @@ export default function AccountInfo() {
             <div className="w-20 h-20 rounded-full p-1 bg-linear-to-tr from-amber-700 to-amber-400 shadow-sm">
               <div className="w-full h-full rounded-full overflow-hidden bg-white relative flex items-center justify-center">
                 {user.avatar_url ? (
-                  <Image src={user.avatar_url} alt={user.full_name || "الصورة الشخصية"} fill className="object-cover" sizes="80px" loading="eager" fetchPriority="high" />
+                  <Image src={user.avatar_url} alt={user.full_name || tx("profilePicture")} fill className="object-cover" sizes="80px" loading="eager" fetchPriority="high" />
                 ) : (
                   <UserCircle className="w-16 h-16 text-stone-300" />
                 )}
@@ -211,15 +216,15 @@ export default function AccountInfo() {
               onClick={() => fileInputRef.current?.click()}
               disabled={uploading}
               className="absolute bottom-0 right-0 bg-stone-900 text-white p-1.5 rounded-full shadow border-2 border-white hover:bg-stone-800 transition-colors disabled:opacity-50"
-              title="تغيير الصورة"
+              title={tx("changePicture")}
             >
               {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
             </button>
-            <input type="file" accept="image/*" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" className="hidden" ref={fileInputRef} onChange={handleFileChange} />
           </div>
 
           <div className="text-center mt-2">
-            <h2 className="text-lg font-bold text-stone-900 dark:text-zinc-100">{user.full_name || "مستخدم أرثوذكسي"}</h2>
+            <h2 className="text-lg font-bold text-stone-900 dark:text-zinc-100">{user.full_name || tx("orthodoxUser")}</h2>
             <p className="text-stone-500 dark:text-zinc-400 text-xs font-medium">{user.email}</p>
           </div>
         </div>
@@ -228,12 +233,12 @@ export default function AccountInfo() {
 
         <div className="bg-stone-50 dark:bg-zinc-800/50 p-3 rounded-xl space-y-1.5 border border-stone-100 dark:border-zinc-800 text-xs">
           <div className="flex items-center justify-between text-stone-700 dark:text-zinc-300">
-            <div className="flex items-center gap-1.5"><Hash className="w-3.5 h-3.5 text-amber-700" /> <span className="font-semibold">رقم الحساب</span></div>
+            <div className="flex items-center gap-1.5"><Hash className="w-3.5 h-3.5 text-amber-700" /> <span className="font-semibold">{tx("accountID")}</span></div>
             <span className="font-mono text-[11px] text-stone-500 dark:text-zinc-400 bg-stone-200/70 dark:bg-zinc-700 px-2 py-0.5 rounded">{user.id.substring(0, 10)}...</span>
           </div>
           <div className="flex items-center justify-between text-stone-700 dark:text-zinc-300">
-            <div className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-amber-700" /> <span className="font-semibold">تاريخ الانضمام</span></div>
-            <span className="text-[11px] font-medium text-stone-600 dark:text-zinc-400">{new Date(user.updated_at).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+            <div className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5 text-amber-700" /> <span className="font-semibold">{tx("joined")}</span></div>
+            <span className="text-[11px] font-medium text-stone-600 dark:text-zinc-400">{new Date(user.updated_at).toLocaleDateString(dateLocale(locale), { year: 'numeric', month: 'long', day: 'numeric' })}</span>
           </div>
         </div>
 
@@ -244,7 +249,7 @@ export default function AccountInfo() {
               <div className="flex items-center justify-between border-b border-stone-200/60 dark:border-zinc-700 pb-2">
                 <span className="text-xs font-bold text-stone-800 dark:text-zinc-200 flex items-center gap-1.5">
                   <KeyRound className="w-3.5 h-3.5 text-amber-700" />
-                  تغيير كلمة المرور
+                  {tx("changePassword")}
                 </span>
                 <button
                   type="button"
@@ -262,7 +267,7 @@ export default function AccountInfo() {
               )}
 
               <div className="space-y-2">
-                <Label className="text-[11px] font-semibold text-stone-700 dark:text-zinc-300">كلمة المرور الجديدة</Label>
+                <Label className="text-[11px] font-semibold text-stone-700 dark:text-zinc-300">{tx("newPassword")}</Label>
                 <div className="relative">
                   <Input
                     type={showPasswordText ? "text" : "password"}
@@ -286,22 +291,22 @@ export default function AccountInfo() {
                   <div className="bg-white/80 dark:bg-zinc-900/80 p-6 rounded-lg border border-stone-200 dark:border-zinc-700 space-y-4 text-[10px]">
                     <div className="flex items-center gap-4">
                       {isMinLength ? <CheckCircle2 className="w-12 h-12 text-green-600 shrink-0" /> : <Circle className="w-12 h-12 text-stone-400 shrink-0" />}
-                      <span className={isMinLength ? "text-green-700 font-medium" : "text-stone-500"}>6 خانات على الأقل</span>
+                      <span className={isMinLength ? "text-green-700 font-medium" : "text-stone-500"}>{tx("atLeast6Characters")}</span>
                     </div>
                     <div className="flex items-center gap-4">
                       {hasLetter ? <CheckCircle2 className="w-12 h-12 text-green-600 shrink-0" /> : <Circle className="w-12 h-12 text-stone-400 shrink-0" />}
-                      <span className={hasLetter ? "text-green-700 font-medium" : "text-stone-500"}>تحتوي على حروف</span>
+                      <span className={hasLetter ? "text-green-700 font-medium" : "text-stone-500"}>{tx("containsLetters")}</span>
                     </div>
                     <div className="flex items-center gap-4">
                       {hasNumber ? <CheckCircle2 className="w-12 h-12 text-green-600 shrink-0" /> : <Circle className="w-12 h-12 text-stone-400 shrink-0" />}
-                      <span className={hasNumber ? "text-green-700 font-medium" : "text-stone-500"}>تحتوي على أرقام</span>
+                      <span className={hasNumber ? "text-green-700 font-medium" : "text-stone-500"}>{tx("containsNumbers")}</span>
                     </div>
                   </div>
                 )}
               </div>
 
               <div className="space-y-4">
-                <Label className="text-[11px] font-semibold text-stone-700 dark:text-zinc-300">تأكيد كلمة المرور</Label>
+                <Label className="text-[11px] font-semibold text-stone-700 dark:text-zinc-300">{tx("confirmPassword")}</Label>
                 <Input
                   type={showPasswordText ? "text" : "password"}
                   placeholder="••••••••"
@@ -311,7 +316,7 @@ export default function AccountInfo() {
                   className="h-12 text-xs bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-700"
                 />
                 {confirmPassword.length > 0 && !passwordsMatch && (
-                  <p className="text-[10px] text-red-500">كلمتا المرور غير متطابقتين</p>
+                  <p className="text-[10px] text-red-500">{tx("thePasswordsDonTMatchYet")}</p>
                 )}
               </div>
 
@@ -322,14 +327,14 @@ export default function AccountInfo() {
                   onClick={() => setShowPasswordModal(false)}
                   className="h-12 text-xs rounded-lg"
                 >
-                  إلغاء
+                  {tx("cancel")}
                 </Button>
                 <Button
                   type="submit"
                   disabled={updatingPassword || !isPasswordValid || !passwordsMatch}
                   className="h-12 text-xs bg-amber-700 hover:bg-amber-800 text-white rounded-lg font-bold"
                 >
-                  {updatingPassword ? <Loader2 className="w-14 h-14 animate-spin" /> : "حفظ التغيير"}
+                  {updatingPassword ? <Loader2 className="w-14 h-14 animate-spin" /> : tx("saveChanges")}
                 </Button>
               </div>
             </form>
@@ -340,25 +345,25 @@ export default function AccountInfo() {
               className="w-full flex items-center justify-center gap-2 border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl text-xs font-semibold h-12"
             >
               <KeyRound className="w-14 h-14 text-amber-700" />
-              تغيير كلمة المرور
+              {tx("changePassword")}
             </Button>
           )}
         </div>
 
         <div className="grid grid-cols-2 gap-2 pt-4">
           <Button
-            onClick={() => { navigator.clipboard.writeText(user.id); setCopied(true); setTimeout(() => setCopied(false), 2000); }}
+            onClick={async () => { if (!(await copyText(user.id))) return; setCopied(true); setTimeout(() => setCopied(false), 2000); }}
             variant="outline"
             className="flex gap-4 items-center justify-center border-stone-200 dark:border-zinc-700 text-stone-700 dark:text-zinc-300 hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl text-xs font-bold h-12"
           >
-            {copied ? <span className="text-green-600">تم النسخ</span> : <><Copy className="w-14 h-14" /> نسخ المعرف</>}
+            {copied ? <span className="text-green-600">{tx("copied")}</span> : <><Copy className="w-14 h-14" /> {tx("copyID")}</>}
           </Button>
           <Button
             onClick={handleLogout}
             variant="destructive"
             className="flex gap-4 items-center justify-center bg-red-700 hover:bg-red-800 text-white rounded-xl text-xs font-bold h-12"
           >
-            <LogOut className="w-14 h-14" /> تسجيل الخروج
+            <LogOut className="w-14 h-14" /> {tx("signOut")}
           </Button>
         </div>
       </CardContent>

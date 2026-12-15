@@ -1,4 +1,6 @@
 "use client";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
+import { useTranslations } from "next-intl";
 
 import React, { useState, useRef } from "react";
 import { Mic, MicOff, Loader2 } from "lucide-react";
@@ -13,6 +15,7 @@ export default function VoiceRecorderButton({
   onTranscript,
   className = "",
 }: VoiceRecorderButtonProps) {
+  const tx = useTranslations("Lesson");
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
@@ -53,17 +56,17 @@ export default function VoiceRecorderButton({
         mediaRecorder.onstop = async () => {
           stream.getTracks().forEach((track) => track.stop());
           setIsProcessing(true);
-          setStatusMessage("جاري تحويل الصوت إلى نص...");
+          setStatusMessage(tx("convertingSpeechToText"));
 
           const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
           const formData = new FormData();
           formData.append("audio", audioBlob, "recording.webm");
 
           try {
-            const res = await fetch("/api/notes/transcribe", {
+            const res = await fetchWithTimeout("/api/notes/transcribe", {
               method: "POST",
               body: formData,
-            });
+            }, AI_TIMEOUT_MS);
 
             if (!res.ok) throw new Error("API transcription failed");
 
@@ -71,13 +74,13 @@ export default function VoiceRecorderButton({
             const text = data.transcript || data.text;
             if (text) {
               onTranscript(text);
-              toast.success("تم تفريغ الصوت بنجاح! 🎙️");
+              toast.success(tx("transcribed"));
             } else {
-              throw new Error("لم يتم التعرف على أي نص");
+              throw new Error(tx("noSpeechWasRecognised"));
             }
           } catch (apiErr) {
             console.warn("Server STT API failed, falling back to Web Speech API:", apiErr);
-            toast.info("جاري التحويل عبر ميكروفون المتصفح المباشر...");
+            toast.info(tx("switchingToTheBrowserSOwn"));
             startWebSpeechFallback();
           } finally {
             setIsProcessing(false);
@@ -87,7 +90,7 @@ export default function VoiceRecorderButton({
 
         mediaRecorder.start(1000);
         setIsRecording(true);
-        setStatusMessage("جاري التسجيل... تحدث الآن");
+        setStatusMessage(tx("recordingSpeakNow"));
         return;
       } catch (err) {
         console.warn("getUserMedia failed or denied, using Web Speech API fallback:", err);
@@ -103,7 +106,7 @@ export default function VoiceRecorderButton({
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      toast.error("التسجيل الصوتي غير مدعوم في متصفحك الحالي. يرجى الكتابة يدوياً.");
+      toast.error(tx("thisBrowserCanTRecordAudio"));
       return;
     }
 
@@ -118,7 +121,7 @@ export default function VoiceRecorderButton({
         const transcript = event.results[0]?.[0]?.transcript || "";
         if (transcript) {
           onTranscript(transcript);
-          toast.success("تم تسجيل الصوت وإضافته! 🎙️");
+          toast.success(tx("speechAdded"));
         }
         setIsRecording(false);
         setStatusMessage("");
@@ -126,7 +129,7 @@ export default function VoiceRecorderButton({
 
       recognition.onerror = (e) => {
         console.error("Web Speech API error:", e);
-        toast.error("تعذر التقاط الصوت، يمكنك المحاولة مرة أخرى.");
+        toast.error(tx("theAudioCouldNotBeCaptured"));
         setIsRecording(false);
         setStatusMessage("");
       };
@@ -139,10 +142,10 @@ export default function VoiceRecorderButton({
       recognitionRef.current = recognition;
       recognition.start();
       setIsRecording(true);
-      setStatusMessage("جاري الاستماع...");
+      setStatusMessage(tx("listening"));
     } catch (e) {
       console.error("Speech Recognition start failed:", e);
-      toast.error("فشل بدء التعرف الصوتي.");
+      toast.error(tx("speechRecognitionCouldNotStart"));
       setIsRecording(false);
     }
   };
@@ -176,17 +179,17 @@ export default function VoiceRecorderButton({
         {isProcessing ? (
           <>
             <Loader2 size={14} className="animate-spin" />
-            <span>جاري المعالجة...</span>
+            <span>{tx("processing")}</span>
           </>
         ) : isRecording ? (
           <>
             <MicOff size={14} />
-            <span>إيقاف التسجيل</span>
+            <span>{tx("stopRecording")}</span>
           </>
         ) : (
           <>
             <Mic size={14} />
-            <span>تسجيل صوتي</span>
+            <span>{tx("record")}</span>
           </>
         )}
       </button>

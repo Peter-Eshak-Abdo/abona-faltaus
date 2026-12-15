@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -19,11 +20,12 @@ const DEFAULT_TIPS = [
 ];
 
 export default function EagleLoader({
-  statusText = "جاري التحميل...",
+  statusText,
   progress = null,
   tips = DEFAULT_TIPS,
   fullScreen = true,
 }: EagleLoaderProps) {
+  const t = useTranslations("Chrome");
   const [tipIndex, setTipIndex] = useState(0);
 
   useEffect(() => {
@@ -208,7 +210,7 @@ export default function EagleLoader({
         {/* Status text */}
         <div className="space-y-1">
           <h3 className="text-lg md:text-xl font-bold bg-linear-to-r from-amber-600 via-orange-500 to-amber-600 dark:from-amber-400 dark:via-orange-300 dark:to-amber-400 bg-clip-text text-transparent">
-            {statusText}
+            {statusText ?? t("loading")}
           </h3>
         </div>
 
@@ -225,7 +227,7 @@ export default function EagleLoader({
             </div>
             <div className="flex justify-between text-xs font-mono font-bold text-amber-600 dark:text-amber-400 px-1">
               <span>{Math.round(progress)}%</span>
-              <span>مكتمل</span>
+              <span>{t("complete")}</span>
             </div>
           </div>
         )}
@@ -236,6 +238,8 @@ export default function EagleLoader({
             <AnimatePresence mode="wait">
               <motion.p
                 key={tipIndex}
+                lang="ar"
+                dir="rtl"
                 initial={{ opacity: 0, y: 8, scale: 0.98 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.98 }}

@@ -1,3 +1,4 @@
+import { AiOutputError, runWithFallback } from "@/lib/ai/model-router";
 import { NextResponse } from "next/server";
 import { GoogleGenAI } from "@google/genai";
 import { buildEnhancedOrthodoxPrompt, IconStyleType, AspectRatioType, ICON_STYLES } from "@/lib/orthodox-prompts";
@@ -76,23 +77,21 @@ async function preparePromptAndInsight(
 
     // Flash with Google Search grounding (live Synaxarium records for unlisted saints); Flash-Lite when Flash is
     // over quota, so the image model still gets an English prompt instead of the raw Arabic request.
-    let textOutput = "";
-    let lastError: unknown = null;
-    for (const model of ["gemini-2.5-flash", "gemini-2.5-flash-lite"]) {
-      try {
+    const routed = await runWithFallback(
+      "icon-prompt",
+      async (model, signal) => {
         const response = await ai.models.generateContent({
           model,
           contents: promptEngineeringQuery,
-          config: { tools: [{ googleSearch: {} }], abortSignal: AbortSignal.timeout(15_000) },
+          config: { tools: [{ googleSearch: {} }], abortSignal: signal },
         });
-        textOutput = response.text || "";
-        if (textOutput) break;
-      } catch (err) {
-        lastError = err;
-        console.warn(`Icon prompt prep with ${model} failed:`, errorMessage(err) || err);
-      }
-    }
-    if (!textOutput) throw lastError ?? new Error("empty prompt prep");
+        if (!response.text) throw new AiOutputError("empty");
+        return response.text;
+      },
+      { budgetMs: 25_000, attemptMs: 15_000 },
+    );
+    if (!routed.ok) throw new Error(`icon prompt prep: ${routed.kind}`);
+    const textOutput = routed.value;
     let parsed: { englishPrompt?: string; theologicalInsight?: string; copticInscription?: string } = {};
     try {
       const jsonMatch = textOutput.match(/```(?:json)?\s*([\s\S]*?)\s*```/) || textOutput.match(/\{[\s\S]*\}/);
@@ -272,38 +271,30 @@ async function generateWithSdxl(
   return null;
 }
 
-// 5. المحرك البديل الثالث (Fallback 3): Google Imagen 3 via Gemini SDK
-async function generateWithImagen3(
+// 5. Gemini image models through the model router (Imagen was shut down on the Gemini API in August 2026).
+async function generateWithGemini(
   promptText: string,
   geminiKey: string,
   aspectRatio: AspectRatioType
 ): Promise<{ imageUrl: string; engine: string } | null> {
   if (!geminiKey) return null;
-
-  try {
-    const ai = new GoogleGenAI({ apiKey: geminiKey });
-    const response = await ai.models.generateImages({
-      model: "imagen-3.0-generate-002",
-      prompt: promptText,
-      config: {
-        numberOfImages: 1,
-        aspectRatio: aspectRatio || "1:1",
-        outputMimeType: "image/jpeg",
-        abortSignal: AbortSignal.timeout(25_000),
-      },
-    });
-
-    const base64Img = response?.generatedImages?.[0]?.image?.imageBytes;
-    if (base64Img) {
-      return {
-        imageUrl: `data:image/jpeg;base64,${base64Img}`,
-        engine: "Google Imagen 3",
-      };
-    }
-  } catch (err) {
-    console.warn("Google Imagen 3 fallback failed:", errorMessage(err) || err);
-  }
-  return null;
+  const ai = new GoogleGenAI({ apiKey: geminiKey });
+  const routed = await runWithFallback(
+    "icon-image",
+    async (model, signal) => {
+      const response = await ai.models.generateContent({
+        model,
+        contents: promptText,
+        config: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio }, abortSignal: signal },
+      });
+      const image = response.candidates?.[0]?.content?.parts?.find((p) => p.inlineData?.data)?.inlineData;
+      if (!image?.data) throw new AiOutputError("empty");
+      return { data: image.data, mimeType: image.mimeType || "image/png" };
+    },
+    { budgetMs: 30_000, attemptMs: 20_000 },
+  );
+  if (!routed.ok) return null;
+  return { imageUrl: `data:${routed.value.mimeType};base64,${routed.value.data}`, engine: "Google Gemini" };
 }
 
 export async function POST(request: Request) {
@@ -344,8 +335,8 @@ export async function POST(request: Request) {
     let imageResult: { imageUrl: string; engine: string } | null = null;
     const hasTimeFor = (ms: number) => Date.now() - startedAt + ms < maxDuration * 1000 - 3_000;
 
-    // المحاولة 1: Google Imagen 3 (الأعلى دقة للقديسين وملامح الوجه النورانية)
-    imageResult = await generateWithImagen3(englishPrompt, apiKey, aspectRatio);
+    // المحاولة 1: نماذج الصور من Gemini
+    imageResult = await generateWithGemini(englishPrompt, apiKey, aspectRatio);
 
     // المحاولة 2: Replicate LoRA مخصص
     if (!imageResult && hasTimeFor(25_000)) {

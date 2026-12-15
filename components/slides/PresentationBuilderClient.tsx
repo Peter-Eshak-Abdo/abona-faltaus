@@ -1,4 +1,6 @@
 "use client";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
+import { labelFor } from "@/lib/labels";
 
 import React, { useState, useEffect } from "react";
 import {
@@ -14,74 +16,76 @@ import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
 import SlideEditor from "@/components/slides/SlideEditor";
+import OfflineAiNotice from "@/components/OfflineAiNotice";
 import PresentationView from "@/components/slides/PresentationView";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
-import { errorMessage } from "@/lib/error-message";
+import { useLocale, useTranslations } from "next-intl";
+import { errorMessage, serverMessage } from "@/lib/error-message";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
-const DEFAULT_SLIDES: Slide[] = [
+const DEFAULT_SLIDES = (tx: (key: string) => string): Slide[] => ([
   {
     id: "slide-1",
     slideType: "cover",
-    title: "فضيلة المحبة الحقيقية",
-    subtitle: "درس تفاعلي لمدارس الأحد والشباب",
+    title: tx("trueLove"),
+    subtitle: tx("anInteractiveLessonForSundaySchool"),
     points: [],
-    notes: "ابدأ الدرس بطرح سؤال تشويقي: ما هو أصعب موقف طُلب منك فيه أن تسامح؟",
-    illustrationPrompt: "أيقونة قبطية للسيد المسيح الفادي باسطاً ذراعيه بالحب",
+    notes: tx("openWithAQuestionWhenWas"),
+    illustrationPrompt: tx("copticIconOfChristTheRedeemer"),
     backgroundTheme: "orthodox-dark",
   },
   {
     id: "slide-2",
     slideType: "verse",
-    title: "الآية الذهبية",
-    points: ["المحبة ليست مجرد مشاعر، بل بذل وعطاء عملي."],
+    title: tx("goldenVerse"),
+    points: [tx("loveIsNotOnlyAFeeling")],
     verse: {
-      text: "بِهذَا يَعْرِفُ الْجَمِيعُ أَنَّكُمْ تَلاَمِيذِي: إِنْ كَانَ لَكُمْ حُبٌّ بَعْضاً لِبَعْضٍ",
-      ref: "يوحنا 13: 35",
+      text: tx("byThisShallAllMenKnow"),
+      ref: tx("john1335"),
     },
-    notes: "ردد الآية مع المخدومين 3 مرات متتالية مع التوقف عند كلمة (تلاميذي).",
-    illustrationPrompt: "مشهد السيد المسيح يغسل أرجل تلاميذه في العلية",
+    notes: tx("repeatTheVerseTogetherThreeTimes"),
+    illustrationPrompt: tx("christWashingHisDisciplesFeet"),
     backgroundTheme: "orthodox-dark",
   },
   {
     id: "slide-3",
     slideType: "content",
-    title: "سمات المحبة المسيحية",
+    title: tx("whatChristianLoveIsLike"),
     points: [
-      "محبة باذلة ومضحية بدون انتظار مقابل",
-      "محبة تتسع للجميع حتى للأعداء والمسيئين",
-      "محبة دائمة لا تسقط أبداً (1 كو 13: 8)",
+      tx("itGivesWithoutExpectingAnythingBack"),
+      tx("itIncludesEveryoneEvenEnemies"),
+      tx("itNeverFails1Cor13"),
     ],
-    notes: "أعطِ مثالاً حياً من حياة الشهداء أو القديسين في التسامح الفوري.",
-    illustrationPrompt: "أيقونة القديس إسطفانوس وهو يصلي من أجل راجميه",
+    notes: tx("giveAnExampleOfForgivenessFrom"),
+    illustrationPrompt: tx("iconOfStStephenPrayingFor"),
     backgroundTheme: "orthodox-dark",
   },
   {
     id: "slide-4",
     slideType: "quote",
-    title: "أقوال الآباء القديسين",
+    title: tx("sayingsOfTheFathers"),
     points: [],
     quote: {
-      text: "المحبة هي شجرة الحياة، ومن يغرسها في قلبه يثمر كل الفضائل.",
-      author: "القديس ماراسحق السرياني",
+      text: tx("loveIsTheTreeOfLife"),
+      author: tx("stIsaacTheSyrian"),
     },
-    notes: "شرح معنى أن المحبة هي أم كل الفضائل وتاجها.",
-    illustrationPrompt: "أيقونة قبطية للقديس ماراسحق السرياني في قلايته",
+    notes: tx("explainHowLoveIsTheMother"),
+    illustrationPrompt: tx("copticIconOfStIsaacThe"),
     backgroundTheme: "orthodox-dark",
   },
   {
     id: "slide-5",
     slideType: "activity",
-    title: "تطبيق عملي وتدريب الأسبوع",
+    title: tx("practiceForThisWeek"),
     points: [
-      "اختر شخصاً اختلفت معه، وبادر بإرسال رسالة سلام أو صلاة لأجله اليوم.",
-      "قدم عملاً بسيطاً من المحبة الخفية (خدمة في البيت، مساعدة زميل).",
+      tx("chooseSomeoneYouDisagreedWithSend"),
+      tx("doASmallHiddenActOf"),
     ],
-    notes: "اطلب من الشباب كتابة التدريب في هواتفهم ومتابعته في الاعتراف القادم.",
-    illustrationPrompt: "رمز المحبة والعطاء الروحي القبطي",
+    notes: tx("askTheGroupToWriteThe"),
+    illustrationPrompt: tx("copticSymbolOfLoveAndGiving"),
     backgroundTheme: "orthodox-dark",
   },
-];
+]);
 
 interface PresentationBuilderProps {
   initialTitle?: string;
@@ -94,20 +98,23 @@ export default function PresentationBuilderClient({
   initialContent,
   isEmbedded = false,
 }: PresentationBuilderProps = {}) {
+  const tx = useTranslations("Slides");
+  const locale = useLocale();
   const t = useTranslations('Slides');
-  const [title, setTitle] = useState(initialTitle || "عرض درس مدارس الأحد التفاعلي");
+  const [title, setTitle] = useState(initialTitle || tx("sundaySchoolLessonSlides"));
   const [globalTheme, setGlobalTheme] = useState<SlideTheme>("orthodox-dark");
-  const [slides, setSlides] = useState<Slide[]>(DEFAULT_SLIDES);
+  const [slides, setSlides] = useState<Slide[]>(() => DEFAULT_SLIDES(tx));
   const [activeSlideIndex, setActiveSlideIndex] = useState<number>(0);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   // AI Modal Generation State
   const [isAiModalOpen, setIsAiModalOpen] = useState(false);
+  const aiDialogRef = useModalA11y(() => setIsAiModalOpen(false), tx("createSlidesWithAI"));
   const [isGenerating, setIsGenerating] = useState(false);
   const [topic, setTopic] = useState(initialTitle || "");
-  const [audience, setAudience] = useState("إعدادي وثانوي");
+  const [audience, setAudience] = useState(tx("prepAndSecondary"));
   const [slidesCount, setSlidesCount] = useState(6);
-  const [style, setStyle] = useState("تفاعلي وروحي");
+  const [style, setStyle] = useState(tx("interactiveAndSpiritual"));
   const [mainGoal, setMainGoal] = useState("");
   const [customNotes, setCustomNotes] = useState(initialContent || "");
 
@@ -159,7 +166,7 @@ export default function PresentationBuilderClient({
       id: `slide-${Date.now()}`,
       slideType: "content",
       title: `${t('addSlide')} ${slides.length + 1}`,
-      points: ["نقطة ومحور تأملي جديد"],
+      points: [tx("newPoint")],
       notes: "",
       illustrationPrompt: "",
       backgroundTheme: globalTheme,
@@ -201,7 +208,7 @@ export default function PresentationBuilderClient({
     }
     setIsGenerating(true);
     try {
-      const res = await fetch("/api/slides/generate", {
+      const res = await fetchWithTimeout("/api/slides/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -213,7 +220,7 @@ export default function PresentationBuilderClient({
           theme: globalTheme,
           customNotes,
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       const json = await res.json();
       if (!res.ok || !json.data) {
@@ -232,7 +239,7 @@ export default function PresentationBuilderClient({
       setIsAiModalOpen(false);
       toast.success(t('generateSuccess'));
     } catch (err) {
-      toast.error(errorMessage(err) || t('generateError'));
+      toast.error(serverMessage(errorMessage(err), t('generateError')));
     } finally {
       setIsGenerating(false);
     }
@@ -243,7 +250,7 @@ export default function PresentationBuilderClient({
   const handleExportPPTX = async () => {
     setIsExporting(true);
     try {
-      const res = await fetch("/api/slides/export-pptx", {
+      const res = await fetchWithTimeout("/api/slides/export-pptx", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -251,7 +258,7 @@ export default function PresentationBuilderClient({
           theme: globalTheme,
           slides,
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       if (!res.ok) {
         throw new Error(t('exportError'));
@@ -268,22 +275,22 @@ export default function PresentationBuilderClient({
       URL.revokeObjectURL(url);
       toast.success(t('exportSuccess'));
     } catch (err) {
-      toast.error(errorMessage(err) || t('exportError'));
+      toast.error(serverMessage(errorMessage(err), t('exportError')));
     } finally {
       setIsExporting(false);
     }
   };
 
   return (
-    <div className={`min-h-screen bg-[#fdfbf7] dark:bg-zinc-950 text-[#2d1b18] dark:text-stone-100 flex flex-col font-sans ${isEmbedded ? 'pb-8' : ''}`} dir="rtl">
+    <div className={`min-h-screen bg-[#fdfbf7] dark:bg-zinc-950 text-[#2d1b18] dark:text-stone-100 flex flex-col font-sans ${isEmbedded ? 'pb-8' : ''}`}>
       {/* Top Header Navbar - Hidden when embedded */}
       {!isEmbedded && (
-        <header className="bg-[#5c4538] dark:bg-zinc-900 text-[#e8cfae] px-4 py-2 sm:px-6 flex items-center justify-between shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+8px)]">
+        <header className="bg-[#5c4538] dark:bg-zinc-900 text-[#e8cfae] px-4 py-2 sm:px-6 flex flex-wrap items-center justify-between gap-2 shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+8px)]">
           <div className="flex items-center gap-2">
             <BackButton
               className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white flex items-center justify-center"
               iconSize={20}
-              title={t('back') || 'الرجوع للخلف'}
+              title={t('back')}
             />
             <div>
               <div className="flex items-center gap-2">
@@ -296,7 +303,7 @@ export default function PresentationBuilderClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setIsAiModalOpen(true)}
               className="flex items-center gap-2 bg-linear-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-stone-950 font-black px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
@@ -307,7 +314,7 @@ export default function PresentationBuilderClient({
 
             <button
               onClick={() => setIsPlaying(true)}
-              className="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
+              className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"
             >
               <Play size={16} />
               <span>{t('startPresentation')}</span>
@@ -347,7 +354,7 @@ export default function PresentationBuilderClient({
               >
                 {Object.entries(SLIDE_THEMES).map(([key, item]) => (
                   <option key={key} value={key}>
-                    {item.name}
+                    {labelFor(item.name, locale)}
                   </option>
                 ))}
               </select>
@@ -357,7 +364,7 @@ export default function PresentationBuilderClient({
             <button
               onClick={handleExportPPTX}
               disabled={isExporting}
-              className="flex items-center gap-2 px-2 py-2 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-2 px-2 py-2 bg-orange-700 hover:bg-orange-800 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isExporting ? <Loader2 size={16} className="animate-spin" /> : <Presentation size={16} />}
               <span>{t('exportPptx')}</span>
@@ -412,8 +419,8 @@ export default function PresentationBuilderClient({
                           }}
                           disabled={idx === 0}
                           className="grid size-8 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
-                          title="تحريك لأعلى"
-                          aria-label="تحريك لأعلى"
+                          title={tx("moveUp")}
+                          aria-label={tx("moveUp")}
                         >
                           ▲
                         </button>
@@ -424,8 +431,8 @@ export default function PresentationBuilderClient({
                           }}
                           disabled={idx === slides.length - 1}
                           className="grid size-8 place-items-center hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md disabled:opacity-30"
-                          title="تحريك لأسفل"
-                          aria-label="تحريك لأسفل"
+                          title={tx("moveDown")}
+                          aria-label={tx("moveDown")}
                         >
                           ▼
                         </button>
@@ -435,8 +442,8 @@ export default function PresentationBuilderClient({
                             handleRemoveSlide(idx);
                           }}
                           className="grid size-8 place-items-center hover:bg-red-100 dark:hover:bg-red-950 text-red-600 rounded-md"
-                          title="حذف"
-                          aria-label="حذف الشريحة"
+                          title={tx("delete")}
+                          aria-label={tx("deleteSlide")}
                         >
                           <Trash2 size={13} />
                         </button>
@@ -493,7 +500,7 @@ export default function PresentationBuilderClient({
 
       {/* AI Presentation Generator Modal */}
       {isAiModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div ref={aiDialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-white dark:bg-zinc-900 rounded-3xl p-6 max-w-lg w-full shadow-2xl border border-amber-200/50 dark:border-zinc-800 space-y-4 max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center border-b border-stone-100 dark:border-zinc-800 pb-12">
               <div className="flex items-center gap-2">
@@ -501,7 +508,7 @@ export default function PresentationBuilderClient({
                   <Sparkles size={20} />
                 </div>
                 <h3 className="text-lg font-black text-stone-900 dark:text-stone-100">
-                  توليد عرض تقديمي بالذكاء الاصطناعي
+                  {tx("generateAPresentationWithAI")}
                 </h3>
               </div>
               <button
@@ -515,13 +522,13 @@ export default function PresentationBuilderClient({
             <div className="space-y-2">
               <div>
                 <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-2">
-                  موضوع الدرس أو العرض
+                  {tx("topic")}
                 </label>
                 <input
                   type="text"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  placeholder="مثال: فضيلة التواضع، رحلة الفلك وطوفان نوح، سر الإفخارستيا..."
+                  placeholder={tx("eGHumilityNoahSArk")}
                   className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none focus:border-amber-600"
                 />
               </div>
@@ -529,40 +536,40 @@ export default function PresentationBuilderClient({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-2">
-                    الفئة المستهدفة
+                    {tx("audience")}
                   </label>
                   <select
-                    aria-label="الفئة المستهدفة"
+                    aria-label={tx("audience")}
                     value={audience}
                     onChange={(e) => setAudience(e.target.value)}
                     className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
                   >
-                    <option value="حضانة وابتدائي">حضانة +1و2ابتدائي</option>
-                    <option value="3و4و5و6 ابتدائي">3و4و5و6 ابتدائي</option>
-                    <option value="إعدادي">إعدادي</option>
-                    <option value="ثانوي">ثانوي</option>
-                    <option value="شباب وخريجين">شباب وخريجين</option>
-                    <option value="اجتماع عام / شعب">اجتماع الشعب</option>
-                    <option value="خدام وخادمات">خدام وخادمات</option>
+                    <option value={tx("kindergartenAndPrimary")}>{tx("kgGrade2")}</option>
+                    <option value={tx("grades36")}>{tx("grades36")}</option>
+                    <option value={tx("prep")}>{tx("prep")}</option>
+                    <option value={tx("secondary")}>{tx("secondary")}</option>
+                    <option value={tx("youthAndGraduates")}>{tx("youthAndGraduates")}</option>
+                    <option value={tx("generalMeeting")}>{tx("congregation")}</option>
+                    <option value={tx("servants")}>{tx("servants")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
-                    عدد الشرائح
+                    {tx("numberOfSlides")}
                   </label>
                   <select
-                    aria-label="عدد الشرائح"
+                    aria-label={tx("numberOfSlides")}
                     value={slidesCount}
                     onChange={(e) => setSlidesCount(Number(e.target.value))}
                     className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
                   >
-                    <option value={5}>5 شرائح (موجز سريع)</option>
-                    <option value={6}>6 شرائح (نموذجي لدرس)</option>
-                    <option value={8}>8 شرائح (شامل ومفصل)</option>
-                    <option value={10}>10 شرائح (عرض طويل)</option>
-                    <option value={15}>15 شرائح (عرض طويل اوي)</option>
-                    <option value={20}>20 شرائح (عرض طويل اوي اوي)</option>
+                    <option value={5}>{tx("n5SlidesBrief")}</option>
+                    <option value={6}>{tx("n6SlidesTypicalLesson")}</option>
+                    <option value={8}>{tx("n8SlidesDetailed")}</option>
+                    <option value={10}>{tx("n10SlidesLong")}</option>
+                    <option value={15}>{tx("n15SlidesLonger")}</option>
+                    <option value={20}>{tx("n20SlidesVeryLong")}</option>
                   </select>
                 </div>
               </div>
@@ -570,30 +577,30 @@ export default function PresentationBuilderClient({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
-                    أسلوب الشرح
+                    {tx("teachingStyle")}
                   </label>
                   <select
-                    aria-label="أسلوب العرض"
+                    aria-label={tx("style")}
                     value={style}
                     onChange={(e) => setStyle(e.target.value)}
                     className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
                   >
-                    <option value="تفاعلي وروحي">تفاعلي وروحي</option>
-                    <option value="قصصي ومبسط">قصصي ومبسط</option>
-                    <option value="لاهوتي ودراسي">لاهوتي ودراسي</option>
-                    <option value="أسئلة ومسابقات">أسئلة ومسابقات</option>
+                    <option value={tx("interactiveAndSpiritual")}>{tx("interactiveAndSpiritual")}</option>
+                    <option value={tx("simpleStorytelling")}>{tx("simpleStorytelling")}</option>
+                    <option value={tx("theologicalStudy")}>{tx("theologicalStudy")}</option>
+                    <option value={tx("questionsAndQuizzes")}>{tx("questionsAndQuizzes")}</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
-                    الهدف المركزي (اختياري)
+                    {tx("mainGoalOptional")}
                   </label>
                   <input
                     type="text"
                     value={mainGoal}
                     onChange={(e) => setMainGoal(e.target.value)}
-                    placeholder="مثال: تشجيع الشباب على الصلاة اليومية"
+                    placeholder={tx("eGEncourageDailyPrayer")}
                     className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-sm font-bold outline-none"
                   />
                 </div>
@@ -601,39 +608,40 @@ export default function PresentationBuilderClient({
 
               <div>
                 <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block mb-4">
-                  ملاحظات أو مراجع تريد التركيز عليها
+                  {tx("notesOrReferencesToFocusOn")}
                 </label>
                 <textarea
                   value={customNotes}
                   onChange={(e) => setCustomNotes(e.target.value)}
-                  placeholder="مثال: ركز على قصة القديس الأنبا أنطونيوس، وضع آية من رسالة أفسس..."
+                  placeholder={tx("eGFocusOnStAnthony")}
                   rows={2}
                   className="w-full bg-stone-50 dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-xs font-medium outline-none resize-none"
                 />
               </div>
             </div>
 
+            <OfflineAiNotice />
             <div className="flex gap-2 justify-end pt-2 border-t border-stone-100 dark:border-zinc-800">
               <button
                 onClick={() => setIsAiModalOpen(false)}
                 className="px-4 py-2 text-stone-600 dark:text-stone-300 font-bold hover:bg-stone-100 dark:hover:bg-zinc-800 rounded-xl text-sm"
               >
-                إلغاء
+                {tx("cancel")}
               </button>
               <button
                 onClick={handleGenerateWithAI}
                 disabled={isGenerating}
-                className="flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-sm font-bold shadow-md transition-all cursor-pointer"
+                className="flex items-center gap-2 px-4 py-2 bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-sm font-bold shadow-md transition-all cursor-pointer"
               >
                 {isGenerating ? (
                   <>
                     <Loader2 size={16} className="animate-spin" />
-                    <span>جاري توليد العرض بالـ AI...</span>
+                    <span>{tx("creatingTheSlides")}</span>
                   </>
                 ) : (
                   <>
                     <Sparkles size={16} />
-                    <span>توليد الشرائح 🪄</span>
+                    <span>{tx("generateSlides")}</span>
                   </>
                 )}
               </button>

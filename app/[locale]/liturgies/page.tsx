@@ -1,10 +1,13 @@
 import LiturgyReader from "@/components/liturgy-reader/LiturgyReader";
-import { naskh } from "@/components/liturgy-reader/fonts";
+import CopticFontPreload from "@/components/CopticFontPreload";
+import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 
 export default function LiturgiesPage() {
   return (
-    <div className={naskh.variable}>
+    <div>
+      <CopticFontPreload />
       <LiturgyReader kind="mass" />
+      <ReadingComfortToolbar />
     </div>
   );
 }

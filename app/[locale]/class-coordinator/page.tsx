@@ -1,4 +1,7 @@
 "use client";
+import { copyWithToast } from "@/lib/share";
+import { useLocale, useTranslations } from "next-intl";
+import { dateLocale } from "@/lib/date-locale";
 
 import React, { useState } from "react";
 import BackButton from "@/components/navigation/BackButton";
@@ -26,29 +29,35 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
-const INITIAL_SERVANTS: Servant[] = [
-  { id: "s1", name: "بيتر إسحق", phone: "01200000001", restrictedSlots: [], unavailableDates: [] },
-  { id: "s2", name: "مينا نبيل", phone: "01200000002", restrictedSlots: [1], unavailableDates: [] },
-  { id: "s3", name: "كيرلس مجدي", phone: "01200000003", restrictedSlots: [], unavailableDates: [] },
-  { id: "s4", name: "مارينا عاطف", phone: "01200000004", restrictedSlots: [], unavailableDates: [] },
-  { id: "s5", name: "فادي سمير", phone: "01200000005", restrictedSlots: [], unavailableDates: [] },
-  { id: "s6", name: "سارة رفعت", phone: "01200000006", restrictedSlots: [], unavailableDates: [] },
-];
+const INITIAL_SERVANTS = (tx: (key: string) => string): Servant[] => ([
+  { id: "s1", name: tx("peter"), phone: "01200000001", restrictedSlots: [], unavailableDates: [] },
+  { id: "s2", name: tx("mina"), phone: "01200000002", restrictedSlots: [1], unavailableDates: [] },
+  { id: "s3", name: tx("kyrillos"), phone: "01200000003", restrictedSlots: [], unavailableDates: [] },
+  { id: "s4", name: tx("marina"), phone: "01200000004", restrictedSlots: [], unavailableDates: [] },
+  { id: "s5", name: tx("fady"), phone: "01200000005", restrictedSlots: [], unavailableDates: [] },
+  { id: "s6", name: tx("sara"), phone: "01200000006", restrictedSlots: [], unavailableDates: [] },
+]);
 
-const INITIAL_SLOTS: MeetingSlotConfig[] = [
-  { slotIndex: 1, defaultTitle: "الفقرة الأولى (درس كتاب / عقيدة)", servantsNeeded: 1, alternateWeekly: false },
-  { slotIndex: 2, defaultTitle: "الفقرة الثانية (طقس / لغة قبطية / أنشطة)", servantsNeeded: 1, alternateWeekly: false },
-];
+const INITIAL_SLOTS = (tx: (key: string) => string): MeetingSlotConfig[] => ([
+  { slotIndex: 1, defaultTitle: tx("partOneBibleDoctrine"), servantsNeeded: 1, alternateWeekly: false },
+  { slotIndex: 2, defaultTitle: tx("partTwoRitesCopticActivities"), servantsNeeded: 1, alternateWeekly: false },
+]);
 
 export default function ClassCoordinatorPage() {
-  const [meetingName, setMeetingName] = useState("اجتماع إعداد خدام وثانوي — كنيسة الشهداء");
+  const tx = useTranslations("Coordinator");
+  const locale = useLocale();
+  const dateOf = (m: { dateStr: string; formattedDateAr: string }) =>
+    locale === "ar"
+      ? m.formattedDateAr
+      : new Date(`${m.dateStr}T12:00:00`).toLocaleDateString(dateLocale(locale), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const [meetingName, setMeetingName] = useState(tx("servantsPreparationAndSecondaryMeeting"));
   const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
   const [meetingDayOfWeek, setMeetingDayOfWeek] = useState(5); // الجمعة
   const [numberOfWeeks, setNumberOfWeeks] = useState(10);
   const [minSpacingWeeks, setMinSpacingWeeks] = useState(2);
 
-  const [slots] = useState<MeetingSlotConfig[]>(INITIAL_SLOTS);
-  const [servants, setServants] = useState<Servant[]>(INITIAL_SERVANTS);
+  const [slots] = useState<MeetingSlotConfig[]>(() => INITIAL_SLOTS(tx));
+  const [servants, setServants] = useState<Servant[]>(() => INITIAL_SERVANTS(tx));
   const [schedule, setSchedule] = useState<ScheduledMeeting[]>([]);
 
   // New servant modal/inputs
@@ -59,7 +68,7 @@ export default function ClassCoordinatorPage() {
   // Generate schedule
   const handleGenerate = () => {
     if (servants.length < 2) {
-      toast.error("يرجى إضافة خادمين على الأقل للبدء بالتوزيع");
+      toast.error(tx("addAtLeastTwoServantsTo"));
       return;
     }
 
@@ -74,7 +83,7 @@ export default function ClassCoordinatorPage() {
     const result = generateClassSchedule(servants, config);
     setSchedule(result);
     setActiveTab("schedule");
-    toast.success("تم إنشاء جدول التوزيع العادل بنجاح!");
+    toast.success(tx("theScheduleWasCreated"));
   };
 
   // Add new servant
@@ -93,7 +102,7 @@ export default function ClassCoordinatorPage() {
     setServants((prev) => [...prev, newS]);
     setNewServantName("");
     setNewServantPhone("");
-    toast.success(`تم إضافة الخادم (${newS.name}) بنجاح`);
+    toast.success(tx("servantAdded", { name: newS.name }));
   };
 
   // Remove servant
@@ -154,13 +163,13 @@ export default function ClassCoordinatorPage() {
         };
       })
     );
-    toast.success("تم تحديث الخادم المكلف");
+    toast.success(tx("assignedServantUpdated"));
   };
 
   // Export to Word (.doc)
   const handleExportWord = () => {
     if (schedule.length === 0) {
-      toast.error("يرجى إنشاء الجدول أولاً");
+      toast.error(tx("pleaseCreateTheScheduleFirst"));
       return;
     }
 
@@ -180,13 +189,13 @@ export default function ClassCoordinatorPage() {
         </style>
       </head>
       <body>
-        <h1>كنيسة القديسة العذراء مريم والشهداء</h1>
-        <h3>جدول توزيع شرح دروس ولقاءات: ${meetingName}</h3>
+        <h1>{tx("churchOfStMaryAndThe")}</h1>
+        <h3>${tx("scheduleFor", { name: meetingName })}</h3>
         <table>
           <thead>
             <tr>
-              <th>الأسبوع</th>
-              <th>التاريخ</th>
+              <th>{tx("week")}</th>
+              <th>{tx("date")}</th>
               ${slots.map((s) => `<th>${s.defaultTitle}</th>`).join("")}
             </tr>
           </thead>
@@ -196,18 +205,18 @@ export default function ClassCoordinatorPage() {
                 const slotCells = m.slots
                   .map((sl) => {
                     const servantNames = sl.assignedServantIds
-                      .map((id) => servants.find((s) => s.id === id)?.name || "غير محدد")
+                      .map((id) => servants.find((s) => s.id === id)?.name || tx("notSet"))
                       .join(" + ");
-                    const lesson = sl.lessonTitle ? `<br/><small style="color:#555">الموضوع: ${sl.lessonTitle}</small>` : "";
+                    const lesson = sl.lessonTitle ? `<br/><small style="color:#555">${tx("topicN", { title: sl.lessonTitle })}</small>` : "";
                     return `<td><strong>${servantNames}</strong>${lesson}</td>`;
                   })
                   .join("");
-                return `<tr><td>${m.weekIndex}</td><td>${m.formattedDateAr}</td>${slotCells}</tr>`;
+                return `<tr><td>${m.weekIndex}</td><td>${dateOf(m)}</td>${slotCells}</tr>`;
               })
               .join("")}
           </tbody>
         </table>
-        <p style="margin-top: 30px; text-align: center; color: #777;">صُنِع بواسطة نظام أبونا فلتاؤس الرقمي لخدمة الكنيسة</p>
+        <p style="margin-top: 30px; text-align: center; color: #777;">{tx("madeWithAbounaFaltaous")}</p>
       </body>
       </html>
     `;
@@ -216,57 +225,56 @@ export default function ClassCoordinatorPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `جدول_شرح_الخدام_${startDate}.doc`;
+    a.download = `${tx("fileName")}_${startDate}.doc`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    toast.success("تم تصدير ملف Word بنجاح!");
+    toast.success(tx("wordFileExported"));
   };
 
   // Copy WhatsApp Summary
   const handleCopyWhatsApp = () => {
     if (schedule.length === 0) return;
 
-    let text = `✝️ *جدول توزيع خدمة وشرح: ${meetingName}*\n\n`;
+    let text = `✝️ *${tx("scheduleFor", { name: meetingName })}*\n\n`;
     schedule.forEach((m) => {
-      text += `📅 *الأسبوع ${m.weekIndex} (${m.formattedDateAr}):*\n`;
+      text += `📅 *${tx("weekN", { n: m.weekIndex })} (${dateOf(m)}):*\n`;
       m.slots.forEach((sl) => {
         const names = sl.assignedServantIds
           .map((id) => servants.find((s) => s.id === id)?.name || "—")
-          .join(" و ");
+          .join(tx("and"));
         text += `   ▫️ ${sl.slotTitle}: *${names}*`;
-        if (sl.lessonTitle) text += ` (موضوع: ${sl.lessonTitle})`;
+        if (sl.lessonTitle) text += ` (${tx("topicN", { title: sl.lessonTitle })})`;
         text += `\n`;
       });
       text += `\n`;
     });
-    text += `صلواتكم من أجل ثمار الخدمة 🙏`;
+    text += tx("prayForUs");
 
-    navigator.clipboard.writeText(text);
-    toast.success("تم نسخ جدول التوزيع بتنسيق WhatsApp!");
+    void copyWithToast(text, tx("scheduleCopiedForWhatsApp"));
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F5] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 pb-80 print:bg-white print:text-black" dir="rtl">
+    <div className="min-h-screen bg-[#FAF9F5] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 pb-80 print:bg-white print:text-black">
       {/* Header */}
       <header className="border-b border-[#EBE9E0] dark:border-neutral-800 bg-white/85 dark:bg-neutral-900/85 backdrop-blur-md sticky top-0 z-30 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BackButton />
             <div>
               <h1 className="text-lg md:text-xl font-black text-[#4A0012] dark:text-amber-400 flex items-center gap-2">
                 <Users className="w-8 h-8 text-amber-600" />
-                منظومة أمين الفصل — جدول توزيع الخدام
+                {tx("classCoordinatorServantsSchedule")}
               </h1>
               <p className="text-xs text-stone-500 dark:text-neutral-400">
-                توزيع عادل، متوازن، وغير متتالي بين الخدام مع دعم كافة الشروط والاعتذارات
+                {tx("aFairBalancedRotaThatRespects")}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="bg-stone-100 dark:bg-neutral-800 p-4 rounded-xl flex items-center gap-4 border border-stone-200 dark:border-neutral-700">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-stone-100 dark:bg-neutral-800 p-2 sm:p-4 rounded-xl flex flex-wrap items-center gap-2 sm:gap-4 border border-stone-200 dark:border-neutral-700">
               <button
                 onClick={() => setActiveTab("schedule")}
                 className={cn(
@@ -276,7 +284,7 @@ export default function ClassCoordinatorPage() {
                     : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
                 )}
               >
-                الجدول ({schedule.length})
+                {tx("scheduleTab", { count: schedule.length })}
               </button>
               <button
                 onClick={() => setActiveTab("servants")}
@@ -287,7 +295,7 @@ export default function ClassCoordinatorPage() {
                     : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
                 )}
               >
-                الخدام ({servants.length})
+                {tx("servantsTab", { count: servants.length })}
               </button>
               <button
                 onClick={() => setActiveTab("settings")}
@@ -298,7 +306,7 @@ export default function ClassCoordinatorPage() {
                     : "text-stone-600 dark:text-neutral-400 hover:text-black dark:hover:text-white"
                 )}
               >
-                الإعدادات
+                {tx("settings")}
               </button>
             </div>
           </div>
@@ -308,9 +316,9 @@ export default function ClassCoordinatorPage() {
       <div data-page-main className="max-w-7xl mx-auto px-4 py-6 space-y-2">
         {/* Printable Header for print only */}
         <div className="hidden print:block text-center border-b pb-2 mb-2">
-          <h2 className="text-xl font-bold">كنيسة القديسة العذراء مريم — خدمة مدارس الأحد</h2>
-          <h3 className="text-base font-semibold mt-4">جدول شرح وتوزيع الخدمة: {meetingName}</h3>
-          <p className="text-xs text-gray-600">تاريخ البدء: {startDate}</p>
+          <h2 className="text-xl font-bold">{tx("churchOfStMarySundaySchool")}</h2>
+          <h3 className="text-base font-semibold mt-4">{tx("scheduleFor", { name: meetingName })}</h3>
+          <p className="text-xs text-gray-600">{tx("startsOn", { date: startDate })}</p>
         </div>
 
         {/* Tab 1: Schedule Table View */}
@@ -324,12 +332,12 @@ export default function ClassCoordinatorPage() {
                   className="bg-[#4A0012] hover:bg-[#6B1124] text-amber-200 font-bold text-xs rounded-xl shadow-md gap-2 px-4 py-2"
                 >
                   <RefreshCw className="w-4 h-4" />
-                  {schedule.length > 0 ? "إعادة التوزيع العشوائي العادل" : "إنشاء وتوزيع الجدول الآن"}
+                  {schedule.length > 0 ? tx("shuffleAgainFairly") : tx("createTheSchedule")}
                 </Button>
 
                 {schedule.length > 0 && (
                   <Badge variant="outline" className="bg-amber-50 dark:bg-neutral-900 border-amber-300 text-amber-900 dark:text-amber-300 text-xs font-bold">
-                    {schedule.length} أسابيع مخططة
+                    {tx("weeksPlanned", { count: schedule.length })}
                   </Badge>
                 )}
               </div>
@@ -342,7 +350,7 @@ export default function ClassCoordinatorPage() {
                     className="rounded-xl text-xs font-bold border-stone-300 dark:border-neutral-700 gap-2"
                   >
                     <FileText className="w-14 h-14 text-blue-600" />
-                    تنزيل Word (.doc)
+                    {tx("downloadWordDoc")}
                   </Button>
                   <Button
                     variant="outline"
@@ -350,7 +358,7 @@ export default function ClassCoordinatorPage() {
                     className="rounded-xl text-xs font-bold border-stone-300 dark:border-neutral-700 gap-2"
                   >
                     <Printer className="w-14 h-14 text-stone-600 dark:text-stone-300" />
-                    طباعة / PDF
+                    {tx("printPDF")}
                   </Button>
                   <Button
                     variant="outline"
@@ -358,7 +366,7 @@ export default function ClassCoordinatorPage() {
                     className="rounded-xl text-xs font-bold border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 gap-2"
                   >
                     <Share2 className="w-14 h-14" />
-                    نسخ واتساب
+                    {tx("copyForWhatsApp")}
                   </Button>
                 </div>
               )}
@@ -371,16 +379,16 @@ export default function ClassCoordinatorPage() {
                   <CalendarIcon className="w-8 h-8" />
                 </div>
                 <h3 className="text-base font-bold text-[#4A0012] dark:text-amber-300">
-                  لم يتم إنشاء جدول بعد
+                  {tx("noScheduleYet")}
                 </h3>
                 <p className="text-xs text-stone-500 dark:text-neutral-400 max-w-sm mx-auto mt-4 mb-2 leading-relaxed">
-                  قم بمراجعة قائمة الخدام وإعدادات الفقرات، ثم اضغط على زر التوزيع لإنشاء جدول عادل ومتكامل.
+                  {tx("checkTheServantsAndPartsThen")}
                 </p>
                 <Button
                   onClick={handleGenerate}
                   className="bg-[#4A0012] hover:bg-[#6B1124] text-white font-bold text-xs rounded-xl px-4 py-2 shadow-lg"
                 >
-                  توزيع الجدول الآن
+                  {tx("createSchedule")}
                 </Button>
               </Card>
             ) : (
@@ -388,8 +396,8 @@ export default function ClassCoordinatorPage() {
                 <table className="w-full text-right text-xs border-collapse">
                   <thead>
                     <tr className="bg-[#4A0012] text-white border-b border-[#4A0012]">
-                      <th className="p-4 font-bold w-16 text-center">الأسبوع</th>
-                      <th className="p-4 font-bold w-48">تاريخ الاجتماع</th>
+                      <th className="p-4 font-bold w-16 text-center">{tx("week")}</th>
+                      <th className="p-4 font-bold w-48">{tx("meetingDate")}</th>
                       {slots.map((s) => (
                         <th key={s.slotIndex} className="p-2 font-bold">
                           {s.defaultTitle}
@@ -404,7 +412,7 @@ export default function ClassCoordinatorPage() {
                           {meeting.weekIndex}
                         </td>
                         <td className="p-2 font-bold text-stone-900 dark:text-white whitespace-nowrap">
-                          {meeting.formattedDateAr}
+                          {dateOf(meeting)}
                         </td>
                         {meeting.slots.map((sl) => (
                           <td key={sl.slotIndex} className="p-2 space-y-2">
@@ -444,13 +452,13 @@ export default function ClassCoordinatorPage() {
                                     e.target.value
                                   )
                                 }
-                                placeholder="اسم الدرس / موضوع الفقرة..."
+                                placeholder={tx("lessonOrTopic")}
                                 className="h-8 text-xs bg-stone-50 dark:bg-neutral-800/50 border-stone-200 dark:border-neutral-700 rounded-lg"
                               />
                             </div>
                             {sl.lessonTitle && (
                               <div className="hidden print:block text-[11px] font-semibold text-gray-700">
-                                الدرس: {sl.lessonTitle}
+                                {tx("topicN", { title: sl.lessonTitle })}
                               </div>
                             )}
                           </td>
@@ -471,28 +479,28 @@ export default function ClassCoordinatorPage() {
             <Card className="rounded-2xl border-[#EBE9E0] dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base font-bold text-[#4A0012] dark:text-amber-300">
-                  إضافة خادم جديد إلى الفصل
+                  {tx("addAServant")}
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  أضف بيانات الخدام لتوزيعهم تلقائياً وفقاً لشروطهم
+                  {tx("addServantsToScheduleThemBy")}
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form onSubmit={handleAddServant} className="flex flex-wrap gap-2 items-end">
                   <div className="flex-1 min-w-[200px]">
                     <label className="block text-xs font-bold text-stone-600 dark:text-neutral-400 mb-4">
-                      اسم الخادم:
+                      {tx("servantSName")}
                     </label>
                     <Input
                       value={newServantName}
                       onChange={(e) => setNewServantName(e.target.value)}
-                      placeholder="مثال: يوحنا عادل"
+                      placeholder={tx("eGJohn")}
                       className="rounded-xl text-xs h-8"
                     />
                   </div>
                   <div className="w-44">
                     <label className="block text-xs font-bold text-stone-600 dark:text-neutral-400 mb-4">
-                      رقم الهاتف (اختياري):
+                      {tx("phoneOptional")}
                     </label>
                     <Input
                       value={newServantPhone}
@@ -507,7 +515,7 @@ export default function ClassCoordinatorPage() {
                     className="bg-[#4A0012] hover:bg-[#6B1124] text-white font-bold text-xs rounded-xl h-8 px-4 gap-4"
                   >
                     <Plus className="w-16 h-16" />
-                    إضافة الخادم
+                    {tx("addServant")}
                   </Button>
                 </form>
               </CardContent>
@@ -538,7 +546,7 @@ export default function ClassCoordinatorPage() {
                       <button
                         onClick={() => handleRemoveServant(s.id)}
                         className="text-stone-400 hover:text-rose-600 p-4 transition"
-                        title="حذف الخادم"
+                        title={tx("removeServant")}
                       >
                         <Trash2 className="w-16 h-16" />
                       </button>
@@ -547,7 +555,7 @@ export default function ClassCoordinatorPage() {
                     {/* Constraint: Restrict slot */}
                     <div className="pt-8 border-t border-stone-100 dark:border-neutral-800 space-y-4">
                       <span className="text-[11px] font-bold text-stone-500 dark:text-neutral-400 block">
-                        شروط وموانع الفقرات:
+                        {tx("conditions")}
                       </span>
                       <div className="flex flex-wrap gap-6">
                         {slots.map((sl) => {
@@ -564,7 +572,7 @@ export default function ClassCoordinatorPage() {
                                   : "bg-stone-50 dark:bg-neutral-800 text-stone-600 dark:text-neutral-300 border-stone-200 dark:border-neutral-700 hover:bg-stone-100"
                               )}
                             >
-                              {isRestricted ? `✕ ممنوع من ${sl.defaultTitle}` : `✓ متاح لـ ${sl.defaultTitle}`}
+                              {isRestricted ? `✕ ${tx("notFor", { part: sl.defaultTitle })}` : `✓ ${tx("availableFor", { part: sl.defaultTitle })}`}
                             </button>
                           );
                         })}
@@ -581,13 +589,13 @@ export default function ClassCoordinatorPage() {
         {activeTab === "settings" && (
           <Card className="rounded-2xl border-[#EBE9E0] dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-4 space-y-2 max-w-2xl">
             <h3 className="text-base font-bold text-[#4A0012] dark:text-amber-400">
-              إعدادات موعد الاجتماع وقواعد التوزيع
+              {tx("meetingTimeAndRules")}
             </h3>
 
             <div className="space-y-2 text-xs">
               <div>
                 <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
-                  اسم الأسرة أو الاجتماع:
+                  {tx("classOrMeetingName")}
                 </label>
                 <Input
                   value={meetingName}
@@ -599,7 +607,7 @@ export default function ClassCoordinatorPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
-                    تاريخ بدء الفصل:
+                    {tx("startDate")}
                   </label>
                   <Input
                     type="date"
@@ -610,20 +618,20 @@ export default function ClassCoordinatorPage() {
                 </div>
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
-                    يوم الاجتماع الأسبوعي:
+                    {tx("weeklyMeetingDay")}
                   </label>
                   <select
                     value={meetingDayOfWeek}
                     onChange={(e) => setMeetingDayOfWeek(Number(e.target.value))}
                     className="w-full bg-white dark:bg-neutral-900 border border-stone-200 dark:border-neutral-700 rounded-xl text-xs p-4 font-bold"
                   >
-                    <option value={6}>السبت</option>
-                    <option value={0}>الأحد</option>
-                    <option value={1}>الأثنين</option>
-                    <option value={2}>الثلاثاء</option>
-                    <option value={3}>الأربعاء</option>
-                    <option value={4}>الخميس</option>
-                    <option value={5}>الجمعة</option>
+                    <option value={6}>{tx("saturday")}</option>
+                    <option value={0}>{tx("sunday")}</option>
+                    <option value={1}>{tx("monday")}</option>
+                    <option value={2}>{tx("tuesday")}</option>
+                    <option value={3}>{tx("wednesday")}</option>
+                    <option value={4}>{tx("thursday")}</option>
+                    <option value={5}>{tx("friday")}</option>
                   </select>
                 </div>
               </div>
@@ -631,7 +639,7 @@ export default function ClassCoordinatorPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
-                    عدد الأسابيع المخططة:
+                    {tx("numberOfWeeks")}
                   </label>
                   <Input
                     type="number"
@@ -644,16 +652,16 @@ export default function ClassCoordinatorPage() {
                 </div>
                 <div>
                   <label className="block font-bold text-stone-700 dark:text-neutral-300 mb-4">
-                    الحد الأدنى للفاصل بين مرات الشرح للخادم:
+                    {tx("minimumGapBetweenAServantS")}
                   </label>
                   <select
                     value={minSpacingWeeks}
                     onChange={(e) => setMinSpacingWeeks(Number(e.target.value))}
                     className="w-full bg-white dark:bg-neutral-900 border border-stone-200 dark:border-neutral-700 rounded-xl text-xs p-4 font-bold"
                   >
-                    <option value={2}>أسبوعان على الأقل (مرة كل أسبوعين)</option>
-                    <option value={3}>3 أسابيع على الأقل (مرة كل 3 أسابيع)</option>
-                    <option value={1}>أسبوع واحد (غير متتالي في نفس الأسبوع)</option>
+                    <option value={2}>{tx("atLeastTwoWeeksOnceEvery")}</option>
+                    <option value={3}>{tx("atLeastThreeWeeksOnceEvery")}</option>
+                    <option value={1}>{tx("oneWeekNotTwiceInThe")}</option>
                   </select>
                 </div>
               </div>
@@ -663,7 +671,7 @@ export default function ClassCoordinatorPage() {
               onClick={handleGenerate}
               className="w-full bg-[#4A0012] hover:bg-[#6B1124] text-white font-bold text-xs rounded-xl py-4 mt-4"
             >
-              حفظ الإعدادات وإعادة إنشاء الجدول
+              {tx("saveAndRecreateTheSchedule")}
             </Button>
           </Card>
         )}

@@ -1,9 +1,11 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
 
 import React from "react";
 import { motion } from "framer-motion";
 import { IconStyleType, StyleDefinition } from "@/lib/orthodox-prompts";
 import { Check, Sparkles } from "lucide-react";
+import { labelFor } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 interface IconStyleCardProps {
@@ -13,6 +15,8 @@ interface IconStyleCardProps {
 }
 
 export default function IconStyleCard({ styleDef, isSelected, onSelect }: IconStyleCardProps) {
+  const tx = useTranslations("Icons");
+  const locale = useLocale();
   return (
     <motion.div
       whileHover={{ scale: 1.02, y: -2 }}
@@ -38,7 +42,7 @@ export default function IconStyleCard({ styleDef, isSelected, onSelect }: IconSt
         <div className="flex items-center justify-between mb-2">
           <span className="text-[11px] font-bold px-2 py-2 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-4">
             <Sparkles size={11} />
-            {styleDef.badge}
+            {labelFor(styleDef.badge, locale)}
           </span>
 
           <div
@@ -53,14 +57,14 @@ export default function IconStyleCard({ styleDef, isSelected, onSelect }: IconSt
           </div>
         </div>
 
-        <h3 className="font-bold text-base md:text-lg text-amber-100 mb-2">{styleDef.title}</h3>
-        <p className="text-xs text-amber-200/70 font-medium mb-2">{styleDef.subtitle}</p>
-        <p className="text-xs text-stone-300/80 leading-relaxed line-clamp-3">{styleDef.description}</p>
+        <h3 className="font-bold text-base md:text-lg text-amber-100 mb-2">{labelFor(styleDef.title, locale)}</h3>
+        <p className="text-xs text-amber-200/70 font-medium mb-2">{labelFor(styleDef.subtitle, locale)}</p>
+        {locale === "ar" && <p className="text-xs text-stone-300/80 leading-relaxed line-clamp-3">{styleDef.description}</p>}
       </div>
 
       <div className="mt-2 pt-2 border-t border-white/5 relative z-10 flex items-center justify-between text-[11px] text-amber-300/60">
-        <span>نمط أرثوذكسي معتمد</span>
-        <span>{isSelected ? "محدد الآن" : "اختر النمط"}</span>
+        <span>{tx("orthodoxStyle")}</span>
+        <span>{isSelected ? tx("selected") : tx("chooseStyle")}</span>
       </div>
     </motion.div>
   );

@@ -1,21 +1,12 @@
 import { NextResponse } from "next/server";
-import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
-import { temperatureFor, thinkingFor } from "@/lib/ai-models";
+import { extractJsonObject, generateTextRouted } from "@/lib/ai/generate";
+import { failureStatus } from "@/lib/ai/model-router";
 import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
-import { PROMPT_GUARDRAIL, sanitizePromptFields } from "@/lib/prompt-safety";
+import { sanitizePromptFields } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
 
-const MODELS = [
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.6-flash",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-pro",
-];
 
 export async function POST(request: Request) {
   const rateLimited = guardAiRequest(request, "quiz-generate", { perMinute: 6, perDay: 30 });
@@ -65,40 +56,13 @@ export async function POST(request: Request) {
   ]
 }`;
 
-    let generatedQuiz: { title?: string; description?: string; questions?: unknown } | null = null;
-    let lastError: unknown = null;
-
-    for (const modelName of MODELS) {
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 12000); // 12s timeout per model to failover immediately
-
-        const response = await generateText({
-          model: google(modelName),
-          providerOptions: thinkingFor(modelName),
-          system: systemPrompt + PROMPT_GUARDRAIL,
-          prompt: `قم بتوليد مسابقة متكاملة عن: ${topic}`,
-          temperature: temperatureFor(modelName, 0.7),
-          abortSignal: controller.signal,
-        });
-
-        clearTimeout(timeout);
-
-        const rawText = response.text.trim();
-        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-          generatedQuiz = JSON.parse(jsonMatch[0]);
-          break;
-        }
-      } catch (err) {
-        console.warn(`Quiz generation model ${modelName} error:`, errorMessage(err) || err);
-        lastError = err;
-      }
-    }
-
+    type GeneratedQuiz = { title?: string; description?: string; questions: unknown[] };
     // Keep only well-formed questions: 2-4 options and a correctAnswer that points at one of them.
-    if (generatedQuiz && Array.isArray(generatedQuiz.questions)) {
-      generatedQuiz.questions = generatedQuiz.questions.filter((q: unknown) => {
+    // A model whose answer has none is treated as a failure, and the next model is tried.
+    const parseQuiz = (text: string): GeneratedQuiz | null => {
+      const quiz = extractJsonObject<{ title?: string; description?: string; questions?: unknown }>(text);
+      if (!quiz || !Array.isArray(quiz.questions)) return null;
+      const questions = quiz.questions.filter((q: unknown) => {
         if (!q || typeof q !== "object") return false;
         const { title, options, correctAnswer } = q as { title?: unknown; options?: unknown; correctAnswer?: unknown };
         return (
@@ -107,15 +71,21 @@ export async function POST(request: Request) {
           Number.isInteger(correctAnswer) && (correctAnswer as number) >= 1 && (correctAnswer as number) <= options.length
         );
       });
-    }
+      return questions.length ? { ...quiz, questions } : null;
+    };
 
-    if (!generatedQuiz || !Array.isArray(generatedQuiz.questions) || generatedQuiz.questions.length === 0) {
-      console.error("quizzes/generate: all models failed:", lastError);
+    const routed = await generateTextRouted(
+      "quiz",
+      { system: systemPrompt, prompt: `قم بتوليد مسابقة متكاملة عن: ${topic}`, temperature: 0.7, parse: parseQuiz },
+      { budgetMs: 50_000, attemptMs: 20_000, signal: request.signal },
+    );
+    if (!routed.ok) {
       return NextResponse.json(
-        { error: "فشل توليد المسابقة بالذكاء الاصطناعي، يرجى المحاولة مرة أخرى." },
-        { status: 500 }
+        { error: "فشل توليد المسابقة بالذكاء الاصطناعي، يرجى المحاولة مرة أخرى.", code: routed.kind === "rate_limit" ? "busy" : "unavailable" },
+        { status: failureStatus(routed.kind) },
       );
     }
+    const generatedQuiz = routed.value;
 
     return NextResponse.json({ success: true, quiz: generatedQuiz });
   } catch (err) {

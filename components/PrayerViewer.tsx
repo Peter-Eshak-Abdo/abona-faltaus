@@ -1,7 +1,10 @@
 'use client';
+import { saveLastReading } from "@/lib/last-reading";
+import ArLabel from "@/components/ArLabel";
+import { useRouter } from "@/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import type { FileContext, LocalizedText, DatastoreSection, DatastoreReading } from '@/lib/coptic-service';
 import { getDisplayName } from '@/lib/mappings';
 
@@ -12,24 +15,26 @@ type Props = {
 
 // ترتيب القراءات الطقسي
 const LITURGY_KEYS = [
-  { key: 'vespers-psalm', label: 'مزمور العشية' },
-  { key: 'vespers-gospel', label: 'إنجيل العشية' },
-  { key: 'evening-doxology', label: 'ذكصولوجية العشية' },
-  { key: 'matins-prophecies', label: 'نبوات باكر' },
-  { key: 'matins-psalm', label: 'مزمور باكر' },
-  { key: 'matins-gospel', label: 'إنجيل باكر' },
-  { key: 'morning-doxology', label: 'ذكصولوجية باكر' },
-  { key: 'pauline-epistle', label: 'الرسالة إلى العبرانيين (البولس)' },
-  { key: 'catholic-epistle', label: 'الكاثوليكون' },
-  { key: 'acts-of-the-apostles', label: 'الإبركسيس' },
-  { key: 'synaxarium', label: 'السنكسار' },
-  { key: 'liturgy-psalm', label: 'مزمور القداس' },
-  { key: 'liturgy-gospel', label: 'إنجيل القداس' },
-  { key: 'prophecies', label: 'النبوات' },
-  { key: 'jonah-prayer', label: 'صلاة يونان' }
+  { key: 'vespers-psalm', label: 'مزمور العشية', en: 'Vespers Psalm' },
+  { key: 'vespers-gospel', label: 'إنجيل العشية', en: 'Vespers Gospel' },
+  { key: 'evening-doxology', label: 'ذكصولوجية العشية', en: 'Vespers Doxology' },
+  { key: 'matins-prophecies', label: 'نبوات باكر', en: 'Matins Prophecies' },
+  { key: 'matins-psalm', label: 'مزمور باكر', en: 'Matins Psalm' },
+  { key: 'matins-gospel', label: 'إنجيل باكر', en: 'Matins Gospel' },
+  { key: 'morning-doxology', label: 'ذكصولوجية باكر', en: 'Matins Doxology' },
+  { key: 'pauline-epistle', label: 'البولس', en: 'Pauline Epistle' },
+  { key: 'catholic-epistle', label: 'الكاثوليكون', en: 'Catholic Epistle' },
+  { key: 'acts-of-the-apostles', label: 'الإبركسيس', en: 'Praxis (Acts)' },
+  { key: 'synaxarium', label: 'السنكسار', en: 'Synaxarium' },
+  { key: 'liturgy-psalm', label: 'مزمور القداس', en: 'Liturgy Psalm' },
+  { key: 'liturgy-gospel', label: 'إنجيل القداس', en: 'Liturgy Gospel' },
+  { key: 'prophecies', label: 'النبوات', en: 'Prophecies' },
+  { key: 'jonah-prayer', label: 'صلاة يونان', en: 'Prayer of Jonah' }
 ];
 
 export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
+  const t = useTranslations("PrayerFiles");
+  const locale = useLocale();
   const { data, siblings, currentIndex, prev, next, parentPath } = context;
   const router = useRouter();
 
@@ -45,10 +50,20 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
   const [touchStart, setTouchStart] = useState<{ x: number, y: number } | null>(null);
 
   // تحميل مسبق للصفحات التالية والسابقة لسرعة التنقل
+  const hrefOf = (f: string) => `/prayers?path=${parentPath ? `${parentPath}/${f}` : f}`;
+  const prevHref = prev ? hrefOf(prev) : null;
+  // After the last file of a folder, "next" continues with the following folder.
+  const nextHref = next ? hrefOf(next) : nextDirectoryLink ? `/prayers?path=${nextDirectoryLink}` : null;
   useEffect(() => {
-    if (prev) router.prefetch(`?path=${parentPath ? `${parentPath}/${prev}` : prev}`);
-    if (next) router.prefetch(`?path=${parentPath ? `${parentPath}/${next}` : next}`);
-  }, [prev, next, parentPath, router]);
+    if (prevHref) router.prefetch(prevHref);
+    if (nextHref) router.prefetch(nextHref);
+  }, [prevHref, nextHref, router]);
+
+  const currentFile = siblings[currentIndex];
+  useEffect(() => {
+    if (!currentFile) return;
+    saveLastReading({ href: `/prayers?path=${parentPath ? `${parentPath}/${currentFile}` : currentFile}`, title: getDisplayName(currentFile.replace(".json", "")) });
+  }, [currentFile, parentPath]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     setTouchStart({
@@ -60,43 +75,19 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
   const handleTouchEnd = (e: React.TouchEvent) => {
     if (!touchStart) return;
 
-    const endX = e.changedTouches[0].clientX;
-    const diffX = touchStart.x - endX;
-    // إلغاء السحب إذا كان التمرير عمودياً
-    // if (Math.abs(diffY) > Math.abs(diffX)) {
-    //   setTouchStart(null);
-    //   return;
-    // }
-
-    // Threshold check for horizontal swipe
-    if (Math.abs(diffX) > 70) {
-      if (diffX > 0) {
-        // سحب لليسار (التالي)
-        if (prev) {
-          router.push(`?path=${parentPath ? prev:`${parentPath}/${prev}`}`);
-        } else if (nextDirectoryLink) {
-          // 🔥 هنا السحر: إذا لم يوجد ملف تالي، ولكن يوجد مجلد تالي، اذهب إليه
-          router.push(`?path=${nextDirectoryLink}`);
-        }
-      } else if (diffX < 70 && next) {
-        // سحب لليمين (السابق)
-        router.push(`?path=${parentPath ?  next : `${parentPath}/${next}`}`);
-      }
-      // // Correct RTL navigation logic
-      // if (diffX > 0 && next) { // Swipe Left (R->L) -> NEXT
-      //   const targetPath = parentPath ? `${parentPath}/${next}` : next;
-      //   router.push(`?path=${targetPath}`);
-      // } else if (diffX < 0 && prev) { // Swipe Right (L->R) -> PREVIOUS
-      //   const targetPath = parentPath ? `${parentPath}/${prev}` : prev;
-      //   router.push(`?path=${targetPath}`);
-      // }
-    }
-
+    const dx = e.changedTouches[0].clientX - touchStart.x;
+    const dy = e.changedTouches[0].clientY - touchStart.y;
     setTouchStart(null);
+    // Ignore vertical scrolling, and swipes that start at the screen edge (iOS uses them for back/forward).
+    const fromEdge = touchStart.x < 24 || touchStart.x > window.innerWidth - 24;
+    if (fromEdge || Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    // Right-to-left book: dragging the page to the right turns to the next one.
+    const target = dx > 0 ? nextHref : prevHref;
+    if (target) router.push(target);
   };
 
   const goToFile = (f: string) => {
-    router.push(`?path=${parentPath ? `${parentPath}/${f}` : f}`);
+    router.push(hrefOf(f));
     setMenuOpen(false);
   };
 
@@ -120,7 +111,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
     return (
       <div className={wrapperClass}>
         {showArabic && content.arabic && (
-          <div className={`font-serif text-gray-800 text-lg leading-loose dir-rtl ${isGrid ? 'text-center md:text-right' : 'text-center'}`}>
+          <div lang="ar" dir="rtl" className={`font-serif text-gray-800 text-lg leading-loose ${isGrid ? 'text-center md:text-right' : 'text-center'}`}>
             {content.arabic}
           </div>
         )}
@@ -164,7 +155,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
       return (
         <section key={item.key} className="mb-2 border rounded-xl overflow-hidden shadow bg-white">
           <div className="bg-blue-900 text-white p-2 text-center font-bold text-xl">
-            {item.label}
+            {locale === "ar" ? item.label : item.en}
           </div>
 
           <div className="p-2">
@@ -217,13 +208,13 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
         {/* Dropdown File Switcher */}
         <div className="relative">
           <button onClick={() => setMenuOpen(!menuOpen)} className="flex items-center gap-2 p-2 bg-gray-100 rounded-lg text-sm font-bold truncate max-w-full">
-            {getDisplayName(siblings[currentIndex]?.replace('.json', ''))} ▼
+            <ArLabel>{getDisplayName(siblings[currentIndex]?.replace('.json', ''))}</ArLabel> ▼
           </button>
           {menuOpen && (
             <div className="absolute top-full right-0 w-64 max-h-[60vh] overflow-y-auto bg-white dark:bg-zinc-900 shadow-xl border border-stone-200 dark:border-zinc-800 z-50 rounded-xl mt-2 p-1">
               {siblings.map((f, i) => (
                 <button key={f} onClick={() => goToFile(f)} className={`w-full text-right p-1.5 rounded-lg border-b text-xs ${i === currentIndex ? 'bg-blue-50 font-bold border-r-4 border-r-blue-600' : ''}`}>
-                  {getDisplayName(f.replace('.json', ''))}
+                  <ArLabel>{getDisplayName(f.replace('.json', ''))}</ArLabel>
                 </button>
               ))}
             </div>
@@ -232,7 +223,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
 
         {/* Language Checkboxes */}
         <div className="flex gap-2 text-xs font-bold bg-gray-50 p-2 rounded-lg border">
-          <label className="flex items-center cursor-pointer select-none"><input type="checkbox" checked={showArabic} onChange={e => setShowArabic(e.target.checked)} /> <span>عربى</span></label>
+          <label className="flex items-center cursor-pointer select-none"><input type="checkbox" checked={showArabic} onChange={e => setShowArabic(e.target.checked)} /> <span>{t("arabic")}</span></label>
           <label className="flex items-center cursor-pointer select-none"><input type="checkbox" checked={showCoptic} onChange={e => setShowCoptic(e.target.checked)} /> <span>Copt</span></label>
           <label className="flex items-center cursor-pointer select-none"><input type="checkbox" checked={showEnglish} onChange={e => setShowEnglish(e.target.checked)} /> <span>Eng</span></label>
         </div>
@@ -263,7 +254,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
             ) : (
               <div className="text-center text-gray-400">
                 <p className="text-4xl mb-2">📂</p>
-                <p>لا يوجد محتوى نصي معترف به.</p>
+                <p>{t("noContent")}</p>
                 <details className="mt-4 text-xs text-left bg-gray-50 p-4 rounded dir-ltr overflow-auto">
                   <summary>Raw JSON Structure</summary>
                   <pre>{JSON.stringify(data, null, 2)}</pre>
@@ -277,7 +268,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
 
       {/* Footer Info */}
       <div className="text-center py-2 bg-gray-50 text-gray-400 text-xs border-t">
-        الملف {currentIndex + 1} من {siblings.length}
+        {t("fileOf", { n: currentIndex + 1, total: siblings.length })}
       </div>
     </div>
   );

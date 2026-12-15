@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Download, Check, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
 import { deleteAudio, downloadAudio, findCachedAudioUrl } from "@/lib/audio-cache";
 
 interface OfflineAudioButtonProps {
@@ -13,6 +13,7 @@ interface OfflineAudioButtonProps {
 
 
 export default function OfflineAudioButton({ src, title }: OfflineAudioButtonProps) {
+  const tx = useTranslations("Misc");
   const t = useTranslations('Al7an.offline');
   const [isOfflineReady, setIsOfflineReady] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -64,7 +65,7 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
       toast.success(t('saved'));
     } catch (err) {
       console.error("Audio download error:", err);
-      toast.error(errorMessage(err) || "تعذر تحميل اللحن أوفلاين");
+      toast.error(serverMessage(errorMessage(err), tx("theHymnCouldNotBeSaved")));
     } finally {
       setIsDownloading(false);
       setDownloadProgress(0);

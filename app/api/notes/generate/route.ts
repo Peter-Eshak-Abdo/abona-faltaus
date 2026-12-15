@@ -1,24 +1,13 @@
 import { NextResponse } from "next/server";
-import { google } from "@ai-sdk/google";
-import { generateText } from "ai";
-import { temperatureFor, thinkingFor } from "@/lib/ai-models";
+import { generateTextRouted } from "@/lib/ai/generate";
+import { failureStatus } from "@/lib/ai/model-router";
 import { NotesSystemPrompt } from "@/lib/notes-prompt";
-import { guardAiRequest, guardBodySize, createAiBudget } from "@/lib/api-guard";
-import { errorMessage } from "@/lib/error-message";
-import { PROMPT_GUARDRAIL, sanitizePromptFields } from "@/lib/prompt-safety";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
+import { sanitizePromptFields } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-const MODELS = [
-  "gemini-3.6-flash",
-  "gemini-2.5-flash-lite",
-  "gemini-3.1-flash-lite",
-  "gemini-2.5-flash",
-  "gemini-3-pro-preview",
-  "gemini-2.5-pro",
-  "gemini-3.1-pro",
-];
 
 function cleanAIResponse(text: string): string {
   // إزالة أي مقدمات شائعة بالذكاء الاصطناعي
@@ -148,44 +137,14 @@ ${noteText || "يرجى تحضير الدرس بالكامل بناءً على �
 """
 `;
 
-    let generatedText = "";
-    let lastError: unknown = null;
-
-    const budget = createAiBudget(55000);
-    for (const modelName of MODELS) {
-      if (budget.expired()) break;
-      try {
-        const response = await generateText({
-          abortSignal: budget.signal(),
-          model: google(modelName),
-          providerOptions: thinkingFor(modelName),
-          system: systemPrompt + PROMPT_GUARDRAIL,
-          prompt: userPrompt,
-          temperature: temperatureFor(modelName, 0.6),
-        });
-
-        if (response.text) {
-          generatedText = response.text;
-          break;
-        }
-      } catch (err) {
-        console.warn(
-          `Model ${modelName} in notes generate failed:`,
-          errorMessage(err) || err,
-        );
-        lastError = err;
-      }
-    }
-
-    if (!generatedText) {
-      console.error("notes/generate: all models failed:", lastError);
+    const routed = await generateTextRouted("notes", { system: systemPrompt, prompt: userPrompt, temperature: 0.6 }, { budgetMs: 55_000, signal: request.signal });
+    if (!routed.ok) {
       return NextResponse.json(
-        {
-          error: "تعذر توليد الدرس حالياً. يرجى المحاولة مرة أخرى.",
-        },
-        { status: 503 },
+        { error: "تعذر توليد الدرس حالياً. يرجى المحاولة مرة أخرى.", code: routed.kind === "rate_limit" ? "busy" : "unavailable" },
+        { status: failureStatus(routed.kind) },
       );
     }
+    const generatedText = routed.value;
 
     const cleanedResult = cleanAIResponse(generatedText);
 

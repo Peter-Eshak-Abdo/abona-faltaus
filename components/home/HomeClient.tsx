@@ -1,8 +1,10 @@
 "use client";
+import ContinueReading from "@/components/home/ContinueReading";
+import { dateLocale } from "@/lib/date-locale";
 import { useState, useEffect, useMemo } from "react";
 import { motion, AnimatePresence, useAnimation } from "framer-motion";
 import Image from "next/image";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   FaMusic,
@@ -33,13 +35,17 @@ const Background = dynamicImport(() => import("./Background"), { ssr: false });
 const MysteriousExperience = dynamicImport(() => import("./MysteriousExperience").then(m => m.MysteriousExperience), { ssr: false });
 const ServantOnboardingTour = dynamicImport(() => import("./ServantOnboardingTour"), { ssr: false });
 
-/** Today's Coptic date ("3 كيهك 1743 ش"), from the shared, tested converter. */
-const getCopticDate = () => getCopticDateOf(egyptToday()).formattedAr;
+/** Today's Coptic date, from the shared, tested converter. */
+const getCopticDate = (arabic: boolean) => {
+  const d = getCopticDateOf(egyptToday());
+  return arabic ? d.formattedAr : d.formattedEn;
+};
 
 
 export default function HomeClient() {
   const router = useRouter();
   const t = useTranslations("Home");
+  const locale = useLocale();
   const sections = useMemo(
     () => [
       { name: t("sections.liturgies"), href: "/liturgies", icon: <FaChurch /> },
@@ -48,12 +54,12 @@ export default function HomeClient() {
       { name: t("sections.bible"), href: "/bible", icon: <FaBookOpen /> },
       { name: t("sections.agpeya"), href: "/agpeya", icon: <FaPray /> },
       { name: t("sections.synaxarium"), href: "/synaxarium", icon: <FaSun /> },
-      { name: "التقويم القبطي والأعياد", href: "/calendar", icon: <FaCalendarAlt /> },
-      { name: "أمين فصل (توزيع الخدمة)", href: "/class-coordinator", icon: <FaUsers /> },
+      { name: t("sections.calendar"), href: "/calendar", icon: <FaCalendarAlt /> },
+      { name: t("sections.coordinator"), href: "/class-coordinator", icon: <FaUsers /> },
       { name: t("sections.preparation"), href: "/preparation", icon: <FaFileAlt /> },
       { name: t("sections.exams"), href: "/exam/quiz/dashboard", icon: <FaPenFancy /> },
-      { name: "استبيانات واستمارات الخدمة", href: "/forms", icon: <FaFileAlt /> },
-      { name: "صندوق الصراحة والأسئلة", href: "/saraha", icon: <FaChurch /> },
+      { name: t("sections.forms"), href: "/forms", icon: <FaFileAlt /> },
+      { name: t("sections.saraha"), href: "/saraha", icon: <FaChurch /> },
       { name: t("sections.chat"), href: "/chat", icon: <FaFileAlt />, requiresAuth: true },
       { name: t("sections.settings"), href: "/settings", icon: <FaCog /> },
     ],
@@ -85,7 +91,7 @@ export default function HomeClient() {
 
   useEffect(() => {
     setMounted(true);
-    setCopticDate(getCopticDate());
+    setCopticDate(getCopticDate(locale === "ar"));
 
     // فحص تسجيل الدخول
     const checkUser = async () => {
@@ -103,7 +109,7 @@ export default function HomeClient() {
       });
       return () => authListener.subscription.unsubscribe();
     }
-  }, []);
+  }, [locale]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -145,7 +151,7 @@ export default function HomeClient() {
         const data = (await res.json()) as LatestCommit;
         if (!data.available) throw new Error("unavailable");
 
-        const formattedDate = new Date(data.date).toLocaleString("ar-EG", {
+        const formattedDate = new Date(data.date).toLocaleString(dateLocale(locale), {
           year: "numeric", month: "long", day: "numeric",
           hour: "2-digit", minute: "2-digit", hour12: true,
         });
@@ -171,7 +177,7 @@ export default function HomeClient() {
     } else {
       setTimeout(fetchLastCommit, 2000);
     }
-  }, [t]);
+  }, [t, locale]);
 
   useEffect(() => {
     if (showMenu) {
@@ -209,7 +215,7 @@ export default function HomeClient() {
         <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="fixed top-72 mx-auto z-30 pointer-events-auto"
+        className="fixed top-72 mx-auto z-30 flex max-w-[90vw] flex-col-reverse items-center gap-2 pointer-events-auto"
       >
         <Link href="/exam/individual-questions">
           <div className="bg-white/80 dark:bg-zinc-900/90 backdrop-blur-md border border-amber-500/40 shadow-xl px-2 py-2 rounded-2xl flex items-center gap-2 hover:scale-105 transition-all text-xs sm:text-sm group">
@@ -217,13 +223,14 @@ export default function HomeClient() {
               <Trophy size={16} className="group-hover:rotate-12 transition-transform" />
             </div>
             <div className="text-right">
-              <div className="font-bold text-stone-800 dark:text-zinc-200">الامتحان الفردي</div>
+              <div className="font-bold text-stone-800 dark:text-zinc-200">{t("soloQuiz")}</div>
               <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                المستوى {quizLevel}
+                {t("level", { n: quizLevel })}
               </div>
             </div>
           </div>
         </Link>
+        <ContinueReading />
       </motion.div>
       )}
 

@@ -1,4 +1,7 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
+import { useLocale, useTranslations } from "next-intl";
+import { isRtlLocale } from "@/i18n/routing";
 
 import { use, useMemo, useState } from "react";
 import { FaBookOpen, FaFont, FaMinus, FaPlus } from "react-icons/fa";
@@ -19,16 +22,13 @@ import {
   PICKABLE_ROLES,
   positionKey,
   PREFS_KEY,
-  ROLE_LABEL,
   SCALES,
-  TUNE_LABEL,
   type ReaderPosition,
   type ReaderPrefs,
 } from "./prefs";
 
 export type BookKind = "mass" | "tasbeha";
 
-const BOOK_NAME: Record<BookKind, string> = { mass: "القداس", tasbeha: "التسبحة" };
 const BOOK_HREF: Record<BookKind, string> = { mass: "/liturgies", tasbeha: "/tasbeha" };
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -49,16 +49,18 @@ function initialDate(): Date {
  * in place. Rendering waits for the client: "today" is the reader's local date.
  */
 export default function LiturgyReader({ kind }: { kind: BookKind }) {
+  const t = useTranslations("Reader");
   const isClient = useIsClient();
+  const locale = useLocale();
   return (
-    <div dir="rtl" lang="ar" className="lr-root min-h-dvh bg-background text-foreground [--lr-bar:3.5rem]">
+    <div dir={isRtlLocale(locale) ? "rtl" : "ltr"} lang={locale === "cop" ? "en" : locale} className="lr-root min-h-dvh bg-background text-foreground [--lr-bar:3.5rem]">
       {isClient ? (
         <ReaderBody kind={kind} />
       ) : (
         <>
           <TopBar kind={kind} />
           <div className="mx-auto max-w-[1320px] px-4 py-6">
-            <h1 className="font-naskh text-3xl font-bold text-primary">{kind === "mass" ? "قداس اليوم" : "تسبحة اليوم"}</h1>
+            <h1 className="font-naskh text-3xl font-bold text-primary">{t(`todayTitle.${kind}`)}</h1>
             <Skeleton lines={5} />
           </div>
         </>
@@ -68,14 +70,15 @@ export default function LiturgyReader({ kind }: { kind: BookKind }) {
 }
 
 function TopBar({ kind, actions }: { kind: BookKind; actions?: React.ReactNode }) {
+  const t = useTranslations("Reader");
   return (
     <header className="sticky top-0 z-40 h-[var(--lr-bar)] border-b border-border bg-background/90 backdrop-blur">
       <div className="mx-auto flex h-full max-w-[1320px] items-center gap-2 px-2 sm:px-4">
         <BackButton
-          title="رجوع"
+          title={t("back")}
           className="grid size-11 shrink-0 place-items-center rounded-full hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
         />
-        <nav aria-label="الكتاب" className="flex rounded-full bg-muted p-1">
+        <nav aria-label={t("book")} className="flex rounded-full bg-muted p-1">
           {(["mass", "tasbeha"] as const).map((k) => (
             <Link
               key={k}
@@ -83,7 +86,7 @@ function TopBar({ kind, actions }: { kind: BookKind; actions?: React.ReactNode }
               aria-current={k === kind ? "page" : undefined}
               className="grid min-h-9 place-items-center rounded-full px-4 text-sm font-bold text-muted-foreground aria-[current=page]:bg-card aria-[current=page]:text-primary aria-[current=page]:shadow-sm"
             >
-              {BOOK_NAME[k]}
+              {t(`books.${k}`)}
             </Link>
           ))}
         </nav>
@@ -94,6 +97,7 @@ function TopBar({ kind, actions }: { kind: BookKind; actions?: React.ReactNode }
 }
 
 function ReaderBody({ kind }: { kind: BookKind }) {
+  const t = useTranslations("Reader");
   const [date, setDate] = useState(initialDate);
   const day = useMemo(() => getLiturgicalDay(date), [date]);
   const [prefs, setPrefs] = useStoredState<ReaderPrefs>(PREFS_KEY, DEFAULT_PREFS);
@@ -118,18 +122,18 @@ function ReaderBody({ kind }: { kind: BookKind }) {
         kind={kind}
         actions={
           <>
-            <button type="button" onClick={() => setLibraryOpen(true)} aria-label="كل الصلوات" className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted sm:px-4">
-              <FaBookOpen aria-hidden /> <span className="hidden sm:inline">كل الصلوات</span>
+            <button type="button" onClick={() => setLibraryOpen(true)} aria-label={t("allPrayers")} className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted sm:px-4">
+              <FaBookOpen aria-hidden /> <span className="hidden sm:inline">{t("allPrayers")}</span>
             </button>
             <button
               type="button"
-              aria-label="إعدادات العرض"
+              aria-label={t("displaySettings")}
               aria-expanded={settingsOpen}
               aria-controls="lr-settings"
               onClick={() => setSettingsOpen((o) => !o)}
               className="flex min-h-11 items-center gap-2 rounded-full px-3 text-sm font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-muted sm:px-4"
             >
-              <FaFont aria-hidden /> <span className="hidden sm:inline">العرض</span>
+              <FaFont aria-hidden /> <span className="hidden sm:inline">{t("display")}</span>
             </button>
           </>
         }
@@ -139,7 +143,7 @@ function ReaderBody({ kind }: { kind: BookKind }) {
       <DayHeader kind={kind} day={day} date={date} isToday={day.date === todayIso} onDate={changeDate} onToday={() => changeDate(todayIso)} />
       <RolePicker prefs={prefs} setPrefs={setPrefs} />
 
-      <LoadBoundary what="كتاب اليوم" fallback={<div className="mx-auto max-w-[1320px] px-4"><Skeleton lines={6} /></div>}>
+      <LoadBoundary what={t("todayBook")} fallback={<div className="mx-auto max-w-[1320px] px-4"><Skeleton lines={6} /></div>}>
         <BookView key={`${kind}:${day.date}`} kind={kind} day={day} prefs={prefs} libraryOpen={libraryOpen} setLibraryOpen={setLibraryOpen} />
       </LoadBoundary>
     </div>
@@ -147,47 +151,49 @@ function ReaderBody({ kind }: { kind: BookKind }) {
 }
 
 function DayHeader({ kind, day, date, isToday, onDate, onToday }: { kind: BookKind; day: LiturgicalDay; date: Date; isToday: boolean; onDate: (iso: string) => void; onToday: () => void }) {
-  const civil = new Intl.DateTimeFormat("ar-EG-u-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
-  const fast = day.isFastDay ? `${day.fastNameAr ?? "يوم صوم"}${day.fishAllowed ? "، يُسمح بالسمك" : ""}` : "ليس يوم صوم";
+  const t = useTranslations("Reader");
+  const locale = useLocale();
+  const civil = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+  const fast = day.isFastDay ? `${(locale === "ar" && day.fastNameAr) || t("fastDay")}${day.fishAllowed ? t("fishAllowed") : ""}` : t("noFast");
   return (
     <section aria-labelledby="lr-day" className="mx-auto max-w-[1320px] px-3 pb-2 pt-4 sm:px-4">
       <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-muted-foreground">
-        <span>{isToday ? `اليوم ${civil}` : civil}</span>
+        <span>{isToday ? t("todayDate", { date: civil }) : civil}</span>
         <span>
-          {day.coptic.day} {day.coptic.monthNameAr} {day.coptic.year} للشهداء{" "}
+          {day.coptic.day} {locale === "ar" ? day.coptic.monthNameAr : day.coptic.monthNameEn} {day.coptic.year} {t("anno")}{" "}
           <span lang="cop" dir="ltr" className="font-coptic">
             {day.coptic.monthNameCop}
           </span>
         </span>
       </p>
       <h1 id="lr-day" className="mt-2 font-naskh text-3xl font-bold leading-snug text-primary sm:text-4xl lg:text-5xl">
-        {kind === "mass" ? "قداس" : "تسبحة"} {day.nameAr}
+        {t(`dayTitle.${kind}`)} {locale === "ar" ? day.nameAr : day.nameEn}
       </h1>
       <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
         <div>
-          <dt className="text-muted-foreground">اللحن</dt>
-          <dd className="font-bold">{TUNE_LABEL[day.tune]}</dd>
+          <dt className="text-muted-foreground">{t("tune")}</dt>
+          <dd className="font-bold">{t(`tunes.${day.tune}`)}</dd>
         </div>
         <div>
-          <dt className="text-muted-foreground">الصوم</dt>
+          <dt className="text-muted-foreground">{t("fast")}</dt>
           <dd className="font-bold">{fast}</dd>
         </div>
         {kind === "mass" && (
           <>
             <div>
-              <dt className="text-muted-foreground">القراءات</dt>
-              <dd className="font-bold">{day.readings === "sunday" ? "قطمارس الآحاد" : "قطمارس الأيام"}</dd>
+              <dt className="text-muted-foreground">{t("readings")}</dt>
+              <dd className="font-bold">{day.readings === "sunday" ? t("sundayKatameros") : t("dailyKatameros")}</dd>
             </div>
             <div>
-              <dt className="text-muted-foreground">الأجبية قبل القداس</dt>
-              <dd className="font-bold">{day.agpeyaHours.includes("ninth") ? "الثالثة والسادسة والتاسعة" : "الثالثة والسادسة"}</dd>
+              <dt className="text-muted-foreground">{t("agpeyaBefore")}</dt>
+              <dd className="font-bold">{day.agpeyaHours.includes("ninth") ? t("hours369") : t("hours36")}</dd>
             </div>
           </>
         )}
       </dl>
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <label htmlFor="lr-date" className="text-sm text-muted-foreground">
-          صلوات يوم آخر
+          {t("otherDay")}
         </label>
         <input
           id="lr-date"
@@ -198,7 +204,7 @@ function DayHeader({ kind, day, date, isToday, onDate, onToday }: { kind: BookKi
         />
         {!isToday && (
           <button type="button" onClick={onToday} className="min-h-11 rounded-md px-3 text-sm font-bold text-primary underline-offset-4 hover:underline">
-            العودة إلى اليوم
+            {t("backToToday")}
           </button>
         )}
       </div>
@@ -207,11 +213,12 @@ function DayHeader({ kind, day, date, isToday, onDate, onToday }: { kind: BookKi
 }
 
 function RolePicker({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: (prev: ReaderPrefs) => ReaderPrefs) => void }) {
+  const t = useTranslations("Reader");
   return (
     <div className="mx-auto max-w-[1320px] px-3 py-3 sm:px-4">
       <div role="group" aria-labelledby="lr-roles" className="flex flex-wrap items-center gap-2">
         <span id="lr-roles" className="text-sm text-muted-foreground">
-          ألوان المردات، واختر دورك لتمييزه:
+          {t("roleColours")}
         </span>
         {PICKABLE_ROLES.map((r) => (
           <button
@@ -222,8 +229,8 @@ function RolePicker({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: (pr
             onClick={() => setPrefs((p) => ({ ...p, myRole: p.myRole === r ? null : r }))}
             className="min-h-11 rounded-md border-s-4 border-[var(--role)] bg-[var(--role-bg)] px-4 text-sm font-bold text-[color:var(--role)] outline-offset-2 ring-[var(--role)] hover:ring-1 focus-visible:outline-2 focus-visible:outline-ring aria-pressed:ring-2"
           >
-            {ROLE_LABEL[r]}
-            {prefs.myRole === r && <span className="ms-1 font-normal">(دوري)</span>}
+            {t(`roles.${r}`)}
+            {prefs.myRole === r && <span className="ms-1 font-normal">{t("myRole")}</span>}
           </button>
         ))}
       </div>
@@ -232,10 +239,11 @@ function RolePicker({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: (pr
 }
 
 function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: (prev: ReaderPrefs) => ReaderPrefs) => void }) {
+  const t = useTranslations("Reader");
   const langs = [
-    { key: "coptic", label: "القبطي" },
-    { key: "translit", label: "القبطي بحروف عربية" },
-    { key: "arabic", label: "العربي" },
+    { key: "coptic", label: t("coptic") },
+    { key: "translit", label: t("translit") },
+    { key: "arabic", label: t("arabic") },
   ] as const;
   const shown = langs.filter((l) => prefs[l.key]).length;
   const scaleIndex = Math.max(0, SCALES.indexOf(prefs.scale));
@@ -244,7 +252,7 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
       <div className="flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border border-border bg-card px-4 py-3">
         <div role="group" aria-labelledby="lr-langs" className="flex flex-wrap items-center gap-2">
           <span id="lr-langs" className="text-sm text-muted-foreground">
-            النصوص المعروضة
+            {t("shownTexts")}
           </span>
           {langs.map((l) => (
             <button
@@ -252,7 +260,7 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
               type="button"
               aria-pressed={prefs[l.key]}
               disabled={prefs[l.key] && shown === 1}
-              title={prefs[l.key] && shown === 1 ? "يجب أن يبقى نص واحد على الأقل" : undefined}
+              title={prefs[l.key] && shown === 1 ? t("keepOne") : undefined}
               onClick={() => setPrefs((p) => ({ ...p, [l.key]: !p[l.key] }))}
               className="min-h-11 rounded-full border border-border px-4 text-sm font-bold aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground disabled:cursor-not-allowed"
             >
@@ -262,11 +270,11 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
         </div>
         <div role="group" aria-labelledby="lr-size" className="flex items-center gap-2">
           <span id="lr-size" className="text-sm text-muted-foreground">
-            حجم الخط
+            {t("fontSize")}
           </span>
           <button
             type="button"
-            aria-label="تصغير الخط"
+            aria-label={t("smaller")}
             disabled={scaleIndex === 0}
             onClick={() => setPrefs((p) => ({ ...p, scale: SCALES[Math.max(0, SCALES.indexOf(p.scale) - 1)] ?? 1 }))}
             className="grid size-11 place-items-center rounded-full border border-border disabled:opacity-40"
@@ -278,7 +286,7 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
           </output>
           <button
             type="button"
-            aria-label="تكبير الخط"
+            aria-label={t("larger")}
             disabled={scaleIndex === SCALES.length - 1}
             onClick={() => setPrefs((p) => ({ ...p, scale: SCALES[Math.min(SCALES.length - 1, SCALES.indexOf(p.scale) + 1)] ?? 1 }))}
             className="grid size-11 place-items-center rounded-full border border-border disabled:opacity-40"
@@ -292,6 +300,7 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
 }
 
 function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: BookKind; day: LiturgicalDay; prefs: ReaderPrefs; libraryOpen: boolean; setLibraryOpen: (open: boolean) => void }) {
+  const t = useTranslations("Reader");
   const catalog = use(loadCatalog());
   const book = useMemo(() => (kind === "mass" ? composeMassBook(day, catalog) : composeTasbehaBook(day, catalog)), [kind, day, catalog]);
   const [position, setPosition] = useStoredState<ReaderPosition | null>(positionKey(kind), null);
@@ -307,7 +316,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
   };
 
   if (!book.parts.length) {
-    return <p className="mx-auto max-w-[1320px] px-4 py-6">لا توجد صلوات مسجلة لهذا اليوم بعد. استخدم «كل الصلوات» لاختيار صلاة.</p>;
+    return <p className="mx-auto max-w-[1320px] px-4 py-6">{t("noneForDay")}</p>;
   }
 
   const part = book.parts[partIndex] ?? book.parts[0];
@@ -318,7 +327,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
       <div className="mx-auto max-w-[1320px] px-3 pb-3 sm:px-4">
         <OfflineSave day={day} catalog={catalog} />
       </div>
-      <nav id="lr-parts" aria-label={`ترتيب ${kind === "mass" ? "القداس" : "التسبحة"}`} className="mx-auto max-w-[1320px] scroll-mt-[var(--lr-bar)] px-3 pb-4 sm:px-4">
+      <nav id="lr-parts" aria-label={t("orderOf", { book: t(`books.${kind}`) })} className="mx-auto max-w-[1320px] scroll-mt-[var(--lr-bar)] px-3 pb-4 sm:px-4">
         <ol className="flex snap-x gap-2 overflow-x-auto pb-2 lg:flex-wrap lg:overflow-visible">
           {book.parts.map((p, i) => (
             <li key={`${p.deckId}-${i}`} className="snap-start">
@@ -332,8 +341,8 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
                   {i + 1}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold">{p.title}</span>
-                  {p.note && <span className="block truncate text-xs opacity-80">{p.note}</span>}
+                  <span className="block truncate text-sm font-bold"><ArLabel>{p.title}</ArLabel></span>
+                  {p.note && <span className="block truncate text-xs opacity-80"><ArLabel>{p.note}</ArLabel></span>}
                 </span>
               </button>
             </li>
@@ -344,17 +353,17 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
       {libraryDeck ? (
         <>
           <div className="mx-auto mb-3 flex max-w-[1320px] flex-wrap items-center gap-3 px-3 sm:px-4">
-            <p className="text-sm text-muted-foreground">تتصفح صلاة من المكتبة، خارج ترتيب اليوم.</p>
+            <p className="text-sm text-muted-foreground">{t("fromLibrary")}</p>
             <button type="button" onClick={() => goToPart(partIndex)} className="min-h-11 rounded-md px-3 text-sm font-bold text-primary hover:underline">
-              العودة إلى ترتيب اليوم
+              {t("backToOrder")}
             </button>
           </div>
-          <LoadBoundary key={libraryDeck.id} what="هذه الصلاة" fallback={<div className="mx-auto max-w-[1320px] px-4"><Skeleton lines={6} /></div>}>
+          <LoadBoundary key={libraryDeck.id} what={t("thisPrayer")} fallback={<div className="mx-auto max-w-[1320px] px-4"><Skeleton lines={6} /></div>}>
             <PartReader key={libraryDeck.id} deckId={libraryDeck.id} title={libraryDeck.title} subtitle={libraryDeck.folder} initialSection={null} onSection={() => undefined} {...ctx} />
           </LoadBoundary>
         </>
       ) : (
-        <LoadBoundary key={part.deckId} what="هذا الجزء" fallback={<div className="mx-auto max-w-[1320px] px-4"><Skeleton lines={6} /></div>}>
+        <LoadBoundary key={part.deckId} what={t("thisPart")} fallback={<div className="mx-auto max-w-[1320px] px-4"><Skeleton lines={6} /></div>}>
           <PartReader
             key={part.deckId}
             deckId={part.deckId}
@@ -385,6 +394,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
 }
 
 function Library({ open, onOpenChange, catalog, onPick }: { open: boolean; onOpenChange: (o: boolean) => void; catalog: Catalog; onPick: (d: DeckMeta) => void }) {
+  const t = useTranslations("Reader");
   const [query, setQuery] = useState("");
   const groups = useMemo(() => {
     const q = query.trim();
@@ -392,43 +402,43 @@ function Library({ open, onOpenChange, catalog, onPick }: { open: boolean; onOpe
     for (const d of catalog.decks) {
       if (kindOf(d) === "readings" || !d.verses) continue;
       if (q && !d.path.includes(q)) continue;
-      const top = d.folder.split("/")[0] === "." ? "أخرى" : d.folder.split("/")[0].replace(/^\d+\s+/, "");
+      const top = d.folder.split("/")[0] === "." ? t("other") : d.folder.split("/")[0].replace(/^\d+\s+/, "");
       map.set(top, [...(map.get(top) ?? []), d]);
     }
     return [...map.entries()];
-  }, [catalog, query]);
+  }, [catalog, query, t]);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" dir="rtl" className="w-[92vw] max-w-md overflow-y-auto">
+      <SheetContent side="right" className="w-[92vw] max-w-md overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="font-naskh">كل الصلوات</SheetTitle>
-          <SheetDescription>كل كتب كنيسة السيدة العذراء بالنزهة: المناسبات، التسبحة، والصلوات المتكررة.</SheetDescription>
+          <SheetTitle className="font-naskh">{t("allPrayers")}</SheetTitle>
+          <SheetDescription>{t("libraryDesc")}</SheetDescription>
         </SheetHeader>
         <div className="px-4 pb-6">
           <label htmlFor="lr-lib-q" className="sr-only">
-            ابحث في الصلوات
+            {t("searchPrayers")}
           </label>
           <input
             id="lr-lib-q"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="ابحث: عشية، توزيع، كيهك…"
+            placeholder={t("searchHint")}
             className="mb-3 min-h-11 w-full rounded-md border border-border bg-card px-3"
           />
-          {groups.length === 0 && <p className="text-sm text-muted-foreground">لا توجد صلاة بهذا الاسم. جرّب كلمة أقصر.</p>}
+          {groups.length === 0 && <p className="text-sm text-muted-foreground">{t("noMatch")}</p>}
           {groups.map(([group, decks]) => (
             <details key={group} open={Boolean(query.trim())} className="border-b border-border py-1">
               <summary className="flex min-h-11 cursor-pointer items-center font-bold">
-                {group} <span className="ms-2 text-xs font-normal text-muted-foreground">({decks.length})</span>
+                <ArLabel>{group}</ArLabel> <span className="ms-2 text-xs font-normal text-muted-foreground">({decks.length})</span>
               </summary>
               <ul className="pb-2">
                 {decks.map((d) => (
                   <li key={d.id}>
                     <button type="button" onClick={() => onPick(d)} className="min-h-11 w-full rounded-md px-3 py-2 text-start text-sm hover:bg-muted">
-                      {d.title}
-                      {d.folder.includes("/") && <span className="block text-xs text-muted-foreground">{d.folder.split("/").slice(1).join(" / ")}</span>}
+                      <ArLabel>{d.title}</ArLabel>
+                      {d.folder.includes("/") && <span lang="ar" className="block text-xs text-muted-foreground">{d.folder.split("/").slice(1).join(" / ")}</span>}
                     </button>
                   </li>
                 ))}
