@@ -101,27 +101,27 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
     const activeLangs = [showCoptic, showArabic, showEnglish].filter(Boolean).length;
 
     // تصميم الشبكة (للصلوات)
-    const gridLayout = `grid px-0.5 border-b ${activeLangs === 3 ? 'md:grid-cols-3' : activeLangs === 2 ? 'md:grid-cols-2' : 'grid-cols-1'
-      } ${index % 2 === 0 ? 'bg-white' : 'bg-gray-300'}`;
+    const gridLayout = `grid gap-x-4 px-3 py-1 border-b border-border ${activeLangs === 3 ? 'md:grid-cols-3' : activeLangs === 2 ? 'md:grid-cols-2' : 'grid-cols-1'
+      } ${index % 2 === 0 ? 'bg-card' : 'bg-muted/50'}`;
 
     // تصميم القائمة (للقراءات)
-    const listLayout = `flex flex-col px-0.5 border-b last:border-0 ${index % 2 === 0 ? 'bg-white' : 'bg-gray-50/30'} p-0.5 rounded`;
+    const listLayout = `flex flex-col border-b border-border last:border-0 ${index % 2 === 0 ? 'bg-card' : 'bg-muted'} px-3 py-1`;
     const wrapperClass = isGrid ? gridLayout : listLayout;
 
     return (
       <div className={wrapperClass}>
         {showArabic && content.arabic && (
-          <div lang="ar" dir="rtl" className={`font-serif text-gray-800 text-lg leading-loose ${isGrid ? 'text-center md:text-right' : 'text-center'}`}>
+          <div lang="ar" dir="rtl" className={`font-heading text-foreground text-lg leading-loose ${isGrid ? 'text-center md:text-start' : 'text-center'}`}>
             {content.arabic}
           </div>
         )}
         {showCoptic && content.coptic && (
-          <div lang="cop" dir="ltr" className={`font-coptic text-blue-900 leading-loose text-base/4 ${isGrid ? 'text-center md:text-left' : 'text-center'}`}>
+          <div lang="cop" dir="ltr" className={`font-coptic text-primary-readable leading-loose text-lg ${isGrid ? 'text-center md:text-left' : 'text-center'}`}>
             {content.coptic}
           </div>
         )}
         {showEnglish && content.english && (
-          <div className={`text-gray-600 text-base/2 ${isGrid ? 'text-center md:text-left' : 'text-center'}`}>
+          <div className={`text-muted-foreground text-base leading-relaxed ${isGrid ? 'text-center md:text-left' : 'text-center'}`}>
             {content.english}
           </div>
         )}
@@ -134,7 +134,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
   const renderPrayerStyle = (sections: DatastoreSection[]) => {
     return sections.map((section, idx: number) => (
       <div key={idx} className="mb-2">
-        {section.title && <h3 className="text-center font-bold text-gray-400 mb-2">{section.title}</h3>}
+        {section.title && <h3 className="text-center font-bold text-muted-foreground mb-2">{section.title}</h3>}
         <div className="border rounded-lg overflow-hidden shadow-sm">
           {section.verses && Array.isArray(section.verses) && section.verses.map((verse, vIdx: number) => (
             <TextUnit key={vIdx} content={verse} index={vIdx} isGrid={true} />
@@ -153,8 +153,8 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
       if (!readingData || !Array.isArray(readingData)) return null;
 
       return (
-        <section key={item.key} className="mb-2 border rounded-xl overflow-hidden shadow bg-white">
-          <div className="bg-blue-900 text-white p-2 text-center font-bold text-xl">
+        <section key={item.key} className="mb-2 border rounded-xl overflow-hidden shadow bg-card">
+          <div className="bg-primary text-primary-foreground p-2 text-center font-bold text-xl">
             {locale === "ar" ? item.label : item.en}
           </div>
 
@@ -163,10 +163,10 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
               <div key={bIdx} className="">
                 {/* عنوان القراءة */}
                 {block.title && (
-                  <div className="bg-amber-50 border border-amber-100 p-2 rounded text-center mx-auto w-fit">
-                    {showArabic && block.title.arabic && <h4 className="font-bold text-gray-800">{block.title.arabic}</h4>}
-                    {showCoptic && block.title.coptic && <p lang="cop" dir="ltr" className="font-coptic text-blue-800">{block.title.coptic}</p>}
-                    {showEnglish && block.title.english && <p className="text-sm text-gray-500">{block.title.english}</p>}
+                  <div className="bg-primary/10 border border-primary/30 p-2 rounded text-center mx-auto w-fit">
+                    {showArabic && block.title.arabic && <h4 className="font-bold text-foreground">{block.title.arabic}</h4>}
+                    {showCoptic && block.title.coptic && <p lang="cop" dir="ltr" className="font-coptic text-primary-readable">{block.title.coptic}</p>}
+                    {showEnglish && block.title.english && <p className="text-sm text-muted-foreground">{block.title.english}</p>}
                   </div>
                 )}
 
@@ -202,18 +202,18 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
   if (data && data.title) pageTitle = { ...pageTitle, ...data.title };
 
   return (
-    <div className="flex flex-col min-h-[calc(100vh-100px)]">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 p-3 sm:p-4">
       {/* Top Navbar */}
-      <div className="bg-white p-4 shadow-sm border-b sticky top-0 z-20 flex justify-between items-center gap-4">
+      <div className="relative z-20 flex flex-wrap items-center justify-between gap-2">
         {/* Dropdown File Switcher */}
         <div className="relative">
-          <button onClick={() => setMenuOpen(!menuOpen)} className="flex items-center gap-2 p-2 bg-gray-100 rounded-lg text-sm font-bold truncate max-w-full">
+          <button onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} className="flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-border bg-card px-4 text-sm font-bold">
             <ArLabel>{getDisplayName(siblings[currentIndex]?.replace('.json', ''))}</ArLabel> ▼
           </button>
           {menuOpen && (
-            <div className="absolute top-full right-0 w-64 max-h-[60vh] overflow-y-auto bg-white dark:bg-zinc-900 shadow-xl border border-stone-200 dark:border-zinc-800 z-50 rounded-xl mt-2 p-1">
+            <div className="absolute top-full start-0 w-64 max-h-[60vh] overflow-y-auto bg-card shadow-xl border border-border z-50 rounded-xl mt-2 p-1">
               {siblings.map((f, i) => (
-                <button key={f} onClick={() => goToFile(f)} className={`w-full text-right p-1.5 rounded-lg border-b text-xs ${i === currentIndex ? 'bg-blue-50 font-bold border-r-4 border-r-blue-600' : ''}`}>
+                <button key={f} onClick={() => goToFile(f)} className={`w-full min-h-11 px-3 text-start rounded-lg text-sm ${i === currentIndex ? 'bg-primary/10 font-bold border-s-4 border-s-primary' : ''}`}>
                   <ArLabel>{getDisplayName(f.replace('.json', ''))}</ArLabel>
                 </button>
               ))}
@@ -222,28 +222,28 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
         </div>
 
         {/* Language Checkboxes */}
-        <div className="flex gap-2 text-xs font-bold bg-gray-50 p-2 rounded-lg border">
-          <label className="flex items-center cursor-pointer select-none"><input type="checkbox" checked={showArabic} onChange={e => setShowArabic(e.target.checked)} /> <span>{t("arabic")}</span></label>
-          <label className="flex items-center cursor-pointer select-none"><input type="checkbox" checked={showCoptic} onChange={e => setShowCoptic(e.target.checked)} /> <span>Copt</span></label>
-          <label className="flex items-center cursor-pointer select-none"><input type="checkbox" checked={showEnglish} onChange={e => setShowEnglish(e.target.checked)} /> <span>Eng</span></label>
+        <div className="flex gap-3 rounded-xl border border-border bg-card px-3 text-sm font-bold">
+          <label className="flex min-h-11 items-center gap-2 cursor-pointer select-none"><input type="checkbox" className="size-4 accent-primary" checked={showArabic} onChange={e => setShowArabic(e.target.checked)} /> <span>{t("arabic")}</span></label>
+          <label className="flex min-h-11 items-center gap-2 cursor-pointer select-none"><input type="checkbox" className="size-4 accent-primary" checked={showCoptic} onChange={e => setShowCoptic(e.target.checked)} /> <span>{t("coptic")}</span></label>
+          <label className="flex min-h-11 items-center gap-2 cursor-pointer select-none"><input type="checkbox" className="size-4 accent-primary" checked={showEnglish} onChange={e => setShowEnglish(e.target.checked)} /> <span>{t("english")}</span></label>
         </div>
       </div>
 
       {/* Main Content Body */}
       <div
-        className="flex-1 p-2 md:p-2 bg-gray-100">
+        className="flex-1">
         <article
-          className="max-w-8xl mx-auto bg-white rounded-2xl shadow-lg overflow-hidden min-h-[600px]"
+          className="mx-auto min-h-[60vh] overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
           /* touch-pan-y: يخبر المتصفح أن العنصر يقبل السكرول العمودي، مما يحسن الأداء */
           onTouchStart={handleTouchStart}
           onTouchEnd={handleTouchEnd}
         >
 
           {/* Header */}
-          <header className="bg-blue-50 p-2 text-center border-b">
-            {showCoptic && pageTitle.coptic && <h1 lang="cop" dir="ltr" className="text-2xl font-bold font-coptic text-blue-900">{pageTitle.coptic}</h1>}
-            {showArabic && pageTitle.arabic && <h2 className="text-xl font-bold font-serif text-gray-800">{pageTitle.arabic}</h2>}
-            {showEnglish && pageTitle.english && <h3 className="text-sm text-gray-500">{pageTitle.english}</h3>}
+          <header className="bg-primary/10 p-2 text-center border-b">
+            {showCoptic && pageTitle.coptic && <p lang="cop" dir="ltr" className="text-2xl font-bold font-coptic text-primary-readable">{pageTitle.coptic}</p>}
+            {showArabic && pageTitle.arabic && <h2 className="text-xl font-bold font-heading text-foreground">{pageTitle.arabic}</h2>}
+            {showEnglish && pageTitle.english && <h3 className="text-sm text-muted-foreground">{pageTitle.english}</h3>}
           </header>
 
           <div className="p-2 md:p-2">
@@ -252,10 +252,10 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
             ) : isReading ? (
               renderReadingStyle(availableReadings)
             ) : (
-              <div className="text-center text-gray-400">
+              <div className="text-center text-muted-foreground">
                 <p className="text-4xl mb-2">📂</p>
                 <p>{t("noContent")}</p>
-                <details className="mt-4 text-xs text-left bg-gray-50 p-4 rounded dir-ltr overflow-auto">
+                <details className="mt-4 text-xs text-left bg-muted p-4 rounded dir-ltr overflow-auto">
                   <summary>Raw JSON Structure</summary>
                   <pre>{JSON.stringify(data, null, 2)}</pre>
                 </details>
@@ -267,7 +267,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
       </div>
 
       {/* Footer Info */}
-      <div className="text-center py-2 bg-gray-50 text-gray-400 text-xs border-t">
+      <div className="text-center py-2 bg-muted text-muted-foreground text-xs border-t">
         {t("fileOf", { n: currentIndex + 1, total: siblings.length })}
       </div>
     </div>

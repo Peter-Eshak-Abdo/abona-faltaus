@@ -43,44 +43,44 @@ export default function AdminReviews() {
   };
 
   return (
-    <div className="p-2 max-w-7xl mx-auto font-sans">
+    <div>
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 mb-4">
         <div>
-          <h1 className="text-2xl font-black text-zinc-800 dark:text-zinc-100">{tx("userReviews")}</h1>
-          <p className="text-xs text-zinc-500 mt-2">{tx("readAndAnswerMessages")}</p>
+          <h2 className="font-heading text-xl font-bold">{tx("userReviews")}</h2>
+          <p className="text-xs text-muted-foreground mt-2">{tx("readAndAnswerMessages")}</p>
         </div>
         <button
           onClick={fetchAll}
-          className="px-2 py-1 bg-blue-50 text-blue-600 dark:bg-zinc-800 dark:text-blue-400 rounded-xl text-xs font-bold hover:bg-blue-100 dark:hover:bg-zinc-700 transition"
+          className="min-h-11 px-4 bg-primary/10 text-primary-readable rounded-xl text-xs font-bold hover:bg-primary/15 transition"
         >
           {tx("refresh")}
         </button>
       </div>
 
-      <div className="grid gap-1">
+      <div className="grid gap-3">
         {reviews.map((rev) => (
-          <div key={rev.id} className="border border-zinc-200 dark:border-zinc-800 p-2 sm:p-4 rounded-2xl bg-white dark:bg-zinc-900 shadow-sm space-y-2">
+          <div key={rev.id} className="border border-border p-2 sm:p-4 rounded-2xl bg-card shadow-sm space-y-2">
             <div className="flex justify-between items-center text-xs">
-              <span className={`px-0.5 py-0.25 rounded-full font-bold ${rev.is_public ? 'bg-green-100 text-green-700 dark:bg-green-950/50 dark:text-green-300' : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300'}`}>
+              <span className={`px-2 py-0.5 rounded-full font-bold ${rev.is_public ? 'bg-success/10 text-success' : 'bg-primary/10 text-primary-readable'}`}>
                 {rev.is_public ? `🌍 ${tx("publicReview")}` : `🔒 ${tx("privateReview")}`}
               </span>
               <div className="flex items-center gap-1">
-                <span className="font-bold text-amber-500">{rev.rating}/10 ⭐</span>
-                <span className="text-zinc-400">{new Date(rev.created_at).toLocaleDateString(dateLocale(locale))}</span>
+                <span className="font-bold text-primary-readable">{rev.rating}/10 ⭐</span>
+                <span className="text-muted-foreground">{new Date(rev.created_at).toLocaleDateString(dateLocale(locale))}</span>
               </div>
             </div>
 
-            <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200 leading-relaxed">{rev.feedback_text}</p>
+            <p className="text-sm font-medium text-foreground leading-relaxed">{rev.feedback_text}</p>
 
             {rev.name && (
-              <p className="text-xs text-zinc-500 font-semibold">{tx("sender")} {rev.name} {rev.email ? `(${rev.email})` : ''}</p>
+              <p className="text-xs text-muted-foreground font-semibold">{tx("sender")} {rev.name} {rev.email ? `(${rev.email})` : ''}</p>
             )}
 
             {!rev.admin_reply ? (
-              <div className="mt-2 flex flex-col sm:flex-row gap-1 pt-2 border-t border-zinc-100 dark:border-zinc-800">
+              <div className="mt-2 flex flex-col sm:flex-row gap-1 pt-2 border-t border-border">
                 <input
                   type="text"
-                  className="flex-1 border border-zinc-200 dark:border-zinc-700 p-2 rounded-xl text-xs sm:text-sm bg-zinc-50 dark:bg-zinc-800 focus:outline-none focus:ring-2 focus:ring-blue-500 text-zinc-900 dark:text-zinc-100"
+                  className="flex-1 border border-border p-2 rounded-xl text-xs sm:text-sm bg-muted focus:outline-none focus:ring-2 focus:ring-ring text-foreground"
                   placeholder={tx("writeAReply")}
                   value={replyText[rev.id] || ''}
                   onChange={(e) => setReplyText({ ...replyText, [rev.id]: e.target.value })}
@@ -88,13 +88,13 @@ export default function AdminReviews() {
                 <button
                   onClick={() => sendReply(rev.id, rev.user_id)}
                   disabled={!replyText[rev.id]?.trim()}
-                  className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white px-2 py-1 rounded-xl text-xs font-bold transition shadow-sm"
+                  className="bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground px-2 py-1 rounded-xl text-xs font-bold transition shadow-sm"
                 >
                   {tx("sendReply")}
                 </button>
               </div>
             ) : (
-              <div className="mt-2 p-2 bg-green-50 dark:bg-green-950/30 rounded-xl text-xs sm:text-sm border border-green-200 dark:border-green-800 text-green-900 dark:text-green-200">
+              <div className="mt-2 p-2 bg-success/10 rounded-xl text-xs sm:text-sm border border-success/30 text-success">
                 <span className="font-bold">{tx("yourReply")} </span>
                 <span>{rev.admin_reply}</span>
               </div>
@@ -103,7 +103,7 @@ export default function AdminReviews() {
         ))}
 
         {reviews.length === 0 && (
-          <div className="text-center py-8 text-zinc-400">
+          <div className="text-center py-8 text-muted-foreground">
             {tx("noReviewsOrMessagesYet")}
           </div>
         )}

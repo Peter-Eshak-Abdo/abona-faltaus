@@ -3,7 +3,6 @@ import type { Metadata, Viewport } from "next";
 import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Naskh_Arabic } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
-import SiteFooter from "@/components/a11y/SiteFooter";
 import GlobalSearchShortcut from "@/components/a11y/GlobalSearchShortcut";
 import AudioCoordinatorBoot from "@/components/audio/AudioCoordinatorBoot";
 import PwaLifecycle from "@/components/pwa/PwaLifecycle";
@@ -11,6 +10,7 @@ import { notFound } from "next/navigation";
 import Script from "next/script";
 import { storageGuardScript } from "@/lib/storage-guard";
 import { liturgicalBootScript } from "@/lib/liturgical-theme-boot";
+import { preferencesBootScript } from "@/lib/preferences";
 import { LiturgicalThemeProvider } from "@/components/liturgical/LiturgicalThemeProvider";
 import LoadingProvider from "../loading-provider";
 import { LoadingProvider as GlobalLoadingProvider } from "../loading-context";
@@ -83,7 +83,7 @@ export const viewport: Viewport = {
 
 const SITE_COPY = {
   ar: {
-    title: "أبونا فلتاؤس تفاحة",
+    title: "أبونا فلتاؤس السرياني",
     description:
       "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
     app: "أبونا فلتاؤس",
@@ -112,7 +112,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       "مقالات دينية",
       "امتحانات",
       "اسئلة دينية",
-      "ابونا فلتاؤس السرياني",
+      "أبونا فلتاؤس السرياني",
       "الكتاب المقدس",
       "كنيسة",
       "ارثوذكسية",
@@ -197,6 +197,7 @@ export default async function LocaleLayout({ children, params }: Props) {
       <head>
         {/* Applies today's Coptic liturgical theme before first paint (generated, no user input). */}
         <script id="storage-guard" dangerouslySetInnerHTML={{ __html: storageGuardScript }} />
+        <script id="preferences-boot" dangerouslySetInnerHTML={{ __html: preferencesBootScript() }} />
         <script id="liturgical-theme-boot" dangerouslySetInnerHTML={{ __html: liturgicalBootScript() }} />
         {/* metadata.appleWebApp emits mobile-web-app-capable, the title and the status-bar style; iOS
             before 16.4 still reads the apple- prefixed capable tag. */}
@@ -269,7 +270,6 @@ export default async function LocaleLayout({ children, params }: Props) {
                   <LocaleSync />
                   {/* <UnifiedGlobalHeader /> */}
                   <ClientLayoutAnimation>{children}</ClientLayoutAnimation>
-                  <SiteFooter locale={locale} />
                 </LiturgicalThemeProvider>
               </Providers>
             </LoadingProvider>

@@ -67,7 +67,7 @@ export default function OfflineNotification() {
       role="status"
       className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-md items-center gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground shadow-xl motion-safe:animate-in motion-safe:slide-in-from-bottom-5"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-success/10 text-success">
         <FaCheck aria-hidden />
       </span>
       <p className="text-sm">

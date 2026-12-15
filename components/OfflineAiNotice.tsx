@@ -10,7 +10,7 @@ export default function OfflineAiNotice({ className = "" }: { className?: string
   const online = useOnlineStatus();
   if (online) return null;
   return (
-    <p role="status" className={`flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100 ${className}`}>
+    <p role="status" className={`flex items-start gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary-readable ${className}`}>
       <FaWifi aria-hidden className="mt-1 shrink-0" />
       <span>{t("needsConnection")}</span>
     </p>

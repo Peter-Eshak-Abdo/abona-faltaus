@@ -16,9 +16,9 @@ export default function ContinueReading() {
     <Link
       href={last.href}
       data-testid="continue-reading"
-      className="flex min-h-11 max-w-full items-center gap-2 rounded-2xl border border-amber-500/40 bg-white/85 px-3 py-2 text-sm font-bold text-stone-800 shadow-lg backdrop-blur-md dark:bg-zinc-900/90 dark:text-zinc-200"
+      className="flex min-h-11 max-w-full items-center gap-2 rounded-2xl border border-primary/30 bg-card px-3 py-2 text-sm font-bold text-foreground shadow-sm"
     >
-      <BookOpen aria-hidden className="size-4 shrink-0 text-amber-700 dark:text-amber-400" />
+      <BookOpen aria-hidden className="size-4 shrink-0 text-primary-readable" />
       <span className="truncate">
         {t("continueReading")}: <ArLabel>{last.title}</ArLabel> {last.detail}
       </span>

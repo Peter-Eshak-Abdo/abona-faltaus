@@ -38,15 +38,15 @@ export default function Error({
   }, [error]);
 
   return (
-    <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col justify-center items-center p-4 bg-red-50/50">
+    <div lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} className="min-h-screen flex flex-col justify-center items-center p-4 bg-danger/10">
 
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-white p-4 rounded-3xl shadow-xl border border-red-100 max-w-md w-full text-center"
+        className="bg-card p-4 rounded-2xl shadow-sm border border-danger/30 max-w-md w-full text-center"
       >
         <motion.div
-          className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-500 text-4xl"
+          className="w-20 h-20 bg-danger/10 rounded-full flex items-center justify-center mx-auto mb-4 text-danger text-4xl"
           initial={{ scale: 0 }}
           animate={{ scale: 1, rotate: [0, 10, -10, 0] }}
           transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
@@ -54,14 +54,14 @@ export default function Error({
           <FaExclamationTriangle />
         </motion.div>
 
-        <h2 className="text-2xl font-bold text-gray-900 mb-4">{t.title}</h2>
+        <h2 className="text-2xl font-bold text-foreground mb-4">{t.title}</h2>
 
-        <p className="text-gray-500 mb-4 leading-relaxed">
+        <p className="text-muted-foreground mb-4 leading-relaxed">
           {t.body}
         </p>
 
-        <div className="bg-gray-50 p-4 rounded-xl mb-4 border border-gray-100">
-          <p className="text-sm text-gray-600 italic font-serif">
+        <div className="bg-muted p-4 rounded-xl mb-4 border border-border">
+          <p className="text-sm text-muted-foreground italic font-serif">
             "وَنَحْنُ نَعْلَمُ أَنَّ كُلَّ الأَشْيَاءِ تَعْمَلُ مَعًا لِلْخَيْرِ لِلَّذِينَ يُحِبُّونَ اللهَ"
           </p>
         </div>
@@ -73,7 +73,7 @@ export default function Error({
             onClick={
               () => reset()
             }
-            className="w-full flex items-center justify-center gap-8 bg-red-600 hover:bg-red-700 text-white p-4 rounded-xl font-bold transition-colors shadow-lg shadow-red-500/20"
+            className="w-full flex items-center justify-center gap-8 bg-destructive hover:bg-destructive/90 text-destructive-foreground p-4 rounded-xl font-bold transition-colors shadow-sm"
           >
             <FaRedo />
             {t.retry}
@@ -81,7 +81,7 @@ export default function Error({
 
           <button
             onClick={() => window.location.href = homeHref(pathname)}
-            className="text-gray-500 hover:text-gray-800 text-sm mt-4 underline decoration-gray-300 underline-offset-4"
+            className="text-muted-foreground hover:text-foreground text-sm mt-4 underline decoration-primary underline-offset-4"
           >
             {t.home}
           </button>
