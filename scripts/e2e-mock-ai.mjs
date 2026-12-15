@@ -20,7 +20,7 @@ const USER = {
   created_at: "2026-01-01T00:00:00Z",
 };
 const clip = readFileSync(new URL("../public/exam/success.mp3", import.meta.url));
-const MP3 = Buffer.concat(Array(12).fill(clip)); // MP3 frames can be repeated: long enough to pause and resume
+const MP3 = Buffer.concat(Array(40).fill(clip)); // MP3 frames can be repeated: long enough to pause and resume
 const IMAGE = Buffer.from("not a real picture: only the route's handling is under test").toString("base64");
 
 const answer = (text) => ({

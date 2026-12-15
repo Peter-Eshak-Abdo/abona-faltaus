@@ -285,7 +285,7 @@ export default function PresentationBuilderClient({
     <div className={`min-h-screen bg-[#fdfbf7] dark:bg-zinc-950 text-[#2d1b18] dark:text-stone-100 flex flex-col font-sans ${isEmbedded ? 'pb-8' : ''}`}>
       {/* Top Header Navbar - Hidden when embedded */}
       {!isEmbedded && (
-        <header className="bg-[#5c4538] dark:bg-zinc-900 text-[#e8cfae] px-4 py-2 sm:px-6 flex items-center justify-between shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+8px)]">
+        <header className="bg-[#5c4538] dark:bg-zinc-900 text-[#e8cfae] px-4 py-2 sm:px-6 flex flex-wrap items-center justify-between gap-2 shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+8px)]">
           <div className="flex items-center gap-2">
             <BackButton
               className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white flex items-center justify-center"
@@ -303,7 +303,7 @@ export default function PresentationBuilderClient({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => setIsAiModalOpen(true)}
               className="flex items-center gap-2 bg-linear-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700 text-stone-950 font-black px-2 py-2 rounded-xl text-xs sm:text-sm shadow-md transition-all active:scale-95 cursor-pointer"

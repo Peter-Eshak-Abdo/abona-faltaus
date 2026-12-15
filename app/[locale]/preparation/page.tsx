@@ -196,7 +196,7 @@ export default function PreparationPage() {
   return (
     <div className="min-h-screen bg-[#fdfbf7] text-[#2d1b18] flex flex-col font-sans pb-[calc(env(safe-area-inset-bottom,0px)+5px)]">
       {/* Header */}
-      <header className="bg-[#5c4538] text-[#e8cfae] px-4 py-2 sm:px-4 flex items-center justify-between shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+3px)]">
+      <header className="bg-[#5c4538] text-[#e8cfae] px-4 py-2 sm:px-4 flex flex-wrap items-center justify-between gap-2 shadow-md sticky top-0 z-30 pt-[calc(env(safe-area-inset-top,0px)+3px)]">
         <div className="flex items-center gap-2">
           <BackButton
             className="p-2 hover:bg-white/10 rounded-xl transition-colors text-white flex items-center justify-center"
@@ -209,7 +209,7 @@ export default function PreparationPage() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* View Mode Toggle: Notes vs PowerPoint Slides */}
           <div className="bg-white/10 p-2 rounded-xl flex items-center gap-2 border border-white/10">
             <button

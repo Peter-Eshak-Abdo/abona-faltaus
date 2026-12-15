@@ -5,6 +5,7 @@ import { X, Download, CheckCircle, Share2, Plus, ExternalLink } from "lucide-rea
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { usePathname } from "@/i18n/navigation";
 import { currentPlatform, type PlatformInfo } from "@/lib/platform";
 import { copyText } from "@/lib/share";
 import { useModalA11y } from "@/lib/use-modal-a11y";
@@ -34,7 +35,8 @@ function writeFlag(key: string, storage: "local" | "session") {
  * OS-aware install help: the browser's own install prompt (Android/desktop), Add-to-Home-Screen steps
  * on iOS (with "open in Safari" for Chrome/Edge/Firefox on iOS), and a banner in in-app browsers
  * (Facebook, Instagram, TikTok…) where installing, push and offline storage don't work.
- * Nothing shows before the visitor's first interaction, nor in the installed app.
+ * Nothing shows before the visitor's first interaction, nor in the installed app; the iPhone steps show
+ * on the home page only.
  */
 export default function PwaManager() {
   const t = useTranslations("Install");
@@ -42,15 +44,21 @@ export default function PwaManager() {
   const [platform, setPlatform] = useState<PlatformInfo | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   const [interacted, setInteracted] = useState(false);
+  const pathname = usePathname();
 
   useEffect(() => {
     const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const onFirst = () => {
-      setInteracted(true);
+      // After the tap: a sheet that opens between pointerdown and click swallows the click.
+      timer = setTimeout(() => setInteracted(true), 600);
       events.forEach((ev) => window.removeEventListener(ev, onFirst));
     };
     events.forEach((ev) => window.addEventListener(ev, onFirst, { passive: true }));
-    return () => events.forEach((ev) => window.removeEventListener(ev, onFirst));
+    return () => {
+      clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, onFirst));
+    };
   }, []);
 
   useEffect(() => {
@@ -94,7 +102,8 @@ export default function PwaManager() {
     if (await copyText(window.location.href)) toast.success(t("copied"));
   };
 
-  const visible = interacted ? mode : null;
+  // The iPhone steps cover half the screen: only on the home page, never over a prayer or a chapter.
+  const visible = interacted && (mode !== "ios" || pathname === "/") ? mode : null;
   const notSafari = platform?.iosBrowser && platform.iosBrowser !== "safari";
 
   return (

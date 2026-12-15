@@ -93,7 +93,7 @@ export default function CopticCalendarPage() {
     <div className="min-h-screen bg-[#FAF9F5] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 pb-8">
       {/* Header */}
       <header className="border-b border-[#EBE9E0] dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-6xl mx-auto px-4 py-2 flex items-center justify-between">
+        <div className="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-4">
             <BackButton />
             <div>
@@ -107,8 +107,8 @@ export default function CopticCalendarPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="bg-stone-100 dark:bg-neutral-800 p-4 rounded-xl flex items-center gap-4 border border-stone-200 dark:border-neutral-700">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-stone-100 dark:bg-neutral-800 p-2 sm:p-4 rounded-xl flex flex-wrap items-center gap-2 sm:gap-4 border border-stone-200 dark:border-neutral-700">
               <button
                 onClick={() => setViewMode("monthly")}
                 className={cn(
@@ -139,7 +139,7 @@ export default function CopticCalendarPage() {
       <div data-page-main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
         {/* Quick Year Selector Bar */}
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-8 scrollbar-none">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {YEARS.map((yr) => (
               <button
                 key={yr}
@@ -182,10 +182,11 @@ export default function CopticCalendarPage() {
                 <Button
                   variant="outline"
                   onClick={handlePrevMonth}
-                  className="rounded-xl border-stone-200 dark:border-neutral-700"
+                  aria-label={tx("previousMonth")}
+                  className="min-h-11 min-w-11 shrink-0 rounded-xl border-stone-200 dark:border-neutral-700"
                 >
-                  <ChevronRight className="ltr:rotate-180 w-16 h-16 me-4" />
-                  {tx("previousMonth")}
+                  <ChevronRight className="ltr:rotate-180 w-16 h-16 sm:me-4" />
+                  <span className="hidden sm:inline">{tx("previousMonth")}</span>
                 </Button>
 
                 <div className="text-center">
@@ -200,10 +201,11 @@ export default function CopticCalendarPage() {
                 <Button
                   variant="outline"
                   onClick={handleNextMonth}
-                  className="rounded-xl border-stone-200 dark:border-neutral-700"
+                  aria-label={tx("nextMonth")}
+                  className="min-h-11 min-w-11 shrink-0 rounded-xl border-stone-200 dark:border-neutral-700"
                 >
-                  {tx("nextMonth")}
-                  <ChevronLeft className="ltr:rotate-180 w-16 h-16 ms-4" />
+                  <span className="hidden sm:inline">{tx("nextMonth")}</span>
+                  <ChevronLeft className="ltr:rotate-180 w-16 h-16 sm:ms-4" />
                 </Button>
               </CardContent>
             </Card>
@@ -215,7 +217,14 @@ export default function CopticCalendarPage() {
                 return (
                   <div
                     key={day.dateStr}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setActiveDay(day)}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      setActiveDay(day);
+                    }}
                     className={cn(
                       "p-2 rounded-2xl border transition cursor-pointer flex flex-col justify-between min-h-[140px]",
                       isToday

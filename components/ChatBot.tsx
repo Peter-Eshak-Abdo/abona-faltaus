@@ -396,9 +396,9 @@ export default function ChatBot() {
           </SheetHeader>
           <ScrollArea className="flex-1">
             {convs.map((c) => (
-              <div key={c.id} onClick={() => handleSelect(c.id)} className={cn("p-4 border-b cursor-pointer text-right text-sm hover:bg-gray-50 transition-colors", convId === c.id && "bg-amber-100")}>
+              <button type="button" key={c.id} onClick={() => handleSelect(c.id)} aria-current={convId === c.id ? "true" : undefined} className={cn("block w-full p-4 border-b cursor-pointer text-start text-sm hover:bg-gray-50 transition-colors", convId === c.id && "bg-amber-100")}>
                 {c.title}
-              </div>
+              </button>
             ))}
           </ScrollArea>
         </SheetContent>

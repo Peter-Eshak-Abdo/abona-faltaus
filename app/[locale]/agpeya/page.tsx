@@ -194,7 +194,7 @@ export default function AgpeyaPage() {
             : "bg-white/80 dark:bg-zinc-900/80 border-stone-200 dark:border-zinc-800 shadow-xs"
         )}
       >
-        <div className="max-w-8xl mx-auto flex items-center justify-between gap-2">
+        <div className="max-w-8xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BackButton
               className="p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-zinc-800 text-stone-500 transition flex items-center justify-center"
@@ -226,7 +226,7 @@ export default function AgpeyaPage() {
                 toast(prayerMode ? t('prayerModeOff') : t('prayerModeOn'));
               }}
               className={cn(
-                "rounded-xl text-xs font-bold w-36",
+                "min-h-11 min-w-11 rounded-xl text-xs font-bold md:w-36",
                 prayerMode
                   ? "bg-amber-600 hover:bg-amber-700 text-white"
                   : "border-amber-600/40 text-amber-800 dark:text-amber-400 hover:bg-amber-500/10"
@@ -464,7 +464,7 @@ export default function AgpeyaPage() {
                 toggleSpeech(fullPrayerText);
               }}
               aria-label={isReadingSpeech ? tx("stopAudio") : tx("readAloud")}
-              className="rounded-xl text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 py-2 w-48"
+              className="rounded-xl text-xs font-bold text-amber-700 dark:text-amber-400 hover:bg-amber-500/10 min-h-11 min-w-11 py-2 sm:w-48"
             >
               {isReadingSpeech ? <VolumeX size={14} /> : <Volume2 size={14} />}
               <span className="hidden sm:inline">
@@ -490,7 +490,7 @@ export default function AgpeyaPage() {
                 toast.success(tx("theWholeHourIsMarkedAs"));
               }}
               aria-label={tx("markHourAsPrayed")}
-              className="rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 py-2 w-36"
+              className="rounded-xl text-xs font-bold text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-zinc-800 min-h-11 min-w-11 py-2 sm:w-36"
             >
               <CheckCircle2 size={14} />
               <span className="hidden sm:inline">{tx("markHourAsPrayed")}</span>
@@ -501,7 +501,7 @@ export default function AgpeyaPage() {
         {/* 1. INTRODUCTION (مقدمة الصلاة، صلاة الشكر، المزمور الخمسون) */}
         {(currentSectionTab === "all" || currentSectionTab === "intro") && (
           <section className="space-y-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <Sparkles size={18} />
                 {tx("introductionToEveryHour")}
@@ -530,7 +530,7 @@ export default function AgpeyaPage() {
                     : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                 )}
               >
-                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                   <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-amber-700 dark:text-amber-400">
                     {intro.title}
                   </CardTitle>
@@ -576,7 +576,7 @@ export default function AgpeyaPage() {
         {/* 2. PSALMS (المزامير) */}
         {(currentSectionTab === "all" || currentSectionTab === "intro") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <div className="flex items-center gap-2">
                 <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                   <BookOpen size={18} />
@@ -603,7 +603,7 @@ export default function AgpeyaPage() {
                         : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                     )}
                   >
-                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <Badge
                           variant="outline"
@@ -679,7 +679,7 @@ export default function AgpeyaPage() {
         {/* 3. GOSPEL (الإنجيل المقدس) */}
         {(currentSectionTab === "all" || currentSectionTab === "gospel") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <Flame size={18} />
                 {tx("holyGospelReading")}
@@ -707,7 +707,7 @@ export default function AgpeyaPage() {
               )}
             >
               <div className="absolute top-0 right-0 bottom-0 w-2 bg-amber-600" />
-              <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+              <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
                   <Badge className="bg-amber-700 text-white text-[11px] mb-4">
                     <ArLabel>{currentHour.gospel.reference}</ArLabel>
@@ -762,7 +762,7 @@ export default function AgpeyaPage() {
         {/* 4. LITANIES & TROPARIA (القطع والطلبات) */}
         {(currentSectionTab === "all" || currentSectionTab === "litanies") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <Sparkles size={18} />
                 {tx("litaniesAndPraisesOfTheHour")}
@@ -786,7 +786,7 @@ export default function AgpeyaPage() {
                         : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                     )}
                   >
-                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                    <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                       <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-amber-700 dark:text-amber-400">
                         {lit.title}
                       </CardTitle>
@@ -843,7 +843,7 @@ export default function AgpeyaPage() {
         {/* 5. CONCLUSION (كيريياليسون والختام والبركة) */}
         {(currentSectionTab === "all" || currentSectionTab === "conclusion") && (
           <section className="space-y-4 pt-2">
-            <div className="flex items-center justify-between border-b pb-2 border-amber-600/20">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-amber-600/20">
               <h2 className="text-lg font-bold text-amber-800 dark:text-amber-400 flex items-center gap-2">
                 <CheckCircle2 size={18} />
                 {tx("absolutionAndConclusion")}
@@ -872,7 +872,7 @@ export default function AgpeyaPage() {
                     : "bg-white dark:bg-zinc-900 border-stone-200 dark:border-zinc-800"
                 )}
               >
-                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row items-center justify-between">
+                <CardHeader className="py-2 px-4 border-b border-stone-100 dark:border-zinc-800/80 flex flex-row flex-wrap items-center justify-between gap-2">
                   <CardTitle lang="ar" dir="rtl" className="text-base font-bold text-amber-700 dark:text-amber-400">
                     {item.title}
                   </CardTitle>
@@ -916,7 +916,7 @@ export default function AgpeyaPage() {
         )}
 
         {/* Bottom Navigation Buttons to next/prev canonical hours */}
-        <section className="flex items-center pt-4 border-t justify-evenly gap-20 border-stone-200 dark:border-zinc-800">
+        <section className="flex items-center pt-4 border-t justify-between gap-2 sm:justify-evenly border-stone-200 dark:border-zinc-800">
           {(() => {
             const currentIndex = AGPEYA_HOURS.findIndex((h) => h.id === currentHour.id);
             const prevHour = currentIndex > 0 ? AGPEYA_HOURS[currentIndex - 1] : null;
@@ -932,7 +932,7 @@ export default function AgpeyaPage() {
                       setSelectedHourId(prevHour.id);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="rounded-2xl text-xs font-bold  w-40"
+                    className="h-auto min-h-11 w-40 max-w-[48%] shrink whitespace-normal rounded-2xl text-xs font-bold"
                   >
                     <ChevronRight size={16} className="ltr:rotate-180" />
                     <span>{locale === "ar" ? prevHour.nameAr : prevHour.nameEn}</span>
@@ -948,7 +948,7 @@ export default function AgpeyaPage() {
                       setSelectedHourId(nextHour.id);
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
-                    className="rounded-2xl text-xs font-bold w-40"
+                    className="h-auto min-h-11 w-40 max-w-[48%] shrink whitespace-normal rounded-2xl text-xs font-bold"
                   >
                     <span>{locale === "ar" ? nextHour.nameAr : nextHour.nameEn}</span>
                     <ChevronLeft size={16} className="ltr:rotate-180" />

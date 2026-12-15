@@ -45,16 +45,30 @@ const results = [];
 let context;
 let page;
 let problems = [];
+// WebKit's own wording for things that are not faults of the page: requests cancelled by a navigation (link
+// prefetches, the worker file) and a note about cross-origin isolation, which the app does not use.
+const WEBKIT_NOTES = /due to access control checks|not cross-origin isolated|Load failed http\S+worker-\w+\.js/;
 /** Failures a story causes on purpose (offline, mocked errors). */
 let expected = /$^/;
+let swAllowed = false;
+let signedIn = false;
+// WebKit for Windows has no player for blob: audio (Safari has); there only requests and controls are checked.
+const canPlayBlobs = !(isWebkit && process.platform === "win32");
 
 function watch(p) {
-  p.on("pageerror", (e) => problems.push(`pageerror: ${e.message}`));
+  p.on("pageerror", (e) => {
+    // With workers blocked, register() resolves to undefined, which the workbox client does not expect.
+    if (/(reading 'waiting'|fn\.waiting)/.test(e.message) && !swAllowed) return;
+    problems.push(`pageerror: ${e.message}`);
+  });
   p.on("console", (m) => {
     if (!["error", "warning"].includes(m.type())) return;
     const where = m.location().url || "";
     if (/onesignal/i.test(where + m.text())) return; // blocked below: the SDK cannot run on localhost
     if (/registration blocked by Playwright/.test(m.text())) return; // this suite's own setting
+    if (/"interactive-widget" not recognized/.test(m.text())) return; // Safari names a viewport key only Chrome uses
+    // Next preloads the CSS of links it prefetches; Chrome reports it when the link is not followed within seconds.
+    if (/was preloaded using link preload but not used/.test(m.text())) return;
     problems.push(`console.${m.type()}: ${m.text()} ${where}`);
   });
   p.on("response", (r) => {
@@ -74,12 +88,18 @@ const USER = {
 
 async function newContext(extra = {}) {
   if (context) await context.close();
+  swAllowed = extra.serviceWorkers === "allow";
+  signedIn = false;
   context = await browser.newContext({ ...DEVICE, locale: "ar-EG", serviceWorkers: "block", ...extra });
   await context.route(/supabase\.co\/(rest|auth)\//, (route) => {
     const req = route.request();
     if (/\/auth\/v1\/user/.test(req.url())) return route.fulfill({ json: USER });
-    if (["GET", "HEAD", "OPTIONS"].includes(req.method())) return route.continue();
+    if (req.method() === "OPTIONS") return route.continue();
     const single = /object\+json/.test(req.headers().accept || "");
+    if (["GET", "HEAD"].includes(req.method())) {
+      // The test account exists only in the mock, so its reads are answered here too.
+      return signedIn ? route.fulfill({ json: single ? null : [] }) : route.continue();
+    }
     return route.fulfill({ status: 201, json: single ? { id: "conv-1" } : [{ id: "conv-1" }] });
   });
   await context.route(/onesignal\.com/, (r) => r.abort());
@@ -100,10 +120,12 @@ const until = async (fn, msg, ms = 10000) => {
     await new Promise((r) => setTimeout(r, 100));
   }
 };
-const button = (name, scope = page) => scope.getByRole("button", { name }).first();
+/** First button whose name is `name` (exact text, or a pattern). */
+const button = (name, scope = page) => scope.getByRole("button", { name, exact: true }).first();
 
 /** A session only the mocked server accepts (its token ends in ".e2e"). */
 async function signIn() {
+  signedIn = true;
   const ref = /https:\/\/([^.]+)\./.exec(process.env.NEXT_PUBLIC_SUPABASE_URL || "")?.[1];
   expect(ref, "NEXT_PUBLIC_SUPABASE_URL is needed for the signed-in stories");
   const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -123,7 +145,7 @@ async function story(id, title, fn, { only, ...extra } = {}) {
   try {
     await newContext(extra);
     await fn();
-    const bad = problems.filter((p) => !expected.test(p));
+    const bad = problems.filter((p) => !expected.test(p) && !(isWebkit && WEBKIT_NOTES.test(p)));
     expect(bad.length === 0, `${bad.length} console/network problem(s): ${bad[0]}`);
   } catch (err) {
     row.pass = false;
@@ -149,7 +171,7 @@ const arabicUi = () =>
 
 /** A silent 20 s <audio> on the page: it takes part like a hymn does. */
 const playHymn = () =>
-  run(async () => {
+  run(async (blobAudio) => {
     let a = document.getElementById("e2e-hymn");
     if (!a) {
       const rate = 8000;
@@ -172,11 +194,12 @@ const playHymn = () =>
       new Uint8Array(buf, 44).fill(128);
       a = document.createElement("audio");
       a.id = "e2e-hymn";
-      a.src = URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+      a.src = blobAudio ? URL.createObjectURL(new Blob([buf], { type: "audio/wav" })) : "/exam/success.mp3";
+      a.loop = true;
       document.body.append(a);
     }
     await a.play();
-  });
+  }, canPlayBlobs);
 const tts = () => page.locator("[data-tts-controls]").first();
 
 // ── languages ────────────────────────────────────────────────────────────────────────────────────
@@ -231,6 +254,11 @@ async function readAloud() {
   await button(ar.Audio.listen, tts()).click();
   const res = await answered;
   expect(res.status() === 200 && /audio\/mpeg/.test(res.headers()["content-type"] || ""), `/api/tts answered ${res.status()}`);
+  if (!canPlayBlobs) {
+    console.log("     (no blob: audio in WebKit for Windows: checking the request and the error state, not the sound)");
+    await tts().getByText(ar.Audio.errorServer).waitFor();
+    return button(ar.Audio.retry, tts()).waitFor();
+  }
   await until(async () => (await button(ar.Audio.pause, tts()).getAttribute("aria-pressed", { timeout: 500 })) === "true", "audio did not start", 20000);
   expect((await tts().getByRole("progressbar").count()) === 1, "no progress bar");
   await tts().getByLabel(ar.Audio.speed).first().selectOption("0.75");
@@ -248,6 +276,7 @@ await story("US-31", "One sound at a time: read-aloud and a hymn pause each othe
   await playHymn();
   await button(ar.Audio.listen, tts()).click();
   await until(() => run(() => document.getElementById("e2e-hymn").paused), "the hymn kept playing under the voice", 20000);
+  if (!canPlayBlobs) return;
   await until(async () => (await button(ar.Audio.pause, tts()).getAttribute("aria-pressed", { timeout: 500 })) === "true", "the voice did not start", 30000);
   await playHymn();
   await button(ar.Audio.resume, tts()).waitFor({ timeout: 5000 });
@@ -468,7 +497,7 @@ await story("US-43", "Connection drops on submit: the text stays, survives a rel
   await page.reload({ waitUntil: "load" });
   await until(async () => (await box.inputValue()) === words, "draft not restored");
   await page.locator('button[title="9 / 10"]').click();
-  await page.locator("form button[type=submit]").click();
+  await button(/إرسال التقييم/).click();
   const retry = button(ar.Resilience.retry);
   await retry.waitFor();
   expect((await box.inputValue()) === words, "text lost after the failure");
@@ -492,13 +521,13 @@ await story("US-44", "A setting changed in one tab applies in the other", async 
 // ── layout ───────────────────────────────────────────────────────────────────────────────────────
 await story("US-45", "Rotation, 200% zoom and swiping slides: nothing cut off, place kept", async () => {
   const wide = [];
-  for (const path of ["/", "/bible", "/liturgies", "/agpeya", "/daily-verse", "/exam", "/settings", "/readings"]) {
+  for (const path of ["/", "/bible", "/liturgies", "/agpeya", "/daily-verse", "/exam", "/settings", "/readings", "/calendar", "/preparation", "/slides", "/class-coordinator"]) {
     await page.setViewportSize({ width: 844, height: 390 });
     await go(path);
     for (const size of [{ width: 844, height: 390 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await page.setViewportSize(size); // 320 px is a 640 px window at 200% zoom
       await page.waitForTimeout(400);
-      const over = await run(() => document.documentElement.scrollWidth - window.innerWidth);
+      const over = await run(() => document.documentElement.scrollWidth) - size.width; // innerWidth grows with the overflow on phones
       if (over > 2) wide.push(`${path} at ${size.width}px by ${over}px`);
     }
   }

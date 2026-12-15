@@ -259,7 +259,7 @@ export default function ClassCoordinatorPage() {
     <div className="min-h-screen bg-[#FAF9F5] dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 pb-80 print:bg-white print:text-black">
       {/* Header */}
       <header className="border-b border-[#EBE9E0] dark:border-neutral-800 bg-white/85 dark:bg-neutral-900/85 backdrop-blur-md sticky top-0 z-30 print:hidden">
-        <div className="max-w-7xl mx-auto px-4 py-2 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <BackButton />
             <div>
@@ -273,8 +273,8 @@ export default function ClassCoordinatorPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <div className="bg-stone-100 dark:bg-neutral-800 p-4 rounded-xl flex items-center gap-4 border border-stone-200 dark:border-neutral-700">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="bg-stone-100 dark:bg-neutral-800 p-2 sm:p-4 rounded-xl flex flex-wrap items-center gap-2 sm:gap-4 border border-stone-200 dark:border-neutral-700">
               <button
                 onClick={() => setActiveTab("schedule")}
                 className={cn(
