@@ -62,8 +62,8 @@ describe("GET /api/github/latest-commit", () => {
   });
 
   it("no client code calls api.github.com directly", () => {
-    const home = fs.readFileSync(path.join(__dirname, "..", "..", "components", "home", "HomeClient.tsx"), "utf8");
-    expect(home).not.toContain("api.github.com");
-    expect(home).toContain("/api/github/latest-commit");
+    const client = fs.readFileSync(path.join(__dirname, "..", "..", "components", "info", "LastUpdate.tsx"), "utf8");
+    expect(client).not.toContain("api.github.com");
+    expect(client).toContain("/api/github/latest-commit");
   });
 });

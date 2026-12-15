@@ -339,7 +339,7 @@ await story("US-34", "Two open tabs share one worker and still get one notificat
 }, PUSH);
 
 // ── accessibility and comfort ────────────────────────────────────────────────────────────────────
-await story("US-35", "Skip link, and no WCAG 2.1 AA violations found by axe on 15 pages (12 of them in dark mode too)", async () => {
+await story("US-35", "Skip link, and no WCAG 2.1 AA violations found by axe on 20 pages (17 of them in dark mode too)", async () => {
   await go("/");
   if (ENGINE === "desktop") {
     await page.keyboard.press("Tab");
@@ -348,8 +348,8 @@ await story("US-35", "Skip link, and no WCAG 2.1 AA violations found by axe on 1
     await until(() => run(() => location.hash === "#main-content"), "skip link did not reach the content");
   }
   const failures = [];
-  const pages = ["/", "/bible", "/daily-verse", "/settings", "/agpeya", "/readings", "/liturgies", "/exam", "/chat", "/review", "/auth/signin", "/slides", "/en", "/en/bible", "/cop"];
-  const runs = [...pages.map((p) => [p, "light"]), ...pages.slice(0, 12).map((p) => [p, "dark"])];
+  const pages = ["/", "/bible", "/daily-verse", "/settings", "/agpeya", "/readings", "/liturgies", "/exam", "/chat", "/review", "/auth/signin", "/slides", "/icon-generator", "/about", "/accessibility", "/privacy", "/terms", "/en", "/en/bible", "/cop"];
+  const runs = [...pages.map((p) => [p, "light"]), ...pages.slice(0, 17).map((p) => [p, "dark"])];
   for (const [path, scheme] of runs) {
     await page.evaluate((v) => localStorage.setItem("theme", v), scheme);
     await go(path);
@@ -667,13 +667,16 @@ await story("EC-22", "Back and Forward inside an exam: same choices, same questi
   await until(async () => (await shown()) === second, "not the same question after a reload");
 });
 await story("US-50", "Changing the language keeps the page and its parameters", async () => {
-  const switcher = () => page.locator("select").filter({ has: page.locator('option[value="cop"]') }).first();
+  const choose = async (code) => {
+    await page.locator("[data-site-menu]").first().click();
+    await page.locator("select").filter({ has: page.locator('option[value="cop"]') }).first().selectOption(code);
+  };
   await go("/exam/individual-questions?level=2");
-  await switcher().selectOption("en");
+  await choose("en");
   await page.waitForURL((u) => u.pathname === "/en/exam/individual-questions" && u.searchParams.get("level") === "2", { timeout: 15000 });
   await until(() => run(() => document.documentElement.lang === "en" && document.documentElement.dir === "ltr"), "lang/dir not updated");
   await go("/en/settings");
-  await switcher().selectOption("ar");
+  await choose("ar");
   await page.waitForURL((u) => u.pathname === "/settings", { timeout: 15000 });
   await until(() => run(() => document.documentElement.lang === "ar" && document.documentElement.dir === "rtl"), "lang/dir not updated");
 });

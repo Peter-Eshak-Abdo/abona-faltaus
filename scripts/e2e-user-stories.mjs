@@ -79,12 +79,12 @@ await story("US-01", "Home loads with today's liturgical season badge", async ()
 
 await story("US-02", "Choose a liturgical theme in settings; it survives a reload", async () => {
   await go("/settings");
-  await page.locator("#settings-liturgical-theme").selectOption("good_friday");
+  await page.locator('input[name="liturgical-theme"][value="good_friday"]').check({ force: true });
   await page.waitForTimeout(300);
   expect((await page.evaluate(() => document.documentElement.dataset.liturgical)) === "good_friday", "theme not applied");
   await page.reload({ waitUntil: "load" });
   expect((await page.evaluate(() => document.documentElement.dataset.liturgical)) === "good_friday", "theme lost after reload (boot script)");
-  await page.locator("#settings-liturgical-theme").selectOption("auto");
+  await page.locator('input[name="liturgical-theme"][value="auto"]').check({ force: true });
 });
 
 await story("US-03", "Bible: Isaiah 53 is Isaiah (book labels fixed)", async () => {
@@ -213,7 +213,7 @@ await story("US-21", "Unknown page: 404 with a heading and a way home", async ()
 
 await story("US-22", "Settings: dark mode applies and persists", async () => {
   await go("/settings");
-  await page.locator("#settings-theme").selectOption("dark");
+  await page.getByRole("button", { name: "داكن", exact: true }).or(page.getByRole("radio", { name: "داكن", exact: true })).or(page.getByRole("tab", { name: "داكن", exact: true })).first().click();
   await page.reload({ waitUntil: "load" });
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => document.documentElement.classList.contains("dark")), "dark not persisted");

@@ -45,7 +45,8 @@ describe("route metadata", () => {
   });
 
   it("hidden <h1> only for routes flagged srH1", () => {
-    expect(routeHiddenH1("/bible", "ar")).toBe("الكتاب المقدس — قراءة وبحث");
+    expect(routeHiddenH1("/bible/day/[code]", "ar")).toBeTruthy();
+    expect(routeHiddenH1("/bible", "ar")).toBeNull(); // its header has a visible one
     expect(routeHiddenH1("/about", "ar")).toBeNull();
   });
 });

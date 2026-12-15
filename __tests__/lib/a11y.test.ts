@@ -152,8 +152,10 @@ describe("reading comfort toolbar", () => {
   });
 
   it("is mounted on the Mass, Tasbeha, Agpeya and Bible readers", () => {
-    for (const page of ["liturgies", "tasbeha", "agpeya", "bible"]) {
-      expect({ page, mounted: read(`app/[locale]/${page}/page.tsx`).includes("<ReadingComfortToolbar />") }).toEqual({ page, mounted: true });
+    // The Mass and the Tasbeha share one reader.
+    for (const page of ["liturgies", "tasbeha"]) expect(read(`app/[locale]/${page}/page.tsx`)).toContain("<LiturgyReader");
+    for (const file of ["components/liturgy-reader/LiturgyReader.tsx", "app/[locale]/agpeya/page.tsx", "app/[locale]/bible/page.tsx", "app/[locale]/readings/page.tsx", "app/[locale]/synaxarium/page.tsx"]) {
+      expect({ file, mounted: read(file).includes("<ReadingComfortToolbar") }).toEqual({ file, mounted: true });
     }
   });
 });
@@ -162,25 +164,23 @@ describe("site-wide a11y guards", () => {
   const layout = read("app/[locale]/layout.tsx");
   const css = read("app/globals.css");
 
-  it("renders a skip link to the single focusable <main> and a footer landmark", () => {
+  it("renders a skip link to the single focusable <main> and no bottom bar", () => {
     expect(layout).toMatch(/<a href="#main-content" className="skip-link">/);
-    expect(layout).toContain("<SiteFooter");
     expect(read("components/ClientLayoutAnimation.tsx")).toMatch(/id="main-content"\s+tabIndex=\{-1\}/);
-    expect(read("components/a11y/SiteFooter.tsx")).toMatch(/<footer[\s\S]*<nav aria-label=/);
+    // The links that were in the old bottom bar are in the menu of every page header.
+    expect(layout).not.toContain("SiteFooter");
+    expect(read("components/shell/PageHeader.tsx")).toContain("<SiteMenu");
   });
 
   it("styles keyboard focus and honours reduced motion (CSS and framer-motion)", () => {
     expect(css).toContain(":focus-visible");
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
-    expect(read("app/providers.tsx")).toContain('<MotionConfig reducedMotion="user">');
+    expect(read("app/providers.tsx")).toContain('<MotionConfig reducedMotion={motion ? "always" : "user"}>');
   });
 
   it("gives every custom overlay dialog semantics, a focus trap and Escape", () => {
     const files = [
-      "components/bible/BibleSearch.tsx",
-      "components/bible/DayModal.tsx",
-      "components/bible/VerseTranslationModal.tsx",
-      "components/icon-generator/IconGalleryModal.tsx",
+      "components/shell/Modal.tsx",
       "components/navigation/GlobalSearchModal.tsx",
       "components/quiz/CreateQuizDialog.tsx",
       "components/quiz/QuizCard.tsx",
@@ -202,9 +202,14 @@ describe("site-wide a11y guards", () => {
     }
   });
 
+  it("the Bible and icon dialogs use the shared modal", () => {
+    for (const f of ["components/bible/BibleSearch.tsx", "components/bible/DayModal.tsx", "components/bible/VerseTranslationModal.tsx", "components/icon-generator/IconDetails.tsx"])
+      expect({ f, shared: /<(Modal|SheetContent|DialogContent)\b/.test(read(f)) }).toEqual({ f, shared: true });
+  });
+
   it("announces quiz verdicts, chat streaming and connectivity changes", () => {
     expect(read("app/[locale]/exam/individual-questions/exam-individual/page.tsx")).toMatch(/role="status" aria-live="polite"/);
-    expect(read("components/ChatBot.tsx")).toMatch(/role="log"\s+aria-live="polite"/);
+    expect(read("components/ChatBot.tsx")).toMatch(/role="log"[^>]*\saria-live="polite"/);
     expect(read("components/OfflineNotification.tsx")).toContain('role="status"');
   });
 

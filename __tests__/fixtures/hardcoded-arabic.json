@@ -9,12 +9,12 @@
   "app/[locale]/layout.tsx": 17,
   "app/[locale]/tranim/KyamaPlayer.tsx": 18,
   "app/[locale]/tranim/MeladPlayer.tsx": 18,
-  "components/bible/BibleSearch.tsx": 3,
-  "components/EagleLoader.tsx": 6,
+  "components/bible/BibleSearch.tsx": 4,
   "components/home/MysteriousExperience.tsx": 3,
-  "components/home/Widgets.tsx": 1,
   "components/navigation/GlobalSearchModal.tsx": 76,
   "components/PrayerViewer.tsx": 16,
   "components/quiz/CreateQuizDialog.tsx": 7,
-  "components/SearchBar.tsx": 1
+  "components/SearchBar.tsx": 1,
+  "components/settings/AudioSettings.tsx": 1,
+  "components/settings/ReadingPreferences.tsx": 3
 }
