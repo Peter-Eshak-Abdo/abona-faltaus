@@ -1,10 +1,11 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
+import { Link } from "@/i18n/navigation";
 import { speak, stop as stopTts } from "@/lib/audio/tts-player";
 import { useTts } from "@/lib/audio/use-tts";
 
 import React, { useState, useEffect, useEffectEvent, useMemo } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import {
   Flame,
@@ -53,6 +54,7 @@ interface SynaxariumStory {
 }
 
 export default function SynaxariumPage() {
+  const tx = useTranslations("SynaxariumUi");
   const t = useTranslations("Synaxarium");
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
@@ -94,12 +96,12 @@ export default function SynaxariumPage() {
   const audioLoadingId = ttsActive && tts.status === "loading" ? ttsActive : null;
   const ttsFailed = ttsActive !== null && tts.status === "error";
   useEffect(() => {
-    if (ttsFailed) toast.error("تعذر تشغيل الصوت حالياً");
-  }, [ttsFailed]);
+    if (ttsFailed) toast.error(tx("audioIsNotAvailableRightNow"));
+  }, [ttsFailed, tx]);
 
   // Selected story for expanded reading modal / detail view
   const [activeModalStory, setActiveModalStory] = useState<SynaxariumStory | null>(null);
-  const storyDialogRef = useModalA11y(() => setActiveModalStory(null), "قصة من السنكسار");
+  const storyDialogRef = useModalA11y(() => setActiveModalStory(null), tx("aSynaxariumStory"));
 
   useEffect(() => {
     const savedSize = localStorage.getItem("synaxarium-font-size");
@@ -126,9 +128,9 @@ export default function SynaxariumPage() {
       const updated = { ...prev, [id]: !prev[id] };
       localStorage.setItem("synaxarium-bookmarks", JSON.stringify(updated));
       if (updated[id]) {
-        toast.success(`تم حفظ "${title}" في المفضلة`);
+        toast.success(tx("savedTitle", { title }));
       } else {
-        toast.info(`تمت الإزالة من المفضلة`);
+        toast.info(tx("removed"));
       }
       return updated;
     });
@@ -142,7 +144,7 @@ export default function SynaxariumPage() {
       return;
     }
     if (!text?.trim()) {
-      toast.error("لا يوجد نص متاح للقراءة الصوتية");
+      toast.error(tx("thereIsNoTextToRead"));
       return;
     }
     speak(text, { key: `synax:${id}` });
@@ -266,7 +268,7 @@ export default function SynaxariumPage() {
               <div className="flex items-center gap-2">
                 <h1 className="text-lg font-bold text-amber-950 dark:text-amber-400">{t("title")}</h1>
                 <Badge variant="outline" className="text-amber-800 border-amber-700/30 dark:text-amber-300 text-xs font-semibold px-2">
-                  {locale === "en" ? todayCoptic.formattedEn : todayCoptic.formattedAr}
+                  {locale === "ar" ? todayCoptic.formattedAr : todayCoptic.formattedEn}
                 </Badge>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -274,7 +276,7 @@ export default function SynaxariumPage() {
                   {t("subtitle")}
                 </p>
                 <Badge variant="outline" className="bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/60 text-[10px] font-bold">
-                  إصدار دير السريان العامر الكامل
+                  {tx("completeEditionOfTheSyrianMonastery")}
                 </Badge>
               </div>
             </div>
@@ -349,7 +351,7 @@ export default function SynaxariumPage() {
                 type="submit"
                 className="bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold px-4 h-8"
               >
-                بحث
+                {tx("search")}
               </Button>
             </form>
 
@@ -358,7 +360,7 @@ export default function SynaxariumPage() {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-stone-600 dark:text-zinc-400">{t("copticMonths")}</span>
                 <span className="text-[11px] font-semibold text-amber-800 dark:text-amber-400">
-                  {locale === "en" ? currentMonthMeta.nameEn : locale === "cop" ? currentMonthMeta.nameCop : currentMonthMeta.nameAr}
+                  {locale === "en" ? currentMonthMeta.nameEn : locale === "cop" ? <span lang="cop" dir="ltr">{currentMonthMeta.nameCop}</span> : currentMonthMeta.nameAr}
                 </span>
               </div>
 
@@ -378,7 +380,7 @@ export default function SynaxariumPage() {
                         : "bg-stone-50 dark:bg-zinc-800/60 text-stone-700 dark:text-zinc-300 border-stone-200 dark:border-zinc-700 hover:bg-stone-100"
                     )}
                   >
-                    {locale === "en" ? m.nameEn : locale === "cop" ? m.nameCop : m.nameAr}
+                    {locale === "en" ? m.nameEn : locale === "cop" ? <span lang="cop" dir="ltr">{m.nameCop}</span> : m.nameAr}
                   </button>
                 ))}
               </div>
@@ -389,7 +391,7 @@ export default function SynaxariumPage() {
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="text-[11px] font-bold text-stone-600 dark:text-zinc-400">
-                    {t("copticDays", { month: locale === "en" ? currentMonthMeta.nameEn : currentMonthMeta.nameAr })}
+                    {t("copticDays", { month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}
                   </span>
                   <div className="flex items-center gap-1">
                     <button
@@ -397,14 +399,14 @@ export default function SynaxariumPage() {
                       className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-800 rounded text-stone-600 dark:text-zinc-300"
                       title="Previous Day"
                     >
-                      <ChevronRight className="w-10 h-10" />
+                      <ChevronRight className="ltr:rotate-180 w-10 h-10" />
                     </button>
                     <button
                       onClick={handleNextDay}
                       className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-800 rounded text-stone-600 dark:text-zinc-300"
                       title="Next Day"
                     >
-                      <ChevronLeft className="w-10 h-10" />
+                      <ChevronLeft className="ltr:rotate-180 w-10 h-10" />
                     </button>
                   </div>
                 </div>
@@ -479,9 +481,9 @@ export default function SynaxariumPage() {
               {searchQuery ? (
                 <span>{t("searchResults", { query: searchQuery })}</span>
               ) : viewMode === "month" ? (
-                <span>{t("monthCommemorations", { month: locale === "en" ? currentMonthMeta.nameEn : currentMonthMeta.nameAr })}</span>
+                <span>{t("monthCommemorations", { month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}</span>
               ) : (
-                <span>{t("dayCommemorations", { day: selectedDay, month: locale === "en" ? currentMonthMeta.nameEn : currentMonthMeta.nameAr })}</span>
+                <span>{t("dayCommemorations", { day: selectedDay, month: locale === "ar" ? currentMonthMeta.nameAr : currentMonthMeta.nameEn })}</span>
               )}
             </h2>
             <p className="text-xs text-stone-500">{t("foundCount", { count: totalCount })}</p>
@@ -536,7 +538,7 @@ export default function SynaxariumPage() {
                 onClick={fetchStories}
                 className="rounded-xl text-xs font-bold"
               >
-                {t("refresh") || "إعادة المحاولة"}
+                {t("refresh") || tx("tryAgain")}
               </Button>
             </div>
           </div>
@@ -554,11 +556,11 @@ export default function SynaxariumPage() {
               <div className="flex items-center gap-2">
                 <Flame className="w-10 h-10 text-red-500" />
                 <div>
-                  <h3 className="text-sm font-bold text-amber-950 dark:text-amber-300">
+                  <h3 lang="ar" dir="auto" className="text-sm font-bold text-amber-950 dark:text-amber-300">
                     {activeModalStory.titleAr || activeModalStory.titleEn}
                   </h3>
                   <Badge variant="outline" className="text-[10px] text-amber-800 border-amber-700/30">
-                    {activeModalStory.day} {activeModalStory.monthNameAr}
+                    {activeModalStory.day} <ArLabel>{activeModalStory.monthNameAr}</ArLabel>
                   </Badge>
                 </div>
               </div>
@@ -574,6 +576,7 @@ export default function SynaxariumPage() {
               <div
                 className="text-stone-800 dark:text-zinc-200 leading-relaxed font-serif text-justify"
                 style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.9}px` }}
+                lang="ar" dir="auto"
                 dangerouslySetInnerHTML={{ __html: sanitizeHtml(activeModalStory.textAr || activeModalStory.textEn) }}
               />
             </div>
@@ -601,7 +604,7 @@ export default function SynaxariumPage() {
                 onClick={() => setActiveModalStory(null)}
                 className="bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold"
               >
-                {t("categories.all") === "All" ? "Close" : "إغلاق"}
+                {t("categories.all") === "All" ? "Close" : tx("close")}
               </Button>
             </div>
           </div>
@@ -649,11 +652,11 @@ function StoryCard({
           <div className="w-10 h-10 rounded-lg bg-amber-700/10 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0 font-bold text-[10px]">
             {story.day}
           </div>
-          <CardTitle className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-400 truncate">
+          <CardTitle lang="ar" dir="auto" className="text-xs sm:text-sm font-bold text-amber-950 dark:text-amber-400 truncate">
             {story.titleAr || story.titleEn}
           </CardTitle>
           <Badge variant="outline" className="text-[10px] hidden sm:inline-flex border-amber-700/30 text-amber-800 dark:text-amber-300">
-            {story.monthNameAr}
+            <ArLabel>{story.monthNameAr}</ArLabel>
           </Badge>
         </div>
 
@@ -710,6 +713,7 @@ function StoryCard({
             !expanded && "line-clamp-4"
           )}
           style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.8}px` }}
+          lang="ar" dir="auto"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(story.textAr || story.textEn) }}
         />
 

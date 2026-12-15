@@ -18,6 +18,7 @@ import VerseTranslationModal from "@/components/bible/VerseTranslationModal";
 import type { BookObj } from "@/lib/bible-utils";
 
 export default function BibleReaderPage() {
+  const tx = useTranslations("BibleUi");
   const t = useTranslations('Bible');
   const [bibleData, setBibleData] = useState<BookObj[]>([]);
   const [language, setLanguage] = useState<"ar" | "cop">("ar");
@@ -64,7 +65,7 @@ export default function BibleReaderPage() {
     try {
       setIsLoading(true);
       setLoadProgress(0);
-      setLoadingStatus(targetLang === "cop" ? "جاري تحميل الكتاب المقدس بالقبطية..." : t('loadingData'));
+      setLoadingStatus(targetLang === "cop" ? tx("loadingTheCopticBible") : t('loadingData'));
 
       const data = await getSkeleton(targetLang);
       setLoadProgress(100);
@@ -136,7 +137,7 @@ export default function BibleReaderPage() {
         ),
       );
 
-      setLoadingStatus(savedLang === "cop" ? "جاري تحميل الكتاب المقدس بالقبطية..." : t('loadingData'));
+      setLoadingStatus(savedLang === "cop" ? tx("loadingTheCopticBible") : t('loadingData'));
       const data = await getSkeleton(savedLang);
       setLoadProgress(100);
 
@@ -222,10 +223,10 @@ export default function BibleReaderPage() {
   };
 
   if (isLoading) {
-    return <BibleLoading loadingStatus={loadingStatus} loadProgress={loadProgress} tipIndex={tipIndex} tips={["يمكنك الضغط مطولاً على الآية لمشاركتها مع أصدقائك.",
-      "جرب خاصية البحث السريع للوصول لأي آية في ثوانٍ.",
-      "يتم حفظ آخر مكان قرأت فيه تلقائياً لتعود إليه لاحقاً.",
-      "يمكنك إضافة الآيات التي لمست قلبك إلى قائمة المفضلة.",]} />;
+    return <BibleLoading loadingStatus={loadingStatus} loadProgress={loadProgress} tipIndex={tipIndex} tips={[tx("tipShare"),
+      tx("tipSearch"),
+      tx("tipResume"),
+      tx("tipFavourite"),]} />;
   }
 
   if (!bibleData.length) {
@@ -233,18 +234,18 @@ export default function BibleReaderPage() {
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-4">
         <div role="alert" className="max-w-md w-full rounded-2xl border border-border bg-card text-card-foreground p-6 text-center shadow-md">
-          <p className="text-lg font-bold mb-2">تعذّر تحميل الكتاب المقدس الآن</p>
+          <p className="text-lg font-bold mb-2">{tx("theBibleCouldNotBeLoaded")}</p>
           <p className="text-sm text-muted-foreground mb-4">
             {isOnline
-              ? "حدث خطأ أثناء التحميل. حاول مرة أخرى."
-              : "أنت غير متصل، والكتاب المقدس لم يُحفظ على هذا الجهاز بعد. افتحه مرة واحدة وأنت متصل ليعمل بعد ذلك بدون إنترنت."}
+              ? tx("loadingFailedPleaseTryAgain")
+              : tx("youAreOfflineAndTheBible")}
           </p>
           <button
             type="button"
             onClick={() => loadBibleByLanguage(language)}
             className="rounded-full bg-primary text-primary-foreground px-6 py-2 font-bold hover:opacity-90"
           >
-            إعادة المحاولة
+            {tx("tryAgain")}
           </button>
         </div>
       </div>
@@ -277,7 +278,7 @@ export default function BibleReaderPage() {
                 }`}
                 id="reading-canvas"
                 tabIndex={0}
-                aria-label="نص الأصحاح"
+                aria-label={tx("chapterText")}
                 dir={language === "cop" ? "ltr" : "rtl"}
                 style={{ fontSize: `${fontSize}px`, lineHeight: lineHeight || "2.3" }}
               >
@@ -285,17 +286,17 @@ export default function BibleReaderPage() {
                   <div role="status" aria-live="polite" className="flex flex-col items-center justify-center gap-3 py-16 text-base opacity-80">
                     {bookError ? (
                       <>
-                        <p>تعذر تحميل هذا السفر. تأكد من اتصالك بالإنترنت.</p>
+                        <p>{tx("thisBookCouldNotBeLoaded")}</p>
                         <button
                           type="button"
                           onClick={() => setFailedBookKey(null)}
                           className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm"
                         >
-                          إعادة المحاولة
+                          {tx("tryAgain")}
                         </button>
                       </>
                     ) : (
-                      <p>{bookLoading ? "جاري تحميل السفر..." : ""}</p>
+                      <p>{bookLoading ? tx("loadingTheBook") : ""}</p>
                     )}
                   </div>
                 )}

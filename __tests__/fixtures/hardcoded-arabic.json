@@ -1,0 +1,20 @@
+{
+  "app/error.tsx": 6,
+  "app/not-found.tsx": 1,
+  "app/[locale]/3zat/AbDaodLam3yAlslaPlayer.tsx": 12,
+  "app/[locale]/3zat/AbDaodLam3yAltobaPlayer.tsx": 12,
+  "app/[locale]/3zat/BabaShenodyPlayer.tsx": 6,
+  "app/[locale]/exam/exam-settings/exam-groups/page.tsx": 2,
+  "app/[locale]/exam/quiz/test/TestClient.tsx": 28,
+  "app/[locale]/layout.tsx": 17,
+  "app/[locale]/tranim/KyamaPlayer.tsx": 18,
+  "app/[locale]/tranim/MeladPlayer.tsx": 18,
+  "components/bible/BibleSearch.tsx": 3,
+  "components/EagleLoader.tsx": 6,
+  "components/home/MysteriousExperience.tsx": 3,
+  "components/home/Widgets.tsx": 1,
+  "components/navigation/GlobalSearchModal.tsx": 76,
+  "components/PrayerViewer.tsx": 16,
+  "components/quiz/CreateQuizDialog.tsx": 7,
+  "components/SearchBar.tsx": 1
+}

@@ -1,5 +1,6 @@
 // app/auth/signin/page.tsx
 "use client";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import LogoHeader from "@/components/home/LogoHeader";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -13,6 +14,7 @@ import { Mail, Lock, Eye, EyeOff, Loader2 } from "lucide-react";
 import { authCooldownSeconds, clearAuthFailures, cooldownMessage, isAuthRateLimitError, recordAuthFailure } from "@/lib/auth-throttle";
 
 export default function SignInPage() {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -52,11 +54,11 @@ export default function SignInPage() {
         if (isAuthRateLimitError(error) || locked > 0) {
           setError(cooldownMessage(Math.max(locked, isAuthRateLimitError(error) ? 60 : 0)));
         } else if (msg.includes("invalid login credentials")) {
-          setError("البريد الإلكتروني أو كلمة المرور غير صحيحة");
+          setError(t("errors.invalidCredentials"));
         } else if (msg.includes("email not confirmed")) {
-          setError("يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول.");
+          setError(t("errors.confirmEmailFirst"));
         } else {
-          setError("حدث خطأ أثناء تسجيل الدخول، حاول مرة أخرى.");
+          setError(t("errors.signInFailed"));
         }
         setLoading(false);
       } else {
@@ -64,7 +66,7 @@ export default function SignInPage() {
         router.replace("/auth/profile");
       }
     } catch {
-      setError("حدث خطأ غير متوقع، يرجى المحاولة لاحقاً.");
+      setError(t("errors.unexpected"));
       setLoading(false);
     }
   };
@@ -81,13 +83,13 @@ export default function SignInPage() {
         }
       });
     } catch {
-      setError("تعذر الاتصال بخدمة Google");
+      setError(t("errors.google"));
       setGoogleLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen text-stone-800 flex flex-col items-center" dir="rtl">
+    <div className="min-h-screen text-stone-800 flex flex-col items-center">
       <LogoHeader />
       <div className="w-full max-w-md mx-auto my-1 px-2 mt-4 pt-20">
         <Card className="shadow-xl border-amber-900/10 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900">
@@ -95,7 +97,7 @@ export default function SignInPage() {
             <CardTitle className="text-center flex flex-row text-amber-900 dark:text-amber-500 font-bold text-lg">
               <div className="flex flex-row justify-between w-full items-center">
                 <BackButton />
-                <p className="flex-1 text-center font-bold">تسجيل الدخول</p>
+                <p className="flex-1 text-center font-bold">{t("signInTitle")}</p>
                 <div className="w-32" />
               </div>
             </CardTitle>
@@ -110,7 +112,7 @@ export default function SignInPage() {
 
             <form onSubmit={handleEmailSignIn} className="space-y-2">
               <div className="space-y-1">
-                <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">البريد الإلكتروني</Label>
+                <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("email")}</Label>
                 <div className="relative">
                   <Mail className="absolute right-2 top-1/2 transform -translate-y-1/2 text-stone-400 w-8 h-8" />
                   <Input
@@ -126,12 +128,12 @@ export default function SignInPage() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">كلمة المرور</Label>
+                  <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("password")}</Label>
                   <Link
                     href="/auth/forgot-password"
                     className="text-xs text-amber-700 dark:text-amber-500 hover:underline font-semibold"
                   >
-                    نسيت كلمة المرور؟
+                    {t("forgotLink")}
                   </Link>
                 </div>
                 <div className="relative">
@@ -161,13 +163,13 @@ export default function SignInPage() {
                 disabled={loading}
               >
                 {loading && <Loader2 className="w-16 h-16 animate-spin" />}
-                {loading ? "جاري الدخول..." : "دخول"}
+                {loading ? t("signingIn") : t("signInButton")}
               </Button>
             </form>
 
             <div className="relative my-1">
               <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-stone-200 dark:border-zinc-800"></span></div>
-              <div className="relative flex justify-center text-xs"><span className="px-1 bg-white dark:bg-zinc-900 text-stone-500 font-medium">أو</span></div>
+              <div className="relative flex justify-center text-xs"><span className="px-1 bg-white dark:bg-zinc-900 text-stone-500 font-medium">{t("or")}</span></div>
             </div>
 
             <Button
@@ -187,13 +189,13 @@ export default function SignInPage() {
                   <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
                 </svg>
               )}
-              <span>متابعة باستخدام Google</span>
+              <span>{t("continueGoogle")}</span>
             </Button>
 
             <p className="text-center text-lg sm:text-lg text-stone-600 dark:text-zinc-400 font-medium pt-4 border-t border-stone-100 dark:border-zinc-800">
-              ليس لديك حساب؟{" "}
+              {t("noAccount")}{" "}
               <Link href="/auth/signup" className="text-amber-700 shadow-xl dark:text-amber-500 hover:underline font-bold">
-                أنشئ حساب جديد
+                {t("createAccountLink")}
               </Link>
             </p>
           </CardContent>

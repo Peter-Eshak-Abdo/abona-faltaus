@@ -1,6 +1,6 @@
 "use client";
+import { useRouter } from "@/i18n/navigation";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import BackButton from "@/components/navigation/BackButton";
 
 export default function ExamPage() {
+  const tx = useTranslations("ExamUi");
   const t = useTranslations('Exams');
   const router = useRouter();
   const [examCode, setExamCode] = useState("");
@@ -20,7 +21,7 @@ export default function ExamPage() {
     e.preventDefault();
     const cleanCode = examCode.trim();
     if (!cleanCode) {
-      toast.error("يرجى إدخال كود الامتحان");
+      toast.error(tx("pleaseEnterTheExamCode"));
       return;
     }
 
@@ -29,13 +30,13 @@ export default function ExamPage() {
       const { getQuiz } = await import("@/lib/supabase-utils");
       const quiz = await getQuiz(cleanCode);
       if (quiz) {
-        toast.success(`تم العثور على المسابقة: ${quiz.title}`);
+        toast.success(tx("quizFound", { title: quiz.title }));
         router.push(`/exam/quiz/quiz/${quiz.id}/join`);
       } else {
-        toast.error("كود الامتحان غير صحيح أو المسابقة غير موجودة");
+        toast.error(tx("theExamCodeIsWrongOr"));
       }
     } catch {
-      toast.error("تعذر التحقق من كود الامتحان");
+      toast.error(tx("theExamCodeCouldNotBe"));
     } finally {
       setIsVerifyingCode(false);
     }
@@ -49,7 +50,7 @@ export default function ExamPage() {
             <BackButton
               className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 dark:hover:bg-zinc-700 transition inline-flex items-center justify-center text-zinc-700 dark:text-zinc-200"
               iconSize={18}
-              title={t('back') || 'الرجوع للخلف'}
+              title={t('back')}
               fallbackUrl="/"
             />
           </div>
@@ -71,7 +72,7 @@ export default function ExamPage() {
                   <Input
                     value={examCode}
                     onChange={(e) => setExamCode(e.target.value)}
-                    placeholder="أدخل كود الامتحان (مثال: 819203)"
+                    placeholder={tx("enterTheExamCodeEG")}
                     className="pr-10 text-center font-mono font-bold tracking-widest text-base rounded-xl h-11 border-stone-300 dark:border-zinc-700"
                     dir="ltr"
                   />
@@ -85,8 +86,8 @@ export default function ExamPage() {
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
                     <>
-                      <span>دخول الامتحان</span>
-                      <ArrowLeft className="w-4 h-4" />
+                      <span>{tx("enterTheExam")}</span>
+                      <ArrowLeft className="ltr:rotate-180 w-4 h-4" />
                     </>
                   )}
                 </Button>

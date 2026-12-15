@@ -1,8 +1,9 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
+import { useTranslations } from "next-intl";
 
+import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ type Category = {
 };
 
 export default function ExamSettings() {
+  const tx = useTranslations("ExamUi");
   const router = useRouter();
   const { setLoading } = useLoading();
 
@@ -51,7 +53,7 @@ export default function ExamSettings() {
           loaded.reduce((sum: number, cat: Category) => sum + cat.count, 0)
         );
       } catch (err) {
-        console.error("خطأ في تحميل الفئات:", err);
+        console.error("categories failed to load:", err);
       }
     };
 
@@ -98,16 +100,16 @@ export default function ExamSettings() {
                 fallbackUrl="/exam"
                 className="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white transition flex items-center justify-center"
                 iconSize={16}
-                title="رجوع للمسابقات"
+                title={tx("backToQuizzes")}
               />
-              <h2 className="text-lg mb-0 font-bold">إعدادات الامتحان للمجموعات</h2>
+              <h2 className="text-lg mb-0 font-bold">{tx("groupExamSettings")}</h2>
               <div className="w-24" />
             </CardHeader>
 
             <CardContent>
               {/* اختيار الفئات */}
               <div className="mb-16">
-                <h5 className="text-lg mb-12">اختر الفئات:</h5>
+                <h5 className="text-lg mb-12">{tx("chooseCategories")}</h5>
                 <div className="flex flex-wrap gap-8">
                   {categories.map((cat) => (
                     <Button
@@ -116,7 +118,7 @@ export default function ExamSettings() {
                       variant={selectedCategories.includes(cat.name) ? "default" : "outline"}
                       onClick={() => handleCategoryToggle(cat.name)}
                     >
-                      {cat.name} ({cat.count})
+                      <ArLabel>{cat.name}</ArLabel> ({cat.count})
                     </Button>
                   ))}
                 </div>
@@ -125,10 +127,10 @@ export default function ExamSettings() {
               {/* عدد الأسئلة */}
               <div className="mb-16">
                 <label className="block mb-8">
-                  عدد الأسئلة (الحد الأقصى: {selectedMax})
+                  {tx("questionsMax", { max: selectedMax })}
                 </label>
                 <Slider
-                  aria-label="عدد الأسئلة"
+                  aria-label={tx("numberOfQuestions")}
                   min={1}
                   max={selectedMax}
                   value={[questionCount]}
@@ -144,41 +146,41 @@ export default function ExamSettings() {
 
               {/* عدد المجموعات */}
               <div className="mb-16">
-                <label className="block mb-8">عدد المجموعات:</label>
+                <label className="block mb-8">{tx("numberOfGroups")}</label>
                 <Input
                   type="number"
                   min="1"
                   max="30"
                   value={groupCount}
                   onChange={(e) => setGroupCount(Number(e.target.value))}
-                  placeholder="أدخل عدد المجموعات"
+                  placeholder={tx("enterTheNumberOfGroups")}
                 />
               </div>
 
               {/* الوقت لكل مجموعة */}
               <div className="mb-16">
-                <label className="block mb-8">الوقت لكل مجموعة (بالدقائق):</label>
+                <label className="block mb-8">{tx("timePerGroupMinutes")}</label>
                 <Input
                   type="number"
                   min="1"
                   max="120"
                   value={timePerGroup}
                   onChange={(e) => setTimePerGroup(Number(e.target.value))}
-                  placeholder="أدخل الوقت لكل مجموعة"
+                  placeholder={tx("enterTheTimePerGroup")}
                 />
               </div>
 
               {/* الأزرار */}
               <div className="flex justify-between mt-16">
                 <Link href="/exam">
-                  <Button variant="secondary">رجوع</Button>
+                  <Button variant="secondary">{tx("back")}</Button>
                 </Link>
                 <Button
                   onClick={handleStartExam}
                   disabled={selectedCategories.length === 0 || questionCount < 1}
                   variant="default"
                 >
-                  ابدأ الامتحان
+                  {tx("startTheExam")}
                 </Button>
               </div>
             </CardContent>

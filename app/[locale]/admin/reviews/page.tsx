@@ -1,24 +1,19 @@
+import { getLocale, getTranslations } from "next-intl/server";
+import AdminReviewsClient from "@/components/AdminReviewsClient";
+import { redirect } from "@/i18n/navigation";
+import { isAdminUser } from "@/lib/api-helpers";
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from 'next/navigation';
-import AdminReviewsClient from '@/components/AdminReviewsClient';
 
 export default async function AdminPage() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  // isAdminUser also requires a confirmed e-mail: an unconfirmed sign-up with the admin address gets nothing.
+  if (!isAdminUser(user)) redirect({ href: "/", locale: await getLocale() });
 
-  // 1. جلب بيانات المستخدم المسجل حالياً
-  const { data: { user }, error } = await supabase.auth.getUser();
-
-  // 2. تحديد الإيميل الخاص بك كمسؤول
-  const ADMIN_EMAIL = (process.env.NEXT_PUBLIC_GMAIL!).toLowerCase().trim();
-
-  // 3. التحقق: إذا لم يكن مسجل دخول أو الإيميل غير مطابق، اطرده برا الصفحة
-  if (error || !user || user.email?.toLowerCase().trim() !== ADMIN_EMAIL) {
-    redirect('/');
-  }
-
+  const t = await getTranslations("Misc");
   return (
     <div className="container mx-auto p-2">
-      <h1 className="text-2xl font-bold">لوحة تحكم المسؤول</h1>
+      <h1 className="text-2xl font-bold">{t("adminTitle")}</h1>
       <AdminReviewsClient />
     </div>
   );

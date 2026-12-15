@@ -6,9 +6,14 @@ import { Sparkles, MessageSquare } from "lucide-react";
 import IconGeneratorClient from "@/components/icon-generator/IconGeneratorClient";
 import { useTranslations } from "next-intl";
 
+function ChatLoading() {
+  const t = useTranslations("Chat");
+  return <div role="status" className="flex items-center justify-center h-screen text-muted-foreground animate-pulse">{t("loading")}</div>;
+}
+
 const ChatBot = dynamic(() => import('@/components/ChatBot'), {
   ssr: false,
-  loading: () => <div className="flex items-center justify-center h-screen text-muted-foreground animate-pulse">جاري تحميل الشات...</div>
+  loading: () => <ChatLoading />
 });
 
 export default function ChatPage() {
@@ -16,7 +21,7 @@ export default function ChatPage() {
   const [activeTab, setActiveTab] = useState<"chat" | "icons">("chat");
 
   return (
-    <div data-page-main className="h-dvh w-full flex flex-col p-0 md:p-2 bg-neutral-950 text-neutral-100" dir="rtl">
+    <div data-page-main className="h-dvh w-full flex flex-col p-0 md:p-2 bg-neutral-950 text-neutral-100">
       {/* Top Switcher Bar: Chat vs Icon Generator */}
       <div className="bg-neutral-900 border-b border-neutral-800 px-2 py-2 flex items-center justify-between z-20 shrink-0">
         <div className="flex items-center gap-2">

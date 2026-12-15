@@ -6,40 +6,41 @@ import { Link } from '@/i18n/navigation';
 import { FaHome, FaChevronLeft, FaChurch, FaMusic, FaBook, FaFileAlt, FaCog, FaSun, FaPenFancy } from 'react-icons/fa';
 import { useTranslations } from 'next-intl';
 
-const ROUTE_META: Record<string, { labelKey: string; defaultLabel: string; icon?: ElementType }> = {
-  slides: { labelKey: 'slides', defaultLabel: 'صانع العروض', icon: FaFileAlt },
-  liturgies: { labelKey: 'liturgies', defaultLabel: 'القداسات الإلهية', icon: FaChurch },
-  tasbeha: { labelKey: 'tasbeha', defaultLabel: 'التسبحة والإبصالمودية', icon: FaMusic },
-  al7an: { labelKey: 'hymns', defaultLabel: 'الألحان القبطية', icon: FaMusic },
-  bible: { labelKey: 'bible', defaultLabel: 'الكتاب المقدس', icon: FaBook },
-  agpeya: { labelKey: 'agpeya', defaultLabel: 'الأجبية المقدسة', icon: FaSun },
-  synaxarium: { labelKey: 'synaxarium', defaultLabel: 'السنكسار', icon: FaChurch },
-  preparation: { labelKey: 'preparation', defaultLabel: 'نوتة التحضير', icon: FaFileAlt },
-  exam: { labelKey: 'exams', defaultLabel: 'الامتحانات والمسابقات', icon: FaPenFancy },
-  settings: { labelKey: 'settings', defaultLabel: 'الإعدادات', icon: FaCog },
-  articles: { labelKey: 'articles', defaultLabel: 'المقالات', icon: FaFileAlt },
-  chat: { labelKey: 'chat', defaultLabel: 'المساعد الآبائي الذكي', icon: FaChurch },
-  'icon-generator': { labelKey: 'icons', defaultLabel: 'مولد الأيقونات', icon: FaChurch },
-  prayers: { labelKey: 'prayers', defaultLabel: 'الصلوات القبطية', icon: FaChurch },
-  auth: { labelKey: 'auth', defaultLabel: 'الحساب', icon: FaCog },
+const ROUTE_META: Record<string, { labelKey: string; icon?: ElementType }> = {
+  slides: { labelKey: 'slides', icon: FaFileAlt },
+  liturgies: { labelKey: 'liturgies', icon: FaChurch },
+  tasbeha: { labelKey: 'tasbeha', icon: FaMusic },
+  al7an: { labelKey: 'hymns', icon: FaMusic },
+  bible: { labelKey: 'bible', icon: FaBook },
+  agpeya: { labelKey: 'agpeya', icon: FaSun },
+  synaxarium: { labelKey: 'synaxarium', icon: FaChurch },
+  preparation: { labelKey: 'preparation', icon: FaFileAlt },
+  exam: { labelKey: 'exams', icon: FaPenFancy },
+  settings: { labelKey: 'settings', icon: FaCog },
+  articles: { labelKey: 'articles', icon: FaFileAlt },
+  chat: { labelKey: 'chat', icon: FaChurch },
+  'icon-generator': { labelKey: 'icons', icon: FaChurch },
+  prayers: { labelKey: 'prayers', icon: FaChurch },
+  auth: { labelKey: 'auth', icon: FaCog },
 };
 
 export default function GlobalBreadcrumbs() {
   const pathname = usePathname();
   const tHome = useTranslations('Home');
+  const tNav = useTranslations('Chrome');
 
   const segments = pathname.split('/').filter(Boolean);
   if (segments.length === 0) return null;
 
   return (
-    <nav className="flex items-center gap-4 text-xs text-neutral-400 overflow-x-auto no-scrollbar whitespace-nowrap" dir="rtl" aria-label="Breadcrumbs">
+    <nav className="flex items-center gap-4 text-xs text-neutral-400 overflow-x-auto no-scrollbar whitespace-nowrap" aria-label={tNav("breadcrumbs")}>
       <Link
         href="/"
         className="flex items-center gap-2 text-neutral-400 hover:text-amber-400 transition"
-        title="الرئيسية"
+        title={tNav("home")}
       >
-        <FaHome className="text-xs" />
-        <span className="hidden sm:inline">الرئيسية</span>
+        <FaHome aria-hidden className="text-xs" />
+        <span className="hidden sm:inline">{tNav("home")}</span>
       </Link>
 
       {segments.map((seg, idx) => {
@@ -48,19 +49,13 @@ export default function GlobalBreadcrumbs() {
         const meta = ROUTE_META[seg];
 
         let label = seg;
-        if (meta) {
-          try {
-            label = tHome(`sections.${meta.labelKey}`) || meta.defaultLabel;
-          } catch {
-            label = meta.defaultLabel;
-          }
-        }
+        if (meta) label = tHome(`sections.${meta.labelKey}`);
 
         const Icon = meta?.icon;
 
         return (
           <div key={href} className="flex items-center gap-4">
-            <FaChevronLeft className="text-[9px] text-neutral-600 shrink-0" />
+            <FaChevronLeft className="ltr:rotate-180 text-[9px] text-neutral-600 shrink-0" />
             {isLast ? (
               <span className="font-bold text-neutral-100 flex items-center gap-2">
                 {Icon && <Icon className="text-[11px] text-amber-400" />}

@@ -1,15 +1,17 @@
 // app/bible/day/[code]/page.tsx
 "use client";
+import { useTranslations } from "next-intl";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState, useRef } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { FaEdit, FaArrowUp, FaArrowDown, FaTrash, FaCheck, FaBold, FaPlus, FaMinus, FaSun, FaMoon, FaChevronRight, FaChevronLeft, FaTimes } from "react-icons/fa";
-import Link from "next/link";
 
 type WordConfig = { b?: boolean; c?: string; s?: number };
 type VerseItem = { id: string; text: string; ref: string; wordsConfig: Record<number, WordConfig> };
 
 export default function PresentationPage() {
+  const tx = useTranslations("BibleUi");
   const { code } = useParams();
   const router = useRouter();
 
@@ -34,7 +36,7 @@ export default function PresentationPage() {
         .maybeSingle(); // no row => data null (handled below) instead of an HTTP 406
 
       if (error || !data) {
-        alert("لم يتم العثور على هذا اليوم");
+        alert(tx("thisDayWasNotFound"));
         router.push("/bible/day");
         return;
       }
@@ -47,7 +49,7 @@ export default function PresentationPage() {
     };
 
     if (code) fetchDay();
-  }, [code, router]);
+  }, [code, router, tx]);
 
   const saveToDb = async (newVerses: VerseItem[]) => {
     await supabase.from("meeting_days").update({ verses: newVerses }).eq("code", code);
@@ -64,7 +66,7 @@ export default function PresentationPage() {
   };
 
   const deleteVerse = (index: number) => {
-    if (!confirm("هل تريد حذف هذه الآية؟")) return;
+    if (!confirm(tx("deleteThisVerse"))) return;
     const newVerses = verses.filter((_, i) => i !== index);
     setVerses(newVerses);
     saveToDb(newVerses);
@@ -128,7 +130,7 @@ export default function PresentationPage() {
   };
 
   if (loading) {
-    return <div className="h-screen flex items-center justify-center bg-black text-white font-arabic">جاري التحميل...</div>;
+    return <div className="h-screen flex items-center justify-center bg-black text-white font-arabic">{tx("loading")}</div>;
   }
 
   if (isEditMode) {
@@ -137,13 +139,13 @@ export default function PresentationPage() {
         <div className="flex justify-between items-center mb-4">
           <div>
             <h1 className="text-2xl font-bold">{title}</h1>
-            <p className="text-sm text-zinc-500">تعديل الترتيب والتنسيق</p>
+            <p className="text-sm text-zinc-500">{tx("editOrderAndStyle")}</p>
           </div>
           <button
             onClick={() => { setIsEditMode(false); setSelectedWord(null); }}
             className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl font-bold flex items-center gap-2 shadow-lg transition"
           >
-            <FaCheck /> حفظ وعرض
+            <FaCheck aria-hidden /> {tx("saveShow")}
           </button>
         </div>
 
@@ -164,14 +166,14 @@ export default function PresentationPage() {
             </div>
           ))}
           {verses.length === 0 && (
-            <div className="text-center p-8 text-zinc-500">لا توجد آيات مضافة.</div>
+            <div className="text-center p-8 text-zinc-500">{tx("noVersesAdded")}</div>
           )}
         </div>
 
         {selectedWord && (
           <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-white dark:bg-zinc-800 shadow-2xl p-2 rounded-2xl border border-zinc-300 dark:border-zinc-600 flex flex-col md:flex-row items-center gap-2 z-50 animate-fade-in">
             <div className="flex items-center gap-4 border-b md:border-b-0 md:border-l border-zinc-200 dark:border-zinc-700 pb-2 md:pb-0 md:pl-2">
-              <span className="text-sm text-zinc-500 font-bold">الحجم:</span>
+              <span className="text-sm text-zinc-500 font-bold">{tx("size")}</span>
               <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "s", 0.2)} className="p-4 bg-zinc-100 dark:bg-zinc-700 rounded-xl hover:bg-zinc-200 transition">
                 <FaPlus size={14} />
               </button>
@@ -181,14 +183,14 @@ export default function PresentationPage() {
             {/* </div> */}
 
             {/* <div className="flex items-center gap-2 border-b md:border-b-0 md:border-l border-zinc-200 dark:border-zinc-700 pb-2 md:pb-0 md:pl-2"> */}
-              <span className="text-sm text-zinc-500 font-bold">عريض:</span>
+              <span className="text-sm text-zinc-500 font-bold">{tx("bold")}</span>
               <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "b")} className="p-4 bg-zinc-100 dark:bg-zinc-700 rounded-xl hover:bg-zinc-200 transition">
                 <FaBold size={14} />
               </button>
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto max-w-[90vw] md:max-w-none scrollbar-hide py-2 px-2">
-              <span className="text-sm text-zinc-500 font-bold shrink-0">اللون:</span>
+              <span className="text-sm text-zinc-500 font-bold shrink-0">{tx("colour")}</span>
               {presetColors.map((c) => (
                 <button
                   key={c}
@@ -207,7 +209,7 @@ export default function PresentationPage() {
               <button
                 onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "c", undefined)}
                 className="w-12 h-12 rounded-full border-2 border-zinc-300 shadow-sm bg-transparent flex items-center justify-center text-xs hover:bg-red-50 transition text-red-500 shrink-0"
-                title="إزالة اللون"
+                title={tx("removeColour")}
               >
                 <FaTimes />
               </button>
@@ -227,14 +229,14 @@ export default function PresentationPage() {
         <button
           onClick={() => setIsEditMode(true)}
           className="bg-zinc-500/20 hover:bg-zinc-500/40 backdrop-blur p-4 rounded-full transition shadow-lg"
-          title="تعديل العرض"
+          title={tx("edit")}
         >
           <FaEdit size={18} />
         </button>
         <button
           onClick={() => setInverted(!inverted)}
           className="bg-zinc-500/20 hover:bg-zinc-500/40 backdrop-blur p-4 rounded-full transition shadow-lg"
-          title="عكس الألوان"
+          title={tx("invertColours")}
         >
           {inverted ? <FaMoon size={18} /> : <FaSun size={18} />}
         </button>
@@ -263,7 +265,7 @@ export default function PresentationPage() {
 
       {showHelp && verses.length > 1 && (
         <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 bg-black/70 text-white px-6 py-2 rounded-full backdrop-blur text-sm animate-pulse pointer-events-none">
-          اسحب لليمين أو اليسار للتنقل بين الآيات
+          {tx("swipeLeftOrRightToMove")}
         </div>
       )}
 
@@ -274,9 +276,9 @@ export default function PresentationPage() {
       >
         {verses.length === 0 ? (
           <div className="w-full shrink-0 flex flex-col items-center justify-center p-8 mx-auto text-2xl text-zinc-500">
-            <p>لا توجد آيات مضافة في هذا اليوم حتى الآن.</p>
-            {/* <button onClick={() => setIsEditMode(true)} className="mt-4 text-blue-500 text-lg underline">اضغط هنا للتعديل</button> */}
-            <Link href="/bible" className="mt-4 text-blue-500 text-lg underline">ارجع الي صفحة الكتاب المقدس وأضف آيات اولا</Link>
+            <p>{tx("noVersesHaveBeenAddedTo")}</p>
+            {/* <button onClick={() => setIsEditMode(true)} className="mt-4 text-blue-500 text-lg underline">{tx("tapHereToEdit")}</button> */}
+            <Link href="/bible" className="mt-4 text-blue-500 text-lg underline">{tx("goToTheBibleAndAdd")}</Link>
           </div>
         ) : (
           verses.map((verse) => (

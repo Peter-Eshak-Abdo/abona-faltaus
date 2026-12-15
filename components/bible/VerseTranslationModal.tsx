@@ -1,4 +1,6 @@
 "use client";
+import { labelFor } from "@/lib/labels";
+import { useLocale, useTranslations } from "next-intl";
 
 import { motion, AnimatePresence } from "framer-motion";
 import { FaTimes, FaBook, FaLanguage, FaListUl, FaCopy } from "react-icons/fa";
@@ -36,7 +38,9 @@ export default function VerseTranslationModal({
   selectedVerses,
   language,
 }: VerseTranslationModalProps) {
-  const dialogRef = useModalA11y(onClose, "ترجمات الآية");
+  const tx = useTranslations("BibleUi");
+  const locale = useLocale();
+  const dialogRef = useModalA11y(onClose, tx("verseTranslations"));
   const [parallelVerses, setParallelVerses] = useState<ParallelVerseData[]>([]);
   const [activeTab, setActiveTab] = useState<"quad" | "words">("quad");
   const [loading, setLoading] = useState(true);
@@ -117,22 +121,22 @@ export default function VerseTranslationModal({
   if (!isOpen) return null;
 
   const activeBook = bibleData[currentBookIdx];
-  const citation = `(${activeBook?.name || ""} - أصحاح ${currentChapterIdx + 1} : ${selectedVerses.join("، ")})`;
+  const citation = `(${tx("citation", { book: labelFor(activeBook?.name || "", locale), chapter: currentChapterIdx + 1, verses: selectedVerses.join(", ") })})`;
 
   const handleCopyAll = () => {
     const text = parallelVerses
       .map(
         (v) =>
-          `[آية ${v.verseNum}]\n` +
-          (v.coptic ? `🇨🇴 القبطي: ${v.coptic}\n` : "") +
-          (v.copticArabic ? `🔤 القبطي المعرب: ${v.copticArabic}\n` : "") +
-          (v.arabic ? `🇸🇦 العربي: ${v.arabic}\n` : "") +
-          (v.english ? `🇬🇧 الإنجليزي: ${v.english}\n` : "")
+          `[${tx("verseN", { n: v.verseNum })}]\n` +
+          (v.coptic ? `${tx("lineCoptic")}: ${v.coptic}\n` : "") +
+          (v.copticArabic ? `${tx("lineTranslit")}: ${v.copticArabic}\n` : "") +
+          (v.arabic ? `${tx("lineArabic")}: ${v.arabic}\n` : "") +
+          (v.english ? `${tx("lineEnglish")}: ${v.english}\n` : "")
       )
       .join("\n---\n");
 
-    navigator.clipboard.writeText(`${text}\n\n📌 الشاهد: ${citation}`);
-    toast.success("تم نسخ الترجمة الرباعية بنجاح!");
+    navigator.clipboard.writeText(`${text}\n\n📌 ${tx("reference")}: ${citation}`);
+    toast.success(tx("theFourWayTranslationWasCopied"));
   };
 
   return (
@@ -152,7 +156,7 @@ export default function VerseTranslationModal({
               </span>
               <div>
                 <h3 className="text-sm sm:text-base font-bold text-amber-100">
-                  ترجمة الآيات والمعاني القبطية
+                  {tx("verseTranslationsAndCopticMeanings")}
                 </h3>
                 <p className="text-[11px] text-amber-300/70 font-semibold">{citation}</p>
               </div>
@@ -162,10 +166,10 @@ export default function VerseTranslationModal({
               <button
                 onClick={handleCopyAll}
                 className="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-300 transition text-xs flex items-center gap-1 font-bold"
-                title="نسخ الترجمة"
+                title={tx("copyTranslation")}
               >
                 <FaCopy />
-                <span className="hidden sm:inline">نسخ</span>
+                <span className="hidden sm:inline">{tx("copy")}</span>
               </button>
               <button
                 onClick={onClose}
@@ -187,7 +191,7 @@ export default function VerseTranslationModal({
               }`}
             >
               <FaBook className="w-3.5 h-3.5" />
-              <span>الترجمة الرباعية (عربي • قبطي • معرب • إنجليزي)</span>
+              <span>{tx("fourWayTranslationArabicCopticArabic")}</span>
             </button>
 
             <button
@@ -199,7 +203,7 @@ export default function VerseTranslationModal({
               }`}
             >
               <FaListUl className="w-3.5 h-3.5" />
-              <span>قاموس الكلمات القبطية وشرحها</span>
+              <span>{tx("copticWordDictionary")}</span>
             </button>
           </div>
 
@@ -207,10 +211,10 @@ export default function VerseTranslationModal({
           <div className="p-4 overflow-y-auto space-y-2 flex-1 text-right">
             {loading ? (
               <div className="py-8 text-center text-amber-300/60 font-semibold animate-pulse">
-                جاري استخراج الترجمات والمعاني...
+                {tx("loadingTranslationsAndMeanings")}
               </div>
             ) : parallelVerses.length === 0 ? (
-              <div className="py-8 text-center text-stone-400">لا توجد آيات محددة.</div>
+              <div className="py-8 text-center text-stone-400">{tx("noVersesSelected")}</div>
             ) : activeTab === "quad" ? (
               parallelVerses.map((v) => (
                 <div
@@ -219,7 +223,7 @@ export default function VerseTranslationModal({
                 >
                   <div className="flex items-center justify-between border-b border-stone-800 pb-2">
                     <span className="px-2 py-2 rounded-full bg-amber-500/20 text-amber-300 font-bold text-xs">
-                      الآية {v.verseNum}
+                      {tx("verseN", { n: v.verseNum })}
                     </span>
                   </div>
 
@@ -227,7 +231,7 @@ export default function VerseTranslationModal({
                   {v.coptic && (
                     <div className="space-y-2">
                       <span className="text-[10px] font-bold text-cyan-400 block tracking-wider">
-                        القبطي (ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ):
+                        {tx("coptic")}
                       </span>
                       <p lang="cop" className="font-coptic text-base sm:text-lg text-cyan-200 text-left leading-relaxed" dir="ltr">
                         {v.coptic}
@@ -239,7 +243,7 @@ export default function VerseTranslationModal({
                   {v.copticArabic && (
                     <div className="space-y-2 bg-amber-500/5 p-2 rounded-xl border border-amber-500/10">
                       <span className="text-[10px] font-bold text-amber-300 block">
-                        القبطي المعرب (النطق بالحروف العربية):
+                        {tx("copticInArabicLettersPronunciation")}
                       </span>
                       <p className="font-arabic text-sm sm:text-base text-amber-200 font-semibold leading-relaxed">
                         {v.copticArabic}
@@ -251,7 +255,7 @@ export default function VerseTranslationModal({
                   {v.arabic && (
                     <div className="space-y-2">
                       <span className="text-[10px] font-bold text-emerald-400 block">
-                        العربي (النص البيروتي الفانديك):
+                        {tx("arabicVanDyck")}
                       </span>
                       <p className="font-arabic text-sm sm:text-base text-emerald-200 leading-relaxed">
                         {v.arabic}
@@ -277,9 +281,9 @@ export default function VerseTranslationModal({
               <div className="space-y-2">
                 {parallelVerses.flatMap((v) => v.wordDetails).length === 0 ? (
                   <div className="text-center py-8 text-stone-400 space-y-2">
-                    <p className="text-xs">لم يتم العثور على كلمات مفتاحية شهيرة في هذه الآية داخل القاموس التوضيحي.</p>
+                    <p className="text-xs">{tx("noWellKnownKeyWordsFrom")}</p>
                     <p className="text-[11px] text-stone-500">
-                      يمكنك استخدام زر "تفسير" لسؤال المرشد الآلي عن المعنى التفصيلي الكامل.
+                      {tx("useCommentary")}
                     </p>
                   </div>
                 ) : (
@@ -303,19 +307,19 @@ export default function VerseTranslationModal({
                         </div>
 
                         <p className="text-xs text-stone-300 leading-relaxed">
-                          <strong className="text-amber-400">المعنى الإنجليزي:</strong> {w.meaningEn}
+                          <strong className="text-amber-400">{tx("englishMeaning")}</strong> {w.meaningEn}
                         </p>
 
                         {w.synonyms.length > 0 && (
                           <div className="text-xs text-stone-300">
-                            <strong className="text-amber-400">كلمات مرادفة أو قريبة: </strong>
+                            <strong className="text-amber-400">{tx("synonymsAndRelatedWords")} </strong>
                             {w.synonyms.join(" ، ")}
                           </div>
                         )}
 
                         <div className="bg-stone-900/80 p-2 rounded-xl border border-stone-800 space-y-1">
                           <span className="text-[10px] font-bold text-stone-400 block">
-                            مثال في جملة كنسية توضيحية:
+                            {tx("exampleInAChurchSentence")}
                           </span>
                           <p lang="cop" className="font-coptic text-xs text-cyan-300 text-left" dir="ltr">
                             {w.exampleSentence.coptic}

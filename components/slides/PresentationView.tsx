@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import React, { useEffect, useCallback } from "react";
 import {
@@ -28,6 +29,7 @@ export default function PresentationView({
   globalTheme,
   onClose,
 }: PresentationViewProps) {
+  const tx = useTranslations("Slides");
   const [currentIndex, setCurrentIndex] = React.useState(initialIndex);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
 
@@ -78,16 +80,15 @@ export default function PresentationView({
         "fixed inset-0 z-50 flex flex-col justify-between select-none overflow-hidden transition-colors duration-500",
         themeConfig.bgClass
       )}
-      dir="rtl"
     >
       {/* Top Bar Controls */}
       <header className="flex items-center justify-between p-4 sm:p-6 z-20 bg-linear-to-b from-black/60 to-transparent">
         <div className="flex items-center gap-2">
           <span className="font-extrabold text-xs sm:text-sm tracking-wider uppercase px-2 py-2 rounded-full border bg-black/40 border-amber-400/30 text-amber-300 backdrop-blur-md">
-            شريحة {currentIndex + 1} من {slides.length}
+            {tx("slideOf", { n: currentIndex + 1, total: slides.length })}
           </span>
           <span className="text-xs text-stone-300/80 hidden md:inline-block">
-            استخدم الأسهم ← → أو المسافة للتنقل | F للشاشة الكاملة
+            {tx("useTheArrowsOrSpaceTo")}
           </span>
         </div>
 
@@ -95,14 +96,14 @@ export default function PresentationView({
           <button
             onClick={toggleFullscreen}
             className="p-2 rounded-full bg-black/40 hover:bg-black/60 text-stone-200 border border-white/10 backdrop-blur-md transition-all active:scale-95"
-            title="ملء الشاشة"
+            title={tx("fullScreen")}
           >
             {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
           <button
             onClick={onClose}
             className="p-2 rounded-full bg-red-950/60 hover:bg-red-900 text-red-200 border border-red-500/30 backdrop-blur-md transition-all active:scale-95"
-            title="إغلاق العرض (Esc)"
+            title={tx("closeEsc")}
           >
             <X size={18} />
           </button>
@@ -134,7 +135,7 @@ export default function PresentationView({
               )}
               {currentSlide.illustrationPrompt && (
                 <div className="text-xs text-stone-400/70 border-t border-white/10 pt-4 max-w-md italic">
-                  🎨 تصور الأيقونة: {currentSlide.illustrationPrompt}
+                  🎨 {tx("iconIdea", { idea: currentSlide.illustrationPrompt })}
                 </div>
               )}
             </div>
@@ -145,7 +146,7 @@ export default function PresentationView({
             <div className="flex flex-col justify-center items-center text-center space-y-6">
               <div className="flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-widest px-4 py-2 rounded-full border bg-amber-500/10 border-amber-400/30 text-amber-300">
                 <BookOpen size={16} />
-                <span>الآية الذهبية للحفظ</span>
+                <span>{tx("goldenVerseToMemorise")}</span>
               </div>
               {currentSlide.verse && (
                 <div className="space-y-4 max-w-4xl">
@@ -177,7 +178,7 @@ export default function PresentationView({
             <div className="flex flex-col justify-center items-center text-center space-y-6">
               <div className="flex items-center gap-2 text-xs sm:text-sm font-bold uppercase tracking-widest px-4 py-2 rounded-full border bg-rose-500/10 border-rose-400/30 text-rose-300">
                 <Quote size={16} />
-                <span>أقوال الآباء القديسين</span>
+                <span>{tx("sayingsOfTheFathers")}</span>
               </div>
               {currentSlide.quote && (
                 <div className="space-y-4 max-w-4xl">
@@ -202,7 +203,7 @@ export default function PresentationView({
                 {currentSlide.slideType === "activity" && (
                   <span className="flex items-center gap-2 text-xs sm:text-sm font-bold px-2 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">
                     <Target size={16} />
-                    <span>نشاط وتطبيق</span>
+                    <span>{tx("activity2")}</span>
                   </span>
                 )}
               </div>
@@ -235,8 +236,8 @@ export default function PresentationView({
           disabled={currentIndex === 0}
           className="flex items-center gap-8 px-4 sm:px-6 py-2 sm:py-2 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm sm:text-base border border-white/20 backdrop-blur-md transition-all active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
         >
-          <ChevronRight size={20} />
-          <span>السابق</span>
+          <ChevronRight size={20} className="ltr:rotate-180" />
+          <span>{tx("previous")}</span>
         </button>
 
         {/* Thumbnail dots */}
@@ -251,7 +252,7 @@ export default function PresentationView({
                   ? "w-8 bg-amber-400 shadow-md shadow-amber-500/50"
                   : "w-2 bg-white/30 hover:bg-white/60"
               )}
-              title={`الانتقال إلى شريحة ${idx + 1}`}
+              title={tx("goToSlide", { n: idx + 1 })}
             />
           ))}
         </div>
@@ -261,8 +262,8 @@ export default function PresentationView({
           disabled={currentIndex === slides.length - 1}
           className="flex items-center gap-2 px-4 sm:px-6 py-2 sm:py-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-black text-sm sm:text-base shadow-lg transition-all active:scale-95 disabled:opacity-30 disabled:pointer-events-none"
         >
-          <span>التالي</span>
-          <ChevronLeft size={20} />
+          <span>{tx("next")}</span>
+          <ChevronLeft size={20} className="ltr:rotate-180" />
         </button>
       </footer>
     </div>

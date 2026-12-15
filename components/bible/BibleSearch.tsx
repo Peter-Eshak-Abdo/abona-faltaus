@@ -1,4 +1,5 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
 
 import { useState } from "react";
 import { FaTimes, FaSearch } from "react-icons/fa";
@@ -30,7 +31,8 @@ const normalizeArabic = (text?: string | null) => {
 type SearchHit = { bookIdx: number; chapterIdx: number; verseNum: number; bookName: string; text: string };
 
 export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, onGoToVerse }: BibleSearchProps) {
-  const dialogRef = useModalA11y(onClose, "البحث في الكتاب المقدس");
+  const tx = useTranslations("BibleUi");
+  const dialogRef = useModalA11y(onClose, tx("searchTheBible"));
   const t = useTranslations('Bible');
   const [searchTerm, setSearchTerm] = useState("");
   const [filter, setFilter] = useState("all"); // 'all', 'old', 'new'
@@ -124,7 +126,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, 
         {/* نتائج البحث */}
         <div className="flex-1 overflow-y-auto p-2 space-y-2">
           {!ready ? (
-            <p role="status" className="text-center text-zinc-500 py-4">جاري تجهيز البحث في الكتاب المقدس...</p>
+            <p role="status" className="text-center text-zinc-500 py-4">{tx("preparingBibleSearch")}</p>
           ) : isSearching ? (
             <p className="text-center text-zinc-500 py-4">{t('searchBtn')}...</p>
           ) : results.length > 0 ? (
@@ -138,7 +140,7 @@ export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, 
                 className="p-2 rounded-lg border dark:border-zinc-800 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer transition"
               >
                 <div className="text-sm font-bold text-blue-600">
-                  {res.bookName} {res.chapterIdx + 1} : {res.verseNum}
+                  <ArLabel>{res.bookName}</ArLabel> {res.chapterIdx + 1} : {res.verseNum}
                 </div>
                 <div className="text-base text-zinc-800 dark:text-zinc-200 mt-1">
                   {res.text}

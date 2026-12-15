@@ -1,4 +1,5 @@
 "use client";
+import { useLocale, useTranslations } from "next-intl";
 
 import { useEffect, useEffectEvent, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
@@ -53,6 +54,8 @@ async function gradeOnServer(questionId: string, selectedAnswer: string): Promis
 const NO_PROFILE: { userName?: string } = {};
 
 function IndividualQuizArena() {
+  const tx = useTranslations("ExamUi");
+  const locale = useLocale();
   const searchParams = useSearchParams()!;
   const router = useRouter();
   const stageRaw = Number(searchParams.get("stage"));
@@ -153,7 +156,7 @@ function IndividualQuizArena() {
       [currentQuestion.id]: verdict ?? {
         isCorrect: false,
         correctAnswer: "",
-        explanation: "لا يوجد اتصال الآن: حُفظت إجابتك وستُصحَّح تلقائياً عند عودة الاتصال.",
+        explanation: tx("youAreOfflineYourAnswerIs"),
         pending: true,
       },
     }));
@@ -221,7 +224,7 @@ function IndividualQuizArena() {
             solvedCount: 0,
             completedBadges: ["1"],
             highestStreak: 0,
-            userName: userName || "فارس أرثوذكسي",
+            userName: userName || tx("orthodoxKnight"),
           };
 
       stats.totalScore = (stats.totalScore || 0) + score;
@@ -301,8 +304,8 @@ function IndividualQuizArena() {
           if (!blob) return;
           const file = new File([blob], "church-quiz-score.png", { type: "image/png" });
           navigator.share({
-            title: `نتيجة مسابقة الفارس الأرثوذكسي ✝️`,
-            text: `حققت ${score} نقطة في المستوى ${levelParam}! جرب واختبر معلوماتك الكنسية الآن.`,
+            title: tx("shareTitle"),
+            text: tx("shareText", { score, level: String(levelParam) }),
             files: [file],
           });
         });
@@ -318,15 +321,15 @@ function IndividualQuizArena() {
         <div className="text-center space-y-8">
           {loadError ? (
             <>
-              <p className="text-lg font-bold">تعذر تحميل الأسئلة. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.</p>
+              <p className="text-lg font-bold">{tx("theQuestionsCouldNotBeLoaded")}</p>
               <button onClick={() => window.location.reload()} className="px-4 py-2 rounded-xl bg-primary text-primary-foreground font-bold">
-                إعادة المحاولة
+                {tx("tryAgain2")}
               </button>
             </>
           ) : (
             <>
               <div className="animate-spin text-primary-readable mx-auto text-3xl">⏳</div>
-              <p className="text-lg font-bold">جاري تحميل ميدان المسابقة...</p>
+              <p className="text-lg font-bold">{tx("loadingTheQuiz")}</p>
             </>
           )}
         </div>
@@ -338,7 +341,7 @@ function IndividualQuizArena() {
   const currentBadge = LEVEL_BADGES.find((b) => b.level === levelParam) || LEVEL_BADGES[0];
 
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground p-2 sm:p-4 font-sans flex flex-col justify-between" dir="rtl">
+    <div className="min-h-[100dvh] bg-background text-foreground p-2 sm:p-4 font-sans flex flex-col justify-between">
       {/* Top HUD Bar */}
       <div className="max-w-4xl mx-auto w-full space-y-2">
         <div className="flex items-center justify-between border-b border-border pb-2">
@@ -347,8 +350,8 @@ function IndividualQuizArena() {
             replace
             className="text-xs sm:text-sm font-bold text-muted-foreground hover:text-foreground flex items-center gap-2 p-1 rounded-lg transition"
           >
-            <ArrowRight size={16} />
-            <span>إنهاء / خروج</span>
+            <ArrowRight size={16} className="ltr:rotate-180" />
+            <span>{tx("finishExit")}</span>
           </Link>
 
           <div className="flex items-center gap-2">
@@ -359,13 +362,13 @@ function IndividualQuizArena() {
                 className="flex items-center gap-1 px-2 py-1 rounded-full bg-secondary text-secondary-foreground border border-border text-xs font-black"
               >
                 <Flame size={14} className="animate-bounce" />
-                <span>سلسلة x{streak}</span>
+                <span>{tx("streakN", { n: streak })}</span>
               </motion.div>
             )}
 
             <div className="flex items-center gap-2 px-2 py-1 rounded-xl bg-primary text-primary-foreground text-xs sm:text-sm font-black">
               <Zap size={15} />
-              <span>{score} نقطة</span>
+              <span>{tx("pointsN", { n: score })}</span>
             </div>
           </div>
         </div>
@@ -375,10 +378,10 @@ function IndividualQuizArena() {
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs sm:text-sm text-muted-foreground">
               <span className="font-bold">
-                السؤال {currentIdx + 1} من {questions.length}
+                {tx("questionOf", { n: currentIdx + 1, total: questions.length })}
               </span>
               <span className="flex items-center gap-2 font-mono text-primary-readable font-bold">
-                <Clock size={14} /> {timeLeft} ثانية
+                <Clock size={14} /> {tx("secondsN", { n: timeLeft })}
               </span>
             </div>
 
@@ -411,10 +414,10 @@ function IndividualQuizArena() {
                   </span>
                   <div>
                     <h3 className={`text-xs sm:text-sm font-black ${categoryMeta?.color}`}>
-                      {categoryMeta?.titleAr}
+                      {locale === "ar" ? categoryMeta?.titleAr : categoryMeta?.titleEn}
                     </h3>
                     <span className="text-[11px] text-muted-foreground">
-                      المستوى {currentQuestion.level} ({currentBadge.nameAr})
+                      {tx("level")} {currentQuestion.level} ({locale === "ar" ? currentBadge.nameAr : currentBadge.nameEn})
                     </span>
                   </div>
                 </div>
@@ -426,11 +429,11 @@ function IndividualQuizArena() {
                       className="px-2 py-2 rounded-xl bg-secondary border border-border text-secondary-foreground text-xs font-bold hover:bg-muted transition flex items-center gap-2"
                     >
                       <HelpCircle size={14} />
-                      <span>كشف التلميح 🔮</span>
+                      <span>{tx("showHint")}</span>
                     </button>
                   )}
                   <span className="px-2 py-2 rounded-lg bg-muted text-xs font-bold text-primary-readable">
-                    +{currentQuestion.points} نقطة
+                    +{tx("pointsN", { n: currentQuestion.points })}
                   </span>
                 </div>
               </div>
@@ -442,14 +445,14 @@ function IndividualQuizArena() {
                   animate={{ opacity: 1, height: "auto" }}
                   className="p-2 rounded-2xl bg-secondary border border-border text-secondary-foreground text-xs sm:text-sm leading-relaxed"
                 >
-                  <span className="font-black ms-0 me-2">🔮 التلميح الكنسي:</span>
-                  {currentQuestion.mysteryHint}
+                  <span className="font-black ms-0 me-2">{tx("hint")}</span>
+                  <span lang="ar" dir="rtl">{currentQuestion.mysteryHint}</span>
                 </motion.div>
               )}
 
               {/* Question Text */}
               <h2 className="text-base sm:text-xl font-black text-foreground leading-relaxed text-start">
-                {currentQuestion.question}
+                <span lang="ar" dir="rtl">{currentQuestion.question}</span>
               </h2>
 
               {/* Options Grid */}
@@ -479,7 +482,7 @@ function IndividualQuizArena() {
                       disabled={hasAnswered}
                       className={`p-2 sm:p-4 rounded-2xl border-2 text-start transition-all font-bold text-xs sm:text-sm flex items-center justify-between gap-8 min-h-[52px] ${btnStyle}`}
                     >
-                      <span className="flex-1 leading-relaxed">{option}</span>
+                      <span lang="ar" dir="rtl" className="flex-1 leading-relaxed">{option}</span>
                       {hasAnswered && isCorrect && (
                         <CheckCircle2 size={18} className="text-emerald-700 dark:text-emerald-300 shrink-0" />
                       )}
@@ -495,10 +498,10 @@ function IndividualQuizArena() {
               <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                 {showExplanation && verifiedAnswers[currentQuestion.id]
                   ? verifiedAnswers[currentQuestion.id].pending
-                    ? "حُفظت إجابتك وستُصحَّح عند عودة الاتصال."
+                    ? tx("yourAnswerIsSavedAndWill")
                     : verifiedAnswers[currentQuestion.id].isCorrect
-                      ? "إجابة صحيحة."
-                      : `إجابة خاطئة. الإجابة الصحيحة: ${verifiedAnswers[currentQuestion.id].correctAnswer}`
+                      ? tx("correct")
+                      : tx("wrongAnswer", { answer: String(verifiedAnswers[currentQuestion.id].correctAnswer ?? "") })
                   : ""}
               </p>
 
@@ -510,8 +513,8 @@ function IndividualQuizArena() {
                   className="p-2 sm:p-4 rounded-2xl bg-muted border border-border space-y-2"
                 >
                   <div className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                    <span className="font-black text-primary-readable me-2">💡 الشرح الكنسي:</span>
-                    {verifiedAnswers[currentQuestion.id]?.explanation || "إجابة مباركة وسليمة!"}
+                    <span className="font-black text-primary-readable me-2">{tx("explanation")}</span>
+                    {verifiedAnswers[currentQuestion.id]?.explanation || tx("blessedAndCorrect")}
                   </div>
 
                   <button
@@ -519,7 +522,7 @@ function IndividualQuizArena() {
                     className="w-full py-2 bg-primary hover:opacity-90 text-primary-foreground font-black text-sm rounded-xl shadow-lg transition active:scale-98 flex items-center justify-center gap-2 min-h-[46px]"
                   >
                     <span>
-                      {currentIdx + 1 < questions.length ? "السؤال التالي ⬅️" : "عرض النتيجة النهائية 🏆"}
+                      {currentIdx + 1 < questions.length ? tx("nextQuestion") : tx("showFinalResult")}
                     </span>
                   </button>
                 </motion.div>
@@ -541,34 +544,34 @@ function IndividualQuizArena() {
                 <h2 className="text-2xl sm:text-3xl font-black text-foreground">
                   {stageResult
                     ? stageResult.passed
-                      ? `أحسنت! اجتزت المرحلة ${stage}`
-                      : `لم تجتز المرحلة ${stage} بعد`
-                    : "مبروك يا بطل! أنهيت التحدي بنجاح"}
+                      ? tx("stagePassed", { n: String(stage) })
+                      : tx("stageFailed", { n: String(stage) })
+                    : tx("wellDoneYouFinishedTheChallenge")}
                 </h2>
                 <p className="text-xs sm:text-sm text-muted-foreground">
                   {stageResult
-                    ? `إجاباتك الصحيحة: ${stageResult.correct} من ${stageResult.total} — المطلوب ${Math.round(STAGE_PASS_RATIO * 100)}% لفتح المرحلة التالية.`
-                    : "تم حفظ النقاط في ملفك الشخصي لترقية رتبتك الكنسية!"}
+                    ? tx("stageScore", { correct: stageResult.correct, total: stageResult.total, need: Math.round(STAGE_PASS_RATIO * 100) })
+                    : tx("yourPointsAreSavedToRaise")}
                 </p>
                 {Object.values(verifiedAnswers).some((v) => v.pending) && (
-                  <p className="text-xs font-bold text-muted-foreground">بعض الإجابات تنتظر الاتصال لتصحيحها.</p>
+                  <p className="text-xs font-bold text-muted-foreground">{tx("someAnswersAreWaitingForA")}</p>
                 )}
               </div>
 
               {/* Stats Box */}
               <div className="grid grid-cols-3 gap-4 max-w-lg mx-auto py-4">
                 <div className="p-4 rounded-2xl bg-muted border border-border">
-                  <span className="text-xs text-muted-foreground block">مجموع النقاط</span>
+                  <span className="text-xs text-muted-foreground block">{tx("totalPoints")}</span>
                   <span className="text-lg sm:text-xl font-black text-primary-readable">+{score}</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-muted border border-border">
-                  <span className="text-xs text-muted-foreground block">أعلى سلسلة</span>
+                  <span className="text-xs text-muted-foreground block">{tx("bestStreak")}</span>
                   <span className="text-lg sm:text-xl font-black text-primary-readable">x{maxStreak}</span>
                 </div>
                 <div className="p-4 rounded-2xl bg-muted border border-border">
-                  <span className="text-xs text-muted-foreground block">المستوى</span>
+                  <span className="text-xs text-muted-foreground block">{tx("level")}</span>
                   <span className="text-lg sm:text-xl font-black text-primary-readable">
-                    {currentBadge.icon} {currentBadge.nameAr.split(" ")[0]}
+                    {currentBadge.icon} {(locale === "ar" ? currentBadge.nameAr : currentBadge.nameEn).split(" ")[0]}
                   </span>
                 </div>
               </div>
@@ -580,7 +583,7 @@ function IndividualQuizArena() {
                   className="w-full sm:w-auto px-8 py-4 rounded-xl bg-secondary hover:bg-muted text-secondary-foreground border border-border font-bold text-xs flex items-center justify-center gap-2 shadow-md"
                 >
                   <Share2 size={15} />
-                  <span>مشاركة النتيجة 📲</span>
+                  <span>{tx("shareResult")}</span>
                 </button>
                 {stage && stageResult?.passed && stage < QUIZ_STAGE_COUNT && (
                   <button
@@ -588,7 +591,7 @@ function IndividualQuizArena() {
                     onClick={() => goToStage(stage + 1)}
                     className="w-full sm:w-auto px-12 py-4 rounded-xl bg-primary text-primary-foreground font-black text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-90"
                   >
-                    <span>المرحلة التالية ({stage + 1}) ⬅️</span>
+                    <span>{tx("nextStage", { n: stage + 1 })}</span>
                   </button>
                 )}
                 {stage && !stageResult?.passed && (
@@ -598,7 +601,7 @@ function IndividualQuizArena() {
                     className="w-full sm:w-auto px-12 py-4 rounded-xl bg-primary text-primary-foreground font-black text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-90"
                   >
                     <RotateCcw size={15} />
-                    <span>أعد المحاولة</span>
+                    <span>{tx("tryAgain")}</span>
                   </button>
                 )}
                 <Link
@@ -606,7 +609,7 @@ function IndividualQuizArena() {
                   replace
                   className="w-full sm:w-auto px-12 py-4 rounded-xl border border-border bg-card text-foreground font-black text-xs flex items-center justify-center gap-2 shadow-md hover:bg-muted"
                 >
-                  <span>خريطة المراحل</span>
+                  <span>{tx("stageMap")}</span>
                 </Link>
               </div>
             </motion.div>
@@ -616,7 +619,7 @@ function IndividualQuizArena() {
 
       {/* Footer */}
       <footer className="text-center text-[10px] text-muted-foreground py-2">
-        مسابقة الفارس الأرثوذكسي — منصة أبونا فلتاؤس
+        {tx("orthodoxKnightQuizAbounaFaltaous")}
       </footer>
     </div>
   );

@@ -1,4 +1,5 @@
 "use client"
+import { useTranslations } from "next-intl";
 import { useState, useEffect, use } from "react"
 import { supabase } from "@/lib/supabase"
 import type { GameState, Group, PublicQuestion } from "@/types/quiz"
@@ -12,6 +13,7 @@ const COLORS = [
 ]
 
 export default function PlayPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
+  const tx = useTranslations("ExamUi");
   const params = use(paramsPromise);
   const quizId = params.quizId;
 
@@ -102,10 +104,10 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        console.error("❌ خطأ في إرسال الإجابة:", errData);
+        console.error("submit-answer failed:", errData);
       }
     } catch (err) {
-      console.error("❌ تعذر الاتصال بالسيرفر:", err);
+      console.error("submit-answer unreachable:", err);
     }
   };
 
@@ -113,8 +115,8 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
     return (
       <div className="min-h-[100dvh] bg-[#46178f] flex flex-col items-center justify-center text-white p-4 text-center">
         <div className="w-12 h-12 border-3 border-white/20 border-t-white rounded-full animate-spin mb-4"></div>
-        <h2 className="text-base font-bold">في انتظار بداية الجولة...</h2>
-        <p className="text-white/60 text-xs mt-2">تأكد إن الأدمن بدأ المسابقة</p>
+        <h2 className="text-base font-bold">{tx("waitingForTheRoundToStart")}</h2>
+        <p className="text-white/60 text-xs mt-2">{tx("checkThatTheHostHasStarted")}</p>
       </div>
     );
   }
@@ -122,7 +124,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
   if (gameState?.phase === 'final') {
     return (
       <div className="min-h-[100dvh] bg-[#46178f] text-white flex flex-col items-center justify-center p-4 text-center font-sans">
-        <h2 className="text-2xl sm:text-4xl font-black mb-2 text-yellow-400">انتهت المسابقة! 🏁</h2>
+        <h2 className="text-2xl sm:text-4xl font-black mb-2 text-yellow-400">{tx("theQuizIsOver")}</h2>
         <div className="bg-white/10 p-4 rounded-2xl w-full max-w-sm border border-white/20 shadow-xl backdrop-blur-sm">
           <p className="text-xl font-black mb-2">{team?.group_name}</p>
           <div className="flex flex-wrap gap-1.5 justify-center p-2 bg-black/30 rounded-xl mb-2">
@@ -131,7 +133,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
             ))}
           </div>
           <p className="text-4xl font-black text-white drop-shadow-[0_5px_5px_rgba(0,0,0,0.5)] leading-none">{team?.score}</p>
-          <p className="text-xs font-bold opacity-60 mt-1">نقطة</p>
+          <p className="text-xs font-bold opacity-60 mt-1">{tx("points")}</p>
         </div>
       </div>
     );
@@ -154,13 +156,13 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
           ) : (
             <div className="h-full flex flex-col items-center justify-center text-white py-4">
               <div className="w-16 h-16 border-4 border-t-transparent border-white rounded-full animate-spin mb-2"></div>
-              <h2 className="text-xl sm:text-2xl font-black animate-pulse">اقرأ السؤال 🧐</h2>
+              <h2 className="text-xl sm:text-2xl font-black animate-pulse">{tx("readTheQuestion")}</h2>
             </div>
           )
         ) : (
           <div className="h-full flex flex-col items-center justify-center text-white bg-[#46178f] rounded-3xl p-6 py-8">
-            <h2 className="text-2xl sm:text-4xl font-black">{hasAnswered ? "تم الإرسال! ✅" : "استعد..."}</h2>
-            <p className="text-sm sm:text-base opacity-60 mt-2 font-bold">بص على الشاشة الرئيسية</p>
+            <h2 className="text-2xl sm:text-4xl font-black">{hasAnswered ? tx("sent") : tx("getReady")}</h2>
+            <p className="text-sm sm:text-base opacity-60 mt-2 font-bold">{tx("lookAtTheMainScreen")}</p>
           </div>
         )}
       </AnimatePresence>

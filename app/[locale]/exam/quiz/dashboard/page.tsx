@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "@/i18n/navigation";
 import { useEffect, useEffectEvent, useState, useCallback } from "react";
 import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz, PUBLIC_QUIZ_COLUMNS as PUBLIC_QUIZ_LIST_COLUMNS } from "@/lib/supabase-utils";
 import { supabase } from "@/lib/supabase";
@@ -22,7 +23,6 @@ import {
   getPendingQuizzes,
 } from "@/lib/offline-quiz-store";
 import { toast } from "sonner";
-import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -30,6 +30,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 type QuizHistoryItem = { id: string; code: string; title: string };
 
 export default function Dashboard() {
+  const tx = useTranslations("ExamUi");
   const t = useTranslations("QuizDashboard");
   const router = useRouter();
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
@@ -100,11 +101,11 @@ export default function Dashboard() {
       });
 
       if (synced > 0) {
-        toast.success(`✅ تم رفع ${synced} مسابقة للسيرفر بنجاح!`);
+        toast.success(tx("synced", { count: synced }));
         await refreshQuizzes();
       }
       if (failed > 0) {
-        toast.error(`⚠️ فشل رفع ${failed} مسابقة، سيتم إعادة المحاولة لاحقاً`);
+        toast.error(tx("syncFailed", { count: failed }));
       }
     } finally {
       setIsSyncing(false);
@@ -189,13 +190,13 @@ export default function Dashboard() {
       const cached = await getLocalQuizList();
       if (cached.length > 0) {
         setQuizzes(cached);
-        toast.info("📱 يتم عرض المسابقات المحفوظة محلياً");
+        toast.info(tx("showingQuizzesSavedOnThisDevice"));
       }
     } finally {
       setLoading(false);
       await refreshPendingCount();
     }
-  }, [isOnline, refreshPendingCount]);
+  }, [isOnline, refreshPendingCount, tx]);
 
   const refreshQuizzesEvent = useEffectEvent(refreshQuizzes);
   useEffect(() => {
@@ -207,7 +208,7 @@ export default function Dashboard() {
     if (e) e.preventDefault();
     const cleanCode = codeInput.trim();
     if (cleanCode.length < 8 || cleanCode.length > 10) {
-      setCodeError(t("codeLengthError") || "الكود يجب أن يكون بين 8 إلى 10 أرقام");
+      setCodeError(t("codeLengthError") || tx("theCodeMustHave8To"));
       return;
     }
 
@@ -266,7 +267,7 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="p-2 max-w-8xl mx-auto font-sans" dir="rtl">
+    <div className="p-2 max-w-8xl mx-auto font-sans">
       {/* قسم الترويسة الرئيسي */}
       <div className="flex justify-between items-center mb-4 flex-wrap gap-4">
         <div className="flex items-center gap-2">

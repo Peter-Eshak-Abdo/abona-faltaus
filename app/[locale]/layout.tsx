@@ -80,72 +80,90 @@ export const viewport: Viewport = {
   ],
 };
 
-export const metadata: Metadata = {
-  metadataBase: new URL(baseUrl),
-  title: "أبونا فلتاؤس تفاحة",
-  description:
-    "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
-  keywords: [
-    "الحان",
-    "عظات",
-    "وعظات",
-    "ترانيم",
-    "مقالات دينية",
-    "امتحانات",
-    "اسئلة دينية",
-    "ابونا فلتاؤس السرياني",
-    "الكتاب المقدس",
-    "كنيسة",
-    "ارثوذكسية",
-    "تفاحة",
-  ],
-  authors: [{ name: "Peter Eshak Abdo", url: baseUrl }],
-  creator: "Peter Eshak Abdo",
-  icons: {
-    icon: "/images/icons/favicon.ico",
-    apple: [
-      { url: "/images/icons/apple-touch-icon-180x180.png", sizes: "180x180" },
-      { url: "/images/icons/apple-touch-icon-167x167.png", sizes: "167x167" },
-      { url: "/images/icons/apple-touch-icon-152x152.png", sizes: "152x152" },
-    ],
-  },
-  openGraph: {
+const SITE_COPY = {
+  ar: {
     title: "أبونا فلتاؤس تفاحة",
     description:
-      "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية.",
-    url: baseUrl,
-    siteName: "Abona Faltaus",
-    images: [
-      {
-        url: "/images/logo.webp",
-        width: 512,
-        height: 512,
-        alt: "أبونا فلتاؤس تفاحة",
-      },
+      "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
+    app: "أبونا فلتاؤس",
+    og: "ar_EG",
+  },
+  en: {
+    title: "Abouna Faltaous",
+    description:
+      "Coptic Orthodox hymns, liturgies, the Bible in Arabic and Coptic, the Agpeya, daily readings, the Synaxarium, sermons and quizzes.",
+    app: "Abouna Faltaous",
+    og: "en_US",
+  },
+} as const;
+
+export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
+  const copy = SITE_COPY[(await params).locale === "ar" ? "ar" : "en"];
+  return {
+    metadataBase: new URL(baseUrl),
+    title: copy.title,
+    description: copy.description,
+    keywords: [
+      "الحان",
+      "عظات",
+      "وعظات",
+      "ترانيم",
+      "مقالات دينية",
+      "امتحانات",
+      "اسئلة دينية",
+      "ابونا فلتاؤس السرياني",
+      "الكتاب المقدس",
+      "كنيسة",
+      "ارثوذكسية",
+      "تفاحة",
     ],
-    locale: "ar_EG",
-    type: "website",
-  },
-  twitter: {
-    card: "summary",
-    title: "أبونا فلتاؤس تفاحة",
-    description: "ألحان وترانيم وعظات والكتاب المقدس وامتحانات دينية.",
-    images: ["/images/logo.webp"],
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-  manifest: "/manifest.webmanifest",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "أبونا فلتاؤس",
-    // Exact-size portrait splash screens (iOS ignores a startup image whose size does not match the
-    // device; all of them used to point at the 180×180 icon). Generated into public/images/splash/.
-    startupImage: appleSplash,
-  },
-};
+    authors: [{ name: "Peter Eshak Abdo", url: baseUrl }],
+    creator: "Peter Eshak Abdo",
+    icons: {
+      icon: "/images/icons/favicon.ico",
+      apple: [
+        { url: "/images/icons/apple-touch-icon-180x180.png", sizes: "180x180" },
+        { url: "/images/icons/apple-touch-icon-167x167.png", sizes: "167x167" },
+        { url: "/images/icons/apple-touch-icon-152x152.png", sizes: "152x152" },
+      ],
+    },
+    openGraph: {
+      title: copy.title,
+      description: copy.description,
+      url: baseUrl,
+      siteName: "Abona Faltaus",
+      images: [
+        {
+          url: "/images/logo.webp",
+          width: 512,
+          height: 512,
+          alt: copy.title,
+        },
+      ],
+      locale: copy.og,
+      type: "website",
+    },
+    twitter: {
+      card: "summary",
+      title: copy.title,
+      description: copy.description,
+      images: ["/images/logo.webp"],
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      statusBarStyle: "black-translucent",
+      title: copy.app,
+      // Exact-size portrait splash screens (iOS ignores a startup image whose size does not match the
+      // device; all of them used to point at the 180×180 icon). Generated into public/images/splash/.
+      startupImage: appleSplash,
+    },
+  };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

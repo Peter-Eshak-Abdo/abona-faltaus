@@ -1,4 +1,5 @@
 "use client"
+import { useTranslations } from "next-intl";
 import { useState } from "react"
 import { QRCodeSVG } from "qrcode.react"
 import { motion, AnimatePresence } from "framer-motion"
@@ -6,8 +7,9 @@ import { Maximize2, Minimize2, Link2 } from "lucide-react"
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export default function QRCodeSection({ quizId }: { quizId: string }) {
+  const tx = useTranslations("ExamUi");
   const [isExpanded, setIsExpanded] = useState(false)
-  const qrDialogRef = useModalA11y(() => setIsExpanded(false), "رمز QR مكبّر");
+  const qrDialogRef = useModalA11y(() => setIsExpanded(false), tx("enlargedQRCode"));
   const quizUrl = `${window.location.origin}/exam/quiz/quiz/${quizId}/join`
 
   return (
@@ -24,7 +26,7 @@ export default function QRCodeSection({ quizId }: { quizId: string }) {
         </div>
 
         <div className="text-center">
-          <p className="text-sm font-bold text-zinc-500 mb-4">لينك الانضمام المباشر:</p>
+          <p className="text-sm font-bold text-zinc-500 mb-4">{tx("directJoinLink")}</p>
           <div className="flex items-center gap-4 bg-zinc-100 dark:bg-zinc-900 p-4 rounded-xl border border-zinc-200 dark:border-zinc-700">
             <Link2 size={16} className="text-blue-500" />
             <code className="text-xs font-black text-blue-600">{quizUrl}</code>
@@ -51,7 +53,7 @@ export default function QRCodeSection({ quizId }: { quizId: string }) {
               <QRCodeSVG value={quizUrl} size={800} />
             </motion.div>
             <button className="mt-4 text-white/50 flex items-center gap-4">
-              <Minimize2 /> اضغط في أي مكان للإغلاق
+              <Minimize2 /> {tx("tapToClose")}
             </button>
           </motion.div>
         )}

@@ -2,9 +2,9 @@
 "use client";
 export const dynamic = "force-dynamic";
 
+import { Link } from "@/i18n/navigation";
 import { useState } from "react";
 import LogoHeader from "@/components/home/LogoHeader";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,11 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { Mail, Loader2, CheckCircle2 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { authCooldownSeconds, cooldownMessage, recordAuthFailure } from "@/lib/auth-throttle";
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations("Auth");
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
   const [email, setEmail] = useState("");
@@ -47,17 +48,17 @@ export default function ForgotPasswordPage() {
       if (resetError) {
         const msg = resetError.message.toLowerCase();
         if (msg.includes("rate limit") || msg.includes("too many requests")) {
-          setError("تم إرسال طلبات كثيرة، يرجى الانتظار دقيقة والمحاولة مجدداً.");
+          setError(t("errors.tooManyWait"));
         } else if (msg.includes("invalid email")) {
-          setError("صيغة البريد الإلكتروني غير صحيحة.");
+          setError(t("errors.badEmailFormat"));
         } else {
-          setError("حدث خطأ أثناء إرسال رابط الاستعادة، حاول مرة أخرى.");
+          setError(t("errors.resetLinkFailed"));
         }
       } else {
         setSent(true);
       }
     } catch {
-      setError("حدث خطأ غير متوقع، يرجى المحاولة لاحقاً.");
+      setError(t("errors.unexpected"));
     } finally {
       setLoading(false);
     }
@@ -72,7 +73,7 @@ export default function ForgotPasswordPage() {
             <CardTitle className="text-center flex flex-row items-center text-amber-900 dark:text-amber-500 font-bold text-lg">
               <div className="flex flex-row justify-between w-full items-center">
                 <BackButton fallbackUrl="/auth/signin" />
-                <p className="flex-1 text-center font-bold">استعادة كلمة المرور</p>
+                <p className="flex-1 text-center font-bold">{t("forgotTitle")}</p>
                 <div className="w-32" />
               </div>
             </CardTitle>
@@ -84,9 +85,9 @@ export default function ForgotPasswordPage() {
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">تم إرسال الرابط بنجاح!</h3>
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">{t("linkSent")}</h3>
                   <p className="text-xs text-stone-600 dark:text-zinc-400">
-                    أرسلنا رابط إعادة تعيين كلمة المرور إلى البريد الإلكتروني <span className="font-semibold text-amber-800 dark:text-amber-400">{email}</span>. يرجى فتح البريد واتباع التعليمات.
+                    {t("sentTo")} <span className="font-semibold text-amber-800 dark:text-amber-400">{email}</span>. {t("sentFollow")}
                   </p>
                 </div>
                 <div className="pt-2 flex flex-col gap-2">
@@ -95,20 +96,20 @@ export default function ForgotPasswordPage() {
                     onClick={() => { setSent(false); }}
                     className="w-full text-xs font-semibold rounded-xl"
                   >
-                    إعادة الإرسال لبريد آخر
+                    {t("resendOther")}
                   </Button>
                   <Link
                     href="/auth/signin"
                     className="text-xs text-amber-700 dark:text-amber-500 hover:underline font-bold inline-flex items-center justify-center gap-4"
                   >
-                    العودة لصفحة تسجيل الدخول
+                    {t("backToSignIn")}
                   </Link>
                 </div>
               </div>
             ) : (
               <>
                 <p className="text-xs text-stone-600 dark:text-zinc-400 text-center leading-relaxed">
-                  أدخل بريدك الإلكتروني المسجل وسنرسل لك رابطاً آمناً لإعادة تعيين كلمة المرور الخاصة بك.
+                  {t("forgotIntro")}
                 </p>
 
                 {error && (
@@ -120,7 +121,7 @@ export default function ForgotPasswordPage() {
 
                 <form onSubmit={handleSubmit} className="space-y-12">
                   <div className="space-y-4">
-                    <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">البريد الإلكتروني</Label>
+                    <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("email")}</Label>
                     <div className="relative">
                       <Mail className="absolute right-12 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
                       <Input
@@ -140,7 +141,7 @@ export default function ForgotPasswordPage() {
                     disabled={loading || !email.trim()}
                   >
                     {loading && <Loader2 className="w-16 h-16 animate-spin" />}
-                    {loading ? "جاري إرسال الرابط..." : "إرسال رابط الاستعادة"}
+                    {loading ? t("sendingLink") : t("sendResetLink")}
                   </Button>
                 </form>
 
@@ -149,7 +150,7 @@ export default function ForgotPasswordPage() {
                     href="/auth/signin"
                     className="text-xs text-amber-700 dark:text-amber-500 hover:underline font-bold inline-flex items-center gap-4"
                   >
-                    <span>تذكرت كلمة المرور؟ تسجيل الدخول</span>
+                    <span>{t("rememberedSignIn")}</span>
                   </Link>
                 </div>
               </>

@@ -1,5 +1,8 @@
 "use client";
+import { dateLocale } from "@/lib/date-locale";
+import { useLocale, useTranslations } from "next-intl";
 
+import { Link } from "@/i18n/navigation";
 import React, { useState, useEffect, useMemo } from "react";
 import { useParams } from "next/navigation";
 import { motion } from "framer-motion";
@@ -27,7 +30,6 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { fetchJsonOnce, invalidateFetchOnce } from "@/lib/dedupe-fetch";
-import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
 import type { User } from "@supabase/supabase-js";
 import { useModalA11y } from "@/lib/use-modal-a11y";
@@ -49,15 +51,17 @@ interface SarahaMessage {
 }
 
 // Background Theme Definitions
-const SARAHA_THEMES = [
-  { id: "orthodox-parchment", name: "ورق بردي وقور", bgClass: "bg-[#FAF9F5] text-stone-900", cardClass: "bg-white/95 border-[#D4AF37]/40 shadow-xl", accent: "#D4AF37" },
-  { id: "sacred-burgundy", name: "عنابي كنسي ديري", bgClass: "bg-radial from-[#4A0012] via-[#240008] to-stone-950 text-stone-100", cardClass: "bg-[#33000C]/90 border-amber-500/40 text-stone-100 shadow-2xl", accent: "#E5A93C" },
-  { id: "monastery-candle", name: "ضوء شموع ديرية", bgClass: "bg-radial from-amber-950/60 via-stone-950 to-black text-amber-50", cardClass: "bg-stone-900/90 border-amber-600/40 text-amber-100 shadow-2xl", accent: "#F59E0B" },
-  { id: "celestial-blue", name: "سماء الأيقونة الزرقاء", bgClass: "bg-radial from-sky-950 via-slate-950 to-black text-sky-50", cardClass: "bg-slate-900/90 border-sky-500/40 text-sky-100 shadow-2xl", accent: "#38BDF8" },
-  { id: "ancient-mosaic", name: "موزاييك أثري ذهبي", bgClass: "bg-radial from-stone-900 via-stone-950 to-black text-stone-100", cardClass: "bg-stone-900/90 border-[#D4AF37]/50 text-stone-100 shadow-2xl", accent: "#EAB308" }
-];
+const SARAHA_THEMES = (tx: (key: string) => string) => ([
+  { id: "orthodox-parchment", name: tx("papyrus"), bgClass: "bg-[#FAF9F5] text-stone-900", cardClass: "bg-white/95 border-[#D4AF37]/40 shadow-xl", accent: "#D4AF37" },
+  { id: "sacred-burgundy", name: tx("monasticBurgundy"), bgClass: "bg-radial from-[#4A0012] via-[#240008] to-stone-950 text-stone-100", cardClass: "bg-[#33000C]/90 border-amber-500/40 text-stone-100 shadow-2xl", accent: "#E5A93C" },
+  { id: "monastery-candle", name: tx("candlelight"), bgClass: "bg-radial from-amber-950/60 via-stone-950 to-black text-amber-50", cardClass: "bg-stone-900/90 border-amber-600/40 text-amber-100 shadow-2xl", accent: "#F59E0B" },
+  { id: "celestial-blue", name: tx("iconSkyBlue"), bgClass: "bg-radial from-sky-950 via-slate-950 to-black text-sky-50", cardClass: "bg-slate-900/90 border-sky-500/40 text-sky-100 shadow-2xl", accent: "#38BDF8" },
+  { id: "ancient-mosaic", name: tx("goldenMosaic"), bgClass: "bg-radial from-stone-900 via-stone-950 to-black text-stone-100", cardClass: "bg-stone-900/90 border-[#D4AF37]/50 text-stone-100 shadow-2xl", accent: "#EAB308" }
+]);
 
 export default function SarahaPage() {
+  const tx = useTranslations("Saraha");
+  const locale = useLocale();
   const params = useParams();
   const slug = params?.slug as string | undefined;
 
@@ -82,10 +86,10 @@ export default function SarahaPage() {
   const [newTitle, setNewTitle] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [selectedBgTheme, setSelectedBgTheme] = useState("orthodox-parchment");
-  const [customThankYouMessage, setCustomThankYouMessage] = useState("صلواتك من أجل خدمتنا، ربنا يبارك حياتك ويسندك دايماً!");
+  const [customThankYouMessage, setCustomThankYouMessage] = useState(tx("prayForOurServiceGodBless"));
   const [isCreatingLink, setIsCreatingLink] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
-  const createDialogRef = useModalA11y(() => setShowCreateModal(false), "إنشاء رابط صراحة");
+  const createDialogRef = useModalA11y(() => setShowCreateModal(false), tx("createAQuestionsLink"));
 
 
   useEffect(() => {
@@ -105,16 +109,16 @@ export default function SarahaPage() {
           if (data.success && data.link) {
             setLinkData(data.link);
           } else {
-            toast.error(data.error || "الرابط غير موجود");
+            toast.error(data.error || tx("thisLinkDoesNotExist"));
           }
         })
         .catch((err) => {
           console.error(err);
-          toast.error("تعذر تحميل الصفحة");
+          toast.error(tx("thePageCouldNotBeLoaded"));
         })
         .finally(() => setLoadingLink(false));
     }
-  }, [slug]);
+  }, [slug, tx]);
 
   // جلب بيانات الخادم إذا كان مسجلاً وبدون slug
   const fetchServantDashboard = async (userId: string, targetLinkId?: string | null) => {
@@ -146,7 +150,7 @@ export default function SarahaPage() {
   const handleSendQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!questionText.trim()) {
-      toast.error("يرجى كتابة نص السؤال أو الاستفسار أولاً");
+      toast.error(tx("pleaseWriteYourQuestionFirst"));
       return;
     }
 
@@ -169,12 +173,12 @@ export default function SarahaPage() {
       if (res.ok && data.success) {
         setIsSentSuccess(true);
         setQuestionText("");
-        toast.success("تم إرسال سؤالك بكل سرية وأمان!");
+        toast.success(tx("yourQuestionWasSentAnonymously"));
       } else {
-        toast.error(data.error || "فشل إرسال السؤال");
+        toast.error(data.error || tx("theQuestionCouldNotBeSent"));
       }
     } catch {
-      toast.error("حدث خطأ أثناء الإرسال، يرجى المحاولة مرة أخرى");
+      toast.error(tx("sendingFailedPleaseTryAgain"));
     } finally {
       setIsSending(false);
     }
@@ -184,12 +188,12 @@ export default function SarahaPage() {
   const handleCreateLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSlug.trim()) {
-      toast.error("يرجى كتابة اسم الرابط (slug) بالإنجليزية أو أرقام");
+      toast.error(tx("pleaseWriteTheLinkNameIn"));
       return;
     }
 
     if (!user) {
-      toast.error("يجب تسجيل الدخول كخادم لإنشاء الرابط");
+      toast.error(tx("signInAsAServantTo"));
       return;
     }
 
@@ -197,9 +201,9 @@ export default function SarahaPage() {
     try {
       const metaPayload = JSON.stringify({
         bgTheme: selectedBgTheme,
-        thankYou: customThankYouMessage.trim() || "صلواتك من أجل خدمتنا، ربنا يبارك حياتك ويسندك دايماً!",
+        thankYou: customThankYouMessage.trim() || tx("prayForOurServiceGodBless"),
       });
-      const combinedDesc = `${newDescription.trim() || "اكتب سؤالك بكل صراحة وبدون ظهور هويتك."}:::meta:${metaPayload}`;
+      const combinedDesc = `${newDescription.trim() || tx("writeYourQuestionFreelyYourIdentity")}:::meta:${metaPayload}`;
 
       const res = await fetch("/api/saraha", {
         method: "POST",
@@ -207,14 +211,14 @@ export default function SarahaPage() {
         body: JSON.stringify({
           action: "create_link",
           slug: newSlug.trim(),
-          title: newTitle.trim() || "صندوق أسئلة واستفسارات الخدمة",
+          title: newTitle.trim() || tx("serviceQuestionsBox"),
           description: combinedDesc,
         }),
       });
 
       const data = await res.json();
       if (res.ok && data.success) {
-        toast.success("تم إنشاء رابط الصراحة بنجاح!");
+        toast.success(tx("yourLinkWasCreated"));
         setShowCreateModal(false);
         setNewSlug("");
         setNewTitle("");
@@ -222,10 +226,10 @@ export default function SarahaPage() {
         invalidateFetchOnce("/api/saraha?mine=1");
         fetchServantDashboard(user.id);
       } else {
-        toast.error(data.error || "فشل إنشاء الرابط");
+        toast.error(data.error || tx("theLinkCouldNotBeCreated"));
       }
     } catch {
-      toast.error("حدث خطأ أثناء إنشاء الرابط");
+      toast.error(tx("somethingWentWrongWhileCreatingThe"));
     } finally {
       setIsCreatingLink(false);
     }
@@ -234,12 +238,12 @@ export default function SarahaPage() {
   const copyShareLink = (s: string) => {
     const fullUrl = `${window.location.origin}/saraha/${s}`;
     navigator.clipboard.writeText(fullUrl);
-    toast.success("تم نسخ الرابط لمشاركته مع المخدومين!");
+    toast.success(tx("linkCopiedReadyToShare"));
   };
 
   const handleDeleteMessage = async (messageId: string) => {
     if (!user) return;
-    if (!confirm("هل أنت متأكد من حذف هذا السؤال؟")) return;
+    if (!confirm(tx("deleteThisQuestion"))) return;
     try {
       const res = await fetch("/api/saraha", {
         method: "POST",
@@ -252,17 +256,17 @@ export default function SarahaPage() {
       if (res.ok) {
         invalidateFetchOnce("/api/saraha?mine=1");
         setMessages((prev) => prev.filter((m) => m.id !== messageId));
-        toast.success("تم حذف السؤال");
+        toast.success(tx("questionDeleted"));
       }
     } catch {
-      toast.error("تعذر الحذف");
+      toast.error(tx("itCouldNotBeDeleted"));
     }
   };
 
   const respondentMeta = useMemo(() => {
     let desc = linkData?.description || "";
     let themeId = "orthodox-parchment";
-    let thankYou = "صلواتك من أجل خدمتنا، ربنا يبارك حياتك ويسندك دايماً!";
+    let thankYou = tx("prayForOurServiceGodBless");
     if (desc.includes(":::meta:")) {
       const parts = desc.split(":::meta:");
       desc = parts[0].trim();
@@ -272,9 +276,9 @@ export default function SarahaPage() {
         if (meta.thankYou) thankYou = meta.thankYou;
       } catch {}
     }
-    const themeObj = SARAHA_THEMES.find((t) => t.id === themeId) || SARAHA_THEMES[0];
+    const themeObj = SARAHA_THEMES(tx).find((t) => t.id === themeId) || SARAHA_THEMES(tx)[0];
     return { desc, themeObj, thankYou };
-  }, [linkData]);
+  }, [linkData, tx]);
 
   // ==========================================
   // 1. عرض صفحة المخدوم (إرسال السؤال السري)
@@ -284,7 +288,7 @@ export default function SarahaPage() {
       return (
         <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 gap-4 text-stone-600 dark:text-stone-300">
           <Loader2 className="w-24 h-24 animate-spin text-amber-600" />
-          <p className="text-sm font-semibold">جاري فتح صندوق الأسئلة السري...</p>
+          <p className="text-sm font-semibold">{tx("openingTheQuestionsBox")}</p>
         </div>
       );
     }
@@ -293,10 +297,10 @@ export default function SarahaPage() {
       return (
         <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 text-center">
           <Card className="max-w-md w-full p-8 border-stone-200 dark:border-zinc-800 shadow-xl">
-            <h2 className="text-lg font-bold text-rose-600 mb-2">الرابط غير متاح</h2>
-            <p className="text-xs text-stone-500 mb-4">تأكد من صحة الرابط أو تواصل مع الخادم المسؤول.</p>
+            <h2 className="text-lg font-bold text-rose-600 mb-2">{tx("thisLinkIsNotAvailable")}</h2>
+            <p className="text-xs text-stone-500 mb-4">{tx("checkTheLinkOrContactYour")}</p>
             <BackButton fallbackUrl="/" className="inline-flex px-12 py-6 rounded-xl border border-stone-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 hover:bg-stone-100 dark:hover:bg-zinc-700 text-xs font-bold transition items-center justify-center gap-4 mx-auto text-stone-700 dark:text-zinc-200">
-              <span>العودة للرئيسية</span>
+              <span>{tx("backToHome")}</span>
             </BackButton>
           </Card>
         </div>
@@ -304,7 +308,7 @@ export default function SarahaPage() {
     }
 
     return (
-      <div className={cn("min-h-screen py-4 px-2 flex flex-col items-center justify-center relative transition-colors duration-500", respondentMeta.themeObj.bgClass)} dir="rtl">
+      <div className={cn("min-h-screen py-4 px-2 flex flex-col items-center justify-center relative transition-colors duration-500", respondentMeta.themeObj.bgClass)}>
         {/* Background ambient glow */}
         <div className="absolute inset-0 bg-radial from-amber-500/10 via-transparent to-transparent pointer-events-none" />
 
@@ -329,7 +333,7 @@ export default function SarahaPage() {
               {/* Privacy Guarantee Badge */}
               <div className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
                 <EyeOff className="w-6 h-6" />
-                <span>هويتك مجهولة 100% ولن تظهر للخادم إطلاقاً</span>
+                <span>{tx("youAreAnonymousTheServantNever")}</span>
               </div>
             </CardHeader>
 
@@ -344,24 +348,24 @@ export default function SarahaPage() {
                     <CheckCircle2 className="w-12 h-12" />
                   </div>
                   <h3 className="text-lg font-bold">
-                    وصل سؤالك للخادم بنجاح!
+                    {tx("yourQuestionHasReachedTheServant")}
                   </h3>
 
                   {/* Servant Custom Thank You / Blessing */}
                   <div className="p-2 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs leading-relaxed font-semibold max-w-sm mx-auto text-amber-900 dark:text-amber-200 shadow-xs">
-                    <p className="mb-4 text-[11px] font-black uppercase opacity-75">رسالة وبركة من الخادم:</p>
+                    <p className="mb-4 text-[11px] font-black uppercase opacity-75">{tx("aMessageFromTheServant")}</p>
                     <p className="text-sm font-serif">"{respondentMeta.thankYou}"</p>
                   </div>
 
                   <p className="text-xs text-stone-500 max-w-xs mx-auto">
-                    شكراً لثقتك وصراحتك. سيقوم الخادم بمراجعة سؤالك والصلاة من أجلك والرد عليه في الخدمة.
+                    {tx("thankYouForYourTrustThe")}
                   </p>
                   <Button
                     onClick={() => setIsSentSuccess(false)}
                     variant="outline"
                     className="rounded-xl text-xs font-bold mt-4 border-stone-300 dark:border-zinc-700"
                   >
-                    إرسال سؤال آخر
+                    {tx("sendAnotherQuestion")}
                   </Button>
                 </motion.div>
               ) : (
@@ -378,12 +382,12 @@ export default function SarahaPage() {
                   />
                   <div>
                     <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
-                      اكتب سؤالك أو استفسارك الروحي هنا:
+                      {tx("writeYourQuestionHere")}
                     </label>
                     <Textarea
                       value={questionText}
                       onChange={(e) => setQuestionText(e.target.value)}
-                      placeholder="اكتب كل ما في قلبك بحرية تامة وبدون أي قلق..."
+                      placeholder={tx("writeWhateverIsOnYourHeart")}
                       className="min-h-[140px] rounded-2xl bg-stone-50 dark:bg-zinc-800/70 border-stone-200 dark:border-zinc-700 text-sm leading-relaxed p-4 resize-none focus-visible:ring-amber-500"
                     />
                   </div>
@@ -391,9 +395,9 @@ export default function SarahaPage() {
                   <div className="flex items-center justify-between text-[11px] text-stone-400 pt-2">
                     <span className="flex items-center gap-1">
                       <Lock className="w-6 h-6" />
-                      مشفّر ومجهول الهوية
+                      {tx("anonymous")}
                     </span>
-                    <span>{questionText.length} حرف</span>
+                    <span>{tx("charsN", { count: questionText.length })}</span>
                   </div>
 
                   <Button
@@ -404,12 +408,12 @@ export default function SarahaPage() {
                     {isSending ? (
                       <>
                         <Loader2 className="w-8 h-8 animate-spin" />
-                        <span>جاري الإرسال السري...</span>
+                        <span>{tx("sending")}</span>
                       </>
                     ) : (
                       <>
                         <Send className="w-8 h-8" />
-                        <span>إرسال السؤال بسرية تامة</span>
+                        <span>{tx("sendAnonymously")}</span>
                       </>
                     )}
                   </Button>
@@ -429,26 +433,26 @@ export default function SarahaPage() {
     return (
       <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 gap-4">
         <Loader2 className="w-24 h-24 animate-spin text-amber-600" />
-        <p className="text-sm font-semibold text-stone-500">جاري التحقق من الحساب...</p>
+        <p className="text-sm font-semibold text-stone-500">{tx("checkingYourAccount")}</p>
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 text-center" dir="rtl">
+      <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 text-center">
         <Card className="max-w-md w-full p-8 border-stone-200 dark:border-zinc-800 shadow-2xl rounded-3xl bg-white/90 dark:bg-zinc-900/90">
           <div className="w-20 h-20 mx-auto rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center mb-4">
             <HeartHandshake className="w-12 h-12" />
           </div>
           <h2 className="text-xl font-bold text-amber-950 dark:text-amber-100 mb-2">
-            صندوق صراحة لخدمة المخدومين
+            {tx("anAnonymousBoxForYourClass")}
           </h2>
           <p className="text-xs text-stone-500 mb-6 leading-relaxed">
-            أنشئ رابطاً خاصاً بك كخادم وشاركه مع مخدوميك لاستقبال كل أسئلتهم واستفساراتهم الروحية والشخصية بحرية تامة وبدون كشف أي بيانات عنهم.
+            {tx("createYourOwnLinkAndShare")}
           </p>
           <Button asChild className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-2xl font-bold">
-            <Link href="/auth/signin">تسجيل الدخول كخادم لإنشاء رابط</Link>
+            <Link href="/auth/signin">{tx("signInAsAServantTo2")}</Link>
           </Button>
         </Card>
       </div>
@@ -456,7 +460,7 @@ export default function SarahaPage() {
   }
 
   return (
-    <div className="min-h-screen py-8 px-4 sm:px-8 max-w-6xl mx-auto space-y-6" dir="rtl">
+    <div className="min-h-screen py-8 px-4 sm:px-8 max-w-6xl mx-auto space-y-6">
       {/* Top Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white/80 dark:bg-zinc-900/80 p-6 rounded-3xl border border-stone-200 dark:border-zinc-800 shadow-xs">
         <div className="flex items-center gap-4">
@@ -464,15 +468,15 @@ export default function SarahaPage() {
             fallbackUrl="/"
             className="p-4 rounded-2xl bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-zinc-300 hover:bg-stone-200 dark:hover:bg-zinc-700 transition flex items-center justify-center"
             iconSize={18}
-            title="الرجوع للصفحة السابقة"
+            title={tx("backToThePreviousPage")}
           />
           <div>
             <h1 className="text-xl font-bold text-amber-950 dark:text-amber-200 flex items-center gap-2">
               <HeartHandshake className="w-12 h-12 text-amber-600" />
-              <span>لوحة أسئلة واستفسارات المخدومين (صراحة)</span>
+              <span>{tx("anonymousQuestionsDashboard")}</span>
             </h1>
             <p className="text-xs text-stone-500 mt-1">
-              استقبل أسئلة مخدوميك بخصوصية تامة 100% دون معرفة هوية السائل
+              {tx("receiveYourClassSQuestionsWithout")}
             </p>
           </div>
         </div>
@@ -482,7 +486,7 @@ export default function SarahaPage() {
           className="bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-2xl text-xs flex items-center gap-2 shadow-md"
         >
           <Plus className="w-8 h-8" />
-          <span>إنشاء رابط صراحة جديد</span>
+          <span>{tx("newQuestionsLink")}</span>
         </Button>
       </div>
 
@@ -493,7 +497,7 @@ export default function SarahaPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-stone-800 dark:text-zinc-200 flex items-center gap-2">
               <LinkIcon className="w-8 h-8 text-amber-600" />
-              <span>روابط الصراحة (المحادثات)</span>
+              <span>{tx("yourLinks")}</span>
             </h2>
             {myLinks.length > 0 && (
               <button
@@ -503,20 +507,20 @@ export default function SarahaPage() {
                     : "bg-stone-200 dark:bg-zinc-800 text-stone-600 dark:text-stone-300"
                   }`}
               >
-                الكل
+                {tx("all")}
               </button>
             )}
           </div>
 
           {myLinks.length === 0 ? (
             <Card className="rounded-2xl p-4 text-center border-dashed border-stone-300 dark:border-zinc-700 bg-transparent">
-              <p className="text-xs text-stone-500 mb-2">لم تنشئ أي رابط للمخدومين بعد</p>
+              <p className="text-xs text-stone-500 mb-2">{tx("youHaveNoLinksYet")}</p>
               <Button
                 onClick={() => setShowCreateModal(true)}
                 variant="outline"
                 className="rounded-xl text-xs font-bold"
               >
-                إنشاء أول رابط
+                {tx("createYourFirstLink")}
               </Button>
             </Card>
           ) : (
@@ -535,7 +539,7 @@ export default function SarahaPage() {
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="text-xs font-bold text-amber-950 dark:text-amber-300 truncate">{lnk.title}</h3>
                       <Badge variant="outline" className={`text-[10px] ${isSelected ? "text-amber-600 border-amber-500" : "text-emerald-600 border-emerald-500/30"}`}>
-                        {isSelected ? "محدد" : "نشط"}
+                        {isSelected ? tx("selected") : tx("active")}
                       </Badge>
                     </div>
                     <p className="text-[11px] font-mono text-stone-400 bg-stone-50 dark:bg-zinc-800 p-2 rounded-lg truncate mb-2">
@@ -546,7 +550,7 @@ export default function SarahaPage() {
                         onClick={() => copyShareLink(lnk.slug)}
                         className="w-full bg-stone-100 hover:bg-amber-100 text-stone-800 dark:bg-zinc-800 dark:hover:bg-amber-950/60 dark:text-zinc-200 rounded-xl text-xs font-bold"
                       >
-                        نسخ الرابط للمخدومين
+                        {tx("copyLinkToShare")}
                       </Button>
                     </div>
                   </Card>
@@ -561,21 +565,21 @@ export default function SarahaPage() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-stone-800 dark:text-zinc-200 flex items-center gap-2">
               <MessageSquare className="w-8 h-8 text-amber-600" />
-              <span>الأسئلة الواردة من المخدومين ({messages.length})</span>
+              <span>{tx("inboxN", { count: messages.length })}</span>
             </h2>
           </div>
 
           {loadingDashboard ? (
             <div className="flex flex-col items-center justify-center py-12 gap-4">
               <Loader2 className="w-20 h-20 animate-spin text-amber-600" />
-              <p className="text-xs font-semibold text-stone-500">جاري تحميل الأسئلة...</p>
+              <p className="text-xs font-semibold text-stone-500">{tx("loadingQuestions")}</p>
             </div>
           ) : messages.length === 0 ? (
             <Card className="rounded-3xl p-12 text-center border-stone-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">
               <HelpCircle className="w-20 h-20 text-amber-500/40 mx-auto mb-2" />
-              <h3 className="text-sm font-bold text-stone-700 dark:text-zinc-300">لا توجد أسئلة واردة حتى الآن</h3>
+              <h3 className="text-sm font-bold text-stone-700 dark:text-zinc-300">{tx("noQuestionsYet")}</h3>
               <p className="text-xs text-stone-500 max-w-sm mx-auto mt-1">
-                انسخ رابط الصراحة وشاركه في جروب الخدمة أو مع الشباب لتشجيعهم على طرح الأسئلة بحرية.
+                {tx("copyTheLinkAndShareIt")}
               </p>
             </Card>
           ) : (
@@ -585,7 +589,7 @@ export default function SarahaPage() {
                   <div className="p-4 border-b border-stone-100 dark:border-zinc-800 flex items-center justify-between bg-amber-50/40 dark:bg-zinc-800/40 text-xs">
                     <span className="flex items-center gap-1 text-stone-500">
                       <Clock className="w-6 h-6" />
-                      {new Date(msg.created_at).toLocaleString("ar-EG", {
+                      {new Date(msg.created_at).toLocaleString(dateLocale(locale), {
                         day: "numeric",
                         month: "short",
                         year: "numeric",
@@ -596,7 +600,7 @@ export default function SarahaPage() {
                     <button
                       onClick={() => handleDeleteMessage(msg.id)}
                       className="text-stone-400 hover:text-rose-600 p-1 transition"
-                      title="حذف الرسالة"
+                      title={tx("deleteMessage")}
                     >
                       <Trash2 className="w-8 h-8" />
                     </button>
@@ -618,47 +622,47 @@ export default function SarahaPage() {
         <div ref={createDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 dark:border-zinc-800 space-y-4">
             <h3 className="text-base font-bold text-amber-950 dark:text-amber-200">
-              إنشاء رابط صراحة جديد للخدمة
+              {tx("createANewQuestionsLink")}
             </h3>
 
             <form onSubmit={handleCreateLink} className="space-y-4 text-right">
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-1">
-                  عنوان الصندوق للمخدومين:
+                  {tx("boxTitle")}
                 </label>
                 <Input
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="مثال: أسئلة أسرة ثانوي / استفسارات اجتماع الشباب"
+                  placeholder={tx("eGSecondaryClassQuestions")}
                   className="rounded-xl text-xs"
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-1">
-                  الاسم الفريد للرابط (Slug بالإنجليزية):
+                  {tx("uniqueLinkNameSlugInEnglish")}
                 </label>
                 <Input
                   value={newSlug}
                   onChange={(e) => setNewSlug(e.target.value)}
-                  placeholder="مثال: youth-qna أو abona-shabab"
+                  placeholder={tx("eGYouthQnaOrAbona")}
                   className="rounded-xl text-xs font-mono text-left"
                   dir="ltr"
                 />
                 <p className="text-[11px] text-stone-500 mt-4 bg-amber-50 dark:bg-zinc-800 p-6 rounded-xl border border-amber-200 dark:border-zinc-700 leading-relaxed">
-                  💡 <strong>ما هو الـ Slug (الاسم الفريد)؟</strong><br />
-                  هو الكلمة الإنجليزية أو الرمز الذي يظهر في نهاية رابط صفحتك على الإنترنت (مثل: <code className="text-amber-700 dark:text-amber-400 font-bold">/saraha/shabab</code>). يجب أن يكون حروف وأرقام إنجليزية بدون مسافات، ويُستخدم لتمييز هذا الصندوق تحديداً عن باقي الروابط الخاصة بالاجتماعات الأخرى.
+                  💡 <strong>{tx("whatIsTheSlugUniqueName")}</strong><br />
+                  {tx("slugHelp", { example: "/saraha/shabab" })}
                 </p>
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
-                  رسالة توجيهية للمخدومين (اختياري):
+                  {tx("messageToYourClassOptional")}
                 </label>
                 <Textarea
                   value={newDescription}
                   onChange={(e) => setNewDescription(e.target.value)}
-                  placeholder="اكتب سؤالك بكل صراحة وبدون ظهور هويتك للخادم..."
+                  placeholder={tx("writeYourQuestionFreelyTheServant")}
                   className="rounded-xl text-xs resize-none min-h-[50px]"
                 />
               </div>
@@ -666,10 +670,10 @@ export default function SarahaPage() {
               {/* Orthodox Background Theme Selector */}
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-4">
-                  اختر الخلفية والمظهر الأرثوذكسي لصفحة المخدوم:
+                  {tx("chooseThePageSLook")}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {SARAHA_THEMES.map((theme) => (
+                  {SARAHA_THEMES(tx).map((theme) => (
                     <button
                       key={theme.id}
                       type="button"
@@ -684,7 +688,7 @@ export default function SarahaPage() {
                       <span className="text-[11px] leading-tight">{theme.name}</span>
                       <div className="flex items-center gap-4">
                         <span className="w-12 h-12 rounded-full border border-black/20" style={{ backgroundColor: theme.accent }} />
-                        {selectedBgTheme === theme.id && <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">✓ مُختار</span>}
+                        {selectedBgTheme === theme.id && <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">{tx("chosen")}</span>}
                       </div>
                     </button>
                   ))}
@@ -694,12 +698,12 @@ export default function SarahaPage() {
               {/* Custom Thank You / Blessing after submission */}
               <div>
                 <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
-                  جملة وبركة تظهر للمخدوم فور إرسال سؤاله:
+                  {tx("messageShownAfterAQuestionIs")}
                 </label>
                 <Input
                   value={customThankYouMessage}
                   onChange={(e) => setCustomThankYouMessage(e.target.value)}
-                  placeholder="مثال: صلواتك من أجل خدمتنا، ربنا يبارك حياتك ويسندك دايماً!"
+                  placeholder={tx("eGPrayForOurService")}
                   className="rounded-xl text-xs"
                 />
               </div>
@@ -710,7 +714,7 @@ export default function SarahaPage() {
                   disabled={isCreatingLink || !newSlug.trim()}
                   className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold"
                 >
-                  {isCreatingLink ? "جاري الإنشاء..." : "إنشاء الرابط الآن"}
+                  {isCreatingLink ? tx("creating") : tx("createTheLink")}
                 </Button>
                 <Button
                   type="button"
@@ -718,7 +722,7 @@ export default function SarahaPage() {
                   variant="outline"
                   className="w-auto rounded-xl text-xs"
                 >
-                  إلغاء
+                  {tx("cancel")}
                 </Button>
               </div>
             </form>

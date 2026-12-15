@@ -6,6 +6,7 @@ import Image from "next/image";
 import BackButton from "@/components/navigation/BackButton";
 import al7anData from "@/public/al7an-all.json";
 import OfflineAudioButton from "@/components/al7an/OfflineAudioButton";
+import { copticPreloaded } from "@/lib/coptic-font";
 import { useTranslations } from "next-intl";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
@@ -39,6 +40,7 @@ const waveHeights = Array.from({ length: WAVEFORM_BARS }, (_, i) =>
 );
 
 export default function UnifiedAl7anClient() {
+  const tx = useTranslations("HymnPlayer");
   const t = useTranslations('Al7an');
   const [searchQuery, setSearchQuery] = useState("");
   const [activeMonasba, setActiveMonasba] = useState<string>(monasbatList[0] || "");
@@ -69,7 +71,7 @@ export default function UnifiedAl7anClient() {
   const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
 
   const [imageScale, setImageScale] = useState(1);
-  const imageDialogRef = useModalA11y(() => { setFullScreenImage(null); setImageScale(1); }, "صورة اللحن بملء الشاشة");
+  const imageDialogRef = useModalA11y(() => { setFullScreenImage(null); setImageScale(1); }, tx("hymnSheetFullScreen"));
   const touchStartDist = useRef<number | null>(null);
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
@@ -231,15 +233,15 @@ export default function UnifiedAl7anClient() {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row w-full h-[calc(100dvh-10px)] max-h-[100dvh] overflow-hidden bg-surface" dir="rtl">
-      <div className={`w-full ${selectedHymn ? 'hidden lg:flex' : 'flex'} lg:w-[35%] h-full flex-col bg-surface border-l border-outline-variant/30 z-10 overflow-hidden`}>
+    <div className={`${copticPreloaded.variable} flex flex-col lg:flex-row w-full h-[calc(100dvh-10px)] max-h-[100dvh] overflow-hidden bg-surface`}>
+      <div className={`w-full ${selectedHymn ? 'hidden lg:flex' : 'flex'} lg:w-[35%] h-full flex-col bg-surface border-e border-outline-variant/30 z-10 overflow-hidden`}>
         <div className="p-2 shrink-0 flex flex-col gap-2">
           <div className="flex-none border-b border-[#dcc0c1]/20 bg-[#f6f3f2]/10 backdrop-blur-md flex items-center justify-between z-10 shadow-2xl rounded-b-4xl">
 
             <BackButton
               className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 dark:hover:bg-zinc-700 transition self-baseline inline-flex"
               iconSize={18}
-              title="الرجوع للصفحة السابقة"
+              title={tx("backToThePreviousPage")}
             />
             <input
               type="text"
@@ -286,7 +288,7 @@ export default function UnifiedAl7anClient() {
                 className="group w-full text-start cursor-pointer rounded-lg border bg-surface-container-lowest p-2 flex justify-between items-center hover:shadow-sm transition-all aria-pressed:border-primary"
               >
                 <div>
-                  <span className="block font-bold text-sm">{h.name}</span>
+                  <span lang="ar" dir="rtl" className="block font-bold text-sm">{h.name}</span>
                   <p className="text-xs text-muted-foreground">
                     {searchQuery ? t('searchResults') : getMonasbaLabel(activeMonasba)}
                   </p>
@@ -314,10 +316,10 @@ export default function UnifiedAl7anClient() {
             className="w-full lg:w-[65%] h-full relative overflow-hidden bg-[#121212] text-white flex flex-col"
           >
             <div className="absolute top-4 left-4 z-50 flex gap-1">
-              <button type="button" onClick={handleShare} aria-label="مشاركة اللحن" className="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
+              <button type="button" onClick={handleShare} aria-label={tx("shareHymn")} className="w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>
               </button>
-              <button type="button" onClick={() => setSelectedHymn(null)} aria-label="إغلاق اللحن" className="lg:hidden w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
+              <button type="button" onClick={() => setSelectedHymn(null)} aria-label={tx("closeHymn")} className="lg:hidden w-12 h-12 bg-white/10 hover:bg-white/20 rounded-full flex items-center justify-center backdrop-blur-md">
                 <span aria-hidden>✕</span>
               </button>
             </div>
@@ -330,7 +332,7 @@ export default function UnifiedAl7anClient() {
                     🎵
                   </div>
                   <div className="flex-1 overflow-hidden">
-                    <h2 className="text-2xl font-bold truncate">{selectedHymn.name}</h2>
+                    <h2 lang="ar" dir="rtl" className="text-2xl font-bold truncate">{selectedHymn.name}</h2>
                     <p className="text-sm text-white/50">{getMonasbaLabel(activeMonasba)}</p>
                   </div>
                 </div>
@@ -387,11 +389,11 @@ export default function UnifiedAl7anClient() {
                   }}
                   role="slider"
                   tabIndex={0}
-                  aria-label="موضع التشغيل"
+                  aria-label={tx("playbackPosition")}
                   aria-valuemin={0}
                   aria-valuemax={Math.round(duration) || 0}
                   aria-valuenow={Math.round(currentTime)}
-                  aria-valuetext={`${formatTime(currentTime)} من ${formatTime(duration)}`}
+                  aria-valuetext={tx("timeOf", { now: formatTime(currentTime), total: formatTime(duration) })}
                   dir="ltr"
                 >
                   {(audioData.length > 0 ? audioData : waveHeights).map((h, i) => {
@@ -409,13 +411,13 @@ export default function UnifiedAl7anClient() {
                 </div>
 
                 <div className="flex items-center justify-center gap-2 mt-2" dir="ltr">
-                  <button type="button" onClick={() => skipTime(-5)} aria-label="رجوع 5 ثوانٍ" className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white transition-colors">
+                  <button type="button" onClick={() => skipTime(-5)} aria-label={tx("back5Seconds")} className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white transition-colors">
                     <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 3v18L11 12l10-9z" /><path d="M11 3v18L1 12l10-9z" /></svg>
                   </button>
                   <button
                     type="button"
                     onClick={togglePlay}
-                    aria-label={isPlaying ? "إيقاف مؤقت" : "تشغيل"}
+                    aria-label={isPlaying ? tx("pause") : tx("play")}
                     disabled={isLoading || hasError}
                     className="w-12 h-12 rounded-full bg-orange-500 flex items-center justify-center shadow-[0_0_15px_rgba(249,115,22,0.4)] hover:scale-105 active:scale-95 transition-all text-white disabled:opacity-50"
                   >
@@ -425,7 +427,7 @@ export default function UnifiedAl7anClient() {
                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>
                     )}
                   </button>
-                  <button type="button" onClick={() => skipTime(5)} aria-label="تقديم 5 ثوانٍ" className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white transition-colors">
+                  <button type="button" onClick={() => skipTime(5)} aria-label={tx("forward5Seconds")} className="grid size-11 place-items-center rounded-full text-white/70 hover:text-white transition-colors">
                     <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18L13 12 3 3z" /><path d="M13 3v18l10-9-10-9z" /></svg>
                   </button>
                 </div>
@@ -465,12 +467,12 @@ export default function UnifiedAl7anClient() {
                     setHasError(true);
                     setIsPlaying(false);
                     const err = e.currentTarget.error;
-                    if (err?.code === 1) setAudioErrorDetails("تم إلغاء تحميل الصوت بواسطة المستخدم (Aborted).");
-                    else if (err?.code === 2) setAudioErrorDetails("خطأ في شبكة الاتصال أثناء تحميل الصوت (Network Error).");
-                    else if (err?.code === 3) setAudioErrorDetails("خطأ في فك تشفير الملف الصوتي (Decode Error).");
-                    else if (typeof navigator !== "undefined" && !navigator.onLine) setAudioErrorDetails("أنت غير متصل بالإنترنت، وهذا اللحن غير محفوظ على الجهاز. احفظه بزر «حفظ» وأنت متصل ليعمل دون اتصال.");
-                    else if (err?.code === 4) setAudioErrorDetails("تعذر الوصول إلى ملف هذا اللحن على الخادم.");
-                    else setAudioErrorDetails("تعذر الوصول لملف الصوت.");
+                    if (err?.code === 1) setAudioErrorDetails(tx("loadingTheAudioWasCancelled"));
+                    else if (err?.code === 2) setAudioErrorDetails(tx("aNetworkErrorInterruptedTheAudio"));
+                    else if (err?.code === 3) setAudioErrorDetails(tx("thisAudioFileCouldNotBe"));
+                    else if (typeof navigator !== "undefined" && !navigator.onLine) setAudioErrorDetails(tx("youAreOfflineAndThisHymn"));
+                    else if (err?.code === 4) setAudioErrorDetails(tx("thisHymnSFileCouldNot"));
+                    else setAudioErrorDetails(tx("theAudioFileCouldNotBe"));
                   }}
                   onTimeUpdate={() => {
                     if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
@@ -564,13 +566,13 @@ export default function UnifiedAl7anClient() {
                                 }`}
                             >
                               {showAr && verse.ar && (
-                                <div className="flex items-center justify-center text-base font-bold text-white whitespace-pre-wrap leading-relaxed px-1">
+                                <div lang="ar" dir="rtl" className="flex items-center justify-center text-base font-bold text-white whitespace-pre-wrap leading-relaxed px-1">
                                   {verse.ar}
                                 </div>
                               )}
 
                               {showArCopt && verse.ar_copt && (
-                                <div className="flex items-center justify-center text-base font-serif text-white/80 whitespace-pre-wrap px-1">
+                                <div lang="ar" dir="rtl" className="flex items-center justify-center text-base font-serif text-white/80 whitespace-pre-wrap px-1">
                                   {verse.ar_copt}
                                 </div>
                               )}
@@ -586,12 +588,12 @@ export default function UnifiedAl7anClient() {
                       ) : (
                         <div className={`p-0.25 rounded-lg bg-white/5 ${layoutMode === "cols" ? `grid ${colsClass} divide-x divide-x-reverse divide-white/20 items-stretch w-full gap-1` : "flex flex-col gap-1"}`}>
                           {showAr && selectedHymn.lyrics_ar && (
-                            <div className="flex items-center justify-center text-lg font-bold text-white whitespace-pre-wrap leading-relaxed px-1">
+                            <div lang="ar" dir="rtl" className="flex items-center justify-center text-lg font-bold text-white whitespace-pre-wrap leading-relaxed px-1">
                               {selectedHymn.lyrics_ar}
                             </div>
                           )}
                           {showArCopt && selectedHymn.lyrics_ar_copt && (
-                            <div className="flex items-center justify-center text-lg font-serif text-white/80 whitespace-pre-wrap px-1">
+                            <div lang="ar" dir="rtl" className="flex items-center justify-center text-lg font-serif text-white/80 whitespace-pre-wrap px-1">
                               {selectedHymn.lyrics_ar_copt}
                             </div>
                           )}
@@ -653,13 +655,13 @@ export default function UnifiedAl7anClient() {
             <div className="absolute top-0 left-0 w-full p-12 flex justify-between items-center z-110 bg-linear-to-b from-black/80 to-transparent">
               <div className="flex items-center gap-8">
                 <span className="text-white/80 text-xs bg-black/60 px-12 py-4 rounded-full border border-white/10">
-                  مخطوطة {currentImageIndex + 1} من {getImages(selectedHymn).length}
+                  {tx("sheetOf", { n: currentImageIndex + 1, total: getImages(selectedHymn).length })}
                 </span>
                 <div className="flex items-center gap-4 bg-black/60 px-8 py-4 rounded-full border border-white/10 text-white text-xs">
                   <button
                     onClick={(e) => { e.stopPropagation(); setImageScale(prev => Math.min(prev + 0.25, 4)); }}
                     className="px-8 py-2 hover:bg-white/20 rounded font-bold"
-                    title="تكبير (+)"
+                    title={tx("zoomIn")}
                   >
                     +
                   </button>
@@ -667,16 +669,16 @@ export default function UnifiedAl7anClient() {
                   <button
                     onClick={(e) => { e.stopPropagation(); setImageScale(prev => Math.max(prev - 0.25, 0.5)); }}
                     className="px-8 py-2 hover:bg-white/20 rounded font-bold"
-                    title="تصغير (-)"
+                    title={tx("zoomOut")}
                   >
                     -
                   </button>
                   <button
                     onClick={(e) => { e.stopPropagation(); setImageScale(1); }}
                     className="px-8 py-2 hover:bg-white/20 rounded text-[10px]"
-                    title="إعادة ضبط"
+                    title={tx("reset")}
                   >
-                    إعادة
+                    {tx("retry")}
                   </button>
                 </div>
               </div>
@@ -684,7 +686,7 @@ export default function UnifiedAl7anClient() {
               <button
                 onClick={() => { setFullScreenImage(null); setImageScale(1); }}
                 className="w-32 h-32 bg-white/10 hover:bg-white/30 rounded-full flex items-center justify-center text-white text-sm backdrop-blur-md transition"
-                title="إغلاق (Esc)"
+                title={tx("closeEsc")}
               >
                 ✕
               </button>
@@ -703,7 +705,7 @@ export default function UnifiedAl7anClient() {
                     setImageScale(1);
                   }}
                   className="absolute right-12 top-1/2 -translate-y-1/2 z-110 w-40 h-40 flex items-center justify-center bg-white/10 hover:bg-white/30 text-white rounded-full backdrop-blur-md transition text-lg"
-                  title="السابق (سهم يمين)"
+                  title={tx("previousRightArrow")}
                 >
                   ❯
                 </button>
@@ -717,7 +719,7 @@ export default function UnifiedAl7anClient() {
                     setImageScale(1);
                   }}
                   className="absolute left-12 top-1/2 -translate-y-1/2 z-110 w-40 h-40 flex items-center justify-center bg-white/10 hover:bg-white/30 text-white rounded-full backdrop-blur-md transition text-lg"
-                  title="التالي (سهم شمال)"
+                  title={tx("nextLeftArrow")}
                 >
                   ❮
                 </button>

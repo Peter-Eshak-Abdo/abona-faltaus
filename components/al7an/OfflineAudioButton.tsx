@@ -13,6 +13,7 @@ interface OfflineAudioButtonProps {
 
 
 export default function OfflineAudioButton({ src, title }: OfflineAudioButtonProps) {
+  const tx = useTranslations("Misc");
   const t = useTranslations('Al7an.offline');
   const [isOfflineReady, setIsOfflineReady] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -64,7 +65,7 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
       toast.success(t('saved'));
     } catch (err) {
       console.error("Audio download error:", err);
-      toast.error(errorMessage(err) || "تعذر تحميل اللحن أوفلاين");
+      toast.error(errorMessage(err) || tx("theHymnCouldNotBeSaved"));
     } finally {
       setIsDownloading(false);
       setDownloadProgress(0);

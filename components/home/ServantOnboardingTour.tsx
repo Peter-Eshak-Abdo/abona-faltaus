@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import type { ElementType } from "react";
 
 import React, { useState, useEffect } from "react";
@@ -26,52 +27,54 @@ interface Step {
   highlightAction: string;
 }
 
-const SERVANT_TOUR_STEPS: Step[] = [
+const SERVANT_TOUR_STEPS = (tx: (key: string) => string): Step[] => ([
   {
-    title: "أهلاً بك يا خادم المسيح في موقع أبونا فلتاؤس!",
-    subtitle: "المنصة الأرثوذكسية الشاملة لخدمة الكنيسة والشباب والألحان",
-    desc: "تم تصميم هذا الموقع ليكون رفيقك الروحي والكنسي اليومي، حيث يجمع كل ما تحتاجه للتحضير، الخدمة، التعليم، والصلاة في مكان واحد وبأحدث تقنيات الذكاء الاصطناعي الأرثوذكسي.",
+    title: tx("welcomeServantOfChristToAbouna"),
+    subtitle: tx("anOrthodoxCompanionForChurchService"),
+    desc: tx("everythingYouNeedForPreparingServing"),
     icon: Church,
     color: "from-amber-600 to-yellow-500",
-    highlightAction: "جولة سريعة وممتعة للتعرف على أهم الأدوات المتاحة لك",
+    highlightAction: tx("aQuickTourOfTheMain"),
   },
   {
-    title: "1. نوتة التحضير الذكية وصانع العروض (Slides)",
-    subtitle: "إعداد دروس مدارس الأحد والعظات والشرائح بضغطة زر",
-    desc: "أداة ذكية تمكنك من تحضير دروس الخدمة، وتوليد عروض PowerPoint (PPTX) ونوتات PDF جاهزة للشرح والعرض في قاعات الكنيسة مع ربط الآيات وشواهد الكتاب المقدس.",
+    title: tx("n1LessonNotesAndSlideMaker"),
+    subtitle: tx("prepareSundaySchoolLessonsSermonsAnd"),
+    desc: tx("prepareLessonsAndCreatePowerPointPPTX"),
     icon: FileText,
     color: "from-teal-600 to-emerald-500",
-    highlightAction: "توفير وقت التحضير مع الحفاظ على العمق الآبائي والطقسي",
+    highlightAction: tx("savePreparationTimeAndKeepPatristic"),
   },
   {
-    title: "2. صندوق صراحة وأسئلة المخدومين السرية",
-    subtitle: "استقبال أسئلة واستفسارات الشباب بخصوصية تامة 100%",
-    desc: "أنشئ رابط صراحة خاص بك كخادم وشاركه مع أسرة الخدمة. يتيح للمخدومين طرح أسئلتهم الصعبة أو مشكلاتهم الروحية بحرية كاملة دون ظهور أي بيانات عن هويتهم.",
+    title: tx("n2AnonymousQuestionsBox"),
+    subtitle: tx("receiveYoungPeopleSQuestionsPrivately"),
+    desc: tx("createYourOwnLinkAndShare"),
     icon: HeartHandshake,
     color: "from-rose-600 to-pink-500",
-    highlightAction: "فتح باب الحوار الروحي وبناء جسور الثقة مع المخدومين",
+    highlightAction: tx("openSpiritualConversationsAndBuildTrust"),
   },
   {
-    title: "3. مولد الأيقونات والصور الأرثوذكسية الذكي",
-    subtitle: "رسم الأيقونات القبطية بمدارس الفن الكنسي المعتمدة",
-    desc: "محرك فني مدرب على مدرسة د. إيساك فانوس والبيزنطي الكلاسيكي، مع استخراج الأسماء القبطية والتأملات اللاهوتية الرصينة لكل قديس ومشهد إنجيلي.",
+    title: tx("n3OrthodoxIconGenerator"),
+    subtitle: tx("copticIconsInTheChurchS"),
+    desc: tx("inspiredByTheIsaacFanousSchool"),
     icon: Sparkles,
     color: "from-amber-500 to-orange-600",
-    highlightAction: "توليد أيقونات كنسية نقية بدون تشوهات وبأعلى جودة",
+    highlightAction: tx("cleanHighQualityIcons"),
   },
   {
-    title: "4. المكتبة الليتورجية (السنكسار، الألحان، الإنجيل، التسبحة)",
-    subtitle: "قراءات اليوم وتصفح كامل بدون الحاجة لاتصال إنترنت",
-    desc: "تصفح السنكسار اليومي، هزات وتسجيلات الألحان التراثية، والأجبية مع خاصية التحميل الأوفلاين للعمل داخل الكنائس والمناطق ضعيفة التغطية.",
+    title: tx("n4LiturgicalLibrarySynaxariumHymnsBible"),
+    subtitle: tx("todaySReadingsAlsoWithoutInternet"),
+    desc: tx("readTheDailySynaxariumAndThe"),
     icon: BookOpen,
     color: "from-blue-600 to-indigo-600",
-    highlightAction: "تطبيق كامل PWA مثبت على هاتفك وحاسوبك",
+    highlightAction: tx("installItAsAnAppOn"),
   },
-];
+]);
 
 const ONBOARDING_STORAGE_KEY = "servant_onboarding_completed_v1";
 
 export default function ServantOnboardingTour() {
+  const tx = useTranslations("Tour");
+  const steps = SERVANT_TOUR_STEPS(tx);
   const [isOpen, setIsOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   // First visit: invite (highlighted launcher with its label) instead of opening a full-screen modal over
@@ -97,7 +100,7 @@ export default function ServantOnboardingTour() {
   }, [isOpen]);
 
   const handleNext = () => {
-    if (currentStep < SERVANT_TOUR_STEPS.length - 1) {
+    if (currentStep < steps.length - 1) {
       setCurrentStep((prev) => prev + 1);
     } else {
       handleComplete();
@@ -116,7 +119,7 @@ export default function ServantOnboardingTour() {
     setIsOpen(true);
   };
 
-  const step = SERVANT_TOUR_STEPS[currentStep];
+  const step = steps[currentStep];
   const StepIcon = step.icon;
 
   return (
@@ -125,12 +128,12 @@ export default function ServantOnboardingTour() {
       <button
         type="button"
         onClick={handleOpenManually}
-        aria-label="دليل مزايا الموقع للخادم"
+        aria-label={tx("guideForServants")}
         className={`fixed bottom-4 left-4 z-40 pointer-events-auto bg-amber-700 hover:bg-amber-800 text-white p-2.5 sm:px-4 sm:py-2 rounded-full shadow-2xl flex items-center gap-2 text-xs font-bold transition hover:scale-105 border border-amber-400/40 ${invite ? "px-4 py-2 ring-4 ring-amber-400/50 motion-safe:animate-pulse" : ""}`}
-        title="دليل مزايا الموقع للخادم"
+        title={tx("guideForServants")}
       >
         <Sparkles className="w-5 h-5 text-yellow-300 animate-spin-slow" />
-        <span className={invite ? "inline" : "hidden sm:inline"}>{invite ? "جولة سريعة في الموقع؟" : "دليل مزايا الخادم"}</span>
+        <span className={invite ? "inline" : "hidden sm:inline"}>{invite ? tx("quickTour") : tx("servantSGuide")}</span>
       </button>
 
       <AnimatePresence>
@@ -142,7 +145,6 @@ export default function ServantOnboardingTour() {
               }
             }}
             className="fixed inset-0 z-50 pointer-events-auto flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md cursor-pointer"
-            dir="rtl"
           >
             <motion.div
               onClick={(e) => e.stopPropagation()}
@@ -160,7 +162,7 @@ export default function ServantOnboardingTour() {
                   </div>
                   <div>
                     <span className="text-[20px] font-bold uppercase tracking-wider bg-black/20 px-2 py-1 rounded-full">
-                      خطوة {currentStep + 1} من {SERVANT_TOUR_STEPS.length}
+                      {tx("stepOf", { n: currentStep + 1, total: steps.length })}
                     </span>
                   </div>
                 </div>
@@ -168,7 +170,7 @@ export default function ServantOnboardingTour() {
                 <button
                   onClick={handleComplete}
                   className="p-2 rounded-full hover:bg-black/20 text-white/80 hover:text-white transition"
-                  title="إغلاق الدليل"
+                  title={tx("closeTheGuide")}
                 >
                   <X size={18} />
                 </button>
@@ -207,12 +209,12 @@ export default function ServantOnboardingTour() {
               <div className="p-2 border-t border-stone-800 bg-stone-950/60 flex items-center justify-between gap-2">
                 {/* Step Indicators (Dots) */}
                 <div className="flex items-center gap-1">
-                  {SERVANT_TOUR_STEPS.map((_, idx) => (
+                  {steps.map((_, idx) => (
                     <button
                       key={idx}
                       type="button"
                       onClick={() => setCurrentStep(idx)}
-                      aria-label={`الخطوة ${idx + 1} من ${SERVANT_TOUR_STEPS.length}`}
+                      aria-label={tx("stepOf", { n: idx + 1, total: steps.length })}
                       aria-current={currentStep === idx ? "step" : undefined}
                       className="group flex h-11 items-center px-0.5"
                     >
@@ -232,8 +234,8 @@ export default function ServantOnboardingTour() {
                       variant="ghost"
                       className="rounded-xl bg-linear-to-r text-xs from-stone-500 to-stone-600 hover:from-stone-400 hover:to-stone-500 text-stone-400 hover:text-500 w-28"
                     >
-                      <ChevronRight className="w-4 h-6" />
-                      <span>السابق</span>
+                      <ChevronRight className="ltr:rotate-180 w-4 h-6" />
+                      <span>{tx("previous")}</span>
                     </Button>
                   )}
 
@@ -241,15 +243,15 @@ export default function ServantOnboardingTour() {
                     onClick={handleNext}
                     className="bg-linear-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold rounded-xl text-xs shadow-md flex items-center gap-1 w-28"
                   >
-                    {currentStep === SERVANT_TOUR_STEPS.length - 1 ? (
+                    {currentStep === steps.length - 1 ? (
                       <>
                         <Check className="w-4 h-6" />
-                        <span>ابدأ الاستخدام الآن</span>
+                        <span>{tx("startNow")}</span>
                       </>
                     ) : (
                       <>
-                        <span>التالي</span>
-                        <ChevronLeft className="w-4 h-6" />
+                        <span>{tx("next")}</span>
+                        <ChevronLeft className="ltr:rotate-180 w-4 h-6" />
                       </>
                     )}
                   </Button>

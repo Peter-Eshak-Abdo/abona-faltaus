@@ -29,11 +29,11 @@ export default function UnifiedGlobalHeader() {
 
   const MENU_ITEMS = [
     { href: '/liturgies', label: tNav('liturgiesMenu'), icon: FaChurch, color: 'text-amber-400' },
-    { href: '/calendar', label: 'التقويم القبطي ومناسبات 5 سنوات', icon: FaCalendarAlt, color: 'text-amber-500' },
+    { href: '/calendar', label: tNav('calendarMenu'), icon: FaCalendarAlt, color: 'text-amber-500' },
     { href: '/synaxarium', label: tNav('synaxariumMenu'), icon: FaChurch, color: 'text-rose-400' },
-    { href: '/class-coordinator', label: 'أمين فصل (توزيع الخدمة والغياب)', icon: FaUsers, color: 'text-emerald-400' },
-    { href: '/forms', label: 'استبيانات واستمارات الخدمة', icon: FaFileAlt, color: 'text-blue-400' },
-    { href: '/saraha', label: 'صندوق الصراحة والاعترافات', icon: FaChurch, color: 'text-indigo-400' },
+    { href: '/class-coordinator', label: tNav('coordinatorMenu'), icon: FaUsers, color: 'text-emerald-400' },
+    { href: '/forms', label: tNav('formsMenu'), icon: FaFileAlt, color: 'text-blue-400' },
+    { href: '/saraha', label: tNav('sarahaMenu'), icon: FaChurch, color: 'text-indigo-400' },
     { href: '/preparation', label: tNav('prepMenu'), icon: FaFileAlt, color: 'text-teal-400' },
     { href: '/chat', label: tNav('aiMenu'), icon: FaChurch, color: 'text-amber-400' },
     { href: '/exam/quiz/dashboard', label: tNav('examMenu'), icon: FaPenFancy, color: 'text-purple-400' },
@@ -77,7 +77,6 @@ export default function UnifiedGlobalHeader() {
             ? 'bg-transparent'
             : 'bg-neutral-950/85 dark:bg-neutral-950/85 backdrop-blur-md border-b border-neutral-800 shadow-md'
         }`}
-        dir="rtl"
       >
         <div className="max-w-7xl mx-auto px-2 sm:px-4 py-1 sm:py-2 flex items-center justify-between gap-8">
           {/* 1. Left Side: Back Button & Logo Brand */}
@@ -88,7 +87,7 @@ export default function UnifiedGlobalHeader() {
                 className="p-2 min-w-[38px] min-h-[38px] justify-center rounded-xl bg-neutral-900/90 hover:bg-neutral-800 text-neutral-300 hover:text-amber-400 border border-neutral-800 transition flex items-center gap-2 text-xs font-bold"
                 title={tNav('back')}
               >
-                <FaArrowRight className="text-xs" />
+                <FaArrowRight aria-hidden className="text-xs ltr:rotate-180" />
                 <span className="hidden md:inline">{tNav('back')}</span>
               </button>
             )}
@@ -104,7 +103,7 @@ export default function UnifiedGlobalHeader() {
                 priority
               />
               <span className="font-bold text-sm sm:text-base text-white group-hover:text-amber-400 transition whitespace-nowrap">
-                أبونا فلتاؤس
+                {tNav('brand')}
               </span>
             </Link>
           </div>

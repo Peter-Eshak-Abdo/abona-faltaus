@@ -1,0 +1,334 @@
+{
+  "ar": {
+    "privacy": {
+      "title": "سياسة الخصوصية — موقع ابونا فلتاؤس",
+      "intro": "نحترم خصوصيتك ونلتزم بحماية بيانات زوار الموقع ومرتاديه. اقرأ التفاصيل أدناه لتعرف إزاي بنجمع ونستخدم ونحمي البيانات.",
+      "sections": [
+        {
+          "h": "١. التعريف والمقدِّمة",
+          "p": [
+            "هذه الصفحة توضّح كيفية جمعنا للمعلومات الشخصية والغير شخصية، وطرق استخدامها وحماية البيانات لمستخدمي الموقع {site} — (ابونا فلتاؤس). ننصحك تقرأ السياسة كاملة علشان تكون على علم بحقوقك."
+          ],
+          "li": []
+        },
+        {
+          "h": "٢. المعلومات التي نجمعها",
+          "p": [],
+          "li": [
+            "المعلومات التي تقدمها طوعياً: مثل البريد الإلكتروني عند التسجيل أو التواصل.",
+            "المعلومات التقنية: مثل عنوان الـ IP، نوع المتصفح، صفحات الزيارة، وبيانات الاستخدام لتحسين الخدمة.",
+            "ملفات التخزين المؤقت (Cookies) وتقنيات مماثلة لتخصيص التجربة وتحليل الأداء."
+          ]
+        },
+        {
+          "h": "٣. استخدام بيانات حساب جوجل",
+          "p": [
+            "يطلب تطبيق \"أبونا فلتاؤوس\" الوصول إلى معلومات حساب جوجل الأساسية الخاصة بك (الاسم، البريد الإلكتروني، والصورة الشخصية) فقط لأغراض إنشائك للملف الشخصي، والتعرف عليك أثناء استخدام الألعاب والامتحانات والتفاعلات داخل التطبيق. نحن لا نشارك بياناتك مع أي طرف ثالث ولا نستخدمها لأغراض إعلانية."
+          ],
+          "li": []
+        },
+        {
+          "h": "٤. لماذا ونستخدم هذه البيانات؟",
+          "p": [],
+          "li": [
+            "لتشغيل وصيانة الموقع وتحسين تجربة المستخدم.",
+            "للرد على الاستفسارات والاتصالات (مثل طلبات الصلاة، طلبات كلمات الترانيم، أو ملاحظات عن المحتوى).",
+            "لأغراض أمنية منعاً لسوء الاستعمال أو الأنشطة الضارة.",
+            "لتحليل الاستخدام إحصائياً حتى نطوّر المحتوى والخدمات."
+          ]
+        },
+        {
+          "h": "٥. ملفات تعريف الارتباط (Cookies)",
+          "p": [
+            "نستخدم الكوكيز لتذكر تفضيلاتك، لقياس أداء الموقع، ولتحسين تجربة الاستخدام. تقدر تمنع الكوكيز من إعدادات متصفحك لكن في الحالة دي بعض أجزاء الموقع ممكن متشتغلش بشكل كامل."
+          ],
+          "li": []
+        },
+        {
+          "h": "٦. الخدمات الخارجية (جهات خارجية)",
+          "p": [
+            "الموقع قد يعتمد على خدمات خارجية (مثل Vercel لاستضافة الواجهة، Firebase أو خدمات تحليلات) — هتتبادل بعض البيانات التقنية معهم لضمان عمل الموقع. لو في تكاملات تانية (مثل مزودي الفيديو أو خرائط) هنذكرها هنا ونوضّح طبيعتها وسبب مشاركتها."
+          ],
+          "li": []
+        },
+        {
+          "h": "٧. كيف نحمي بياناتك",
+          "p": [],
+          "li": [
+            "نتخذ تدابير تقنية وإدارية لحماية البيانات من الوصول غير المصرح به.",
+            "نوصي بتحديث كلمات المرور وعدم مشاركتها مع أحد.",
+            "رغم كده، لا يوجد نظام آمن 100%، وإذا حصل أي خرق هنقوم بالإجراءات القانونية والإعلامية اللازمة."
+          ]
+        },
+        {
+          "h": "٨. حفظ البيانات ومدة الاحتفاظ",
+          "p": [
+            "نحتفظ بالبيانات طالما كانت مطلوبة لتقديم الخدمة أو للامتثال للقوانين المعمول بها. لو احتجت حذف أي بيانات، تقدر تراسلنا (سياسة الحذف أدناه)."
+          ],
+          "li": []
+        },
+        {
+          "h": "٩. حقوق المستخدمين",
+          "p": [
+            "لك الحق في الوصول لبياناتك، طلب تصحيحها، طلب حذفها، وطلب تقييد معالجتها. لو عايز تمارس أي من الحقوق دي، ابعتلنا رسالة على البريد التالي:"
+          ],
+          "li": []
+        },
+        {
+          "h": "١٠. الأطفال",
+          "p": [
+            "الموقع مخصّص عامة للجمهور. لا نجمع عن قصد بيانات شخصية من أطفال دون موافقة الوالدين أو الأوصياء. لو اكتشفنا أننا جمعنا بيانات طفل سنقوم بحذفها فوراً عند طلب ذلك."
+          ],
+          "li": []
+        },
+        {
+          "h": "١١. تغييرات على سياسة الخصوصية",
+          "p": [
+            "نحتفظ بحق تحديث السياسة بحسب الحاجة. أي تغييرات هتظهر هنا مع تاريخ آخر تحديث. ننصحك بزيارة الصفحة دورياً."
+          ],
+          "li": []
+        },
+        {
+          "h": "١٢. تواصل معنا",
+          "p": [
+            "لو عندك أي استفسار، أو طلب حذف بيانات، أو ملاحظة على سياسة الخصوصية تواصل معنا:"
+          ],
+          "li": []
+        }
+      ]
+    },
+    "terms": {
+      "title": "شروط الخدمة — موقع ابونا فلتاؤس",
+      "intro": "باستخدامك للموقع، أنت بتوافق على الشروط والأحكام الموضحة أدناه. يرجى قراءتها بعناية.",
+      "sections": [
+        {
+          "h": "١. قبول الشروط",
+          "p": [
+            "بمجرد دخولك واستخدامك لموقع {site}، فأنك تقر بالتزامك الكامل بهذه الشروط. لو مش موافق على أي بند، يفضل عدم استخدام الموقع."
+          ],
+          "li": []
+        },
+        {
+          "h": "٢. وصف الخدمة",
+          "p": [
+            "موقع \"ابونا فلتاؤس\" هو منصة لتقديم محتوى روحي، سير قديسين، طلبات صلاة، وترانيم. الخدمة مقدمة \"كما هي\" وبنحاول دايماً نحدث المحتوى ونحافظ على دقته."
+          ],
+          "li": []
+        },
+        {
+          "h": "٣. حقوق الملكية الفكرية",
+          "p": [],
+          "li": [
+            "كل المحتوى الموجود (نصوص، صور، تصاميم) ملك للموقع أو مستخدم بتصريح.",
+            "يُسمح بالمشاركة الشخصية للمحتوى لغرض المنفعة الروحية، لكن يُمنع استغلاله تجارياً بدون إذن مسبق."
+          ]
+        },
+        {
+          "h": "٤. السلوك العام للمستخدم",
+          "p": [
+            "عند استخدام الموقع، يرجى الالتزام بما يلي:"
+          ],
+          "li": [
+            "عدم استخدام الموقع في أي عمل غير قانوني أو يسيء للآخرين.",
+            "عدم محاولة اختراق الموقع أو تعطيل سير العمل فيه.",
+            "الاحترام الكامل في التعليقات أو طلبات الصلاة (في حال تفعيلها)."
+          ]
+        },
+        {
+          "h": "٥. الروابط الخارجية",
+          "p": [
+            "الموقع قد يحتوي على روابط لمواقع تانية (مثل فيديوهات يوتيوب أو مصادر خارجية). إحنا مش مسؤولين عن محتوى أو سياسات المواقع دي، واستخدامك ليها بيبقى على مسؤوليتك الشخصية."
+          ],
+          "li": []
+        },
+        {
+          "h": "٦. إخلاء المسؤولية",
+          "p": [
+            "بنحاول بكل جهدنا إن الموقع يفضل شغال بدون أعطال، لكننا مش بنضمن عدم حدوث انقطاع تقني أو أخطاء غير مقصودة. الموقع غير مسؤول عن أي أضرار ناتجة عن استخدام الخدمة."
+          ],
+          "li": []
+        },
+        {
+          "h": "٧. التعديلات على الشروط",
+          "p": [
+            "ممكن نعدل شروط الخدمة دي في أي وقت. التعديلات بتبدأ من لحظة نشرها على الصفحة دي. استمرارك في استخدام الموقع معناه إنك موافق على الشروط الجديدة."
+          ],
+          "li": []
+        },
+        {
+          "h": "٨. التواصل معنا",
+          "p": [
+            "لو عندك أي استفسار بخصوص شروط الخدمة، تقدر تراسلنا:"
+          ],
+          "li": []
+        }
+      ]
+    }
+  },
+  "en": {
+    "privacy": {
+      "title": "Privacy Policy — Abouna Faltaous",
+      "intro": "We respect your privacy and protect the data of everyone who visits the site. Read below how we collect, use and protect it.",
+      "sections": [
+        {
+          "h": "1. Introduction",
+          "p": [
+            "This page explains how we collect personal and non-personal information, how we use it and how we protect the data of users of {site} (Abouna Faltaous). Please read the whole policy so that you know your rights."
+          ],
+          "li": []
+        },
+        {
+          "h": "2. Information we collect",
+          "p": [],
+          "li": [
+            "Information you give us yourself, such as your e-mail when you register or contact us.",
+            "Technical information, such as your IP address, browser type, pages visited and usage data, to improve the service.",
+            "Cookies and similar technologies, to personalise your experience and measure performance."
+          ]
+        },
+        {
+          "h": "3. Use of Google account data",
+          "p": [
+            "The Abouna Faltaous app asks for your basic Google account information (name, e-mail and profile picture) only to create your profile and recognise you in the games, quizzes and interactions inside the app. We do not share your data with any third party and do not use it for advertising."
+          ],
+          "li": []
+        },
+        {
+          "h": "4. Why do we use this data?",
+          "p": [],
+          "li": [
+            "To run and maintain the site and improve your experience.",
+            "To answer questions and messages (such as prayer requests, hymn lyrics requests or comments on the content).",
+            "For security, to prevent misuse or harmful activity.",
+            "To understand usage statistically so that we can improve the content and services."
+          ]
+        },
+        {
+          "h": "5. Cookies",
+          "p": [
+            "We use cookies to remember your preferences, measure the site’s performance and improve your experience. You can block cookies in your browser settings, but some parts of the site may then not work fully."
+          ],
+          "li": []
+        },
+        {
+          "h": "6. Third-party services",
+          "p": [
+            "The site may rely on third-party services (such as Vercel for hosting, Firebase or analytics services); some technical data is exchanged with them so that the site works. If there are other integrations (such as video or map providers) we will list them here and explain why the data is shared."
+          ],
+          "li": []
+        },
+        {
+          "h": "7. How we protect your data",
+          "p": [],
+          "li": [
+            "We take technical and organisational measures to protect data from unauthorised access.",
+            "We recommend that you update your passwords and never share them.",
+            "Even so, no system is 100% secure; if a breach happens we will take the necessary legal and notification steps."
+          ]
+        },
+        {
+          "h": "8. How long we keep data",
+          "p": [
+            "We keep data for as long as it is needed to provide the service or to comply with the law. If you need any data deleted, you can write to us (see below)."
+          ],
+          "li": []
+        },
+        {
+          "h": "9. Your rights",
+          "p": [
+            "You have the right to access your data, to ask for it to be corrected or deleted, and to ask for its processing to be restricted. To use any of these rights, write to us at the e-mail address below."
+          ],
+          "li": []
+        },
+        {
+          "h": "10. Children",
+          "p": [
+            "The site is meant for the general public. We do not knowingly collect personal data from children without the consent of a parent or guardian. If we find that we have collected a child’s data, we will delete it immediately on request."
+          ],
+          "li": []
+        },
+        {
+          "h": "11. Changes to this policy",
+          "p": [
+            "We may update this policy when needed. Any changes appear here with the date of the last update. Please visit this page from time to time."
+          ],
+          "li": []
+        },
+        {
+          "h": "12. Contact us",
+          "p": [
+            "For any question, data deletion request or comment about this policy, contact us:"
+          ],
+          "li": []
+        }
+      ]
+    },
+    "terms": {
+      "title": "Terms of Service — Abouna Faltaous",
+      "intro": "By using the site you agree to the terms below. Please read them carefully.",
+      "sections": [
+        {
+          "h": "1. Accepting the terms",
+          "p": [
+            "By entering and using {site} you agree to these terms in full. If you do not agree with any of them, please do not use the site."
+          ],
+          "li": []
+        },
+        {
+          "h": "2. The service",
+          "p": [
+            "Abouna Faltaous is a platform for spiritual content, lives of the saints, prayer requests and hymns. The service is provided “as is”, and we always try to keep the content up to date and accurate."
+          ],
+          "li": []
+        },
+        {
+          "h": "3. Intellectual property",
+          "p": [],
+          "li": [
+            "All content (texts, pictures, designs) belongs to the site or is used with permission.",
+            "You may share the content personally for spiritual benefit, but commercial use is not allowed without prior permission."
+          ]
+        },
+        {
+          "h": "4. User conduct",
+          "p": [
+            "When you use the site, please:"
+          ],
+          "li": [
+            "Do not use it for anything illegal or harmful to others.",
+            "Do not try to break into the site or disrupt it.",
+            "Be fully respectful in comments and prayer requests (where available)."
+          ]
+        },
+        {
+          "h": "5. External links",
+          "p": [
+            "The site may link to other sites (such as YouTube videos or external sources). We are not responsible for their content or policies; you use them at your own responsibility."
+          ],
+          "li": []
+        },
+        {
+          "h": "6. Disclaimer",
+          "p": [
+            "We do our best to keep the site running without faults, but we cannot guarantee that there will be no technical interruption or unintended error. The site is not responsible for any damage resulting from the use of the service."
+          ],
+          "li": []
+        },
+        {
+          "h": "7. Changes to the terms",
+          "p": [
+            "We may change these terms at any time. Changes apply from the moment they are published on this page. Continuing to use the site means that you accept the new terms."
+          ],
+          "li": []
+        },
+        {
+          "h": "8. Contact us",
+          "p": [
+            "For any question about these terms, you can write to us:"
+          ],
+          "li": []
+        }
+      ]
+    }
+  }
+}

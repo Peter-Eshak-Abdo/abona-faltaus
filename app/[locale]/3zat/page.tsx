@@ -21,7 +21,7 @@ export default function W3zat() {
         </h2>
         <Image
           src="/images/sec1.jpeg"
-          alt="قسم العظات"
+          alt=""
           className="rounded-xl shadow-md max-w-sm w-full"
           width={400}
           height={200}

@@ -10,8 +10,9 @@ export const routing = defineRouting({
   localeDetection: true,
 });
 
+/** Only Arabic: Coptic is written left to right, and so is the English the `cop` interface falls back to. */
 export function isRtlLocale(locale: string): boolean {
-  return locale === "ar" || locale === "cop";
+  return locale === "ar";
 }
 
 export function htmlLang(locale: string): string {

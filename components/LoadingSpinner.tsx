@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslations } from "next-intl";
 import EagleLoader from './EagleLoader';
 
 export default function LoadingSpinner() {
-  return <EagleLoader statusText="جاري تحميل الصفحة..." fullScreen={true} />;
+  const t = useTranslations("Chrome");
+  return <EagleLoader statusText={t("loadingPage")} fullScreen={true} />;
 }
 

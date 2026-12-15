@@ -1,10 +1,12 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useState } from "react";
 
 const lahnat = ["تين ثينو", "ابشويس", "وسيموتي", "جولي ناي نان", "افلوجي"];
 
 export default function SearchBar() {
+  const tx = useTranslations("Misc");
   const [input, setInput] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
 
@@ -29,7 +31,7 @@ export default function SearchBar() {
         className="form-control mb-12"
         value={input}
         onChange={handleChange}
-        placeholder="ابحث عن لحن..."
+        placeholder={tx("searchForAHymn")}
       />
       <ul className="list-group">
         {suggestions.map((lahn, idx) => (

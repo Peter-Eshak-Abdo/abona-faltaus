@@ -1,10 +1,11 @@
 "use client";
+import { dateLocale } from "@/lib/date-locale";
 
 import { useState, useEffect, useEffectEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import { Heart, BookOpen, Clock, Tag, PlusCircle, Send, Sparkles } from "lucide-react";
 import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { User } from "@supabase/supabase-js";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
@@ -21,6 +22,7 @@ interface Article {
 
 export default function ArticlesClient() {
   const t = useTranslations('Articles');
+  const locale = useLocale();
   const [articles, setArticles] = useState<Article[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -28,7 +30,7 @@ export default function ArticlesClient() {
 
   // Form State
   const [showAddModal, setShowAddModal] = useState(false);
-  const addDialogRef = useModalA11y(() => setShowAddModal(false), "إضافة مقال");
+  const addDialogRef = useModalA11y(() => setShowAddModal(false), t("writeNewModal"));
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("faith");
@@ -243,7 +245,7 @@ export default function ArticlesClient() {
                   </span>
                   <span className="flex items-center gap-2 font-medium">
                     <Clock className="w-12 h-12" />
-                    {new Date(article.created_at).toLocaleDateString("ar-EG", {
+                    {new Date(article.created_at).toLocaleDateString(dateLocale(locale), {
                       day: "numeric",
                       month: "long",
                       year: "numeric",

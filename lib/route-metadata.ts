@@ -27,11 +27,13 @@ export const ROUTE_METADATA = {
   },
   "/admin": {
     ar: { title: "لوحة التحكم", description: "إدارة الإشعارات والآيات اليومية." },
+    en: { title: "Admin", description: "Site administration." },
     noindex: true,
     srH1: true,
   },
   "/admin/reviews": {
     ar: { title: "إدارة التقييمات", description: "مراجعة تقييمات الزوار والرد عليها." },
+    en: { title: "Manage reviews", description: "Review and publish visitor feedback." },
     noindex: true,
   },
   "/agpeya": {
@@ -45,6 +47,7 @@ export const ROUTE_METADATA = {
   },
   "/auth/forgot-password": {
     ar: { title: "نسيت كلمة المرور", description: "استعادة الدخول إلى حسابك." },
+    en: { title: "Forgot password", description: "Recover access to your account." },
     noindex: true,
   },
   "/auth/login": {
@@ -55,14 +58,17 @@ export const ROUTE_METADATA = {
   },
   "/auth/profile": {
     ar: { title: "الملف الشخصي", description: "بيانات حسابك وإعداداته." },
+    en: { title: "My account", description: "Your account details." },
     noindex: true,
   },
   "/auth/reset-password": {
     ar: { title: "تعيين كلمة مرور جديدة", description: "اختر كلمة مرور جديدة لحسابك." },
+    en: { title: "Set a new password", description: "Choose a new password for your account." },
     noindex: true,
   },
   "/auth/signin": {
     ar: { title: "الدخول إلى الحساب", description: "الدخول إلى حسابك في موقع أبونا فلتاؤس." },
+    en: { title: "Account sign-in", description: "Sign in to your account." },
     noindex: true,
   },
   "/auth/signup": {
@@ -81,11 +87,13 @@ export const ROUTE_METADATA = {
   },
   "/bible/day/[code]": {
     ar: { title: "آيات الاجتماع", description: "فقرات الآيات المختارة لهذا الاجتماع." },
+    en: { title: "Verses of the day", description: "Shared Bible verses for a day." },
     noindex: true,
     srH1: true,
   },
   "/bible/favorites": {
     ar: { title: "الآيات المفضلة", description: "الآيات التي حفظتها في المفضلة." },
+    en: { title: "Favourite verses", description: "The verses you saved." },
     noindex: true,
   },
   "/calendar": {
@@ -103,14 +111,17 @@ export const ROUTE_METADATA = {
   },
   "/class-coordinator": {
     ar: { title: "منسق فصول مدارس الأحد", description: "تنظيم فصول وخدام مدارس الأحد." },
+    en: { title: "Sunday-school class coordinator", description: "A fair rota for servants and lessons." },
     noindex: true,
   },
   "/exam/exam-settings": {
     ar: { title: "إعدادات امتحان المجموعات", description: "اختر الفئات وعدد المجموعات والأسئلة لامتحان المجموعات." },
+    en: { title: "Group quiz settings", description: "Choose categories and question counts." },
     srH1: true,
   },
   "/exam/exam-settings/exam-groups": {
     ar: { title: "امتحان المجموعات", description: "مسابقة بين المجموعات على أسئلة كنسية." },
+    en: { title: "Group quiz", description: "Run a quiz between groups." },
     noindex: true,
     srH1: true,
   },
@@ -120,29 +131,35 @@ export const ROUTE_METADATA = {
   },
   "/exam/individual-questions/exam-individual": {
     ar: { title: "ميدان الأسئلة الفردية", description: "أجب عن الأسئلة واجمع النقاط." },
+    en: { title: "Solo quiz", description: "Answer the questions and see your score." },
     noindex: true,
     srH1: true,
   },
   "/exam/quiz/dashboard": {
     ar: { title: "لوحة المسابقات", description: "أنشئ مسابقاتك وأدرها وشاركها بالكود." },
+    en: { title: "Quiz dashboard", description: "Create, edit and host group quizzes." },
     noindex: true,
   },
   "/exam/quiz/quiz/[quizId]/host": {
     ar: { title: "إدارة المسابقة", description: "شاشة المسؤول لإدارة المسابقة المباشرة." },
+    en: { title: "Host a quiz", description: "Run a live quiz." },
     noindex: true,
   },
   "/exam/quiz/quiz/[quizId]/join": {
     ar: { title: "الانضمام إلى المسابقة", description: "اختر اسم فريقك وانضم إلى المسابقة." },
+    en: { title: "Join a quiz", description: "Join a live quiz with your name." },
     noindex: true,
     srH1: true,
   },
   "/exam/quiz/quiz/[quizId]/play": {
     ar: { title: "المسابقة المباشرة", description: "أجب عن أسئلة المسابقة." },
+    en: { title: "Play the quiz", description: "Answer the live quiz questions." },
     noindex: true,
     srH1: true,
   },
   "/exam/quiz/test": {
     ar: { title: "اختبار نظام المسابقات", description: "صفحة اختبار داخلية." },
+    en: { title: "Quiz engine test", description: "Development harness for the quiz engine." },
     noindex: true,
   },
   "/forms": {
@@ -151,6 +168,7 @@ export const ROUTE_METADATA = {
   },
   "/forms/[formId]": {
     ar: { title: "استبيان", description: "املأ هذا الاستبيان." },
+    en: { title: "Survey", description: "Fill in this survey." },
     noindex: true,
     srH1: true,
   },
@@ -173,6 +191,7 @@ export const ROUTE_METADATA = {
   },
   "/saraha/[slug]": {
     ar: { title: "أرسل سؤالك", description: "أرسل سؤالك أو استفسارك بدون ذكر اسمك." },
+    en: { title: "Send your question", description: "Send your question without giving your name." },
     noindex: true,
     srH1: true,
   },
@@ -217,11 +236,32 @@ export const ROUTE_METADATA = {
   },
   "/~offline": {
     ar: { title: "أنت غير متصل بالإنترنت", description: "يمكنك متابعة الصفحات المحفوظة حتى يعود الاتصال." },
+    en: { title: "You are offline", description: "Saved pages still work until you reconnect." },
     noindex: true,
   },
-  // Pages that already export their own metadata but render no <h1>: only the hidden heading is added.
+  "/exam": {
+    ar: { title: "نظام الاختبارات الإلكترونية", description: "امتحانات دينية فردية وجماعية حسب المواسم الكنسية." },
+    en: { title: "Quizzes & Exams", description: "Solo and group Church quizzes for every season." },
+  },
+  "/review": {
+    ar: { title: "مراجعة وتقييم", description: "شاركنا رأيك واقتراحاتك لتحسين التطبيق." },
+    en: { title: "Reviews & Feedback", description: "Share your opinion and suggestions to improve the app." },
+  },
+  "/articles": {
+    ar: { title: "المقالات الروحية والكنسية", description: "مقالات ودراسات روحية وطقسية وعقائدية في الإيمان المسيحي الأرثوذكسي وتاريخ الكنيسة." },
+    en: { title: "Spiritual & Church Articles", description: "Articles on Orthodox spirituality, rites, doctrine and Church history." },
+  },
+  "/icon-generator": {
+    ar: { title: "مولد الأيقونات الأرثوذكسية الذكي", description: "توليد أيقونات قبطية وبيزنطية بالذكاء الاصطناعي مع التأملات والشروحات وفق التقليد الكنسي الأرثوذكسي." },
+    en: { title: "Orthodox Icon Generator", description: "Create Coptic and Byzantine style icons with AI, with a meditation for each icon." },
+  },
+  "/slides": {
+    ar: { title: "صانع العروض التقديمية الأرثوذكسية", description: "أداة ذكية لتوليد وتصميم عروض البوربوينت ودروس مدارس الأحد مع التصدير إلى PPTX." },
+    en: { title: "Orthodox Slide Maker", description: "Generate and edit Sunday-school presentations and export them to PPTX." },
+  },
   "/prayers": {
-    ar: { title: "الصلوات", description: "" },
+    ar: { title: "الصلوات القبطية", description: "قطمارس وصلوات الكنيسة القبطية الأرثوذكسية كاملة - قداسات ومزامير وتراتيل." },
+    en: { title: "Coptic Prayers", description: "Coptic Orthodox prayers, liturgies, psalms and readings." },
     srH1: true,
   },
 } satisfies Record<string, Entry>;
@@ -236,7 +276,7 @@ function localizedPath(route: string, locale: string, params: Record<string, str
 /** Title/description/canonical/OG/robots for a route, in the visitor's locale (falls back to Arabic). */
 export function routeMetadata(route: RouteKey, locale: string, params?: Record<string, string>): Metadata {
   const entry: Entry = ROUTE_METADATA[route];
-  const useEn = locale === "en" && !!entry.en;
+  const useEn = locale !== "ar" && !!entry.en;
   const copy = useEn ? entry.en! : entry.ar;
   const site = useEn ? SITE_EN : SITE_AR;
   const fullTitle = `${copy.title} | ${site}`;
@@ -262,5 +302,5 @@ export function routeMetadata(route: RouteKey, locale: string, params?: Record<s
 export function routeHiddenH1(route: RouteKey, locale: string): string | null {
   const entry: Entry = ROUTE_METADATA[route];
   if (!entry.srH1) return null;
-  return (locale === "en" && entry.en ? entry.en : entry.ar).title;
+  return (locale !== "ar" && entry.en ? entry.en : entry.ar).title;
 }

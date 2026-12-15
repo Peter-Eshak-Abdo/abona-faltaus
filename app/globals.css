@@ -147,6 +147,8 @@
   font-display: swap;
 } */
 
+/* `lang="cop"` alone is enough: never fall back to a font without U+2C80–2CFF glyphs. */
+body [lang="cop"],
 .font-coptic {
   font-family: var(--font-noto-coptic), 'Noto Sans Coptic', 'Segoe UI Historic', var(--font-vazirmatn), sans-serif;
 }

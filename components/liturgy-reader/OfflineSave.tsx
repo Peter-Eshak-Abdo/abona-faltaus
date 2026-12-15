@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useState } from "react";
 import { FaCheck, FaDownload } from "react-icons/fa";
@@ -14,6 +15,7 @@ type SaveState = { phase: "idle" } | { phase: "saving"; done: number; total: num
  * the service worker keeps it: the reader then works in church without a connection.
  */
 export default function OfflineSave({ day, catalog }: { day: LiturgicalDay; catalog: Catalog }) {
+  const t = useTranslations("Reader");
   const online = useOnlineStatus();
   const [state, setState] = useState<SaveState>({ phase: "idle" });
 
@@ -57,13 +59,13 @@ export default function OfflineSave({ day, catalog }: { day: LiturgicalDay; cata
         className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 font-bold hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
       >
         {state.phase === "saved" ? <FaCheck aria-hidden className="text-[color:var(--role-reader)]" /> : <FaDownload aria-hidden />}
-        حفظ صلوات هذا اليوم للاستخدام دون اتصال
+        {t("saveOffline")}
       </button>
       <span aria-live="polite" className="text-muted-foreground">
-        {!online && state.phase !== "saved" && "يحتاج الحفظ اتصالاً بالإنترنت."}
-        {state.phase === "saving" && `جارٍ الحفظ ${state.done} من ${state.total}…`}
-        {state.phase === "saved" && `تم حفظ ${state.count} كتاباً مع قراءات اليوم.`}
-        {state.phase === "failed" && "توقف الحفظ. تحقق من الاتصال ثم أعد المحاولة."}
+        {!online && state.phase !== "saved" && t("saveNeedsNet")}
+        {state.phase === "saving" && t("savingProgress", { done: state.done, total: state.total })}
+        {state.phase === "saved" && t("savedCount", { count: state.count })}
+        {state.phase === "failed" && t("saveFailed")}
       </span>
     </div>
   );

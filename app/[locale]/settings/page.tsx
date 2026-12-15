@@ -23,14 +23,6 @@ import BackButton from "@/components/navigation/BackButton";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import type { User as AuthUser } from "@supabase/supabase-js";
 
-const PRESET_COLORS = [
-  { name: 'افتراضي', primary: '#4a0012', secondary: '#735c00' },
-  { name: 'ذهبي قبطي', primary: '#d4af37', secondary: '#b8860b' },
-  { name: 'رهباني', primary: '#2c3e50', secondary: '#95a5a6' },
-  { name: 'أزرق ملكي', primary: '#1a237e', secondary: '#0d47a1' },
-];
-void PRESET_COLORS;
-
 export default function SettingsView() {
   const t = useTranslations("Settings");
   const tHome = useTranslations("Home");

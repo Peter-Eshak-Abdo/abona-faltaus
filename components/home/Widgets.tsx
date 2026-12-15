@@ -49,13 +49,13 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
   }, []);
 
   const prayers = [
-    { id: "baker", label: t("agpeyaHours.baker", { defaultValue: "باكر (06:00 ص)" }), time: "06:00" },
-    { id: "third", label: t("agpeyaHours.third", { defaultValue: "الثالثة (09:00 ص)" }), time: "09:00" },
-    { id: "sixth", label: t("agpeyaHours.sixth", { defaultValue: "السادسة (12:00 م)" }), time: "12:00" },
-    { id: "ninth", label: t("agpeyaHours.ninth", { defaultValue: "التاسعة (03:00 م)" }), time: "15:00" },
-    { id: "sunset", label: t("agpeyaHours.sunset", { defaultValue: "الغروب (05:00 م)" }), time: "17:00" },
-    { id: "sleep", label: t("agpeyaHours.sleep", { defaultValue: "النوم (06:00 م)" }), time: "18:00" },
-    { id: "midnight", label: t("agpeyaHours.midnight", { defaultValue: "نصف الليل (09:00 م)" }), time: "21:00" },
+    { id: "baker", label: t("agpeyaHours.baker"), time: "06:00" },
+    { id: "third", label: t("agpeyaHours.third"), time: "09:00" },
+    { id: "sixth", label: t("agpeyaHours.sixth"), time: "12:00" },
+    { id: "ninth", label: t("agpeyaHours.ninth"), time: "15:00" },
+    { id: "sunset", label: t("agpeyaHours.sunset"), time: "17:00" },
+    { id: "sleep", label: t("agpeyaHours.sleep"), time: "18:00" },
+    { id: "midnight", label: t("agpeyaHours.midnight"), time: "21:00" },
   ];
 
   return (
@@ -80,12 +80,12 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
                   </div>
                   <span className="font-bold text-xs text-gray-600 dark:text-gray-300 uppercase tracking-widest">{t("dailyVerse")}</span>
                 </div>
-                <p className="text-xl font-bold text-gray-900 dark:text-gray-100 leading-relaxed text-right relative z-10">
+                <p lang="ar" dir="rtl" className="text-xl font-bold text-gray-900 dark:text-gray-100 leading-relaxed text-start relative z-10">
                   "{verse.text}"
                 </p>
                 <div className="flex items-center justify-between gap-2 mt-2">
                   <Link href="/daily-verse" className="text-xs font-bold text-blue-700 dark:text-blue-300 underline-offset-4 hover:underline">{t("dailyVerseMore")}</Link>
-                  <span className="font-bold text-xs text-blue-700 dark:text-blue-300 bg-blue-500/10 px-4 py-2 rounded-full">{verse.ref}</span>
+                  <span lang="ar" dir="rtl" className="font-bold text-xs text-blue-700 dark:text-blue-300 bg-blue-500/10 px-4 py-2 rounded-full">{verse.ref}</span>
                 </div>
               </div>
             </motion.div>
@@ -192,11 +192,11 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
                 <FaSun className="text-amber-500" size={16} />
                 <span className="font-bold text-xs text-amber-500 uppercase tracking-wider">{t("dailyVerse")}</span>
               </div>
-              <p className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2 leading-relaxed">
+              <p lang="ar" dir="rtl" className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2 leading-relaxed">
                 "{verse.text}"
               </p>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-gray-600 dark:text-gray-400">{verse.ref}</span>
+                <span lang="ar" dir="rtl" className="text-xs text-gray-600 dark:text-gray-400">{verse.ref}</span>
                 <Link href="/daily-verse" className="text-xs font-bold text-amber-700 dark:text-amber-400 underline-offset-4 hover:underline">{t("dailyVerseMore")}</Link>
               </div>
             </div>

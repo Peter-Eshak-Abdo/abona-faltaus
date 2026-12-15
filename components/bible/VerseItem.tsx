@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 import { FaHeart } from "react-icons/fa";
 import { useRef } from "react";
 
@@ -30,6 +31,7 @@ export default function VerseItem({
   fontSize,
   language = "ar",
 }: VerseItemProps) {
+  const t = useTranslations("BibleUi");
   const touchStartPos = useRef({ x: 0, y: 0 });
 
   const handleNextChapter = () => {
@@ -128,7 +130,7 @@ export default function VerseItem({
           })}
         </p>
       ) : (
-        <p className="text-center text-zinc-500 py-6 text-xs">لا توجد آيات في هذا الإصحاح.</p>
+        <p className="text-center text-zinc-500 py-6 text-xs">{t("noVerses")}</p>
       )}
     </div>
   );

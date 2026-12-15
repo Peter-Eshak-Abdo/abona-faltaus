@@ -6,7 +6,7 @@ import React, { useState, useEffect, useEffectEvent } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import BackButton from "@/components/navigation/BackButton";
 import { format } from "date-fns";
-import { arEG } from "date-fns/locale";
+import { arEG, enGB } from "date-fns/locale";
 import {
   Calendar as CalendarIcon,
   BookOpen,
@@ -54,6 +54,7 @@ interface SynaxariumEntry {
 interface KatamarosResponse {
   title: string;
   season: string;
+  titleEn?: string;
   dayTune: string;
   readings: {
     v_psalm: string;
@@ -81,6 +82,7 @@ interface KatamarosResponse {
 }
 
 export default function KatamarosPage() {
+  const tx = useTranslations("ReadingsUi");
   const t = useTranslations('Readings');
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
@@ -270,7 +272,7 @@ export default function KatamarosPage() {
             <BackButton
               className="p-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 dark:hover:bg-zinc-700 transition self-baseline inline-flex"
               iconSize={18}
-              title={t('back') || 'الرجوع للخلف'}
+              title={t('back')}
             />
             <div className="w-12 h-12 rounded-xl bg-amber-700/10 dark:bg-amber-500/10 text-amber-800 dark:text-amber-400 flex items-center justify-center font-bold">
               <Church className="w-10 h-10" />
@@ -280,7 +282,7 @@ export default function KatamarosPage() {
                 <h1 className="text-lg font-bold text-amber-950 dark:text-amber-400">{t('title')}</h1>
                 {copticInfo && (
                   <Badge variant="outline" className="text-amber-800 border-amber-700/30 dark:text-amber-300 text-xs font-semibold px-2">
-                    {copticInfo.formattedAr}
+                    {locale === "ar" ? copticInfo.formattedAr : copticInfo.formattedEn}
                   </Badge>
                 )}
               </div>
@@ -302,7 +304,7 @@ export default function KatamarosPage() {
                 aria-pressed={readingsLang === "ar"}
                 className={`min-h-9 px-2 py-1 rounded-md transition ${readingsLang === "ar" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
               >
-                عربي
+                {tx("arabic")}
               </button>
               <button
                 onClick={() => {
@@ -312,7 +314,7 @@ export default function KatamarosPage() {
                 aria-pressed={readingsLang === "cop"}
                 className={`min-h-9 px-2 py-1 rounded-md transition ${readingsLang === "cop" ? "bg-amber-700 text-white shadow-xs" : "text-stone-600 dark:text-zinc-300"}`}
               >
-                ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ (قبطي)
+                {tx("coptic")}
               </button>
             </div>
 
@@ -342,7 +344,7 @@ export default function KatamarosPage() {
                 className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md text-stone-600 dark:text-zinc-300"
                 title={t('nextDay')}
               >
-                <ChevronRight className="w-6 h-6" />
+                <ChevronRight className="ltr:rotate-180 w-6 h-6" />
               </button>
               <button
                 onClick={() => setDate(new Date())}
@@ -355,7 +357,7 @@ export default function KatamarosPage() {
                 className="p-1 hover:bg-stone-200 dark:hover:bg-zinc-700 rounded-md text-stone-600 dark:text-zinc-300"
                 title={t('prevDay')}
               >
-                <ChevronLeft className="w-6 h-6" />
+                <ChevronLeft className="ltr:rotate-180 w-6 h-6" />
               </button>
             </div>
 
@@ -364,10 +366,10 @@ export default function KatamarosPage() {
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="h-8 text-xs font-normal border-stone-200 dark:border-zinc-700 rounded-lg flex items-center gap-2 bg-white dark:bg-zinc-800 w-32"
+                  className="h-8 text-xs font-normal border-stone-200 dark:border-zinc-700 rounded-lg flex items-center gap-2 bg-white dark:bg-zinc-800 px-2"
                 >
                   <CalendarIcon className="h-10 w-10 text-amber-700" />
-                  <span>{format(date, "d MMM yyyy", { locale: arEG })}</span>
+                  <span>{format(date, "d MMM yyyy", { locale: locale === "ar" ? arEG : enGB })}</span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0 rounded-xl shadow-xl" align="end">
@@ -385,7 +387,7 @@ export default function KatamarosPage() {
               <PopoverTrigger asChild>
                 <Button
                   variant="outline"
-                  className="h-8 text-xs font-semibold border-amber-700/30 text-amber-800 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-lg w-28"
+                  className="h-8 text-xs font-semibold border-amber-700/30 text-amber-800 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30 rounded-lg px-2"
                 >
                   {t('copticConverter')}
                 </Button>
@@ -419,7 +421,7 @@ export default function KatamarosPage() {
                     >
                       {COPTIC_MONTHS.map((m) => (
                         <option key={m.id} value={m.id}>
-                          {m.nameAr}
+                          {locale === "ar" ? m.nameAr : m.nameEn}
                         </option>
                       ))}
                     </select>
@@ -467,7 +469,7 @@ export default function KatamarosPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-center md:justify-start gap-2 flex-wrap">
                     <h2 className="text-lg md:text-xl font-bold text-amber-950 dark:text-amber-300">
-                      {data.title || t('todayReadings')}
+                      {(locale === "ar" ? data.title : data.titleEn) || t('todayReadings')}
                     </h2>
                     {data.dayTune && (
                       <Badge className="bg-amber-700/20 text-amber-900 dark:text-amber-300 hover:bg-amber-700/30 border-0 text-xs">
@@ -482,7 +484,7 @@ export default function KatamarosPage() {
                   )}
                 </div>
                 <div className="text-xs text-stone-500 dark:text-zinc-400 font-medium">
-                  {format(date, "EEEE d MMMM yyyy", { locale: arEG })}
+                  {format(date, "EEEE d MMMM yyyy", { locale: locale === "ar" ? arEG : enGB })}
                 </div>
               </CardContent>
             </Card>
@@ -517,28 +519,28 @@ export default function KatamarosPage() {
               <TabsContent value="all" className="space-y-1 mt-2">
                 {/* 1. رفع بخور عشية */}
                 {(currentReadings.v_psalm || currentReadings.v_gospel) && (
-                  <SectionBlock title="رفع بخور عشية" icon={<Moon className="w-10 h-10 text-indigo-500" />}>
+                  <SectionBlock title={tx("vespersRaisingOfIncense")} icon={<Moon className="w-10 h-10 text-indigo-500" />}>
                     <ReadingItem
                       id="v_psalm"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ ⲣⲟⲩϩⲓ (مزمور عشية)" : "مزمور عشية"}
+                      title={readingsLang === "cop" ? tx("vespersPsalm2") : tx("vespersPsalm")}
                       content={currentReadings.v_psalm}
                       fontSize={fontSize}
                       isPlaying={playingKey === "v_psalm"}
                       isLoadingAudio={audioLoading === "v_psalm"}
                       isBookmarked={!!bookmarkedSections["v_psalm"]}
                       onPlay={() => playNarration("v_psalm", currentReadings.v_psalm)}
-                      onBookmark={() => toggleBookmark("v_psalm", "مزمور عشية")}
+                      onBookmark={() => toggleBookmark("v_psalm", tx("vespersPsalm"))}
                     />
                     <ReadingItem
                       id="v_gospel"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ ⲣⲟⲩϩⲓ (إنجيل عشية)" : "إنجيل عشية"}
+                      title={readingsLang === "cop" ? tx("vespersGospel2") : tx("vespersGospel")}
                       content={currentReadings.v_gospel}
                       fontSize={fontSize}
                       isPlaying={playingKey === "v_gospel"}
                       isLoadingAudio={audioLoading === "v_gospel"}
                       isBookmarked={!!bookmarkedSections["v_gospel"]}
                       onPlay={() => playNarration("v_gospel", currentReadings.v_gospel)}
-                      onBookmark={() => toggleBookmark("v_gospel", "إنجيل عشية")}
+                      onBookmark={() => toggleBookmark("v_gospel", tx("vespersGospel"))}
                       highlight
                     />
                   </SectionBlock>
@@ -546,28 +548,28 @@ export default function KatamarosPage() {
 
                 {/* 2. رفع بخور باكر */}
                 {(currentReadings.m_psalm || currentReadings.m_gospel) && (
-                  <SectionBlock title="رفع بخور باكر" icon={<Sun className="w-8 h-8 text-amber-500" />}>
+                  <SectionBlock title={tx("matinsRaisingOfIncense")} icon={<Sun className="w-8 h-8 text-amber-500" />}>
                     <ReadingItem
                       id="m_psalm"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ ⲧⲟⲟⲩⲓ (مزمور باكر)" : "مزمور باكر"}
+                      title={readingsLang === "cop" ? tx("matinsPsalm2") : tx("matinsPsalm")}
                       content={currentReadings.m_psalm}
                       fontSize={fontSize}
                       isPlaying={playingKey === "m_psalm"}
                       isLoadingAudio={audioLoading === "m_psalm"}
                       isBookmarked={!!bookmarkedSections["m_psalm"]}
                       onPlay={() => playNarration("m_psalm", currentReadings.m_psalm)}
-                      onBookmark={() => toggleBookmark("m_psalm", "مزمور باكر")}
+                      onBookmark={() => toggleBookmark("m_psalm", tx("matinsPsalm"))}
                     />
                     <ReadingItem
                       id="m_gospel"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ ⲧⲟⲟⲩⲓ (إنجيل باكر)" : "إنجيل باكر"}
+                      title={readingsLang === "cop" ? tx("matinsGospel2") : tx("matinsGospel")}
                       content={currentReadings.m_gospel}
                       fontSize={fontSize}
                       isPlaying={playingKey === "m_gospel"}
                       isLoadingAudio={audioLoading === "m_gospel"}
                       isBookmarked={!!bookmarkedSections["m_gospel"]}
                       onPlay={() => playNarration("m_gospel", currentReadings.m_gospel)}
-                      onBookmark={() => toggleBookmark("m_gospel", "إنجيل باكر")}
+                      onBookmark={() => toggleBookmark("m_gospel", tx("matinsGospel"))}
                       highlight
                     />
                   </SectionBlock>
@@ -575,46 +577,46 @@ export default function KatamarosPage() {
 
                 {/* 3. الرسائل والإبركسيس */}
                 {(currentReadings.pauline || currentReadings.catholic || currentReadings.acts) && (
-                  <SectionBlock title="الرسائل وسفر أعمال الرسل" icon={<Scroll className="w-8 h-8 text-emerald-600" />}>
+                  <SectionBlock title={tx("epistlesAndActs")} icon={<Scroll className="w-8 h-8 text-emerald-600" />}>
                     <ReadingItem
                       id="pauline"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲡⲁⲩⲗⲟⲥ (رسالة البولس)" : "البولس (رسالة القديس بولس)"}
+                      title={readingsLang === "cop" ? tx("paulineEpistle2") : tx("paulineEpistle")}
                       content={currentReadings.pauline}
                       fontSize={fontSize}
                       isPlaying={playingKey === "pauline"}
                       isLoadingAudio={audioLoading === "pauline"}
                       isBookmarked={!!bookmarkedSections["pauline"]}
                       onPlay={() => playNarration("pauline", currentReadings.pauline)}
-                      onBookmark={() => toggleBookmark("pauline", "رسالة البولس")}
+                      onBookmark={() => toggleBookmark("pauline", tx("thePaulineEpistle"))}
                     />
                     <ReadingItem
                       id="catholic"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲕⲁⲑⲟⲗⲓⲕⲟⲛ (الكاثوليكون)" : "الكاثوليكون (الرسائل الجامعة)"}
+                      title={readingsLang === "cop" ? tx("catholicEpistle2") : tx("catholicEpistle")}
                       content={currentReadings.catholic}
                       fontSize={fontSize}
                       isPlaying={playingKey === "catholic"}
                       isLoadingAudio={audioLoading === "catholic"}
                       isBookmarked={!!bookmarkedSections["catholic"]}
                       onPlay={() => playNarration("catholic", currentReadings.catholic)}
-                      onBookmark={() => toggleBookmark("catholic", "الكاثوليكون")}
+                      onBookmark={() => toggleBookmark("catholic", tx("theCatholicEpistle"))}
                     />
                     <ReadingItem
                       id="acts"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲡⲣⲁⲝⲓⲥ (الإبركسيس)" : "الإبركسيس (أعمال الرسل)"}
+                      title={readingsLang === "cop" ? tx("praxis") : tx("praxisActs")}
                       content={currentReadings.acts}
                       fontSize={fontSize}
                       isPlaying={playingKey === "acts"}
                       isLoadingAudio={audioLoading === "acts"}
                       isBookmarked={!!bookmarkedSections["acts"]}
                       onPlay={() => playNarration("acts", currentReadings.acts)}
-                      onBookmark={() => toggleBookmark("acts", "الإبركسيس")}
+                      onBookmark={() => toggleBookmark("acts", tx("thePraxis"))}
                     />
                   </SectionBlock>
                 )}
 
                 {/* 4. السنكسار اليومي */}
                 {data.synaxarium && data.synaxarium.length > 0 && (
-                  <SectionBlock title="السنكسار (تذكارات القديسين والشهداء)" icon={<Flame className="w-8 h-8 text-red-500" />}>
+                  <SectionBlock title={tx("synaxariumSaintsAndMartyrs")} icon={<Flame className="w-8 h-8 text-red-500" />}>
                     <div className="space-y-12">
                       {data.synaxarium.map((item, idx) => (
                         <SynaxariumCard
@@ -632,28 +634,28 @@ export default function KatamarosPage() {
 
                 {/* 5. مزمور وإنجيل القداس */}
                 {(currentReadings.l_psalm || currentReadings.l_gospel) && (
-                  <SectionBlock title="قراءات القداس الإلهي" icon={<Church className="w-8 h-8 text-amber-700" />}>
+                  <SectionBlock title={tx("divineLiturgyReadings")} icon={<Church className="w-8 h-8 text-amber-700" />}>
                     <ReadingItem
                       id="l_psalm"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ (مزمور القداس)" : "مزمور القداس"}
+                      title={readingsLang === "cop" ? tx("liturgyPsalm2") : tx("liturgyPsalm")}
                       content={currentReadings.l_psalm}
                       fontSize={fontSize}
                       isPlaying={playingKey === "l_psalm"}
                       isLoadingAudio={audioLoading === "l_psalm"}
                       isBookmarked={!!bookmarkedSections["l_psalm"]}
                       onPlay={() => playNarration("l_psalm", currentReadings.l_psalm)}
-                      onBookmark={() => toggleBookmark("l_psalm", "مزمور القداس")}
+                      onBookmark={() => toggleBookmark("l_psalm", tx("liturgyPsalm"))}
                     />
                     <ReadingItem
                       id="l_gospel"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ (إنجيل القداس)" : "إنجيل القداس الإلهي"}
+                      title={readingsLang === "cop" ? tx("liturgyGospel2") : tx("liturgyGospel")}
                       content={currentReadings.l_gospel}
                       fontSize={fontSize}
                       isPlaying={playingKey === "l_gospel"}
                       isLoadingAudio={audioLoading === "l_gospel"}
                       isBookmarked={!!bookmarkedSections["l_gospel"]}
                       onPlay={() => playNarration("l_gospel", currentReadings.l_gospel)}
-                      onBookmark={() => toggleBookmark("l_gospel", "إنجيل القداس")}
+                      onBookmark={() => toggleBookmark("l_gospel", tx("theLiturgyGospel"))}
                       highlight
                     />
                   </SectionBlock>
@@ -666,31 +668,31 @@ export default function KatamarosPage() {
                   <>
                     <ReadingItem
                       id="v_psalm"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ ⲣⲟⲩϩⲓ (مزمور عشية)" : "مزمور عشية"}
+                      title={readingsLang === "cop" ? tx("vespersPsalm2") : tx("vespersPsalm")}
                       content={currentReadings.v_psalm}
                       fontSize={fontSize}
                       isPlaying={playingKey === "v_psalm"}
                       isLoadingAudio={audioLoading === "v_psalm"}
                       isBookmarked={!!bookmarkedSections["v_psalm"]}
                       onPlay={() => playNarration("v_psalm", currentReadings.v_psalm)}
-                      onBookmark={() => toggleBookmark("v_psalm", "مزمور عشية")}
+                      onBookmark={() => toggleBookmark("v_psalm", tx("vespersPsalm"))}
                     />
                     <ReadingItem
                       id="v_gospel"
-                      title={readingsLang === "cop" ? "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ ⲣⲟⲩϩⲓ (إنجيل عشية)" : "إنجيل عشية"}
+                      title={readingsLang === "cop" ? tx("vespersGospel2") : tx("vespersGospel")}
                       content={currentReadings.v_gospel}
                       fontSize={fontSize}
                       isPlaying={playingKey === "v_gospel"}
                       isLoadingAudio={audioLoading === "v_gospel"}
                       isBookmarked={!!bookmarkedSections["v_gospel"]}
                       onPlay={() => playNarration("v_gospel", currentReadings.v_gospel)}
-                      onBookmark={() => toggleBookmark("v_gospel", "إنجيل عشية")}
+                      onBookmark={() => toggleBookmark("v_gospel", tx("vespersGospel"))}
                       highlight
                     />
                   </>
                 ) : (
                   <div className="text-center py-2 bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200 dark:border-zinc-800 text-stone-500 text-sm">
-                    لا ترفع صلاة عشية في هذا اليوم حسب الترتيب الطقسي (انتقل لتبويب باكر أو القداس الإلهي)
+                    {tx("thereIsNoVespersOnThis")}
                   </div>
                 )}
               </TabsContent>
@@ -699,25 +701,25 @@ export default function KatamarosPage() {
               <TabsContent value="matins" className="space-y-4 mt-4">
                 <ReadingItem
                   id="m_psalm"
-                  title={readingsLang === "cop" ? "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ ⲧⲟⲟⲩⲓ (مزمور باكر)" : "مزمور باكر"}
+                  title={readingsLang === "cop" ? tx("matinsPsalm2") : tx("matinsPsalm")}
                   content={currentReadings.m_psalm}
                   fontSize={fontSize}
                   isPlaying={playingKey === "m_psalm"}
                   isLoadingAudio={audioLoading === "m_psalm"}
                   isBookmarked={!!bookmarkedSections["m_psalm"]}
                   onPlay={() => playNarration("m_psalm", currentReadings.m_psalm)}
-                  onBookmark={() => toggleBookmark("m_psalm", "مزمور باكر")}
+                  onBookmark={() => toggleBookmark("m_psalm", tx("matinsPsalm"))}
                 />
                 <ReadingItem
                   id="m_gospel"
-                  title={readingsLang === "cop" ? "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ ⲧⲟⲟⲩⲓ (إنجيل باكر)" : "إنجيل باكر"}
+                  title={readingsLang === "cop" ? tx("matinsGospel2") : tx("matinsGospel")}
                   content={currentReadings.m_gospel}
                   fontSize={fontSize}
                   isPlaying={playingKey === "m_gospel"}
                   isLoadingAudio={audioLoading === "m_gospel"}
                   isBookmarked={!!bookmarkedSections["m_gospel"]}
                   onPlay={() => playNarration("m_gospel", currentReadings.m_gospel)}
-                  onBookmark={() => toggleBookmark("m_gospel", "إنجيل باكر")}
+                  onBookmark={() => toggleBookmark("m_gospel", tx("matinsGospel"))}
                   highlight
                 />
               </TabsContent>
@@ -726,36 +728,36 @@ export default function KatamarosPage() {
               <TabsContent value="epistles" className="space-y-4 mt-4">
                 <ReadingItem
                   id="pauline"
-                  title={readingsLang === "cop" ? "Ⲡⲓⲡⲁⲩⲗⲟⲥ (رسالة البولس)" : "البولس (رسالة القديس بولس)"}
+                  title={readingsLang === "cop" ? tx("paulineEpistle2") : tx("paulineEpistle")}
                   content={currentReadings.pauline}
                   fontSize={fontSize}
                   isPlaying={playingKey === "pauline"}
                   isLoadingAudio={audioLoading === "pauline"}
                   isBookmarked={!!bookmarkedSections["pauline"]}
                   onPlay={() => playNarration("pauline", currentReadings.pauline)}
-                  onBookmark={() => toggleBookmark("pauline", "رسالة البولس")}
+                  onBookmark={() => toggleBookmark("pauline", tx("thePaulineEpistle"))}
                 />
                 <ReadingItem
                   id="catholic"
-                  title={readingsLang === "cop" ? "Ⲡⲓⲕⲁⲑⲟⲗⲓⲕⲟⲛ (الكاثوليكون)" : "الكاثوليكون (الرسائل الجامعة)"}
+                  title={readingsLang === "cop" ? tx("catholicEpistle2") : tx("catholicEpistle")}
                   content={currentReadings.catholic}
                   fontSize={fontSize}
                   isPlaying={playingKey === "catholic"}
                   isLoadingAudio={audioLoading === "catholic"}
                   isBookmarked={!!bookmarkedSections["catholic"]}
                   onPlay={() => playNarration("catholic", currentReadings.catholic)}
-                  onBookmark={() => toggleBookmark("catholic", "الكاثوليكون")}
+                  onBookmark={() => toggleBookmark("catholic", tx("theCatholicEpistle"))}
                 />
                 <ReadingItem
                   id="acts"
-                  title={readingsLang === "cop" ? "Ⲡⲓⲡⲣⲁⲝⲓⲥ (الإبركسيس)" : "الإبركسيس (أعمال الرسل)"}
+                  title={readingsLang === "cop" ? tx("praxis") : tx("praxisActs")}
                   content={currentReadings.acts}
                   fontSize={fontSize}
                   isPlaying={playingKey === "acts"}
                   isLoadingAudio={audioLoading === "acts"}
                   isBookmarked={!!bookmarkedSections["acts"]}
                   onPlay={() => playNarration("acts", currentReadings.acts)}
-                  onBookmark={() => toggleBookmark("acts", "الإبركسيس")}
+                  onBookmark={() => toggleBookmark("acts", tx("thePraxis"))}
                 />
               </TabsContent>
 
@@ -775,7 +777,7 @@ export default function KatamarosPage() {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-6 text-stone-500">لا تتوفر تذكارات سنكسار لهذا اليوم</div>
+                  <div className="text-center py-6 text-stone-500">{tx("noSynaxariumEntriesForThisDay")}</div>
                 )}
               </TabsContent>
 
@@ -783,25 +785,25 @@ export default function KatamarosPage() {
               <TabsContent value="liturgy" className="space-y-4 mt-4">
                 <ReadingItem
                   id="l_psalm"
-                  title={readingsLang === "cop" ? "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ (مزمور القداس)" : "مزمور القداس"}
+                  title={readingsLang === "cop" ? tx("liturgyPsalm2") : tx("liturgyPsalm")}
                   content={currentReadings.l_psalm}
                   fontSize={fontSize}
                   isPlaying={playingKey === "l_psalm"}
                   isLoadingAudio={audioLoading === "l_psalm"}
                   isBookmarked={!!bookmarkedSections["l_psalm"]}
                   onPlay={() => playNarration("l_psalm", currentReadings.l_psalm)}
-                  onBookmark={() => toggleBookmark("l_psalm", "مزمور القداس")}
+                  onBookmark={() => toggleBookmark("l_psalm", tx("liturgyPsalm"))}
                 />
                 <ReadingItem
                   id="l_gospel"
-                  title={readingsLang === "cop" ? "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ (إنجيل القداس)" : "إنجيل القداس الإلهي"}
+                  title={readingsLang === "cop" ? tx("liturgyGospel2") : tx("liturgyGospel")}
                   content={currentReadings.l_gospel}
                   fontSize={fontSize}
                   isPlaying={playingKey === "l_gospel"}
                   isLoadingAudio={audioLoading === "l_gospel"}
                   isBookmarked={!!bookmarkedSections["l_gospel"]}
                   onPlay={() => playNarration("l_gospel", currentReadings.l_gospel)}
-                  onBookmark={() => toggleBookmark("l_gospel", "إنجيل القداس")}
+                  onBookmark={() => toggleBookmark("l_gospel", tx("theLiturgyGospel"))}
                   highlight
                 />
               </TabsContent>
@@ -812,9 +814,9 @@ export default function KatamarosPage() {
         ) : (
           <div className="text-center py-10 bg-white dark:bg-zinc-900 rounded-2xl border border-stone-200 dark:border-zinc-800 space-y-2">
             <BookOpen className="w-12 h-12 text-stone-300 dark:text-zinc-700 mx-auto" />
-            <h3 className="text-base font-bold text-stone-700 dark:text-zinc-300">لا توجد قراءات مسجلة لهذا اليوم</h3>
+            <h3 className="text-base font-bold text-stone-700 dark:text-zinc-300">{tx("noReadingsAreRecordedForThis")}</h3>
             <p className="text-xs text-stone-500 max-w-sm mx-auto">
-              يمكنك اختيار يوم آخر من خلال التقويم بالأعلى أو الانتقال للأيام المجاورة.
+              {tx("chooseAnotherDayInTheCalendar")}
             </p>
           </div>
         )}
@@ -857,6 +859,7 @@ function ReadingItem({
   onBookmark: () => void;
   highlight?: boolean;
 }) {
+  const tx = useTranslations("ReadingsUi");
   const [copied, setCopied] = useState(false);
 
   if (!content) return null;
@@ -864,7 +867,7 @@ function ReadingItem({
   const handleCopy = () => {
     navigator.clipboard.writeText(`${title}\n\n${content}`);
     setCopied(true);
-    toast.success("تم نسخ النص للحافظة");
+    toast.success(tx("textCopied"));
     setTimeout(() => setCopied(false), 2000);
   };
 
@@ -892,7 +895,7 @@ function ReadingItem({
               "h-8 w-8 p-0 rounded-lg",
               isPlaying ? "text-amber-700 bg-amber-100 dark:bg-amber-950/60" : "text-stone-500"
             )}
-            title={isPlaying ? "إيقاف القراءة الصوتية" : "استماع للنص"}
+            title={isPlaying ? tx("stopReadingAloud") : tx("listen")}
           >
             {isLoadingAudio ? (
               <Loader2 className="w-8 h-8 animate-spin" />
@@ -908,7 +911,7 @@ function ReadingItem({
             variant="ghost"
             onClick={handleCopy}
             className="h-8 w-8 p-0 rounded-lg text-stone-500"
-            title="نسخ النص"
+            title={tx("copyText")}
           >
             {copied ? <Check className="w-8 h-8 text-green-600" /> : <Copy className="w-8 h-8" />}
           </Button>
@@ -921,7 +924,7 @@ function ReadingItem({
               "h-8 w-8 p-0 rounded-lg",
               isBookmarked ? "text-amber-700" : "text-stone-400"
             )}
-            title={isBookmarked ? "محفوظ في المفضلة" : "حفظ في المفضلة"}
+            title={isBookmarked ? tx("savedToFavourites") : tx("saveToFavourites")}
           >
             {isBookmarked ? <BookmarkCheck className="w-8 h-8" /> : <Bookmark className="w-8 h-8" />}
           </Button>
@@ -930,6 +933,8 @@ function ReadingItem({
       <CardContent className="p-4">
         {content ? (
           <p
+            lang={/[\u2C80-\u2CFF]/.test(content) ? "cop" : "ar"}
+            dir="auto"
             className="text-stone-800 dark:text-zinc-200 leading-relaxed font-serif text-justify"
             style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.8}px` }}
           >
@@ -938,7 +943,7 @@ function ReadingItem({
         ) : (
           <div className="p-8 bg-amber-500/10 border border-dashed border-amber-500/30 rounded-2xl text-center">
             <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold leading-relaxed">
-              تعذر التحويل، يرجى الرجوع إلى المسؤول عن الموقع وإخباره بالعطل.
+              {tx("theConversionFailedPleaseLetThe")}
             </p>
           </div>
         )}
@@ -960,6 +965,7 @@ function SynaxariumCard({
   isLoadingAudio: boolean;
   onPlay: () => void;
 }) {
+  const tx = useTranslations("ReadingsUi");
   const [expanded, setExpanded] = useState(false);
 
   return (
@@ -967,7 +973,7 @@ function SynaxariumCard({
       <CardHeader className="py-2 px-4 bg-amber-50/40 dark:bg-amber-950/20 border-b border-stone-100 dark:border-zinc-800 flex flex-row items-center justify-between">
         <CardTitle className="text-sm font-bold text-amber-900 dark:text-amber-400 flex items-center gap-2">
           <Flame className="w-8 h-8 text-red-500 shrink-0" />
-          <span>{item.titleAr || item.titleEn}</span>
+          <span lang="ar" dir="auto">{item.titleAr || item.titleEn}</span>
         </CardTitle>
         <div className="flex items-center gap-2">
           <Button
@@ -978,7 +984,7 @@ function SynaxariumCard({
               "h-8 w-8 p-0 rounded-lg",
               isPlaying ? "text-amber-700 bg-amber-100 dark:bg-amber-950/60" : "text-stone-500"
             )}
-            title={isPlaying ? "إيقاف القراءة" : "استماع لتاريخ القديس"}
+            title={isPlaying ? tx("stop") : tx("listenToTheSaintSStory")}
           >
             {isLoadingAudio ? (
               <Loader2 className="w-8 h-8 animate-spin" />
@@ -997,6 +1003,7 @@ function SynaxariumCard({
             !expanded && "line-clamp-4"
           )}
           style={{ fontSize: `${fontSize}px`, lineHeight: `${fontSize * 1.8}px` }}
+          lang="ar" dir="auto"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(item.textAr || item.textEn) }}
         />
         {(item.textAr || item.textEn).length > 200 && (
@@ -1004,7 +1011,7 @@ function SynaxariumCard({
             onClick={() => setExpanded(!expanded)}
             className="text-xs font-bold text-amber-800 dark:text-amber-400 hover:underline pt-4 block"
           >
-            {expanded ? "عرض أقل ▲" : "قراءة السيرة كاملة ▼"}
+            {expanded ? tx("showLess") : tx("readTheFullStory")}
           </button>
         )}
       </CardContent>

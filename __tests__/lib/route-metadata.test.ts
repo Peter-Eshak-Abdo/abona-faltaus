@@ -29,9 +29,12 @@ describe("route metadata", () => {
     expect(routeMetadata("/bible/day/[code]", "ar", { code: "AB C" }).alternates?.canonical).toBe("/bible/day/AB%20C");
   });
 
-  it("falls back to Arabic copy when there is no English one", () => {
-    const m = routeMetadata("/admin", "en");
-    expect(String((m.title as { absolute: string }).absolute)).toMatch(/لوحة التحكم/);
+  it("has English copy for every route, also used by the Coptic locale", () => {
+    for (const r of routes) {
+      for (const locale of ["en", "cop"]) {
+        expect(`${r} ${(routeMetadata(r, locale).title as { absolute: string }).absolute}`).not.toMatch(/[\u0621-\u064A]/);
+      }
+    }
   });
 
   it("keeps private and per-user pages out of search engines", () => {

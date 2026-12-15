@@ -2,20 +2,20 @@
 "use client";
 export const dynamic = "force-dynamic";
 
+import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
 import LogoHeader from "@/components/home/LogoHeader";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { Lock, Eye, EyeOff, Loader2, CheckCircle2, Circle, AlertCircle } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 
 export default function ResetPasswordPage() {
+  const t = useTranslations("Auth");
   const router = useRouter();
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
@@ -78,12 +78,12 @@ export default function ResetPasswordPage() {
     setError(null);
 
     if (!isPasswordValid) {
-      setError("يرجى التأكد من استيفاء جميع شروط كلمة المرور.");
+      setError(t("errors.meetRequirements"));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("كلمتا المرور غير متطابقتين.");
+      setError(t("errors.mismatch"));
       return;
     }
 
@@ -95,7 +95,8 @@ export default function ResetPasswordPage() {
       });
 
       if (updateError) {
-        setError(updateError.message || "حدث خطأ أثناء تحديث كلمة المرور.");
+        console.warn("reset-password: update failed", updateError.status);
+        setError(t("errors.updateFailed"));
       } else {
         setSuccess(true);
         setTimeout(() => {
@@ -103,7 +104,7 @@ export default function ResetPasswordPage() {
         }, 2500);
       }
     } catch {
-      setError("حدث خطأ غير متوقع، يرجى المحاولة لاحقاً.");
+      setError(t("errors.unexpected"));
     } finally {
       setLoading(false);
     }
@@ -113,7 +114,7 @@ export default function ResetPasswordPage() {
     return (
       <div className="min-h-screen text-stone-800 dark:text-zinc-100 flex flex-col items-center justify-center p-4">
         <Loader2 className="w-8 h-8 text-amber-700 animate-spin" />
-        <p className="mt-2 text-xs text-stone-500">جاري التحقق من الرابط...</p>
+        <p className="mt-2 text-xs text-stone-500">{t("checkingLink")}</p>
       </div>
     );
   }
@@ -125,7 +126,7 @@ export default function ResetPasswordPage() {
         <Card className="shadow-lg border-amber-900/10 rounded-2xl overflow-hidden bg-white dark:bg-zinc-900">
           <CardHeader className="border-b border-stone-100 dark:border-zinc-800 pb-2">
             <CardTitle className="text-center text-amber-900 dark:text-amber-500 font-bold text-base">
-              تعيين كلمة مرور جديدة
+              {t("resetTitle")}
             </CardTitle>
           </CardHeader>
 
@@ -136,16 +137,16 @@ export default function ResetPasswordPage() {
                   <CheckCircle2 className="w-6 h-6" />
                 </div>
                 <div className="space-y-2">
-                  <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">تم تغيير كلمة المرور بنجاح!</h3>
+                  <h3 className="text-sm font-bold text-stone-900 dark:text-zinc-100">{t("passwordChanged")}</h3>
                   <p className="text-xs text-stone-600 dark:text-zinc-400">
-                    تم تحديث كلمة المرور الخاصة بحسابك، جاري نقلك لملفك الشخصي...
+                    {t("passwordUpdatedRedirect")}
                   </p>
                 </div>
                 <Button
                   onClick={() => router.push("/auth/profile")}
                   className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold"
                 >
-                  الانتقال للحساب الآن
+                  {t("goToAccount")}
                 </Button>
               </div>
             ) : !sessionActive ? (
@@ -154,28 +155,28 @@ export default function ResetPasswordPage() {
                   <AlertCircle className="w-24 h-24" />
                 </div>
                 <div className="space-y-4">
-                  <h3 className="text-base font-bold text-stone-900 dark:text-zinc-100">رابط غير صالح أو منتهي الصلاحية</h3>
+                  <h3 className="text-base font-bold text-stone-900 dark:text-zinc-100">{t("invalidLink")}</h3>
                   <p className="text-xs text-stone-600 dark:text-zinc-400">
-                    يبدو أن جلسة إعادة تعيين كلمة المرور غير نشطة أو انتهت صلاحية الرابط المستخدم. يرجى طلب رابط جديد.
+                    {t("invalidLinkBody")}
                   </p>
                 </div>
                 <Link
                   href="/auth/forgot-password"
                   className="w-full block bg-amber-700 hover:bg-amber-800 text-white text-center py-8 rounded-xl text-xs font-bold transition"
                 >
-                  طلب رابط استعادة جديد
+                  {t("requestNewLink")}
                 </Link>
                 <Link
                   href="/auth/signin"
                   className="text-xs text-stone-500 hover:underline block"
                 >
-                  الرجوع لتسجيل الدخول
+                  {t("backToSignInShort")}
                 </Link>
               </div>
             ) : (
               <>
                 <p className="text-xs text-stone-600 dark:text-zinc-400 text-center leading-relaxed">
-                  أدخل كلمة المرور الجديدة لحسابك وتأكد من مطابقتها لكافة معايير الأمان.
+                  {t("resetIntro")}
                 </p>
 
                 {error && (
@@ -187,7 +188,7 @@ export default function ResetPasswordPage() {
 
                 <form onSubmit={handleResetPassword} className="space-y-12">
                   <div className="space-y-4">
-                    <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">كلمة المرور الجديدة</Label>
+                    <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("newPassword")}</Label>
                     <div className="relative">
                       <Lock className="absolute right-12 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
                       <Input
@@ -211,7 +212,7 @@ export default function ResetPasswordPage() {
                     {/* متطلبات كلمة المرور */}
                     {password.length > 0 && (
                       <div className="bg-stone-50 dark:bg-zinc-800/60 p-8 rounded-xl border border-stone-200/60 dark:border-zinc-700/60 space-y-4 text-xs mt-4">
-                        <p className="font-semibold text-stone-600 dark:text-zinc-400 text-[11px]">متطلبات كلمة المرور:</p>
+                        <p className="font-semibold text-stone-600 dark:text-zinc-400 text-[11px]">{t("requirements")}</p>
                         <div className="flex items-center gap-6">
                           {isMinLength ? (
                             <CheckCircle2 className="w-14 h-14 text-green-600 shrink-0" />
@@ -219,7 +220,7 @@ export default function ResetPasswordPage() {
                             <Circle className="w-14 h-14 text-stone-400 shrink-0" />
                           )}
                           <span className={isMinLength ? "text-green-700 dark:text-green-400 font-medium" : "text-stone-500 dark:text-zinc-400"}>
-                            6 خانات على الأقل
+                            {t("req.min6")}
                           </span>
                         </div>
                         <div className="flex items-center gap-6">
@@ -229,7 +230,7 @@ export default function ResetPasswordPage() {
                             <Circle className="w-14 h-14 text-stone-400 shrink-0" />
                           )}
                           <span className={hasLetter ? "text-green-700 dark:text-green-400 font-medium" : "text-stone-500 dark:text-zinc-400"}>
-                            تحتوي على حروف
+                            {t("req.letters")}
                           </span>
                         </div>
                         <div className="flex items-center gap-6">
@@ -239,7 +240,7 @@ export default function ResetPasswordPage() {
                             <Circle className="w-14 h-14 text-stone-400 shrink-0" />
                           )}
                           <span className={hasNumber ? "text-green-700 dark:text-green-400 font-medium" : "text-stone-500 dark:text-zinc-400"}>
-                            تحتوي على أرقام
+                            {t("req.numbers")}
                           </span>
                         </div>
                       </div>
@@ -247,7 +248,7 @@ export default function ResetPasswordPage() {
                   </div>
 
                   <div className="space-y-4">
-                    <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">تأكيد كلمة المرور</Label>
+                    <Label className="text-stone-700 dark:text-zinc-300 font-semibold text-xs sm:text-sm">{t("confirmPassword")}</Label>
                     <div className="relative">
                       <Lock className="absolute right-12 top-1/2 transform -translate-y-1/2 text-stone-400 w-16 h-16" />
                       <Input
@@ -268,7 +269,7 @@ export default function ResetPasswordPage() {
                       </button>
                     </div>
                     {confirmPassword.length > 0 && !passwordsMatch && (
-                      <p className="text-[11px] text-red-500">كلمتا المرور غير متطابقتين</p>
+                      <p className="text-[11px] text-red-500">{t("mismatchShort")}</p>
                     )}
                   </div>
 
@@ -278,7 +279,7 @@ export default function ResetPasswordPage() {
                     disabled={loading || !isPasswordValid || !passwordsMatch}
                   >
                     {loading && <Loader2 className="w-16 h-16 animate-spin" />}
-                    {loading ? "جاري الحفظ..." : "حفظ كلمة المرور الجديدة"}
+                    {loading ? t("saving") : t("saveNewPassword")}
                   </Button>
                 </form>
               </>

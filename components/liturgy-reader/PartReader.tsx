@@ -1,4 +1,7 @@
 "use client";
+import ArLabel from "@/components/ArLabel";
+import { labelFor } from "@/lib/labels";
+import { useLocale, useTranslations } from "next-intl";
 
 import { Fragment, use, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { FaBookOpen, FaChevronLeft, FaChevronRight, FaListUl, FaUserCheck } from "react-icons/fa";
@@ -7,7 +10,6 @@ import { resolveLinks, type DeckSection } from "@/lib/liturgies/books";
 import { loadDeck } from "./data";
 import FlipMode from "./FlipMode";
 import { LinkedItems, type LinkContext } from "./Linked";
-import { ROLE_LABEL } from "./prefs";
 import Section, { sectionAnchor, sectionLabel } from "./Section";
 
 interface Props extends LinkContext {
@@ -30,6 +32,8 @@ function scrollToSection(id: string) {
 }
 
 export default function PartReader({ deckId, title, subtitle, note, initialSection, onSection, nextPart, previousPart, ...ctx }: Props) {
+  const t = useTranslations("Reader");
+  const locale = useLocale();
   const deck = use(loadDeck(deckId));
   const { day, book, catalog, prefs } = ctx;
   const links = useMemo(() => resolveLinks(deck, day, book, catalog), [deck, day, book, catalog]);
@@ -110,8 +114,8 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
           >
             <span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-[var(--role)]" />
             <span className="min-w-0">
-              {sectionLabel(s, deck.title) || `${ROLE_LABEL[s.speaker]} (${i + 1})`}
-              {s.speaker !== "all" && <span className="sr-only"> — {ROLE_LABEL[s.speaker]}</span>}
+              {sectionLabel(s, deck.title) ? <ArLabel>{sectionLabel(s, deck.title)}</ArLabel> : `${t(`roles.${s.speaker}`)} (${i + 1})`}
+              {s.speaker !== "all" && <span className="sr-only"> — {t(`roles.${s.speaker}`)}</span>}
             </span>
           </a>
         </li>
@@ -121,18 +125,18 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
 
   return (
     <div className="mx-auto max-w-[1320px] px-3 sm:px-4 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-10">
-      <aside aria-label={`فهرس ${title}`} className="hidden lg:block">
+      <aside aria-label={t("contentsOf", { title: labelFor(title, locale) })} className="hidden lg:block">
         <div className="sticky top-[calc(var(--lr-bar)+1rem)] max-h-[calc(100dvh-var(--lr-bar)-7rem)] overflow-y-auto pb-6 pe-1">
-          <p className="mb-2 px-2 text-sm font-bold text-muted-foreground">فهرس هذا الجزء</p>
+          <p className="mb-2 px-2 text-sm font-bold text-muted-foreground">{t("partContents")}</p>
           {toc}
         </div>
       </aside>
 
       <div data-page-main id="lr-main" className="min-w-0 pb-36 lg:pb-28">
         <header className="mb-4 border-b border-border pb-3">
-          <h2 className="font-naskh text-2xl font-bold text-primary sm:text-3xl">{title}</h2>
-          {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
-          {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
+          <h2 className="font-naskh text-2xl font-bold text-primary sm:text-3xl"><ArLabel>{title}</ArLabel></h2>
+          {subtitle && <p className="mt-1 text-muted-foreground"><ArLabel>{subtitle}</ArLabel></p>}
+          {note && <p className="mt-1 text-sm text-muted-foreground"><ArLabel>{note}</ArLabel></p>}
         </header>
 
         {sections.map((s) => (
@@ -143,13 +147,13 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
         ))}
         <LinkedItems links={links.get("")} ctx={ctx} depth={0} />
 
-        <nav aria-label="أجزاء الكتاب المجاورة" className="mt-8 grid gap-3 sm:grid-cols-2">
+        <nav aria-label={t("neighbours")} className="mt-8 grid gap-3 sm:grid-cols-2">
           {previousPart ? (
             <button type="button" onClick={previousPart.go} className="flex min-h-14 items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-start hover:bg-muted">
-              <FaChevronRight aria-hidden className="shrink-0 text-muted-foreground" />
+              <FaChevronRight aria-hidden className="shrink-0 ltr:rotate-180 text-muted-foreground" />
               <span>
-                <span className="block text-xs text-muted-foreground">الجزء السابق</span>
-                <span className="font-bold">{previousPart.title}</span>
+                <span className="block text-xs text-muted-foreground">{t("previousPart")}</span>
+                <span className="font-bold"><ArLabel>{previousPart.title}</ArLabel></span>
               </span>
             </button>
           ) : (
@@ -158,41 +162,41 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
           {nextPart && (
             <button type="button" onClick={nextPart.go} className="flex min-h-14 items-center gap-3 rounded-lg bg-primary px-4 py-3 text-start text-primary-foreground hover:opacity-90 sm:col-start-2">
               <span className="flex-1">
-                <span className="block text-xs opacity-80">الجزء التالي</span>
-                <span className="font-bold">{nextPart.title}</span>
+                <span className="block text-xs opacity-80">{t("nextPart")}</span>
+                <span className="font-bold"><ArLabel>{nextPart.title}</ArLabel></span>
               </span>
-              <FaChevronLeft aria-hidden className="shrink-0" />
+              <FaChevronLeft aria-hidden className="shrink-0 ltr:rotate-180" />
             </button>
           )}
         </nav>
       </div>
 
       <nav
-        aria-label="التنقل داخل الصلاة"
+        aria-label={t("navigate")}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:bottom-5 lg:left-1/2 lg:-translate-x-1/2 lg:rounded-full lg:border lg:px-3 lg:shadow-lg"
       >
         <div className="mx-auto flex max-w-xl items-stretch justify-around gap-1 px-1 lg:gap-2">
-          <BarButton label="الفهرس" onClick={() => setTocOpen(true)} className="lg:hidden" icon={<FaListUl aria-hidden />} />
-          <BarButton label="السابق" onClick={() => go(sections[activeIndex - 1])} disabled={activeIndex === 0} icon={<FaChevronRight aria-hidden />} />
-          <BarButton label="التالي" onClick={() => go(sections[activeIndex + 1])} disabled={activeIndex >= sections.length - 1} icon={<FaChevronLeft aria-hidden />} />
+          <BarButton label={t("contents")} onClick={() => setTocOpen(true)} className="lg:hidden" icon={<FaListUl aria-hidden />} />
+          <BarButton label={t("previous")} onClick={() => go(sections[activeIndex - 1])} disabled={activeIndex === 0} icon={<FaChevronRight aria-hidden className="ltr:rotate-180" />} />
+          <BarButton label={t("next")} onClick={() => go(sections[activeIndex + 1])} disabled={activeIndex >= sections.length - 1} icon={<FaChevronLeft aria-hidden className="ltr:rotate-180" />} />
           {prefs.myRole && (
             <BarButton
-              label={`مرد ${ROLE_LABEL[prefs.myRole]}`}
+              label={t("myPart", { role: t(`roles.${prefs.myRole}`) })}
               onClick={() => go(myNext ?? undefined)}
               disabled={!myNext}
               icon={<FaUserCheck aria-hidden />}
-              title={myNext ? `انتقل إلى مرد ${ROLE_LABEL[prefs.myRole]} التالي` : `لا يوجد مرد آخر لـ${ROLE_LABEL[prefs.myRole]} في هذا الجزء`}
+              title={t(myNext ? "myPartNext" : "myPartNone", { role: t(`roles.${prefs.myRole}`) })}
             />
           )}
-          <BarButton label="التقليب" onClick={() => setFlipIndex(activeIndex)} icon={<FaBookOpen aria-hidden />} title="عرض جزءاً جزءاً بملء الشاشة" />
+          <BarButton label={t("flip")} onClick={() => setFlipIndex(activeIndex)} icon={<FaBookOpen aria-hidden />} title={t("flipHint")} />
         </div>
       </nav>
 
       <Sheet open={tocOpen} onOpenChange={setTocOpen}>
-        <SheetContent side="right" dir="rtl" className="w-[88vw] max-w-sm overflow-y-auto">
+        <SheetContent side="right" className="w-[88vw] max-w-sm overflow-y-auto">
           <SheetHeader>
-            <SheetTitle className="font-naskh">{title}</SheetTitle>
-            <SheetDescription>اختر جزءاً للانتقال إليه.</SheetDescription>
+            <SheetTitle className="font-naskh"><ArLabel>{title}</ArLabel></SheetTitle>
+            <SheetDescription>{t("pickPart")}</SheetDescription>
           </SheetHeader>
           <div className="px-2 pb-6">{toc}</div>
         </SheetContent>

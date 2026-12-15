@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import React, { useState, useEffect, use } from "react";
 import { motion } from "framer-motion";
@@ -16,17 +17,18 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { ChurchForm, FormAnswer } from "@/types/forms";
 
-const ORTHODOX_THEMES = [
-  { id: "burgundy", name: "عنابي كنسي", headerBg: "bg-linear-to-r from-[#4A0012] via-[#6B1124] to-[#4A0012]", accent: "#4A0012", border: "border-[#4A0012]" },
-  { id: "gold", name: "مذهّب أرثوذكسي", headerBg: "bg-linear-to-r from-[#735C00] via-[#D4AF37] to-[#735C00]", accent: "#D4AF37", border: "border-amber-500" },
-  { id: "blue", name: "سماء العذراء", headerBg: "bg-linear-to-r from-sky-900 via-blue-800 to-sky-950", accent: "#2563EB", border: "border-blue-600" },
-];
+const ORTHODOX_THEMES = (tx: (key: string) => string) => ([
+  { id: "burgundy", name: tx("burgundy"), headerBg: "bg-linear-to-r from-[#4A0012] via-[#6B1124] to-[#4A0012]", accent: "#4A0012", border: "border-[#4A0012]" },
+  { id: "gold", name: tx("gold"), headerBg: "bg-linear-to-r from-[#735C00] via-[#D4AF37] to-[#735C00]", accent: "#D4AF37", border: "border-amber-500" },
+  { id: "blue", name: tx("skyBlue"), headerBg: "bg-linear-to-r from-sky-900 via-blue-800 to-sky-950", accent: "#2563EB", border: "border-blue-600" },
+]);
 
 export default function SubmitFormPage({
   params: paramsPromise,
 }: {
   params: Promise<{ formId: string }>;
 }) {
+  const tx = useTranslations("Forms");
   const params = use(paramsPromise);
   const formId = params.formId;
 
@@ -38,7 +40,7 @@ export default function SubmitFormPage({
   const [submitted, setSubmitted] = useState(false);
   const [selectedThemeIndex, setSelectedThemeIndex] = useState(0);
 
-  const currentTheme = ORTHODOX_THEMES[selectedThemeIndex];
+  const currentTheme = ORTHODOX_THEMES(tx)[selectedThemeIndex];
 
   useEffect(() => {
     fetch(`/api/forms?id=${formId}`)
@@ -47,12 +49,12 @@ export default function SubmitFormPage({
         if (data.success && data.form) {
           setForm(data.form);
         } else {
-          toast.error(data.error || "تعذر تحميل الاستبيان");
+          toast.error(data.error || tx("theFormCouldNotBeLoaded"));
         }
       })
-      .catch(() => toast.error("حدث خطأ في الاتصال"))
+      .catch(() => toast.error(tx("connectionError")))
       .finally(() => setLoading(false));
-  }, [formId]);
+  }, [formId, tx]);
 
   const handleAnswerChange = (fieldId: string, val: FormAnswer) => {
     setAnswers((prev) => ({ ...prev, [fieldId]: val }));
@@ -65,7 +67,7 @@ export default function SubmitFormPage({
     // Check required fields
     for (const f of form.fields || []) {
       if (f.required && (!answers[f.id] || answers[f.id].toString().trim() === "")) {
-        toast.error(`يرجى الإجابة على السؤال المطلوب: "${f.label}"`);
+        toast.error(tx("answerRequired", { label: f.label }));
         setActiveFieldId(f.id);
         return;
       }
@@ -86,12 +88,12 @@ export default function SubmitFormPage({
       const data = await res.json();
       if (res.ok && data.success) {
         setSubmitted(true);
-        toast.success("تم إرسال إجابتك بنجاح!");
+        toast.success(tx("yourResponseWasSent"));
       } else {
-        toast.error(data.error || "فشل إرسال الإجابة");
+        toast.error(data.error || tx("yourResponseWasNotSent"));
       }
     } catch {
-      toast.error("تعذر إرسال الإجابة");
+      toast.error(tx("yourResponseCouldNotBeSent"));
     } finally {
       setSubmitting(false);
     }
@@ -101,7 +103,7 @@ export default function SubmitFormPage({
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 gap-3">
         <Loader2 className="w-8 h-8 animate-spin text-[#4A0012]" />
-        <p className="text-xs font-semibold text-stone-500">جاري فتح الاستبيان...</p>
+        <p className="text-xs font-semibold text-stone-500">{tx("openingTheForm")}</p>
       </div>
     );
   }
@@ -110,13 +112,13 @@ export default function SubmitFormPage({
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center">
         <AlertCircle className="w-10 h-10 text-rose-500 mb-3" />
-        <h2 className="text-base font-bold text-stone-800 dark:text-zinc-200">الاستبيان غير موجود أو تم إيقافه</h2>
+        <h2 className="text-base font-bold text-stone-800 dark:text-zinc-200">{tx("thisFormDoesNotExistOr")}</h2>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F0EBF8]/60 dark:bg-neutral-950 py-4 px-2 sm:px-4 font-sans" dir="rtl">
+    <div className="min-h-screen bg-[#F0EBF8]/60 dark:bg-neutral-950 py-4 px-2 sm:px-4 font-sans">
       <div className="max-w-2xl mx-auto space-y-2">
         {/* Google Forms Top Theme Banner */}
         <div className={cn("w-full h-36 sm:h-44 rounded-2xl sm:rounded-3xl shadow-md relative overflow-hidden flex items-end p-4 transition-all duration-500", currentTheme.headerBg)}>
@@ -129,7 +131,7 @@ export default function SubmitFormPage({
 
           {/* Theme switcher pill */}
           <div className="absolute top-4 left-4 bg-black/40 backdrop-blur-md rounded-full px-2 py-2 flex items-center gap-2 z-10">
-            {ORTHODOX_THEMES.map((th, idx) => (
+            {ORTHODOX_THEMES(tx).map((th, idx) => (
               <button
                 key={th.id}
                 type="button"
@@ -146,7 +148,7 @@ export default function SubmitFormPage({
 
           <div className="relative z-10 text-white">
             <span className="text-[11px] font-bold uppercase tracking-wider bg-black/30 px-8 py-2 rounded-md backdrop-blur-xs">
-              استبيان واستمارة كنسية
+              {tx("churchForm")}
             </span>
           </div>
         </div>
@@ -158,10 +160,10 @@ export default function SubmitFormPage({
                 <CheckCircle2 className="w-24 h-24" />
               </div>
               <h2 className="text-xl font-bold text-stone-900 dark:text-white">
-                تم تسجيل ردك بنجاح
+                {tx("yourResponseIsRecorded")}
               </h2>
               <p className="text-xs text-stone-500 dark:text-neutral-400 max-w-sm mx-auto leading-relaxed">
-                شكراً لمشاركتك معنا في استمارة {form.title}. صلواتك دائماً تسند الخدمة.
+                {tx("thanksFor", { title: form.title })}
               </p>
               <Button
                 onClick={() => {
@@ -171,7 +173,7 @@ export default function SubmitFormPage({
                 variant="outline"
                 className="text-xs font-bold rounded-xl mt-2"
               >
-                إرسال رد آخر
+                {tx("sendAnotherResponse")}
               </Button>
             </Card>
           </motion.div>
@@ -189,7 +191,7 @@ export default function SubmitFormPage({
                   </p>
                 )}
                 <div className="pt-2 border-t border-stone-100 dark:border-neutral-800 text-[11px] text-rose-600 font-bold">
-                  * يشير إلى سؤال مطلوب
+                  * {tx("requiredMark")}
                 </div>
               </CardContent>
             </Card>
@@ -219,7 +221,7 @@ export default function SubmitFormPage({
                       value={answers[field.id] || ""}
                       onChange={(e) => handleAnswerChange(field.id, e.target.value)}
                       onFocus={() => setActiveFieldId(field.id)}
-                      placeholder="إجابتك المطولة..."
+                      placeholder={tx("yourLongAnswer")}
                       className="min-h-[90px] rounded-xl text-xs bg-stone-50 dark:bg-neutral-800/60 border-stone-200 dark:border-neutral-700 resize-none"
                     />
                   ) : field.type === "multiple_choice" && field.options && field.options.length > 0 ? (
@@ -266,7 +268,7 @@ export default function SubmitFormPage({
                       value={answers[field.id] || ""}
                       onChange={(e) => handleAnswerChange(field.id, e.target.value)}
                       onFocus={() => setActiveFieldId(field.id)}
-                      placeholder="إجابتك..."
+                      placeholder={tx("yourAnswer")}
                       className="rounded-xl text-xs bg-stone-50 dark:bg-neutral-800/60 border-stone-200 dark:border-neutral-700 h-12"
                     />
                   )}
@@ -284,12 +286,12 @@ export default function SubmitFormPage({
                 {submitting ? (
                   <>
                     <Loader2 className="w-14 h-14 animate-spin" />
-                    <span>جاري الإرسال...</span>
+                    <span>{tx("sending")}</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-14 h-14" />
-                    <span>إرسال الاستمارة</span>
+                    <span>{tx("submit")}</span>
                   </>
                 )}
               </Button>
@@ -299,7 +301,7 @@ export default function SubmitFormPage({
                 onClick={() => setAnswers({})}
                 className="text-xs text-stone-500 hover:text-stone-800 dark:hover:text-white font-medium"
               >
-                مسح النموذج
+                {tx("clearForm")}
               </button>
             </div>
           </form>

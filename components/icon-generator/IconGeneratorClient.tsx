@@ -1,4 +1,7 @@
 "use client";
+import { labelFor } from "@/lib/labels";
+import { dateLocale } from "@/lib/date-locale";
+import { useLocale, useTranslations } from "next-intl";
 import Image from "next/image";
 
 import React, { useState, useEffect, useCallback } from "react";
@@ -29,31 +32,33 @@ import { errorMessage } from "@/lib/error-message";
 import OfflineAiNotice from "@/components/OfflineAiNotice";
 import { useOnlineStatus } from "@/lib/use-stored-state";
 
-const RATIOS: { id: AspectRatioType; label: string; desc: string }[] = [
-  { id: "1:1", label: "مربع 1:1", desc: "أيقونة قياسية مربعة" },
-  { id: "3:4", label: "طولي 3:4", desc: "أيقونة حائط كنسية" },
-  { id: "9:16", label: "شاشة كاملة 9:16", desc: "خلفية هاتف وستوري" },
-  { id: "16:9", label: "عريض 16:9", desc: "جدارية بانورامية" },
-];
+const RATIOS = (tx: (key: string) => string): { id: AspectRatioType; label: string; desc: string }[] => ([
+  { id: "1:1", label: tx("square11"), desc: tx("standardIcon") },
+  { id: "3:4", label: tx("portrait34"), desc: tx("wallIcon") },
+  { id: "9:16", label: tx("fullScreen916"), desc: tx("phoneWallpaperAndStories") },
+  { id: "16:9", label: tx("wide169"), desc: tx("panoramicMural") },
+]);
 
-const LOADING_STAGES = [
-  { text: "فحص السنكسار والقواعد الكنسية للأيقونة...", icon: "📜", progress: 20 },
-  { text: "استخراج الحروف القبطية الدقيقة والألوان الطقسية...", icon: "✨", progress: 45 },
-  { text: "تطبيق مدرسة د. إيساك فانوس والعيون اللوزية والهالات المذهبة...", icon: "🎨", progress: 70 },
-  { text: "إضفاء النور الإلهي غير المخلوق وصياغة التأمل اللاهوتي...", icon: "🕊️", progress: 92 },
-];
+const LOADING_STAGES = (tx: (key: string) => string) => ([
+  { text: tx("checkingTheSynaxariumAndIconRules"), icon: "📜", progress: 20 },
+  { text: tx("findingTheCopticLetteringAndColours"), icon: "✨", progress: 45 },
+  { text: tx("applyingTheIsaacFanousStyle"), icon: "🎨", progress: 70 },
+  { text: tx("addingLightAndWritingTheMeditation"), icon: "🕊️", progress: 92 },
+]);
 
-const SPIRITUAL_MEDITATIONS = [
-  "«أَنْتُمُ الَّذِينَ أَمَامَ عُيُونِكُمْ قَدْ رُسِمَ يَسُوعُ الْمَسِيحُ بَيْنَكُمْ» (غل 3: 1)",
-  "«عَيْنَايَ دَائِمًا إِلَى الرَّبِّ، لأَنَّهُ هُوَ يُخْرِجُ رِجْلَيَّ مِنَ الشَّبَكَةِ» (مز 25: 15)",
-  "«شَاهَدْنَا مَجْدَهُ، مَجْدًا كَمَا لِوَحِيدٍ مِنَ الآبِ، مَمْلُوءًا نِعْمَةً وَحَقًّا» (يو 1: 14)",
-  "«نَاظِرِينَ إِلَى رَئِيسِ الإِيمَانِ وَمُكَمِّلِهِ يَسُوعَ» (عب 12: 2)",
-  "«الأيقونة القبطية نافذة تنقلنا من عالم الجسد إلى سلام الأبدية»",
-];
+const SPIRITUAL_MEDITATIONS = (tx: (key: string) => string) => ([
+  tx("verse1"),
+  tx("verse2"),
+  tx("verse3"),
+  tx("verse4"),
+  tx("theCopticIconIsAWindow"),
+]);
 
 const LOCAL_STORAGE_KEY = "orthodox_generated_icons_v1";
 
 export default function IconGeneratorClient() {
+  const tx = useTranslations("Icons");
+  const locale = useLocale();
   const online = useOnlineStatus();
   const [prompt, setPrompt] = useState("");
   const [selectedStyle, setSelectedStyle] = useState<IconStyleType>("coptic");
@@ -89,11 +94,11 @@ export default function IconGeneratorClient() {
       setSpiritualQuoteIdx(0);
 
       stageInterval = setInterval(() => {
-        setLoadingStageIdx((prev) => (prev + 1) % LOADING_STAGES.length);
+        setLoadingStageIdx((prev) => (prev + 1) % LOADING_STAGES(tx).length);
       }, 3500);
 
       quoteInterval = setInterval(() => {
-        setSpiritualQuoteIdx((prev) => (prev + 1) % SPIRITUAL_MEDITATIONS.length);
+        setSpiritualQuoteIdx((prev) => (prev + 1) % SPIRITUAL_MEDITATIONS(tx).length);
       }, 4500);
     }
 
@@ -101,7 +106,7 @@ export default function IconGeneratorClient() {
       clearInterval(stageInterval);
       clearInterval(quoteInterval);
     };
-  }, [isGenerating]);
+  }, [isGenerating, tx]);
 
   const saveToGallery = useCallback((newItem: GeneratedIconItem) => {
     setGallery((prev) => {
@@ -120,14 +125,14 @@ export default function IconGeneratorClient() {
     const styleToUse = customStyle || selectedStyle;
 
     if (!textToGenerate) {
-      toast.error("يرجى كتابة وصف للأيقونة أو الصورة المطلوبة أولاً");
+      toast.error(tx("pleaseDescribeTheIconFirst"));
       return;
     }
 
     if (isGenerating) return;
 
     setIsGenerating(true);
-    const toastId = toast.loading("جاري رسم وتوليد الأيقونة الأرثوذكسية بالذكاء الاصطناعي...");
+    const toastId = toast.loading(tx("paintingTheIcon"));
 
     try {
       const res = await fetch("/api/generate-icon", {
@@ -143,7 +148,7 @@ export default function IconGeneratorClient() {
       const data = await res.json();
 
       if (!res.ok || !data.success) {
-        throw new Error(data.error || "فشل في توليد الأيقونة");
+        throw new Error(data.error || tx("theIconCouldNotBeCreated"));
       }
 
       const newIcon: GeneratedIconItem = {
@@ -161,10 +166,10 @@ export default function IconGeneratorClient() {
 
       setCurrentIcon(newIcon);
       saveToGallery(newIcon);
-      toast.success("تم توليد الأيقونة بنجاح مع التأمل اللاهوتي!", { id: toastId });
+      toast.success(tx("theIconAndItsMeditationAre"), { id: toastId });
     } catch (err) {
       console.error("Generation error:", err);
-      toast.error(errorMessage(err) || "حدث خطأ أثناء التوليد، يرجى المحاولة لاحقاً", { id: toastId });
+      toast.error(errorMessage(err) || tx("somethingWentWrongPleaseTryAgain"), { id: toastId });
     } finally {
       setIsGenerating(false);
     }
@@ -184,11 +189,11 @@ export default function IconGeneratorClient() {
     if (currentIcon && currentIcon.id === id) {
       setCurrentIcon((prev) => (prev ? { ...prev, isFavorite: !prev.isFavorite } : null));
     }
-    toast.success("تم تحديث المفضلة");
+    toast.success(tx("favouritesUpdated"));
   };
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100 relative overflow-x-hidden" dir="rtl">
+    <div className="min-h-screen bg-stone-950 text-stone-100 relative overflow-x-hidden">
       {/* Background Ambience & Coptic Golden Dust */}
       <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
         <div className="absolute -top-40 right-1/4 w-96 h-96 bg-amber-600/10 rounded-full blur-3xl" />
@@ -202,15 +207,15 @@ export default function IconGeneratorClient() {
           <BackButton
             className="p-2 rounded-full bg-stone-900 border border-amber-500/20 hover:bg-stone-800 text-amber-300 transition-all shadow-md flex items-center justify-center"
             iconSize={16}
-            title="الرجوع للصفحة السابقة"
+            title={tx("backToThePreviousPage")}
           />
           <div>
             <h1 className="text-lg md:text-xl font-bold bg-linear-to-r from-amber-200 via-yellow-400 to-amber-500 bg-clip-text text-transparent flex items-center gap-2 font-serif">
               <Sparkles className="text-amber-400 animate-pulse" size={20} />
-              مولد الأيقونات والصور القبطية والأرثوذكسية
+              {tx("copticOrthodoxIconGenerator")}
             </h1>
             <p className="text-xs text-amber-200/60 font-sans hidden sm:block">
-              توليد معتمد بمدرسة د. إيساك فانوس وحروف قبطية كنسية مع الشرح اللاهوتي الفوري
+              {tx("inTheStyleOfTheIsaac")}
             </p>
           </div>
         </div>
@@ -226,7 +231,7 @@ export default function IconGeneratorClient() {
             }`}
           >
             <Sparkles size={14} />
-            <span>التوليد</span>
+            <span>{tx("generation")}</span>
           </button>
           <button
             onClick={() => setActiveTab("gallery")}
@@ -237,7 +242,7 @@ export default function IconGeneratorClient() {
             }`}
           >
             <ImageIcon size={14} />
-            <span>المعرض ({gallery.length})</span>
+            <span>{tx("galleryN", { count: gallery.length })}</span>
           </button>
         </div>
       </header>
@@ -260,17 +265,17 @@ export default function IconGeneratorClient() {
                   <label className="text-sm font-bold text-amber-200 mb-2 flex items-center justify-between">
                     <span className="flex items-center gap-1">
                       <span className="w-8 h-8 rounded-full bg-amber-400" />
-                      صف الأيقونة أو اسم القديس المطلوب
+                      {tx("describeTheIconOrNameThe")}
                     </span>
                     <span className="text-xs text-amber-300/60 font-normal">
-                      يدعم البحث المباشر في السنكسار القبطي
+                      {tx("searchesTheCopticSynaxarium")}
                     </span>
                   </label>
                   <div className="relative">
                     <textarea
                       value={prompt}
                       onChange={(e) => setPrompt(e.target.value)}
-                      placeholder="اكتب اسم القديس أو المشهد... (مثال: أيقونة القيامة، الشهيد مارجرجس، الأنبا أنطونيوس، السيدة العذراء، أبونا فلتاؤس...)"
+                      placeholder={tx("nameASaintOrSceneE")}
                       rows={3}
                       className="w-full bg-stone-950/80 border border-stone-700/70 focus:border-amber-400 rounded-2xl p-2 text-sm md:text-base text-stone-100 placeholder-stone-500 focus:outline-none transition-all resize-none shadow-inner"
                       disabled={isGenerating}
@@ -280,7 +285,7 @@ export default function IconGeneratorClient() {
                   {/* Fast Saint Quick Selection Chips */}
                   <div className="mt-2">
                     <span className="text-[11px] text-amber-300/70 font-semibold mb-1 block">
-                      ⚡ اختيار سريع لقديسين معتمدين بحروفهم القبطية:
+                      {tx("quickChoiceOfSaints")}
                     </span>
                     <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto pr-2">
                       {COPTIC_SAINTS_REGISTRY.map((saint) => (
@@ -293,9 +298,9 @@ export default function IconGeneratorClient() {
                           }}
                           className="text-[11px] px-2 py-1 rounded-xl bg-stone-800/80 hover:bg-amber-500/20 hover:border-amber-400/50 text-stone-300 hover:text-amber-200 border border-stone-700/60 transition-all flex items-center gap-1"
                         >
-                          <span>{saint.arabicName.split(" ")[0]} {saint.arabicName.split(" ")[1] || ""}</span>
+                          <span>{locale === "ar" ? saint.arabicName.split(" ").slice(0, 2).join(" ") : labelFor(saint.arabicName, locale)}</span>
                           <span className="text-[9px] text-amber-400 font-mono bg-amber-950/60 px-1 py-1 rounded">
-                            {saint.copticTitleInscription}
+                            <span lang="cop" dir="ltr" className="font-coptic">{saint.copticTitleInscription}</span>
                           </span>
                         </button>
                       ))}
@@ -306,10 +311,10 @@ export default function IconGeneratorClient() {
                   <div className="mt-4 pt-2 border-t border-white/5 flex flex-wrap items-center justify-between gap-1">
                     <span className="text-xs font-semibold text-stone-400 flex items-center gap-1">
                       <Sliders size={13} />
-                      نسبة الأبعاد:
+                      {tx("aspectRatio")}
                     </span>
                     <div className="flex flex-wrap gap-1">
-                      {RATIOS.map((r) => (
+                      {RATIOS(tx).map((r) => (
                         <button
                           key={r.id}
                           type="button"
@@ -341,12 +346,12 @@ export default function IconGeneratorClient() {
                     {isGenerating ? (
                       <>
                         <Loader2 className="animate-spin text-amber-950" size={20} />
-                        <span>جاري الرسم والتدقيق اللاهوتي...</span>
+                        <span>{tx("painting")}</span>
                       </>
                     ) : (
                       <>
                         <Sparkles size={20} />
-                        <span>توليد الأيقونة الأرثوذكسية الآن</span>
+                        <span>{tx("createTheIcon")}</span>
                       </>
                     )}
                   </button>
@@ -357,9 +362,9 @@ export default function IconGeneratorClient() {
                   <div className="flex items-center justify-between mb-2 px-2">
                     <h2 className="text-sm font-bold text-amber-200 flex items-center gap-1">
                       <Layers size={16} className="text-amber-400" />
-                      اختر النمط الأيقونوغرافي المعتمد
+                      {tx("chooseTheIconographicStyle")}
                     </h2>
-                    <span className="text-xs text-amber-300/60">3 أنماط كنسية كلاسيكية</span>
+                    <span className="text-xs text-amber-300/60">{tx("n3ClassicalStyles")}</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -378,7 +383,7 @@ export default function IconGeneratorClient() {
                 <div className="bg-stone-900/40 border border-white/5 rounded-3xl p-4 backdrop-blur-md">
                   <h3 className="text-xs font-bold text-amber-300/80 mb-2 flex items-center gap-1">
                     <BookOpen size={14} className="text-amber-400" />
-                    مشاهد وأيقونات كنسية شهيرة:
+                    {tx("wellKnownScenesAndIcons")}
                   </h3>
                   <div className="flex flex-wrap gap-1">
                     {QUICK_SUGGESTIONS.map((item, idx) => (
@@ -390,7 +395,7 @@ export default function IconGeneratorClient() {
                         }}
                         className="text-xs bg-stone-800/70 hover:bg-amber-950/40 hover:border-amber-500/40 text-stone-300 hover:text-amber-200 px-2 py-1 rounded-xl border border-stone-700/50 transition-all text-right"
                       >
-                        {item.title}
+                        {labelFor(item.title, locale)}
                       </button>
                     ))}
                   </div>
@@ -401,25 +406,25 @@ export default function IconGeneratorClient() {
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-amber-300 flex items-center gap-2">
                       <Sparkles size={16} className="text-amber-400" />
-                      أسرار وقواعد الأيقونة القبطية الأرثوذكسية:
+                      {tx("aboutTheCopticIcon")}
                     </h3>
                     <span className="text-[10px] font-bold px-4 py-2 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                      قواعد معتمدة
+                      {tx("principles")}
                     </span>
                   </div>
 
                   {/* 1. Colors */}
                   <div>
                     <h4 className="text-xs font-bold text-amber-200/90 mb-2 flex items-center gap-2">
-                      <span>🎨</span> 1. دلالات الألوان في الأيقونة:
+                      <span>🎨</span> {tx("rule1")}
                     </h4>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                       {CANONICAL_COPTIC_RULES.colors.map((c, i) => (
                         <div key={i} className="p-4 rounded-xl bg-stone-950/60 border border-stone-800 flex items-start gap-2">
                           <span className="w-14 h-14 rounded-full shrink-0 mt-2 border border-white/20" style={{ backgroundColor: c.hex }} />
                           <div>
-                            <span className="block text-[11px] font-bold text-stone-200">{c.name}</span>
-                            <span className="block text-[9px] text-stone-400 leading-tight">{c.meaning}</span>
+                            <span className="block text-[11px] font-bold text-stone-200">{labelFor(c.name, locale)}</span>
+                            <span className="block text-[9px] text-stone-400 leading-tight">{labelFor(c.meaning, locale)}</span>
                           </div>
                         </div>
                       ))}
@@ -429,10 +434,10 @@ export default function IconGeneratorClient() {
                   {/* 2. Perspective */}
                   <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/15">
                     <h4 className="text-xs font-bold text-amber-300 mb-2 flex items-center gap-2">
-                      <span>📐</span> 2. المنظور الروحي المسطح (Flat 2D):
+                      <span>📐</span> {tx("rule2")}
                     </h4>
                     <p className="text-[11px] text-stone-300 leading-relaxed">
-                      {CANONICAL_COPTIC_RULES.perspective.description}
+                      {tx("rule2Text")}
                     </p>
                   </div>
 
@@ -440,13 +445,13 @@ export default function IconGeneratorClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="p-4 rounded-2xl bg-stone-950/60 border border-stone-800">
                       <h4 className="text-xs font-bold text-amber-200 mb-2 flex items-center gap-2">
-                        <span>👁️</span> 3. الملامح الروحية:
+                        <span>👁️</span> {tx("rule3")}
                       </h4>
                       <ul className="text-[10px] text-stone-300 space-y-2">
                         {CANONICAL_COPTIC_RULES.facialFeatures.slice(0, 3).map((f, i) => (
                           <li key={i} className="flex items-start gap-2">
                             <span className="text-amber-400 font-bold">•</span>
-                            <span><strong>{f.feature}:</strong> {f.meaning}</span>
+                            <span><strong>{labelFor(f.feature, locale)}:</strong> {labelFor(f.meaning, locale)}</span>
                           </li>
                         ))}
                       </ul>
@@ -454,13 +459,13 @@ export default function IconGeneratorClient() {
 
                     <div className="p-4 rounded-2xl bg-stone-950/60 border border-stone-800">
                       <h4 className="text-xs font-bold text-amber-200 mb-2 flex items-center gap-2">
-                        <span>☦️</span> 4. الرموز الكنسية:
+                        <span>☦️</span> {tx("rule4")}
                       </h4>
                       <ul className="text-[10px] text-stone-300 space-y-2">
                         {CANONICAL_COPTIC_RULES.symbols.map((s, i) => (
                           <li key={i} className="flex items-start gap-2">
                             <span className="text-amber-400 font-bold">•</span>
-                            <span><strong>{s.symbol}:</strong> {s.meaning}</span>
+                            <span><strong>{labelFor(s.symbol, locale)}:</strong> {labelFor(s.meaning, locale)}</span>
                           </li>
                         ))}
                       </ul>
@@ -475,7 +480,7 @@ export default function IconGeneratorClient() {
                   <div className="w-full flex items-center justify-between mb-2">
                     <h2 className="text-sm font-bold text-amber-200 flex items-center gap-1">
                       <ImageIcon size={16} className="text-amber-400" />
-                      معاينة الأيقونة الناتجة
+                      {tx("preview")}
                     </h2>
                     {currentIcon && (
                       <span className="text-[11px] font-bold px-2 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -505,7 +510,7 @@ export default function IconGeneratorClient() {
                             className="absolute w-8 h-8 rounded-full bg-amber-500/20 blur-md"
                           />
                           <div className="absolute text-amber-300 text-2xl font-serif">
-                            {LOADING_STAGES[loadingStageIdx].icon}
+                            {LOADING_STAGES(tx)[loadingStageIdx].icon}
                           </div>
                         </div>
 
@@ -519,7 +524,7 @@ export default function IconGeneratorClient() {
                               exit={{ opacity: 0, y: -5 }}
                               className="text-sm font-bold text-amber-200 min-h-[40px] flex items-center justify-center"
                             >
-                              {LOADING_STAGES[loadingStageIdx].text}
+                              {LOADING_STAGES(tx)[loadingStageIdx].text}
                             </motion.p>
                           </AnimatePresence>
 
@@ -527,7 +532,7 @@ export default function IconGeneratorClient() {
                           <div className="w-full bg-stone-800/90 h-8 rounded-full mt-2 overflow-hidden border border-amber-500/20">
                             <motion.div
                               className="h-full bg-linear-to-r from-amber-500 to-yellow-300 rounded-full"
-                              animate={{ width: `${LOADING_STAGES[loadingStageIdx].progress}%` }}
+                              animate={{ width: `${LOADING_STAGES(tx)[loadingStageIdx].progress}%` }}
                               transition={{ duration: 0.8, ease: "easeOut" }}
                             />
                           </div>
@@ -536,7 +541,7 @@ export default function IconGeneratorClient() {
                         {/* Spiritual Meditation Box during Generation */}
                         <div className="mt-2 p-2 rounded-2xl bg-amber-950/40 border border-amber-500/20 text-xs text-amber-100/90 leading-relaxed font-serif text-center w-full">
                           <p className="text-[10px] text-amber-400/70 font-semibold mb-4">
-                            🕊️ تأمل كنسي مبارك:
+                            {tx("meditation")}
                           </p>
                           <AnimatePresence mode="wait">
                             <motion.p
@@ -546,7 +551,7 @@ export default function IconGeneratorClient() {
                               exit={{ opacity: 0 }}
                               className="italic text-amber-200"
                             >
-                              {SPIRITUAL_MEDITATIONS[spiritualQuoteIdx]}
+                              {SPIRITUAL_MEDITATIONS(tx)[spiritualQuoteIdx]}
                             </motion.p>
                           </AnimatePresence>
                         </div>
@@ -577,16 +582,16 @@ export default function IconGeneratorClient() {
                             className="bg-amber-400 text-stone-950 font-bold px-4 py-1 rounded-xl text-xs flex items-center gap-1 shadow-lg hover:bg-amber-300 transition-colors"
                           >
                             <Eye size={15} />
-                            <span>عرض وشرح لاهوتي</span>
+                            <span>{tx("viewAndMeditation")}</span>
                           </button>
                         </div>
                       </>
                     ) : (
                       <div className="flex flex-col items-center gap-1 p-4 text-center text-stone-500">
                         <ImageIcon size={36} className="text-stone-700 mb-2" />
-                        <p className="text-sm font-medium text-stone-400">لا توجد أيقونة مولدة بعد</p>
+                        <p className="text-sm font-medium text-stone-400">{tx("noIconYet")}</p>
                         <p className="text-xs text-stone-400 max-w-xs">
-                          اكتب اسم القديس أو المشهد واختر النمط واضغط على زر التوليد لتبدأ
+                          {tx("nameASaintOrSceneChoose")}
                         </p>
                       </div>
                     )}
@@ -597,7 +602,7 @@ export default function IconGeneratorClient() {
                     <div className="w-full mt-2 p-2 rounded-2xl bg-amber-950/30 border border-amber-500/20 text-xs text-amber-100/90 leading-relaxed font-serif">
                       <p className="font-bold text-amber-300 mb-4 flex items-center gap-1">
                         <CheckCircle2 size={13} />
-                        التأمل اللاهوتي للأيقونة:
+                        {tx("meditationOnTheIcon")}
                       </p>
                       <p className="line-clamp-4">{currentIcon.theologicalInsight}</p>
                     </div>
@@ -618,25 +623,25 @@ export default function IconGeneratorClient() {
                 <div>
                   <h2 className="text-lg md:text-xl font-bold text-amber-100 flex items-center gap-1">
                     <ImageIcon className="text-amber-400" size={20} />
-                    معرض الأيقونات والصور المولدة
+                    {tx("yourIconGallery")}
                   </h2>
                   <p className="text-xs text-stone-400">
-                    أيقوناتك المحفوظة محلياً مع إمكانية التنزيل والمشاركة في أي وقت
+                    {tx("iconsSavedOnThisDeviceReady")}
                   </p>
                 </div>
 
                 {gallery.length > 0 && (
                   <button
                     onClick={() => {
-                      if (confirm("هل تريد مسح سجل الأيقونات المحفوظة محلياً؟")) {
+                      if (confirm(tx("clearTheIconsSavedOnThis"))) {
                         setGallery([]);
                         localStorage.removeItem(LOCAL_STORAGE_KEY);
-                        toast.success("تم مسح المعرض");
+                        toast.success(tx("galleryCleared"));
                       }
                     }}
                     className="text-xs text-rose-400 hover:text-rose-300 px-2 py-1 rounded-xl bg-rose-950/30 border border-rose-800/40"
                   >
-                    مسح المعرض
+                    {tx("clearGallery")}
                   </button>
                 )}
               </div>
@@ -644,15 +649,15 @@ export default function IconGeneratorClient() {
               {gallery.length === 0 ? (
                 <div className="bg-stone-900/40 border border-white/5 rounded-3xl p-8 text-center flex flex-col items-center gap-2">
                   <ImageIcon size={40} className="text-stone-700" />
-                  <h3 className="text-base font-bold text-stone-300">المعرض فارغ حالياً</h3>
+                  <h3 className="text-base font-bold text-stone-300">{tx("theGalleryIsEmpty")}</h3>
                   <p className="text-xs text-stone-500 max-w-sm">
-                    قم بتوليد أيقونات جديدة لحفظها تلقائياً في معرضك الروحي والرجوع إليها دائماً
+                    {tx("iconsYouCreateAreSavedHere")}
                   </p>
                   <button
                     onClick={() => setActiveTab("create")}
                     className="mt-2 px-4 py-1 rounded-xl bg-amber-400 text-stone-950 font-bold text-xs"
                   >
-                    توليد أول أيقونة
+                    {tx("createYourFirstIcon")}
                   </button>
                 </div>
               ) : (
@@ -685,7 +690,7 @@ export default function IconGeneratorClient() {
                           {item.prompt}
                         </p>
                         <p className="text-[10px] text-stone-500">
-                          {new Date(item.createdAt).toLocaleDateString("ar-EG")}
+                          {new Date(item.createdAt).toLocaleDateString(dateLocale(locale))}
                         </p>
                       </div>
                     </motion.div>

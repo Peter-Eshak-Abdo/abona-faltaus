@@ -1,8 +1,9 @@
 "use client"
+import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import Image from "next/image";
 
 import { useState, useEffect, use, useRef } from "react"
-import { useRouter } from "next/navigation"
 import { supabase } from "@/lib/supabase"
 import type { Quiz, Group, Saint } from "@/types/quiz"
 import { SAINTS_DATA } from "@/lib/saints-data"
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import BackButton from "@/components/navigation/BackButton"
 
 export default function JoinQuizPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
+  const tx = useTranslations("ExamUi");
   const params = use(paramsPromise);
   const quizId = params.quizId;
   const router = useRouter();
@@ -70,15 +72,15 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
   }, [quizId, router]);
 
   const handleJoin = async () => {
-    if (!selectedSaint) return alert("يرجى اختيار اسم الفريق (الشفيع)");
+    if (!selectedSaint) return alert(tx("pleaseChooseATeamNamePatron"));
 
     // تصفية الأسماء الفارغة
     const filledMembers = members.filter(n => n.trim() !== "");
-    if (filledMembers.length === 0) return alert("يرجى إدخال اسم عضو واحد على الأقل");
+    if (filledMembers.length === 0) return alert(tx("pleaseEnterAtLeastOneMember"));
     // التحقق من تكرار الأسماء
     const duplicateMembers = filledMembers.filter(m => takenMembers.includes(m));
     if (duplicateMembers.length > 0) {
-      return alert(`الأسماء دي متسجلة في فريق تاني: ${duplicateMembers.join('، ')}\nيرجى كتابة الاسم الثلاثي أو تغييره.`);
+      return alert(tx("duplicateNames", { names: duplicateMembers.join(', ') }));
     }
 
     setLoading(true);
@@ -113,7 +115,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
     });
   };
 
-  if (!quiz) return <div className="p-8 text-center font-bold">جاري تحميل البيانات...</div>;
+  if (!quiz) return <div className="p-8 text-center font-bold">{tx("loading2")}</div>;
 
   if (hasJoined) {
     return (
@@ -122,7 +124,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
           <div className="bg-white p-4 rounded-full inline-block shadow-xl top-4">
             {selectedSaint && <Image src={selectedSaint.src} width={208} height={288} className="w-52 h-72 rounded-full object-cover" alt={selectedSaint.name} />}
           </div>
-          <h1 className="text-4xl font-black mb-4">عاش يا أبطال فريق
+          <h1 className="text-4xl font-black mb-4">{tx("wellDoneTeam")}
             <p className="font-bold text-5xl mb-2">{selectedSaint?.name}</p>
             <div className="flex flex-wrap gap-2 justify-center p-2 bg-black/20 rounded-lg overflow-y-auto custom-scrollbar">
               {members?.map((name: string, index: number) => (
@@ -133,7 +135,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
             </div>
           </h1>
 
-          <p className="text-xl opacity-80">الفريق سجل بنجاح، خليكم جاهزين..</p>
+          <p className="text-xl opacity-80">{tx("yourTeamHasJoinedGetReady")}</p>
           <div className="mt-6 flex gap-4 justify-center bottom-4">
             {[0, 200, 400].map((delay) => (
               <div key={delay} className="w-16 h-16 bg-white rounded-full animate-bounce" style={{ animationDelay: `${delay}ms` }} />
@@ -145,14 +147,14 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
   }
 
   return (
-    <div className="min-h-screen bg-zinc-50 p-2" dir="rtl">
+    <div className="min-h-screen bg-zinc-50 p-2">
       <Card className="max-w-4xl mx-auto shadow-2xl border-none overflow-hidden">
         <CardHeader className="bg-[#46178f] text-white flex flex-row items-center justify-between py-4 px-6">
           <BackButton
             fallbackUrl="/exam"
             className="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white transition flex items-center justify-center"
             iconSize={18}
-            title="رجوع للمسابقات"
+            title={tx("backToQuizzes")}
           />
           <CardTitle className="text-3xl sm:text-5xl font-black text-center flex-1">{quiz.title}</CardTitle>
           <div className="w-32" />
@@ -163,7 +165,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
           <section>
             <h3 className="text-xl font-black mb-4 text-slate-800 flex items-center gap-4">
               <span className="bg-blue-600 text-white w-12 h-16 rounded-full flex items-center justify-center text-xl">1</span>
-              اختار اسم الفريق (شفيعك)
+              {tx("chooseYourTeamSPatronSaint")}
             </h3>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
               {SAINTS_DATA.map((saint) => {
@@ -183,7 +185,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
                   >
                     <Image src={saint.src} width={80} height={128} className="w-20 h-32 rounded-full object-cover mb-2 shadow-sm" alt={saint.name} />
                     <span className="text-xs font-black text-center">{saint.name}</span>
-                    {isTaken && <span className="text-[10px] text-red-500 font-bold mt-4">محجوز</span>}
+                    {isTaken && <span className="text-[10px] text-red-500 font-bold mt-4">{tx("taken")}</span>}
                   </button>
                 );
               })}
@@ -195,7 +197,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
             <div className="flex justify-between items-center mb-4">
               <h3 className="text-xl font-black text-slate-800 flex items-center gap-2">
                 <span className="bg-blue-600 text-white w-12 h-16 rounded-full flex items-center justify-center text-xl">2</span>
-                أسماء الأعضاء
+                {tx("membersNames")}
               </h3>
               <div className="flex items-center gap-2 bg-slate-100 p-2 rounded-2xl border">
                 <button onClick={() => handleCountChange(Math.max(1, members.length - 1))} className="w-8 h-12 bg-white rounded-xl shadow-sm font-black text-xl text-blue-600 hover:bg-blue-50">-</button>
@@ -209,7 +211,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
                 <motion.div key={index} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                   <input
                     type="text"
-                    placeholder={`اسم العضو ${index + 1}...`}
+                    placeholder={tx("memberN", { n: index + 1 })}
                     className="w-full p-4 rounded-xl border-2 border-zinc-100 focus:border-blue-500 focus:bg-white outline-none font-bold bg-zinc-50/50 transition-all"
                     value={name}
                     onChange={(e) => {
@@ -228,7 +230,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
             onClick={handleJoin}
             className="w-full py-4 text-2xl font-black bg-green-400 hover:bg-green-700 rounded-2xl transition-all shadow-[0_8px_0_0_#15803d] active:translate-y-1 active:shadow-none"
           >
-            {loading ? "جاري الانضمام..." : "انضم الآن 🚀"}
+            {loading ? tx("joining") : tx("joinNow")}
           </Button>
         </CardContent>
       </Card>

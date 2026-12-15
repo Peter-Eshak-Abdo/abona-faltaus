@@ -1,13 +1,21 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Component, Suspense, type ReactNode } from "react";
 
 interface BoundaryProps {
-  /** What failed, for the message ("القراءات", "هذا الجزء"). */
+  /** What failed, for the message (already localized). */
   what: string;
   /** Extra hint shown when the browser is offline. */
   offlineHint?: string;
   children: ReactNode;
+}
+
+interface BoundaryLabels {
+  failed: string;
+  offline: string;
+  online: string;
+  retry: string;
 }
 
 interface BoundaryState {
@@ -15,7 +23,7 @@ interface BoundaryState {
   attempt: number;
 }
 
-class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
+class ErrorBoundary extends Component<BoundaryProps & { labels: BoundaryLabels }, BoundaryState> {
   state: BoundaryState = { failed: false, attempt: 0 };
 
   static getDerivedStateFromError(): Partial<BoundaryState> {
@@ -29,18 +37,18 @@ class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
     return (
       <div role="alert" className="my-4 rounded-lg border border-border bg-card px-4 py-3 text-sm">
-        <p className="font-bold">تعذّر تحميل {this.props.what}.</p>
+        <p className="font-bold">{this.props.labels.failed}</p>
         <p className="mt-1 text-muted-foreground">
           {offline
-            ? this.props.offlineHint ?? "أنت غير متصل بالإنترنت. افتح هذه الصفحة مرة وأنت متصل ليُحفظ محتواها للاستخدام دون اتصال."
-            : "تحقق من الاتصال ثم أعد المحاولة."}
+            ? this.props.offlineHint ?? this.props.labels.offline
+            : this.props.labels.online}
         </p>
         <button
           type="button"
           onClick={this.retry}
           className="mt-3 min-h-11 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          إعادة المحاولة
+          {this.props.labels.retry}
         </button>
       </div>
     );
@@ -49,8 +57,9 @@ class ErrorBoundary extends Component<BoundaryProps, BoundaryState> {
 
 /** Suspense + error boundary with a retry button, for anything that reads a loader with use(). */
 export default function LoadBoundary({ fallback, ...props }: BoundaryProps & { fallback: ReactNode }) {
+  const t = useTranslations("Reader");
   return (
-    <ErrorBoundary {...props}>
+    <ErrorBoundary {...props} labels={{ failed: t("loadFailed", { what: props.what }), offline: t("loadOffline"), online: t("checkRetry"), retry: t("retry") }}>
       <Suspense fallback={fallback}>{props.children}</Suspense>
     </ErrorBoundary>
   );

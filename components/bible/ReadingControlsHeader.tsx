@@ -1,11 +1,12 @@
 "use client";
-import Link from "next/link";
+import { labelFor } from "@/lib/labels";
+import { Link } from "@/i18n/navigation";
 import BackButton from "@/components/navigation/BackButton";
 import { FaPlay, FaStop, FaSearch, FaStar, FaPlusSquare, FaSpinner } from "react-icons/fa";
 import { useEffect } from "react";
 import { speak, stop as stopTts } from "@/lib/audio/tts-player";
 import { useTts } from "@/lib/audio/use-tts";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { BookObj } from "@/lib/bible-utils";
 
 type ReadingControlsHeaderProps = {
@@ -32,6 +33,8 @@ export default function ReadingControlsHeader({
   language = "ar",
   onLanguageChange,
 }: ReadingControlsHeaderProps) {
+  const tx = useTranslations("Misc");
+  const locale = useLocale();
   const t = useTranslations('Bible');
   // Read-aloud goes through the shared player: chunked neural voice, cached for offline, one sound at a time.
   const tts = useTts();
@@ -62,9 +65,9 @@ export default function ReadingControlsHeader({
   return (
     <header className="sticky bg-surface-container-low/95 backdrop-blur-xl z-30 px-4 flex items-center justify-between border-b border-surface-variant/30 flex-col md:flex-row shadow-2xl rounded-4xl pb-2">
       <div className="flex gap-2 w-full md:w-auto items-center">
-        <BackButton title="الرجوع للصفحة السابقة" />
+        <BackButton title={tx("backToThePreviousPage")} />
         <select
-          aria-label="السفر"
+          aria-label={tx("book")}
           className="flex-1 md:flex-none p-2 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 font-bold focus:ring-2 focus:ring-blue-500 outline-none"
           value={currentBookIdx}
           onChange={(e) => {
@@ -74,13 +77,13 @@ export default function ReadingControlsHeader({
         >
           {bibleData.map((book, idx) => (
             <option key={`book-opt-${idx}`} value={idx}>
-              {book.name}
+              {labelFor(book.name, locale)}
             </option>
           ))}
         </select>
 
         <select
-          aria-label="الأصحاح"
+          aria-label={tx("chapter")}
           className="w-20 p-2 rounded-md bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-700 font-bold focus:ring-2 focus:ring-blue-500 outline-none"
           value={currentChapterIdx}
           onChange={(e) => setCurrentChapterIdx(Number(e.target.value))}
@@ -101,14 +104,14 @@ export default function ReadingControlsHeader({
               aria-pressed={language === "ar"}
                 className={`min-h-9 px-2 py-1 rounded-md transition ${language === "ar" ? "bg-blue-600 text-white shadow" : "text-zinc-600 dark:text-zinc-300"}`}
             >
-              عربي
+              {tx("arabic")}
             </button>
             <button
               onClick={() => onLanguageChange("cop")}
               aria-pressed={language === "cop"}
                 className={`min-h-9 px-2 py-1 rounded-md transition ${language === "cop" ? "bg-amber-600 text-white shadow" : "text-zinc-600 dark:text-zinc-300"}`}
             >
-              ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ (قبطي)
+              {tx("coptic")}
             </button>
           </div>
         )}

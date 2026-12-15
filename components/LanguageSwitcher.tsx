@@ -70,7 +70,7 @@ export default function LanguageSwitcher({ className, compact }: Props) {
         className="bg-transparent border-0 outline-none text-sm font-semibold cursor-pointer py-1 pe-2 max-w-[7.5rem]"
       >
         {locales.map((code) => (
-          <option key={code} value={code} className="text-black">
+          <option key={code} value={code} lang={code} className="text-black">
             {t(code)}
           </option>
         ))}
