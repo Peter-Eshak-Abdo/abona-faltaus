@@ -43,7 +43,8 @@ export default function LanguageSwitcher({ className, compact }: Props) {
 
     startTransition(async () => {
       await persistLocale(nextLocale);
-      router.replace(pathname, { locale: nextLocale });
+      // Keep the query and hash: /exam/…?level=1 or a shared verse must open the same thing in the new language.
+      router.replace(`${pathname}${window.location.search}${window.location.hash}`, { locale: nextLocale });
       router.refresh();
     });
   };

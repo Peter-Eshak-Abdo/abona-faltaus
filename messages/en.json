@@ -2280,6 +2280,7 @@
       "quiz": "This quiz is no longer available",
       "question": "This question link is no longer available",
       "form": "This form is no longer available"
-    }
+    },
+    "answerNotSent": "Your answer was not sent because of the connection. Choose it again."
   }
 }

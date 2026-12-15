@@ -1,6 +1,7 @@
 "use client";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import ReadingSkeleton from "@/components/ReadingSkeleton";
+import LoadFailed from "@/components/LoadFailed";
 import { copyWithToast } from "@/lib/share";
 import ArLabel from "@/components/ArLabel";
 import { Link } from "@/i18n/navigation";
@@ -88,6 +89,7 @@ export default function SynaxariumPage() {
   const [stories, setStories] = useState<SynaxariumStory[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const latestRequest = useRef(0);
+  const [failed, setFailed] = useState(false);
   const [totalCount, setTotalCount] = useState<number>(0);
 
   // Font size & audio & bookmarks
@@ -157,8 +159,10 @@ export default function SynaxariumPage() {
   const fetchStories = async () => {
     const request = ++latestRequest.current; // only the last request may write to the screen
     const isLatest = () => request === latestRequest.current;
+    setFailed(false);
     setLoading(true);
     stopAudio();
+    let shown = false; // a saved copy is on the screen
 
     try {
       const params = new URLSearchParams();
@@ -181,6 +185,7 @@ export default function SynaxariumPage() {
           if (parsed.stories && parsed.stories.length > 0) {
             setStories(parsed.stories);
             setTotalCount(parsed.total || parsed.stories.length);
+            shown = true;
             setLoading(false);
           }
         } catch {}
@@ -196,12 +201,13 @@ export default function SynaxariumPage() {
         try {
           localStorage.setItem(cacheKey, JSON.stringify({ stories: json.stories || [], total: json.total || 0 }));
         } catch {}
-      } else if (!cached) {
+      } else if (!shown) {
         setStories([]);
         setTotalCount(0);
+        setFailed(true);
       }
-    } catch (err) {
-      console.error("Synaxarium fetch error:", err);
+    } catch {
+      if (isLatest() && !shown) setFailed(true);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -501,6 +507,8 @@ export default function SynaxariumPage() {
         {/* Stories List */}
         {loading ? (
           <ReadingSkeleton label={t("loadingStories")} />
+        ) : failed ? (
+          <LoadFailed onRetry={() => void fetchStories()} />
         ) : stories.length > 0 ? (
           <div className="space-y-2">
             {stories.map((story) => (

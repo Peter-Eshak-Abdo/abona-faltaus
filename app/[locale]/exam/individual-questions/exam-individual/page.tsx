@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { shareOrDownloadImage } from "@/lib/share";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -39,7 +40,7 @@ type Verdict = { isCorrect: boolean; correctAnswer: string; explanation: string;
 /** Server grading; `null` when the server could not be reached (the answer stays pending). */
 async function gradeOnServer(questionId: string, selectedAnswer: string): Promise<Verdict | null> {
   try {
-    const res = await fetch("/api/exam/individual/verify", {
+    const res = await fetchWithTimeout("/api/exam/individual/verify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ questionId, selectedAnswer }),

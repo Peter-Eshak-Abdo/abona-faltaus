@@ -1,6 +1,7 @@
 /** @jest-environment jsdom */
 import fs from "node:fs";
 import path from "node:path";
+import { serverMessage } from "@/lib/error-message";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { parseLastReading } from "@/lib/last-reading";
 import { normalizeEmail, normalizePastedText, normalizeQuizCode, toLatinDigits } from "@/lib/normalize-input";
@@ -69,6 +70,18 @@ describe("fetchWithTimeout", () => {
   });
 });
 
+describe("error texts", () => {
+  it.each(["Failed to fetch", "Load failed", "Timed out", "Unexpected token < in JSON", 'null value violates not-null constraint', undefined])("never shows %j", (m) => {
+    expect(serverMessage(m, "تعذّر")).toBe("تعذّر");
+  });
+  it("shows the server's Arabic text to Arabic readers and the translation to others", () => {
+    expect(serverMessage("النص طويل", "x")).toBe("النص طويل");
+    window.history.pushState({}, "", "/en/chat");
+    expect(serverMessage("النص طويل", "Too long")).toBe("Too long");
+    window.history.pushState({}, "", "/");
+  });
+});
+
 describe("continue reading", () => {
   it("accepts only same-site paths", () => {
     expect(parseLastReading('{"href":"/bible","title":"التكوين","detail":"3"}')).toEqual({ href: "/bible", title: "التكوين", detail: "3" });
@@ -112,5 +125,9 @@ describe("source rules", () => {
 
   it("copying and sharing go through lib/share (clipboard fallback, honest messages)", () => {
     expect(files.filter((f) => /navigator\.(share\(|clipboard)/.test(fs.readFileSync(f, "utf8")))).toEqual([]);
+  });
+
+  it("no blocking alert() dialogs", () => {
+    expect(files.filter((f) => /^(?!\s*(\/\/|\*)).*(?<![\w.])alert\(/m.test(fs.readFileSync(f, "utf8")))).toEqual([]);
   });
 });

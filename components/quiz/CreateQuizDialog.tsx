@@ -1,4 +1,6 @@
 "use client"
+import OfflineAiNotice from "@/components/OfflineAiNotice";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useTranslations } from "next-intl";
 
 import { useState, useRef, useEffect } from "react"
@@ -15,7 +17,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { Button } from "../ui/button"
 import { savePendingQuiz } from "@/lib/offline-quiz-store"
 import { toast } from "sonner"
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
 /** Question shape returned by /api/quizzes/generate (1-based correctAnswer). */
@@ -206,7 +208,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
       onOpenChange(false);
     } catch (error) {
       console.error("Quiz save error:", error);
-      toast.error(errorMessage(error) || tx("theQuizCouldNotBeSaved"));
+      toast.error(serverMessage(errorMessage(error), tx("theQuizCouldNotBeSaved")));
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false)
@@ -274,7 +276,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         setQuestions(prev => [...prev, ...importedQuestions]);
         toast.success(tx("imported", { count: importedQuestions.length }));
       } catch {
-        alert(tx("theFileCouldNotBeRead"));
+        toast.error(tx("theFileCouldNotBeRead"));
       }
     };
     reader.readAsArrayBuffer(file);
@@ -316,7 +318,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
     }, 500);
 
     try {
-      const res = await fetch("/api/quizzes/generate", {
+      const res = await fetchWithTimeout("/api/quizzes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -326,7 +328,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
           type: aiType,
           difficulty: aiDifficulty,
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || tx("generationFailed"));
@@ -356,7 +358,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
         }, 500);
       }
     } catch (err) {
-      toast.error(errorMessage(err) || tx("somethingWentWrongWhileGenerating"));
+      toast.error(serverMessage(errorMessage(err), tx("somethingWentWrongWhileGenerating")));
     } finally {
       clearInterval(interval);
       setIsGeneratingAi(false);
@@ -506,6 +508,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
                     </div>
                   </div>
 
+                  <OfflineAiNotice />
                   <div className="flex gap-1 justify-end pt-1">
                     <Button variant="ghost" onClick={() => setIsAiModalOpen(false)}>{tx("cancel")}</Button>
                     <Button

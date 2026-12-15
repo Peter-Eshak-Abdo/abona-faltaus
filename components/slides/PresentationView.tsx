@@ -1,5 +1,8 @@
 "use client";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { isRtlLocale } from "@/i18n/routing";
+import { useWakeLock } from "@/lib/use-wake-lock";
+import { useModalA11y } from "@/lib/use-modal-a11y";
 
 import React, { useEffect, useCallback } from "react";
 import {
@@ -32,6 +35,10 @@ export default function PresentationView({
   const tx = useTranslations("Slides");
   const [currentIndex, setCurrentIndex] = React.useState(initialIndex);
   const [isFullscreen, setIsFullscreen] = React.useState(false);
+  const rtl = isRtlLocale(useLocale());
+  const touchStart = React.useRef<{ x: number; y: number } | null>(null);
+  useWakeLock(true); // the screen must not sleep in the middle of a lesson
+  const dialogRef = useModalA11y(onClose, tx("startPresentation"));
 
   const currentSlide = slides[currentIndex] || slides[0];
   const activeThemeKey = currentSlide.backgroundTheme || globalTheme;
@@ -47,44 +54,69 @@ export default function PresentationView({
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
+      // iPhone Safari has no element fullscreen; the view already covers the page there.
+      void document.documentElement.requestFullscreen?.().catch(() => {});
     } else {
       if (document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
-        setIsFullscreen(false);
       }
     }
   };
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+      const onButton = e.target instanceof HTMLElement && e.target.closest("button") !== null;
+      if (e.key === (rtl ? "ArrowLeft" : "ArrowRight") || e.key === "PageDown" || (e.key === " " && !onButton)) {
+        e.preventDefault();
         handleNext();
-      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+      } else if (e.key === (rtl ? "ArrowRight" : "ArrowLeft") || e.key === "PageUp") {
+        e.preventDefault();
         handlePrev();
-      } else if (e.key === "Escape") {
-        onClose();
       } else if (e.key === "f" || e.key === "F") {
         toggleFullscreen();
       }
     };
 
+    const onFullscreen = () => setIsFullscreen(document.fullscreenElement !== null); // also when left with Esc
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleNext, handlePrev, onClose]);
+    document.addEventListener("fullscreenchange", onFullscreen);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("fullscreenchange", onFullscreen);
+    };
+  }, [handleNext, handlePrev, rtl]);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    const atEdge = t.clientX < 24 || t.clientX > window.innerWidth - 24; // the iOS back gesture starts there
+    touchStart.current = atEdge || e.touches.length > 1 ? null : { x: t.clientX, y: t.clientY };
+  };
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0 !== rtl) handleNext();
+    else handlePrev();
+  };
 
   return (
     <div
+      ref={dialogRef}
+      data-testid="presentation"
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       className={cn(
-        "fixed inset-0 z-50 flex flex-col justify-between select-none overflow-hidden transition-colors duration-500",
+        "fixed inset-0 z-50 flex flex-col justify-between select-none overflow-hidden overscroll-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-colors duration-500",
         themeConfig.bgClass
       )}
     >
       {/* Top Bar Controls */}
       <header className="flex items-center justify-between p-4 sm:p-6 z-20 bg-linear-to-b from-black/60 to-transparent">
         <div className="flex items-center gap-2">
-          <span className="font-extrabold text-xs sm:text-sm tracking-wider uppercase px-2 py-2 rounded-full border bg-black/40 border-amber-400/30 text-amber-300 backdrop-blur-md">
+          <span aria-live="polite" className="font-extrabold text-xs sm:text-sm tracking-wider uppercase px-2 py-2 rounded-full border bg-black/40 border-amber-400/30 text-amber-300 backdrop-blur-md">
             {tx("slideOf", { n: currentIndex + 1, total: slides.length })}
           </span>
           <span className="text-xs text-stone-300/80 hidden md:inline-block">
@@ -97,6 +129,8 @@ export default function PresentationView({
             onClick={toggleFullscreen}
             className="p-2 rounded-full bg-black/40 hover:bg-black/60 text-stone-200 border border-white/10 backdrop-blur-md transition-all active:scale-95"
             title={tx("fullScreen")}
+            aria-label={tx("fullScreen")}
+            aria-pressed={isFullscreen}
           >
             {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
           </button>
@@ -104,6 +138,7 @@ export default function PresentationView({
             onClick={onClose}
             className="p-2 rounded-full bg-red-950/60 hover:bg-red-900 text-red-200 border border-red-500/30 backdrop-blur-md transition-all active:scale-95"
             title={tx("closeEsc")}
+            aria-label={tx("closeEsc")}
           >
             <X size={18} />
           </button>
@@ -115,7 +150,7 @@ export default function PresentationView({
         <div
           key={currentSlide.id}
           className={cn(
-            "w-full h-full max-h-[80vh] flex flex-col justify-center rounded-3xl p-6 sm:p-8 border shadow-2xl animate-in fade-in zoom-in-95 duration-300",
+            "w-full h-full max-h-[80vh] flex flex-col justify-[safe_center] overflow-y-auto rounded-3xl p-6 sm:p-8 border shadow-2xl animate-in fade-in zoom-in-95 duration-300",
             themeConfig.cardClass
           )}
         >
@@ -253,6 +288,8 @@ export default function PresentationView({
                   : "w-2 bg-white/30 hover:bg-white/60"
               )}
               title={tx("goToSlide", { n: idx + 1 })}
+              aria-label={tx("goToSlide", { n: idx + 1 })}
+              aria-current={currentIndex === idx ? "true" : undefined}
             />
           ))}
         </div>

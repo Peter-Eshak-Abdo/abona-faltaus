@@ -150,6 +150,34 @@ describe("POST /api/tts", () => {
     expect(JSON.stringify(await res.json())).not.toMatch(/ws closed|Error/);
   });
 
+  it("uses Azure Speech when it is configured, and Edge only when Azure fails", async () => {
+    const realFetch = global.fetch;
+    const fetchMock = jest.fn(async (..._args: [string, RequestInit]) => new Response(new Uint8Array(2048)));
+    global.fetch = fetchMock as unknown as typeof fetch;
+    process.env.AZURE_SPEECH_KEY = "k";
+    process.env.AZURE_SPEECH_REGION = "westeurope";
+    try {
+      expect((await POST(post({ text: "سلام & نعمة" }))).status).toBe(200);
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe("https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1");
+      expect(init.body).toContain('<voice name="ar-EG-ShakirNeural"><prosody rate="-12%" pitch="-3Hz">سلام &amp; نعمة');
+      expect(ssmlSeen).toHaveLength(0);
+
+      fetchMock.mockResolvedValueOnce(new Response("no", { status: 401 }));
+      expect((await POST(post({ text: "نص آخر بعد فشل الخدمة" }))).status).toBe(200);
+      expect(ssmlSeen).toHaveLength(1);
+
+      process.env.AZURE_SPEECH_REGION = "evil.example/"; // never becomes part of a host name
+      fetchMock.mockClear();
+      await POST(post({ text: "نص ثالث مختلف" }));
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      global.fetch = realFetch;
+      delete process.env.AZURE_SPEECH_KEY;
+      delete process.env.AZURE_SPEECH_REGION;
+    }
+  });
+
   it("rejects empty and over-long text", async () => {
     expect((await POST(post({ text: "  <br/> " }))).status).toBe(400);
     expect((await POST(post({ text: "كلمة ".repeat(TTS_MAX_CHARS) }))).status).toBe(413);

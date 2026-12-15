@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useDraft } from "@/lib/use-draft";
 import { serverMessage } from "@/lib/error-message";
 import { dateLocale } from "@/lib/date-locale";
@@ -51,7 +52,7 @@ export default function ArticlesClient() {
   const fetchArticles = async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/articles");
+      const res = await fetchWithTimeout("/api/articles");
       if (res.ok) {
         const data = await res.json();
         setArticles(Array.isArray(data) ? data : []);
@@ -117,7 +118,7 @@ export default function ArticlesClient() {
         })
       );
 
-      const res = await fetch(`/api/articles/${articleId}/like`, {
+      const res = await fetchWithTimeout(`/api/articles/${articleId}/like`, {
         method: "POST",
       });
 
@@ -145,7 +146,7 @@ export default function ArticlesClient() {
 
     try {
       setSubmitting(true);
-      const res = await fetch("/api/articles", {
+      const res = await fetchWithTimeout("/api/articles", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title, content, category }),

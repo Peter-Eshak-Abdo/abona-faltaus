@@ -1,4 +1,5 @@
 "use client";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 import { labelFor } from "@/lib/labels";
 
 import React, { useState, useEffect } from "react";
@@ -15,10 +16,11 @@ import BackButton from "@/components/navigation/BackButton";
 import { toast } from "sonner";
 import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
 import SlideEditor from "@/components/slides/SlideEditor";
+import OfflineAiNotice from "@/components/OfflineAiNotice";
 import PresentationView from "@/components/slides/PresentationView";
 import { cn } from "@/lib/utils";
 import { useLocale, useTranslations } from "next-intl";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
 const DEFAULT_SLIDES = (tx: (key: string) => string): Slide[] => ([
@@ -206,7 +208,7 @@ export default function PresentationBuilderClient({
     }
     setIsGenerating(true);
     try {
-      const res = await fetch("/api/slides/generate", {
+      const res = await fetchWithTimeout("/api/slides/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -218,7 +220,7 @@ export default function PresentationBuilderClient({
           theme: globalTheme,
           customNotes,
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       const json = await res.json();
       if (!res.ok || !json.data) {
@@ -237,7 +239,7 @@ export default function PresentationBuilderClient({
       setIsAiModalOpen(false);
       toast.success(t('generateSuccess'));
     } catch (err) {
-      toast.error(errorMessage(err) || t('generateError'));
+      toast.error(serverMessage(errorMessage(err), t('generateError')));
     } finally {
       setIsGenerating(false);
     }
@@ -248,7 +250,7 @@ export default function PresentationBuilderClient({
   const handleExportPPTX = async () => {
     setIsExporting(true);
     try {
-      const res = await fetch("/api/slides/export-pptx", {
+      const res = await fetchWithTimeout("/api/slides/export-pptx", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -256,7 +258,7 @@ export default function PresentationBuilderClient({
           theme: globalTheme,
           slides,
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       if (!res.ok) {
         throw new Error(t('exportError'));
@@ -273,7 +275,7 @@ export default function PresentationBuilderClient({
       URL.revokeObjectURL(url);
       toast.success(t('exportSuccess'));
     } catch (err) {
-      toast.error(errorMessage(err) || t('exportError'));
+      toast.error(serverMessage(errorMessage(err), t('exportError')));
     } finally {
       setIsExporting(false);
     }
@@ -618,6 +620,7 @@ export default function PresentationBuilderClient({
               </div>
             </div>
 
+            <OfflineAiNotice />
             <div className="flex gap-2 justify-end pt-2 border-t border-stone-100 dark:border-zinc-800">
               <button
                 onClick={() => setIsAiModalOpen(false)}

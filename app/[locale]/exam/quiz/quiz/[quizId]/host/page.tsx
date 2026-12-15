@@ -1,4 +1,5 @@
 "use client"
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { copyWithToast } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import { useEffect, useEffectEvent, useState, use } from "react"
@@ -33,7 +34,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   // The host view needs the answer key; only /host-data returns it (owner session or quiz code).
   const loadHostQuiz = async (targetQuizId: string, code: string | null) => {
     try {
-      const res = await fetch(`/api/quizzes/${targetQuizId}/host-data`, {
+      const res = await fetchWithTimeout(`/api/quizzes/${targetQuizId}/host-data`, {
         headers: code ? { "x-quiz-code": code } : undefined,
         cache: "no-store",
       });
@@ -50,7 +51,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
     setIsVerifying(true);
     setVerifyError("");
     try {
-      const res = await fetch(`/api/quizzes/verify-admin-code?quizId=${targetQuizId}&code=${encodeURIComponent(codeToVerify.trim())}`);
+      const res = await fetchWithTimeout(`/api/quizzes/verify-admin-code?quizId=${targetQuizId}&code=${encodeURIComponent(codeToVerify.trim())}`);
       const data = await res.json();
       const hostQuiz = data.valid ? await loadHostQuiz(targetQuizId, codeToVerify.trim()) : null;
       if (hostQuiz) {
@@ -141,8 +142,8 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
 
   // دالة البدء
   const handleStart = async () => {
-    if (!quiz?.questions?.length) return alert(tx("noQuestionsAreLoaded"));
-    if (groups.length === 0) return alert(tx("atLeastOneTeamMustJoin"));
+    if (!quiz?.questions?.length) return void toast.error(tx("noQuestionsAreLoaded"));
+    if (groups.length === 0) return void toast.error(tx("atLeastOneTeamMustJoin"));
     const newState = { is_active: true, phase: 'question' as const, current_question_index: 0 };
 
     // تحديث قاعدة البيانات

@@ -5,11 +5,15 @@ non-streaming generation on top of it. Routes never pick models themselves any m
 
 | Task | Used by | Default chain (first → last) |
 |---|---|---|
-| `chat` | `/api/chat` (streaming, RAG) | 3.6-flash → 2.5-flash → 3.1-flash-lite → 2.5-flash-lite → 3-pro-preview → 2.5-pro → 3.1-pro |
-| `notes`, `preparation` | lesson notes, lesson prep | 3.6-flash → 2.5-flash-lite → 3.1-flash-lite → 2.5-flash → pro models |
-| `quiz`, `slides` | quiz + slide generators (JSON) | 2.5-flash → 2.5-flash-lite → 3.6-flash → 3.1-flash-lite → 2.5-pro |
-| `icon-prompt` | icon generator prompt prep (Google Search grounding) | 2.5-flash → 2.5-flash-lite |
-| `embedding` | RAG query embeddings (768-d) | gemini-embedding-001 → text-embedding-004 → gemini-embedding-2 |
+| `chat` | `/api/chat` (streaming, RAG) | 3.6-flash → 3.5-flash-lite → 3.1-flash-lite → 2.5-flash-lite → 3.8-flash → 3.1-pro-preview |
+| `notes`, `preparation` | lesson notes, lesson prep | same as `chat` |
+| `quiz`, `slides` | quiz + slide generators (JSON) | 3.5-flash-lite → 3.6-flash → 3.1-flash-lite → 2.5-flash-lite → 3.8-flash |
+| `icon-prompt` | icon generator prompt prep (Google Search grounding) | 3.6-flash → 3.5-flash-lite → 2.5-flash-lite |
+| `icon-image` | the icon itself (then Replicate, if configured) | 3.1-flash-image → nano-banana-3 → 3.1-flash-lite-image → 2.5-flash-image |
+| `embedding` | RAG query embeddings (768-d) | gemini-embedding-001 only (other models use another vector space) |
+
+Ids were checked against Google's deprecations page on 2026-12-15. When one is retired the router skips
+it by itself; update `DEFAULT_CHAINS` (or the env variable) to save the failed first attempt.
 
 **Override without code:** `AI_MODELS_<TASK>` (e.g. `AI_MODELS_CHAT`, `AI_MODELS_ICON_PROMPT`) or
 `AI_MODELS_DEFAULT` for every text task. Comma-separated ids, invalid ids are ignored, empty → built-in.

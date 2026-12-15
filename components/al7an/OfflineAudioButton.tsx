@@ -3,7 +3,7 @@ import React, { useState, useEffect } from "react";
 import { Download, Check, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
 import { deleteAudio, downloadAudio, findCachedAudioUrl } from "@/lib/audio-cache";
 
 interface OfflineAudioButtonProps {
@@ -65,7 +65,7 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
       toast.success(t('saved'));
     } catch (err) {
       console.error("Audio download error:", err);
-      toast.error(errorMessage(err) || tx("theHymnCouldNotBeSaved"));
+      toast.error(serverMessage(errorMessage(err), tx("theHymnCouldNotBeSaved")));
     } finally {
       setIsDownloading(false);
       setDownloadProgress(0);

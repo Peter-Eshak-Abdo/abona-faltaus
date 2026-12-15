@@ -1,4 +1,5 @@
 "use client";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useTranslations } from "next-intl";
 
 import React, { useState, useRef } from "react";
@@ -62,10 +63,10 @@ export default function VoiceRecorderButton({
           formData.append("audio", audioBlob, "recording.webm");
 
           try {
-            const res = await fetch("/api/notes/transcribe", {
+            const res = await fetchWithTimeout("/api/notes/transcribe", {
               method: "POST",
               body: formData,
-            });
+            }, AI_TIMEOUT_MS);
 
             if (!res.ok) throw new Error("API transcription failed");
 

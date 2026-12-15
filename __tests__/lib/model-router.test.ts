@@ -14,7 +14,7 @@ import {
   classifyAiError,
   failureStatus,
   isOpen,
-  modelChain,
+  DEFAULT_CHAINS, modelChain,
   recordFailure,
   runWithFallback,
   setAiTelemetrySink,
@@ -46,8 +46,15 @@ describe("modelChain", () => {
   });
 
   it("ignores malformed ids and never applies the text default to embeddings", () => {
-    expect(modelChain("quiz", { AI_MODELS_QUIZ: "../etc, <script>, " })[0]).toBe("gemini-2.5-flash");
+    expect(modelChain("quiz", { AI_MODELS_QUIZ: "../etc, <script>, " })[0]).toBe("gemini-3.5-flash-lite");
     expect(modelChain("embedding", { AI_MODELS_DEFAULT: "gemini-2.5-flash" })[0]).toBe("gemini-embedding-001");
+    expect(modelChain("icon-image", { AI_MODELS_DEFAULT: "gemini-2.5-flash" })[0]).toMatch(/image/);
+  });
+
+  it("has no retired model, and a single embedding model (each has its own vector space)", () => {
+    const retired = /^(gemini-2\.5-(flash|pro)|gemini-3-pro-preview|gemini-3\.1-pro|text-embedding-004|imagen.*)$/;
+    expect(Object.values(DEFAULT_CHAINS).flat().filter((m) => retired.test(m))).toEqual([]);
+    expect(DEFAULT_CHAINS.embedding).toHaveLength(1);
   });
 });
 
@@ -198,7 +205,7 @@ describe("AI routes fail over and never leak provider errors", () => {
     const res = await post(quizPOST, "/api/quizzes/generate", { topic: "الصوم" }, "10.1.0.1");
     expect(res.status).toBe(200);
     expect((await res.json()).quiz.questions).toHaveLength(1);
-    expect(generateText.mock.calls.map(([a]) => (a as { model: { name: string } }).model.name)).toEqual(["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.6-flash"]);
+    expect(generateText.mock.calls.map(([a]) => (a as { model: { name: string } }).model.name)).toEqual(["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite"]);
     // the shared guardrail and no SDK retries on every call
     expect(generateText.mock.calls.every(([a]) => (a as { maxRetries: number }).maxRetries === 0)).toBe(true);
   });

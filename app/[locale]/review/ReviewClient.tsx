@@ -61,7 +61,7 @@ export default function ReviewClient() {
         toast.error(tx("yourReviewCouldNotBeSent"));
       }
     } catch {
-      toast.error(tr("keptDraft"), { action: { label: tr("retry"), onClick: () => void handleSubmit() } });
+      toast.error(tr("keptDraft"), { duration: 15_000, action: { label: tr("retry"), onClick: () => void handleSubmit() } });
     } finally {
       setIsSubmitting(false);
     }

@@ -105,7 +105,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
 
     if (error) {
       console.error("join quiz failed", error);
-      toast.error(tr("sendFailed"), { action: { label: tr("retry"), onClick: () => void handleJoin() } });
+      toast.error(tr("sendFailed"), { duration: 15_000, action: { label: tr("retry"), onClick: () => void handleJoin() } });
       setLoading(false);
     } else {
       localStorage.setItem(`team_id_${quizId}`, data.id);

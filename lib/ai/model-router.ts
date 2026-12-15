@@ -1,8 +1,8 @@
 // Central model router for every AI feature (server only, provider-agnostic).
 //
 // - One ordered model chain per task, overridable per deployment with env vars (no redeploy of code):
-//     AI_MODELS_CHAT="gemini-3.6-flash,gemini-2.5-flash"   (task-specific)
-//     AI_MODELS_DEFAULT="gemini-2.5-flash,gemini-2.5-flash-lite"   (every task without its own)
+//     AI_MODELS_CHAT="gemini-3.6-flash,gemini-3.5-flash-lite"   (task-specific)
+//     AI_MODELS_DEFAULT="gemini-3.5-flash-lite,gemini-3.6-flash"   (every task without its own)
 // - Failover on rate limits/quota (429), server errors (500/502/503/504, overloaded), timeouts, stalled
 //   first chunks, unknown/deprecated models (404 / "not supported") and empty or invalid output.
 // - Circuit breaker per model (per serverless instance): quota → 10 min cooldown, deprecated → 6 h,
@@ -10,18 +10,22 @@
 // - Structured telemetry ({"evt":"ai", task, model, outcome, kind, ms}) — never raw provider errors in
 //   responses: callers get only `{ ok: false, kind }` and map it to their own localized message.
 
-export type AiTask = "chat" | "notes" | "preparation" | "quiz" | "slides" | "icon-prompt" | "embedding";
+export type AiTask = "chat" | "notes" | "preparation" | "quiz" | "slides" | "icon-prompt" | "icon-image" | "embedding";
 
+// Model ids checked against Google's deprecations page on 2026-12-15 (gemini-2.5-flash and 2.5-pro were
+// retired on 2026-12-01 and only redirect; 3-pro-preview, text-embedding-004 and Imagen are gone).
 export const DEFAULT_CHAINS: Record<AiTask, readonly string[]> = {
-  // Fast first word for the streaming chat; pro models last (slow, costly).
-  chat: ["gemini-3.6-flash", "gemini-2.5-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3-pro-preview", "gemini-2.5-pro", "gemini-3.1-pro"],
-  notes: ["gemini-3.6-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-3-pro-preview", "gemini-2.5-pro", "gemini-3.1-pro"],
-  preparation: ["gemini-3.6-flash", "gemini-2.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-3-pro-preview", "gemini-2.5-pro", "gemini-3.1-pro"],
-  quiz: ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-2.5-pro"],
-  slides: ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-2.5-pro"],
-  // Google Search grounding is supported by these.
-  "icon-prompt": ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
-  embedding: ["gemini-embedding-001", "text-embedding-004", "gemini-embedding-2"],
+  // Fast first word for the streaming chat; the pro model last (slow, costly).
+  chat: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-pro-preview"],
+  notes: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-pro-preview"],
+  preparation: ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-pro-preview"],
+  quiz: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"],
+  slides: ["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"],
+  "icon-prompt": ["gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-2.5-flash-lite"],
+  "icon-image": ["gemini-3.1-flash-image", "gemini-nano-banana-3", "gemini-3.1-flash-lite-image", "gemini-2.5-flash-image"],
+  // One model only: each embedding model has its own vector space, so another model's vector would match
+  // unrelated passages of the stored corpus. Without it the caller falls back to text search.
+  embedding: ["gemini-embedding-001"],
 };
 
 const MODEL_ID = /^[a-z0-9][a-z0-9.\-]{1,63}$/;
@@ -41,8 +45,8 @@ export function modelChain(task: AiTask, env: Record<string, string | undefined>
   const key = `AI_MODELS_${task.toUpperCase().replace(/-/g, "_")}`;
   const own = parseChain(env[key]);
   if (own.length) return own;
-  // The default override never applies to embeddings (a text model cannot embed).
-  const shared = task === "embedding" ? [] : parseChain(env.AI_MODELS_DEFAULT);
+  // The shared override lists text models: they can neither embed nor draw.
+  const shared = task === "embedding" || task === "icon-image" ? [] : parseChain(env.AI_MODELS_DEFAULT);
   return shared.length ? shared : [...DEFAULT_CHAINS[task]];
 }
 

@@ -186,7 +186,7 @@ export default function SarahaPage() {
         toast.error(serverMessage(data.error, tx("theQuestionCouldNotBeSent")));
       }
     } catch {
-      toast.error(tr("keptDraft"), { action: { label: tr("retry"), onClick: () => void handleSendQuestion() } });
+      toast.error(tr("keptDraft"), { duration: 15_000, action: { label: tr("retry"), onClick: () => void handleSendQuestion() } });
     } finally {
       setIsSending(false);
     }
@@ -213,7 +213,7 @@ export default function SarahaPage() {
       });
       const combinedDesc = `${newDescription.trim() || tx("writeYourQuestionFreelyYourIdentity")}:::meta:${metaPayload}`;
 
-      const res = await fetch("/api/saraha", {
+      const res = await fetchWithTimeout("/api/saraha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -252,7 +252,7 @@ export default function SarahaPage() {
     if (!user) return;
     if (!confirm(tx("deleteThisQuestion"))) return;
     try {
-      const res = await fetch("/api/saraha", {
+      const res = await fetchWithTimeout("/api/saraha", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -1,0 +1,59 @@
+// Preload for the local test server: answers Gemini, Azure Speech and the sign-in check from memory, so the real
+// routes (model router, streaming, guards) run end to end without a key, an account or a cost.
+//
+//   NODE_OPTIONS="--import ./scripts/e2e-mock-ai.mjs" GOOGLE_GENERATIVE_AI_API_KEY=test npx next start -p 3100
+//
+// Simulated outage: gemini-3.6-flash → 503 and gemini-3.5-flash-lite → 429, every other model answers.
+// A prompt containing FAIL_ALL fails on every model. Never loaded by the app itself.
+import { readFileSync } from "node:fs";
+
+const realFetch = globalThis.fetch;
+const FAILING = { "gemini-3.6-flash": 503, "gemini-3.5-flash-lite": 429, "gemini-3.1-flash-image": 503 };
+const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+const USER = {
+  id: "00000000-0000-4000-8000-0000000000e2",
+  aud: "authenticated",
+  role: "authenticated",
+  email: "e2e@example.com",
+  user_metadata: { full_name: "E2E" },
+  app_metadata: {},
+  created_at: "2026-01-01T00:00:00Z",
+};
+const clip = readFileSync(new URL("../public/exam/success.mp3", import.meta.url));
+const MP3 = Buffer.concat(Array(12).fill(clip)); // MP3 frames can be repeated: long enough to pause and resume
+const IMAGE = Buffer.from("not a real picture: only the route's handling is under test").toString("base64");
+
+const answer = (text) => ({
+  candidates: [{ index: 0, finishReason: "STOP", content: { role: "model", parts: [{ text }] } }],
+  usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+});
+
+globalThis.fetch = async (input, init) => {
+  const request = input instanceof Request ? input : null;
+  const url = String(request ? request.url : input);
+  if (url.includes("generativelanguage.googleapis.com")) {
+    const body = String(init?.body ?? (request ? await request.clone().text() : ""));
+    const [, model = "", action = ""] = /models\/([^:/?]+):(\w+)/.exec(url) ?? [];
+    const status = body.includes("FAIL_ALL") ? 503 : FAILING[model];
+    console.log(`[mock-ai] ${model}:${action} → ${status ?? 200}`);
+    if (status) return json({ error: { code: status, status: status === 429 ? "RESOURCE_EXHAUSTED" : "UNAVAILABLE", message: "mock outage" } }, status);
+    if (/embed/i.test(action)) return json({ embedding: { values: Array(768).fill(0.01) }, embeddings: [{ values: Array(768).fill(0.01) }] });
+    if (body.includes("imageConfig") || body.includes("responseModalities")) return json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [{ inlineData: { mimeType: "image/jpeg", data: IMAGE } }] } }] });
+    if (action === "streamGenerateContent") {
+      const sse = ["سلام ونعمة. ", `الإجابة من ${model}.`].map((t) => `data: ${JSON.stringify(answer(t))}\r\n\r\n`).join("");
+      return new Response(sse, { headers: { "Content-Type": "text/event-stream" } });
+    }
+    if (body.includes("englishPrompt")) return json(answer('```json\n{"englishPrompt":"Coptic icon","theologicalInsight":"تأمل","copticInscription":"ⲠⲒⲀⲄⲒⲞⲤ"}\n```'));
+    return json(answer(`نص الدرس التجريبي من ${model}: المحبة لا تسقط أبداً. `.repeat(6)));
+  }
+  if (/\.tts\.speech\.microsoft\.com/.test(url)) {
+    const ssml = String(init?.body);
+    console.log(`[mock-tts] ${/name="([^"]+)"/.exec(ssml)?.[1]}`);
+    return new Response(MP3, { headers: { "Content-Type": "audio/mpeg" } });
+  }
+  const headers = new Headers(init?.headers ?? request?.headers);
+  // Only the token the suite makes itself (it ends in ".e2e") is accepted.
+  if (/\/auth\/v1\/user/.test(url) && /\.e2e$/.test(headers.get("authorization") ?? "")) return json(USER);
+  if (/\/rest\/v1\/rpc\/match_/.test(url)) return json([]);
+  return realFetch(input, init);
+};

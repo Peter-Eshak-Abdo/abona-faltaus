@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { copyWithToast } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
@@ -115,7 +116,7 @@ export default function ChurchFormsDashboardPage() {
     setSelectedForm(form);
     setLoadingResponses(true);
     try {
-      const res = await fetch(`/api/forms?id=${form.id}`);
+      const res = await fetchWithTimeout(`/api/forms?id=${form.id}`);
       const data = await res.json();
       if (data.success) {
         setResponses(data.responses || []);
@@ -149,7 +150,7 @@ export default function ChurchFormsDashboardPage() {
 
     setIsSubmittingForm(true);
     try {
-      const res = await fetch("/api/forms", {
+      const res = await fetchWithTimeout("/api/forms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -185,7 +186,7 @@ export default function ChurchFormsDashboardPage() {
 
     setIsAddingAdmin(true);
     try {
-      const res = await fetch("/api/forms", {
+      const res = await fetchWithTimeout("/api/forms", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

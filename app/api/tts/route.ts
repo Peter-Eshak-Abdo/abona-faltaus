@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
+import { errorMessage } from "@/lib/error-message";
 import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
 import { hasSpeakableText, prepareTtsText, toReverentSsml, ttsHash, TTS_MAX_CHARS, TTS_VOICES, type TtsVoice } from "@/lib/tts/text";
 
@@ -18,6 +19,35 @@ function remember(key: string, buf: Buffer) {
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
 }
 
+/** Azure Speech: the supported way to use the same Egyptian neural voices. Needs a key and a region. */
+function azureConfig(): { key: string; region: string } | null {
+  const key = process.env.AZURE_SPEECH_KEY?.trim();
+  const region = process.env.AZURE_SPEECH_REGION?.trim().toLowerCase();
+  return key && region && /^[a-z0-9]{3,30}$/.test(region) ? { key, region } : null;
+}
+
+async function synthesizeAzure(ssmlBody: string, voice: string, { key, region }: { key: string; region: string }): Promise<Buffer> {
+  const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    method: "POST",
+    headers: {
+      "Ocp-Apim-Subscription-Key": key,
+      "Content-Type": "application/ssml+xml",
+      "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+      "User-Agent": "tts",
+    },
+    body:
+      `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voice.slice(0, 5)}"><voice name="${voice}">` +
+      `<prosody rate="${PROSODY.rate}" pitch="${PROSODY.pitch}">${ssmlBody}</prosody></voice></speak>`,
+    signal: AbortSignal.timeout(SYNTH_TIMEOUT_MS),
+  });
+  if (!res.ok) throw new Error(`Azure Speech answered ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length < 512) throw new Error("Azure Speech returned no audio");
+  return buf;
+}
+
+// Edge's built-in voice is not a public API: Microsoft refuses it (403) from time to time. It is only
+// used when Azure Speech is not configured or does not answer.
 async function synthesize(ssmlBody: string, voice: string): Promise<Buffer> {
   const tts = new MsEdgeTTS({});
   await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
@@ -63,12 +93,22 @@ export async function POST(req: NextRequest) {
   if (!audio) {
     const ssml = toReverentSsml(text);
     const chain = [voice, ...TTS_VOICES.filter((v) => v !== voice), FALLBACK_VOICE];
-    for (const v of chain) {
+    const azure = azureConfig();
+    if (azure) {
+      try {
+        audio = await synthesizeAzure(ssml, voice, azure);
+      } catch (err) {
+        console.warn("[tts] Azure Speech failed", err instanceof Error ? err.message : err);
+      }
+    }
+    for (const v of audio ? [] : chain) {
       try {
         audio = await synthesize(ssml, v);
         break;
       } catch (err) {
-        console.warn(`[tts] voice ${v} failed`, err instanceof Error ? err.message : err);
+        const reason = errorMessage(err);
+        console.warn(`[tts] voice ${v} failed`, reason);
+        if (/\b403\b/.test(reason)) break; // the service refused the client: another voice gets the same answer
       }
     }
     if (!audio) return NextResponse.json({ error: "Speech is unavailable right now" }, { status: 503 });

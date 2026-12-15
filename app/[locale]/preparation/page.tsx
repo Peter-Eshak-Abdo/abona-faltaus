@@ -1,4 +1,5 @@
 "use client";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 
 import { copyWithToast } from "@/lib/share";
 import React, { useState, useEffect } from "react";
@@ -126,7 +127,7 @@ export default function PreparationPage() {
   const handleGeneratePrep = async () => {
     setIsGenerating(true);
     try {
-      const res = await fetch("/api/notes/generate", {
+      const res = await fetchWithTimeout("/api/notes/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -143,7 +144,7 @@ export default function PreparationPage() {
           extraSources,
           format: "full",
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || t('generateError'));

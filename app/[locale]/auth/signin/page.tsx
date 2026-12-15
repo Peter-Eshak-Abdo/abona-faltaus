@@ -151,7 +151,8 @@ export default function SignInPage() {
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     className="absolute left-4 top-1/2 transform -translate-y-1/2 text-stone-400 hover:text-stone-600 dark:hover:text-stone-200"
-                    tabIndex={-1}
+                    aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                    aria-pressed={showPassword}
                   >
                     {showPassword ? <EyeOff className="w-8 h-8" /> : <Eye className="w-8 h-8" />}
                   </button>

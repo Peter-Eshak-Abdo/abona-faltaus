@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Link } from "@/i18n/navigation";
 
 const REPO_A11Y = "https://github.com/Peter-Eshak-Abdo/abona-faltaus/blob/main/ACCESSIBILITY.md";
@@ -30,6 +31,9 @@ export default async function SiteFooter({ locale }: { locale: string }) {
             <a href={REPO_A11Y} target="_blank" rel="noopener noreferrer" className="rounded underline-offset-4 hover:text-foreground hover:underline">
               {t("accessibility")}
             </a>
+          </li>
+          <li>
+            <LanguageSwitcher compact className="border-border bg-card text-foreground" />
           </li>
         </ul>
       </nav>

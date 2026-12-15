@@ -1,5 +1,6 @@
 // app/auth/signup/page.tsx
 "use client";
+import { toast } from "sonner";
 import { normalizeEmail } from "@/lib/normalize-input";
 import { useTranslations } from "next-intl";
 export const dynamic = 'force-dynamic';
@@ -93,7 +94,7 @@ export default function SignUpPage() {
       if (signUpError) throw signUpError;
       if (data.user) {
         if (data.session === null) {
-          alert(t("accountCreated"));
+          toast.success(t("accountCreated"), { duration: 10_000 });
         }
       }
     } catch (err) {

@@ -1,5 +1,6 @@
 // app/bible/day/[code]/page.tsx
 "use client";
+import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState, useRef } from "react";
@@ -36,7 +37,7 @@ export default function PresentationPage() {
         .maybeSingle(); // no row => data null (handled below) instead of an HTTP 406
 
       if (error || !data) {
-        alert(tx("thisDayWasNotFound"));
+        toast.error(tx("thisDayWasNotFound"));
         router.push("/bible/day");
         return;
       }

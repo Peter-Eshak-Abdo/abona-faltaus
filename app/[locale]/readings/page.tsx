@@ -1,6 +1,7 @@
 "use client";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import ReadingSkeleton from "@/components/ReadingSkeleton";
+import LoadFailed from "@/components/LoadFailed";
 import { copyWithToast } from "@/lib/share";
 import { speak, stop as stopTts } from "@/lib/audio/tts-player";
 import { useTts } from "@/lib/audio/use-tts";
@@ -94,6 +95,7 @@ export default function KatamarosPage() {
   const [copticInfo, setCopticInfo] = useState<CopticDate | null>(null);
   const [loading, setLoading] = useState(false);
   const latestRequest = useRef(0);
+  const [failed, setFailed] = useState(false);
   const [data, setData] = useState<KatamarosResponse | null>(null);
   const [readingsLang, setReadingsLang] = useState<"ar" | "cop">("ar");
 
@@ -190,6 +192,7 @@ export default function KatamarosPage() {
     // Tapping through days quickly: only the last request may write to the screen.
     const request = ++latestRequest.current;
     const isLatest = () => request === latestRequest.current;
+    setFailed(false);
     setLoading(true);
     stopAudio();
 
@@ -231,7 +234,10 @@ export default function KatamarosPage() {
       } else {
         // Only nullify if not already loaded from offline cache
         const cached = localStorage.getItem(cacheKey);
-        if (!cached) setData(null);
+        if (!cached) {
+          setData(null);
+          setFailed(true);
+        }
       }
     } catch {
       if (!isLatest()) return;
@@ -244,9 +250,11 @@ export default function KatamarosPage() {
           setData(JSON.parse(cached));
         } else {
           setData(null);
+          setFailed(true);
         }
       } catch {
         setData(null);
+        setFailed(true);
       }
     } finally {
       if (isLatest()) setLoading(false);
@@ -466,6 +474,8 @@ export default function KatamarosPage() {
       <div className="container mx-auto px-2 py-4 max-w-5xl space-y-2">
         {loading ? (
           <ReadingSkeleton label={t('loading')} />
+        ) : failed ? (
+          <LoadFailed onRetry={() => void fetchReadings(date)} />
         ) : data ? (
           <>
             {/* Header Banner with Season / Day Name */}

@@ -1,4 +1,6 @@
 "use client"
+import { toast } from "sonner";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useTranslations } from "next-intl";
 import { useState, useEffect, use } from "react"
 import { supabase } from "@/lib/supabase"
@@ -14,6 +16,7 @@ const COLORS = [
 
 export default function PlayPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
   const tx = useTranslations("ExamUi");
+  const tr = useTranslations("Resilience");
   const params = use(paramsPromise);
   const quizId = params.quizId;
 
@@ -55,7 +58,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
           setGameState(payload.new as GameState);
           setHasAnswered(false);
           try {
-            const resPlay = await fetch(`/api/quizzes/${quizId}/play-data`);
+            const resPlay = await fetchWithTimeout(`/api/quizzes/${quizId}/play-data`);
             if (resPlay.ok) {
               const { currentQuestion: q } = await resPlay.json();
               if (q) {
@@ -84,6 +87,11 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
     return () => clearInterval(interval);
   }, [timer, gameState?.phase]);
 
+  const answerNotSent = () => {
+    setHasAnswered(false); // the choices come back, so the player can send it again
+    toast.error(tr("answerNotSent"));
+  };
+
   const submitAnswer = async (choiceIndex: number) => {
     if (hasAnswered || !gameState || gameState.phase !== 'question' || !team) return;
     setHasAnswered(true);
@@ -91,7 +99,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
     const timeTaken = Math.max(0, (currentQuestion?.timeLimit || 20) - timer);
 
     try {
-      const res = await fetch(`/api/quizzes/${quizId}/submit-answer`, {
+      const res = await fetchWithTimeout(`/api/quizzes/${quizId}/submit-answer`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -105,9 +113,12 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         console.error("submit-answer failed:", errData);
+        // 4xx means the server decided (already answered, time over); 5xx means the answer was not recorded.
+        if (res.status >= 500) answerNotSent();
       }
     } catch (err) {
-      console.error("submit-answer unreachable:", err);
+      console.warn("submit-answer unreachable:", err);
+      answerNotSent();
     }
   };
 

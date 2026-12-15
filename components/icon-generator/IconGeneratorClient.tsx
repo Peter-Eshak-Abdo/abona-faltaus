@@ -1,4 +1,5 @@
 "use client";
+import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
 import { labelFor } from "@/lib/labels";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
@@ -28,7 +29,7 @@ import {
 import { COPTIC_SAINTS_REGISTRY } from "@/lib/coptic-saints-database";
 import IconStyleCard from "./IconStyleCard";
 import IconGalleryModal, { GeneratedIconItem } from "./IconGalleryModal";
-import { errorMessage } from "@/lib/error-message";
+import { errorMessage, serverMessage } from "@/lib/error-message";
 import OfflineAiNotice from "@/components/OfflineAiNotice";
 import { useOnlineStatus } from "@/lib/use-stored-state";
 
@@ -135,7 +136,7 @@ export default function IconGeneratorClient() {
     const toastId = toast.loading(tx("paintingTheIcon"));
 
     try {
-      const res = await fetch("/api/generate-icon", {
+      const res = await fetchWithTimeout("/api/generate-icon", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -143,7 +144,7 @@ export default function IconGeneratorClient() {
           style: styleToUse,
           aspectRatio,
         }),
-      });
+      }, AI_TIMEOUT_MS);
 
       const data = await res.json();
 
@@ -169,7 +170,7 @@ export default function IconGeneratorClient() {
       toast.success(tx("theIconAndItsMeditationAre"), { id: toastId });
     } catch (err) {
       console.error("Generation error:", err);
-      toast.error(errorMessage(err) || tx("somethingWentWrongPleaseTryAgain"), { id: toastId });
+      toast.error(serverMessage(errorMessage(err), tx("somethingWentWrongPleaseTryAgain")), { id: toastId });
     } finally {
       setIsGenerating(false);
     }
