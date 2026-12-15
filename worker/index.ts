@@ -171,6 +171,7 @@ const CORE_PAGES = [
   "/synaxarium",
   "/al7an",
   "/calendar",
+  "/daily-verse",
   "/exam/individual-questions",
 ];
 const PAGES_CACHE = "pages-cache";
@@ -226,9 +227,22 @@ async function precacheBibleStart(): Promise<void> {
   }
 }
 
+// Verse of the Day pool (same cache and URL as the runtime .json rule): today's verse opens offline.
+const DAILY_VERSES = "/data/daily-verses.json";
+async function precacheDailyVerses(): Promise<void> {
+  try {
+    const cache = await caches.open("static-json-cache");
+    if (await cache.match(DAILY_VERSES)) return;
+    const res = await fetch(DAILY_VERSES);
+    if (res.ok) await cache.put(DAILY_VERSES, res);
+  } catch {
+    // offline during install
+  }
+}
+
 ctx.addEventListener("install", (event) => {
   ctx.skipWaiting();
-  event.waitUntil(Promise.all([precacheCorePages(), precacheBibleStart()]));
+  event.waitUntil(Promise.all([precacheCorePages(), precacheBibleStart(), precacheDailyVerses()]));
 });
 
 // 5. استلام التحكم بجميع الصفحات فوراً

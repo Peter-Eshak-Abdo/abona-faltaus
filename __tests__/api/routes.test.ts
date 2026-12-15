@@ -194,7 +194,8 @@ describe("POST /api/analytics/track — validation", () => {
 describe("POST /api/tts — abuse protection", () => {
   it("rate limits the unauthenticated TTS endpoint", async () => {
     let status = 0;
-    for (let i = 0; i < 25; i++) {
+    // 30/min: one "Listen" is fetched in ~450-character chunks, so a chapter is several requests.
+    for (let i = 0; i < 35; i++) {
       const res = await ttsPOST(
         new Request(`${ORIGIN}/api/tts`, {
           method: "POST",

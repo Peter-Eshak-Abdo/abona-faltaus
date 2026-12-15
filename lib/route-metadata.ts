@@ -92,6 +92,10 @@ export const ROUTE_METADATA = {
     ar: { title: "التقويم القبطي", description: "التقويم القبطي والأعياد والأصوام والمناسبات الكنسية." },
     en: { title: "Coptic Calendar", description: "The Coptic calendar with feasts, fasts and church occasions." },
   },
+  "/daily-verse": {
+    ar: { title: "آية اليوم", description: "آية من الكتاب المقدس لكل يوم بتوقيت القاهرة، للاستماع والمشاركة والحفظ، وتعمل بدون إنترنت." },
+    en: { title: "Verse of the Day", description: "A Bible verse for every day (Cairo time) to read, hear, share and save, also offline." },
+  },
   "/chat": {
     ar: { title: "المساعد الأرثوذكسي الذكي", description: "اسأل عن الكتاب المقدس والعقيدة والطقس والتاريخ الكنسي." },
     en: { title: "Orthodox AI Assistant", description: "Ask about Scripture, dogma, rites and church history." },

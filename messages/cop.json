@@ -64,7 +64,8 @@
       "synaxarium": "Ⲡⲓⲥⲩⲛⲁⲝⲁⲣⲓⲟⲛ",
       "slides": "Slides AI",
       "articles": "Articles"
-    }
+    },
+    "dailyVerseMore": "More →"
   },
   "Navigation": {
     "home": "Ⲡⲓⲏⲓ",
@@ -692,5 +693,25 @@
     "retry": "Retry",
     "deviceVoice": "Using the device voice while offline",
     "iosHint": "On iPhone: make sure the silent switch is off and the volume is up."
+  },
+  "DailyVerse": {
+    "title": "Verse of the Day",
+    "today": "Today",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "backToToday": "Back to today's verse",
+    "share": "Share",
+    "copied": "Verse copied",
+    "copyFailed": "Could not copy",
+    "save": "Save",
+    "saved": "Saved",
+    "unsave": "Remove from saved",
+    "savedTitle": "My saved verses",
+    "savedEmpty": "You have not saved any verse yet.",
+    "loadError": "Could not load the verses.",
+    "retry": "Retry",
+    "more": "More",
+    "dayOf": "Verse for {date}",
+    "poolInfo": "{count} verses, a new one every day (Cairo time)"
   }
 }

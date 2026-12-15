@@ -3,15 +3,19 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FaSun, FaBookOpen } from "react-icons/fa";
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { supabase } from "@/lib/supabase";
-import Link from "next/link";
+import { pickDailyVerse } from "@/lib/daily-verse";
+import { useCairoDay, useDailyVersePool } from "@/lib/use-daily-verse";
+import { Link } from "@/i18n/navigation";
 
 export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
   const t = useTranslations("Home");
-  const [verse, setVerse] = useState({
-    text: "لأَنَّهُ هكَذَا أَحَبَّ اللهُ الْعَالَمَ حَتَّى بَذَلَ ابْنَهُ الْوَحِيدَ، لِكَيْ لاَ يَهْلِكَ كُلُّ مَنْ يُؤْمِنُ بِهِ، بَلْ تَكُونُ لَهُ الْحَيَاةُ الأَبَدِيَّةُ.",
-    ref: "(يوحنا 3: 16)",
-  });
+  // Verse of the Day: the same verse for everyone today (Cairo date), from the offline pool.
+  const today = useCairoDay();
+  const { pool } = useDailyVersePool();
+  const picked = pool ? pickDailyVerse(pool, today) : null;
+  const verse = picked
+    ? { text: picked.text, ref: `(${picked.ref})` }
+    : { text: "لأَنَّهُ هكَذَا أَحَبَّ اللهُ الْعَالَمَ حَتَّى بَذَلَ ابْنَهُ الْوَحِيدَ", ref: "(يوحنا 3: 16)" };
   const [activePrayer, setActivePrayer] = useState("");
   const hoursStrip = useRef<HTMLDivElement>(null);
 
@@ -27,87 +31,6 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
     return () => cancelAnimationFrame(frame);
   }, [activePrayer, showMenu]);
 
-  useEffect(() => {
-    const fetchRandomVerse = async () => {
-      // فحص الكاش المؤقت لآية اليوم
-      const cached = localStorage.getItem("daily_verse_cache");
-      if (cached) {
-        try {
-          const { item, timestamp } = JSON.parse(cached);
-          // تجديد كل ساعتين
-          if (Date.now() - timestamp < 2 * 60 * 60 * 1000 && item?.text) {
-            setVerse(item);
-            return;
-          }
-        } catch (e) {
-          console.error(e);
-        }
-      }
-
-      try {
-        const { count } = await supabase
-          .from("bible_verses")
-          .select("*", { count: "exact", head: true });
-
-        if (count) {
-          const randomOffset = Math.floor(Math.random() * count);
-          const { data } = await supabase
-            .from("bible_verses")
-            .select("vocalized_text, book_name, chapter_number, verse_number")
-            .range(randomOffset, randomOffset)
-            .single();
-
-          if (data) {
-            const DB_TO_ARABIC: Record<string, string> = {
-              "01-Genesis": "التكوين", "02-Exodus": "الخروج", "03-Leviticus": "اللاويين",
-              "04-Numbers": "العدد", "05-Deuteronomy": "التثنية", "06-Joshua": "يشوع",
-              "07-Judges": "القضاة", "08-Ruth": "راعوث", "09-1-Samuel": "صموئيل الأول",
-              "10-2-Samuel": "صموئيل الثاني", "11-1-Kings": "الملوك الأول", "12-2-Kings": "الملوك الثاني",
-              "13-1-Chronicles": "أخبار الأيام الأول", "14-2-Chronicles": "أخبار الأيام الثاني",
-              "15-Ezra": "عزرا", "16-Nehmiah": "نحميا", "17-tobit__deu": "طوبيا",
-              "18-judith__deu": "يهوديت", "19-1-Esther": "أستير", "19-2-esther-the-rest__deu": "تتمة أستير",
-              "20-Job": "أيوب", "21-1-Psalms": "المزامير", "21-2-Psalm-151__Deu": "مزمور 151",
-              "22-Proverbs": "الأمثال", "23-Ecclesiastes": "الجامعة", "24-Song-of-Songs": "نشيد الأنشاد",
-              "25-wisdom__deu": "الحكمة", "26-sirach__deu": "يشوع بن سيراخ", "27-Isiah": "إشعياء",
-              "28-Jeremiah": "إرميا", "29-Lamentations": "مراثي إرميا", "30-baruch__deu": "باروخ",
-              "31-Ezekiel": "حزقيال", "32-1-Daniel": "دانيال", "32-2-daniel-the-rest__deu": "تتمة دانيال",
-              "33-Hosea": "هوشع", "34-Joel": "يوئيل", "35-Amos": "عاموس", "36-Obadiah": "عوبديا",
-              "37-Jonah": "يونان", "38-Micah": "ميخا", "39-Nahum": "ناحوم", "40-Habakuk": "حبقوق",
-              "41-Zephaniah": "صفنيا", "42-Haggai": "حجي", "43-Zechariah": "زكريا", "44-Malachi": "ملاخي",
-              "45-first-maccabees__deu": "المكابيين الأول", "46-second-maccabees__deu": "المكابيين الثاني",
-              "47-Matthew": "إنجيل متى", "48-Mark": "إنجيل مرقس", "49-Luke": "إنجيل لوقا",
-              "50-John": "إنجيل يوحنا", "51-Acts": "أعمال الرسل", "52-Romans": "رسالة رومية",
-              "53-1-Corinthians": "رسالة كورنثوس الأولى", "54-2-Corinthians": "رسالة كورنثوس الثانية",
-              "55-Galatians": "رسالة غلاطية", "56-Ephesians": "رسالة أفسس", "57-Philipians": "رسالة فيلبي",
-              "58-Colossians": "رسالة كولوسي", "59-1-thessalonians": "رسالة تسالونيكي الأولى",
-              "60-2-thessalonians": "رسالة تسالونيكي الثانية", "61-1-Timothy": "رسالة تيموثاوس الأولى",
-              "62-2-Timothy": "رسالة تيموثاوس الثانية", "63-Titus": "رسالة تيطس", "64-Phillemon": "رسالة فليمون",
-              "65-Hebrews": "رسالة عبرانيين", "66-James": "رسالة يعقوب", "67-1-Peter": "رسالة بطرس الأولى",
-              "68-2-Peter": "رسالة بطرس الثانية", "69-1-John": "رسالة يوحنا الأولى",
-              "70-2-John": "رسالة يوحنا الثانية", "71-3-John": "رسالة يوحنا الثالثة",
-              "72-Jude": "رسالة يهوذا", "73-Revelation": "سفر الرؤيا"
-            };
-            const arabicBookName = DB_TO_ARABIC[data.book_name] || data.book_name.replace(/^\d+-/, "");
-            const newVerse = {
-              text: data.vocalized_text,
-              ref: `(${arabicBookName} ${data.chapter_number} : ${data.verse_number})`,
-            };
-            setVerse(newVerse);
-            localStorage.setItem("daily_verse_cache", JSON.stringify({ item: newVerse, timestamp: Date.now() }));
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching verse:", error);
-      }
-    };
-
-    // تأخير جلب الآية لما بعد تحميل الصفحة الأساسي لتجنب حجز الـ Main Thread
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      window.requestIdleCallback(() => fetchRandomVerse());
-    } else {
-      setTimeout(fetchRandomVerse, 1500);
-    }
-  }, []);
 
   useEffect(() => {
     const checkPrayerTime = () => {
@@ -160,8 +83,9 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
                 <p className="text-xl font-bold text-gray-900 dark:text-gray-100 leading-relaxed text-right relative z-10">
                   "{verse.text}"
                 </p>
-                <div className="flex justify-end mt-2">
-                  <span className="font-bold text-xs text-blue-600 bg-blue-500/10 px-4 py-2 rounded-full">{verse.ref}</span>
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <Link href="/daily-verse" className="text-xs font-bold text-blue-700 dark:text-blue-300 underline-offset-4 hover:underline">{t("dailyVerseMore")}</Link>
+                  <span className="font-bold text-xs text-blue-700 dark:text-blue-300 bg-blue-500/10 px-4 py-2 rounded-full">{verse.ref}</span>
                 </div>
               </div>
             </motion.div>
@@ -271,8 +195,9 @@ export default function StitchWidgets({ showMenu }: { showMenu: boolean }) {
               <p className="text-lg font-bold text-gray-900 dark:text-gray-100 mb-2 leading-relaxed">
                 "{verse.text}"
               </p>
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs text-gray-600 dark:text-gray-400">{verse.ref}</span>
+                <Link href="/daily-verse" className="text-xs font-bold text-amber-700 dark:text-amber-400 underline-offset-4 hover:underline">{t("dailyVerseMore")}</Link>
               </div>
             </div>
           </motion.div>
