@@ -1,6 +1,8 @@
 "use client";
+import { speak, stop as stopTts } from "@/lib/audio/tts-player";
+import { useTts } from "@/lib/audio/use-tts";
 
-import React, { useState, useEffect, useEffectEvent, useRef } from "react";
+import React, { useState, useEffect, useEffectEvent } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import BackButton from "@/components/navigation/BackButton";
 import { format } from "date-fns";
@@ -95,10 +97,15 @@ export default function KatamarosPage() {
   const [bookmarkedSections, setBookmarkedSections] = useState<Record<string, boolean>>({});
 
   // Audio narration state
-  const [playingKey, setPlayingKey] = useState<string | null>(null);
-  const [audioLoading, setAudioLoading] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
+  // Read-aloud uses the shared player (chunked neural voice, offline cache, one sound at a time).
+  const tts = useTts();
+  const ttsActive = tts.key?.startsWith("readings:") ? tts.key.slice(9) : null;
+  const playingKey = ttsActive && (tts.status === "playing" || tts.status === "paused") ? ttsActive : null;
+  const audioLoading = ttsActive && tts.status === "loading" ? ttsActive : null;
+  const ttsFailed = ttsActive !== null && tts.status === "error";
+  useEffect(() => {
+    if (ttsFailed) toast.error(t('audioError'));
+  }, [ttsFailed, t]);
 
   // Coptic Date selector states
   const [showCopticPicker, setShowCopticPicker] = useState(false);
@@ -163,59 +170,14 @@ export default function KatamarosPage() {
     });
   };
 
-  const stopAudio = () => {
-    if (audioRef.current) {
-      audioRef.current.pause();
-      // `src = ""` makes the browser fetch the page URL as media; detach the source instead.
-      audioRef.current.removeAttribute("src");
-      audioRef.current.load();
-    }
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current); // free the narration blob
-      audioUrlRef.current = null;
-    }
-    setPlayingKey(null);
-    setAudioLoading(null);
-  };
+  const stopAudio = () => stopTts();
 
-  const playNarration = async (key: string, text: string) => {
-    if (playingKey === key) {
-      stopAudio();
+  const playNarration = (id: string, text: string) => {
+    if (playingKey === id || audioLoading === id) {
+      stopTts();
       return;
     }
-
-    stopAudio();
-    setAudioLoading(key);
-
-    try {
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text }),
-      });
-
-      if (!res.ok) throw new Error("فشل توليد الصوت");
-
-      const blob = await res.blob();
-      // An empty body would become an empty blob: URL, which the player rejects with a 416.
-      if (blob.size === 0) throw new Error("فشل توليد الصوت");
-      const audioUrl = URL.createObjectURL(blob);
-      audioUrlRef.current = audioUrl;
-
-      if (audioRef.current) {
-        audioRef.current.src = audioUrl;
-        audioRef.current.onended = () => {
-          setPlayingKey(null);
-          setAudioLoading(null);
-        };
-        await audioRef.current.play();
-        setPlayingKey(key);
-      }
-    } catch {
-      toast.error(t('audioError'));
-    } finally {
-      setAudioLoading(null);
-    }
+    speak(text, { key: `readings:${id}` });
   };
 
   const fetchReadings = async (targetDate: Date) => {
@@ -299,7 +261,6 @@ export default function KatamarosPage() {
 
   return (
     <div className="min-h-screen pb-4 bg-stone-50/50 dark:bg-zinc-950 text-stone-900 dark:text-zinc-100" dir={isRtl ? "rtl" : "ltr"}>
-      <audio ref={audioRef} className="hidden" />
 
       {/* Hero Header */}
       <div className="border-b border-amber-900/10 dark:border-amber-500/10 bg-white/70 dark:bg-zinc-900/70 backdrop-blur-md sticky top-0 z-30 shadow-xs">

@@ -4,6 +4,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import SiteFooter from "@/components/a11y/SiteFooter";
 import GlobalSearchShortcut from "@/components/a11y/GlobalSearchShortcut";
+import AudioCoordinatorBoot from "@/components/audio/AudioCoordinatorBoot";
 import { notFound } from "next/navigation";
 import Script from "next/script";
 import { liturgicalBootScript } from "@/lib/liturgical-theme-boot";
@@ -324,6 +325,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           )}
           <Toaster />
           <GlobalSearchShortcut />
+          <AudioCoordinatorBoot />
         </NextIntlClientProvider>
       </body>
     </html>

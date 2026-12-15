@@ -674,5 +674,23 @@
     "openTools": "Open reading tools",
     "closeTools": "Close reading tools",
     "fontSizeNow": "Text size {percent}%"
+  },
+  "Audio": {
+    "listen": "Listen",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "speed": "Reading speed",
+    "loading": "Preparing audio…",
+    "playing": "Reading aloud",
+    "paused": "Paused",
+    "finished": "Finished reading",
+    "progress": "Reading progress",
+    "errorServer": "Audio is unavailable right now.",
+    "errorOffline": "You are offline and no device voice is available.",
+    "errorBlocked": "The browser blocked playback. Tap Listen again.",
+    "retry": "Retry",
+    "deviceVoice": "Using the device voice while offline",
+    "iosHint": "On iPhone: make sure the silent switch is off and the volume is up."
   }
 }

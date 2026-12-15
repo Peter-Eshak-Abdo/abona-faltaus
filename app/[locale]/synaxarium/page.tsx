@@ -1,6 +1,8 @@
 "use client";
+import { speak, stop as stopTts } from "@/lib/audio/tts-player";
+import { useTts } from "@/lib/audio/use-tts";
 
-import React, { useState, useEffect, useEffectEvent, useRef, useMemo } from "react";
+import React, { useState, useEffect, useEffectEvent, useMemo } from "react";
 import { sanitizeHtml } from "@/lib/sanitize-html";
 import Link from "next/link";
 import BackButton from "@/components/navigation/BackButton";
@@ -85,10 +87,15 @@ export default function SynaxariumPage() {
   // Font size & audio & bookmarks
   const [fontSize, setFontSize] = useState<number>(18);
   const [bookmarkedIds, setBookmarkedIds] = useState<Record<string, boolean>>({});
-  const [playingId, setPlayingId] = useState<string | null>(null);
-  const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const audioUrlRef = useRef<string | null>(null);
+  // Read-aloud uses the shared player (chunked neural voice, offline cache, one sound at a time).
+  const tts = useTts();
+  const ttsActive = tts.key?.startsWith("synax:") ? tts.key.slice(6) : null;
+  const playingId = ttsActive && (tts.status === "playing" || tts.status === "paused") ? ttsActive : null;
+  const audioLoadingId = ttsActive && tts.status === "loading" ? ttsActive : null;
+  const ttsFailed = ttsActive !== null && tts.status === "error";
+  useEffect(() => {
+    if (ttsFailed) toast.error("تعذر تشغيل الصوت حالياً");
+  }, [ttsFailed]);
 
   // Selected story for expanded reading modal / detail view
   const [activeModalStory, setActiveModalStory] = useState<SynaxariumStory | null>(null);
@@ -127,65 +134,18 @@ export default function SynaxariumPage() {
     });
   };
 
-  const stopAudio = () => {
-    try {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current.removeAttribute("src");
-        audioRef.current.load();
-      }
-    } catch { }
-    if (audioUrlRef.current) {
-      URL.revokeObjectURL(audioUrlRef.current); // the narration blob is no longer referenced
-      audioUrlRef.current = null;
-    }
-    setPlayingId(null);
-    setAudioLoadingId(null);
-  };
+  const stopAudio = () => stopTts();
 
-  const playStoryNarration = async (id: string, text: string) => {
-    if (playingId === id) {
-      stopAudio();
+  const playStoryNarration = (id: string, text: string) => {
+    if (playingId === id || audioLoadingId === id) {
+      stopTts();
       return;
     }
-
-    stopAudio();
-    setAudioLoadingId(id);
-
-    try {
-      // Strip HTML delimiters for TTS to avoid incomplete multi-character sanitization
-      const cleanText = (text || "").replace(/[<>]/g, "").trim();
-      if (!cleanText) {
-        toast.error("لا يوجد نص متاح للقراءة الصوتية");
-        return;
-      }
-      const res = await fetch("/api/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: cleanText.substring(0, 3000) }),
-      });
-
-      if (!res.ok) throw new Error("تعذر توليد الصوت");
-
-      const blob = await res.blob();
-      if (blob.size === 0) throw new Error("تعذر توليد الصوت");
-      const url = URL.createObjectURL(blob);
-      audioUrlRef.current = url;
-
-      if (audioRef.current) {
-        audioRef.current.src = url;
-        audioRef.current.onended = () => stopAudio();
-        await audioRef.current.play().catch(() => {
-          stopAudio();
-        });
-        setPlayingId(id);
-      }
-    } catch {
-      toast.error("تعذر تشغيل الصوت حالياً");
-      stopAudio();
-    } finally {
-      setAudioLoadingId(null);
+    if (!text?.trim()) {
+      toast.error("لا يوجد نص متاح للقراءة الصوتية");
+      return;
     }
+    speak(text, { key: `synax:${id}` });
   };
 
   const fetchStories = async () => {
@@ -288,7 +248,6 @@ export default function SynaxariumPage() {
 
   return (
     <div className="min-h-screen pb-4 bg-stone-50/60 dark:bg-zinc-950 text-stone-900 dark:text-zinc-100" dir={isRtl ? "rtl" : "ltr"}>
-      <audio ref={audioRef} className="hidden" />
 
       {/* Sticky Hero Bar */}
       <div className="border-b border-amber-900/10 dark:border-amber-500/10 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-md sticky top-0 z-30 shadow-xs">
