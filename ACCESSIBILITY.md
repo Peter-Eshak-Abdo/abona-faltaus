@@ -18,9 +18,9 @@ how to tell us about a barrier.
 
 - **Skip link.** The first element on every page is "تخطَّ إلى المحتوى الرئيسي / Skip to main content".
   It is invisible until it receives keyboard focus and moves focus to the page's single `<main>`.
-- **Landmarks.** Each page has exactly one `<main id="main-content">` and a site `<footer>` with a
-  labelled `<nav>` (Home, Bible, Agpeya, Mass, Hymns, Privacy, Terms, Accessibility). Dialogs are
-  `role="dialog"` with `aria-modal="true"` and an accessible name.
+- **Landmarks.** Each page has exactly one `<main id="main-content">`. The menu button in every page header
+  opens a dialog with a labelled `<nav>`: all sections, the language and the info pages. There is no fixed
+  bar at the bottom. Dialogs are `role="dialog"` with `aria-modal="true"` and an accessible name.
 - **One `<h1>` per page.** Every route has a heading, generated from `lib/route-metadata.ts` when the
   page has no visible one. A guard test (`__tests__/lib/layout-guards.test.ts`) and the end-to-end sweep
   fail on a page without one.
@@ -60,7 +60,7 @@ theme's `--ring` colour, which has at least 3:1 contrast in every theme.
 | <kbd>Esc</kbd> | any dialog, the search, the reading toolbar | Close it and return focus to the control that opened it |
 | <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>K</kbd> | everywhere | Open or close the site search |
 | <kbd>→</kbd> <kbd>←</kbd>, <kbd>PageUp</kbd> / <kbd>PageDown</kbd>, <kbd>Space</kbd> | full-screen liturgy reading ("Flip mode") and presentations | Previous / next page or slide |
-| <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> | AI assistant message box | Send |
+| <kbd>Enter</kbd> (<kbd>Shift</kbd>+<kbd>Enter</kbd>: new line) | AI assistant message box | Send. On touch devices <kbd>Enter</kbd> adds a line; <kbd>Ctrl</kbd>/<kbd>⌘</kbd>+<kbd>Enter</kbd> always sends |
 
 While a dialog is open, <kbd>Tab</kbd> stays inside it (a focus trap, `lib/use-modal-a11y.ts`). The
 radix/shadcn dialogs and sheets behave the same way.
@@ -84,7 +84,8 @@ The reading toolbar adds a one-tap light/dark switch for a sunlit church or a mi
 
 - If the operating system asks for reduced motion (`prefers-reduced-motion: reduce`), CSS animations
   and transitions are cut to a single frame and smooth scrolling is turned off.
-- framer-motion runs with `<MotionConfig reducedMotion="user">`, so page transitions and dialogs keep
+- **Reduced motion** in Settings or on `/accessibility` does the same for one person, whatever the system says.
+- framer-motion follows both (`MotionConfig` in `app/providers.tsx`), so page transitions and dialogs keep
   their fade but drop movement and scaling.
 - Decorative loops, like the floating hint on the home page, use `motion-safe:` utilities, so they
   never start in that case.
@@ -101,7 +102,11 @@ The **Reading Comfort Toolbar** (the "Aa" button on the Mass, Tasbeha, Agpeya an
   dimming. The lock is requested again when you return to the tab and released when you leave the
   reader. Browsers without the API show the button as unavailable, with an explanation.
 
-Settings are saved on the device. A blocked or corrupt storage value falls back to the defaults.
+The same choices, plus **Reading comfort** (plain background, more room), **High contrast** and the Coptic text
+size, are in Settings, and the main ones on the public `/accessibility` page. They apply to the whole site before
+the first paint (`lib/preferences.ts`).
+
+Settings are saved on the device, and on the account when signed in. A blocked or corrupt storage value falls back to the defaults.
 The liturgy reader also keeps its own column, font and display options.
 
 ### Audio and text-to-speech

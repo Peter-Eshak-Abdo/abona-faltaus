@@ -91,6 +91,28 @@ with `lang="cop" dir="ltr"` so screen readers and line breaking treat it correct
 (CS Coptic, Avva Shenouda) is converted with `ensureUnicodeCoptic` (`lib/coptic-legacy.ts`), and the stored hymn
 texts are already converted; don't add text that depends on those fonts.
 
+## Building a page
+
+Every route is made of the same parts (`components/shell`):
+
+| Part | Use |
+| --- | --- |
+| `PageHeader` | Sticky header: back, the page's `<h1>`, `actions`, the site menu; `children` is a second row (tabs, filters) |
+| `PageShell` | Page width (`sm`, `md`, `lg`, `xl`) and spacing |
+| `SurfaceCard`, `SectionHeading` | One card look: `rounded-2xl`, `border`, `shadow-sm` |
+| `Button`, `Input`, `Badge`, `Switch` (`components/ui`) | Controls; `variant="outline"` is the secondary button |
+| `PillTabs` | A choice among a few options |
+| `Modal` | A dialog; a bottom sheet on phones |
+| `EmptyState`, `ErrorState` | Nothing here / it failed, with Retry |
+
+**Loading.** Each route has a `loading.tsx` with `<PageSkeleton variant="…">`; parts of a page use
+`<SectionSkeleton>`. `<CopticLoader />` is for waits with no known shape: one of six drawings at random, still when
+motion is reduced. The server always renders the still cross, so the random choice cannot break hydration.
+
+**Fixed colours** (`amber-500`, `zinc-800`…) are refused by `__tests__/lib/design-system.test.ts`. The exceptions are
+listed there: colours people choose as content (slide, form and box themes, quiz answers), QR sheets, the projector
+page and the candle scene.
+
 ## Rules
 
 - Logical properties only (`ms-`, `pe-`, `text-start`), so RTL and LTR both work.
