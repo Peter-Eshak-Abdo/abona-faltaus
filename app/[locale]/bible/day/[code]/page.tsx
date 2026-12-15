@@ -1,5 +1,6 @@
 // app/bible/day/[code]/page.tsx
 "use client";
+import CopticLoader from "@/components/loading/CopticLoader";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -115,8 +116,8 @@ export default function PresentationPage() {
           onClick={() => interactive ? setSelectedWord({ vId: verse.id, wIdx }) : undefined}
           className={`
             inline-block mx-0.25 transition-all leading-normal
-            ${interactive ? "cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-800 rounded px-1" : ""}
-            ${isSelected ? "bg-blue-200 dark:bg-blue-900 ring-2 ring-blue-500 rounded px-1" : ""}
+            ${interactive ? "cursor-pointer hover:bg-muted rounded px-1" : ""}
+            ${isSelected ? "bg-primary/10 ring-2 ring-ring rounded px-1" : ""}
           `}
           style={{
             color: conf.c || "inherit",
@@ -131,20 +132,20 @@ export default function PresentationPage() {
   };
 
   if (loading) {
-    return <div className="h-screen flex items-center justify-center bg-black text-white font-arabic">{tx("loading")}</div>;
+    return <div className="flex h-dvh items-center justify-center bg-background"><CopticLoader /></div>;
   }
 
   if (isEditMode) {
     return (
-      <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 p-4 font-arabic pb-32 text-zinc-900 dark:text-zinc-100">
+      <div className="min-h-screen bg-muted p-4 font-arabic pb-32 text-foreground">
         <div className="flex justify-between items-center mb-4">
           <div>
             <h1 className="text-2xl font-bold">{title}</h1>
-            <p className="text-sm text-zinc-500">{tx("editOrderAndStyle")}</p>
+            <p className="text-sm text-muted-foreground">{tx("editOrderAndStyle")}</p>
           </div>
           <button
             onClick={() => { setIsEditMode(false); setSelectedWord(null); }}
-            className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl font-bold flex items-center gap-2 shadow-lg transition"
+            className="bg-success hover:bg-success/90 text-success-foreground px-4 py-2 rounded-xl font-bold flex items-center gap-2 shadow-sm transition"
           >
             <FaCheck aria-hidden /> {tx("saveShow")}
           </button>
@@ -152,13 +153,13 @@ export default function PresentationPage() {
 
         <div className="space-y-4">
           {verses.map((verse, index) => (
-            <div key={verse.id} className="bg-white dark:bg-zinc-900 p-4 rounded-2xl shadow-sm border border-zinc-200 dark:border-zinc-800 relative">
-              <div className="flex justify-between items-start border-b border-zinc-100 dark:border-zinc-800 pb-2">
-                <span className="text-lg font-bold text-blue-600">{verse.ref}</span>
+            <div key={verse.id} className="bg-card p-4 rounded-2xl shadow-sm border border-border relative">
+              <div className="flex justify-between items-start border-b border-border pb-2">
+                <span className="text-lg font-bold text-primary-readable">{verse.ref}</span>
                 <div className="flex gap-2">
-                  <button onClick={() => moveVerse(index, -1)} disabled={index === 0} className="p-2 bg-zinc-100 dark:bg-zinc-800 rounded-lg disabled:opacity-30 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition"><FaArrowUp /></button>
-                  <button onClick={() => moveVerse(index, 1)} disabled={index === verses.length - 1} className="p-2 bg-zinc-100 dark:bg-zinc-800 rounded-lg disabled:opacity-30 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition"><FaArrowDown /></button>
-                  <button onClick={() => deleteVerse(index)} className="p-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition"><FaTrash /></button>
+                  <button onClick={() => moveVerse(index, -1)} disabled={index === 0} className="p-2 bg-muted rounded-lg disabled:opacity-30 hover:bg-muted transition"><FaArrowUp /></button>
+                  <button onClick={() => moveVerse(index, 1)} disabled={index === verses.length - 1} className="p-2 bg-muted rounded-lg disabled:opacity-30 hover:bg-muted transition"><FaArrowDown /></button>
+                  <button onClick={() => deleteVerse(index)} className="p-2 bg-danger/10 text-danger rounded-lg hover:bg-danger/15 transition"><FaTrash /></button>
                 </div>
               </div>
               <div className="text-2xl md:text-3xl leading-loose select-none font-bold">
@@ -167,49 +168,47 @@ export default function PresentationPage() {
             </div>
           ))}
           {verses.length === 0 && (
-            <div className="text-center p-8 text-zinc-500">{tx("noVersesAdded")}</div>
+            <div className="text-center p-8 text-muted-foreground">{tx("noVersesAdded")}</div>
           )}
         </div>
 
         {selectedWord && (
-          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-white dark:bg-zinc-800 shadow-2xl p-2 rounded-2xl border border-zinc-300 dark:border-zinc-600 flex flex-col md:flex-row items-center gap-2 z-50 animate-fade-in">
-            <div className="flex items-center gap-4 border-b md:border-b-0 md:border-l border-zinc-200 dark:border-zinc-700 pb-2 md:pb-0 md:pl-2">
-              <span className="text-sm text-zinc-500 font-bold">{tx("size")}</span>
-              <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "s", 0.2)} className="p-4 bg-zinc-100 dark:bg-zinc-700 rounded-xl hover:bg-zinc-200 transition">
+          <div className="fixed bottom-4 left-1/2 -translate-x-1/2 bg-card shadow-2xl p-2 rounded-2xl border border-border flex flex-col md:flex-row items-center gap-2 z-50 animate-fade-in">
+            <div className="flex items-center gap-4 border-b md:border-b-0 md:border-l border-border pb-2 md:pb-0 md:pl-2">
+              <span className="text-sm text-muted-foreground font-bold">{tx("size")}</span>
+              <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "s", 0.2)} className="grid size-11 place-items-center bg-muted rounded-xl hover:bg-secondary transition-colors">
                 <FaPlus size={14} />
               </button>
-              <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "s", -0.2)} className="p-4 bg-zinc-100 dark:bg-zinc-700 rounded-xl hover:bg-zinc-200 transition">
+              <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "s", -0.2)} className="grid size-11 place-items-center bg-muted rounded-xl hover:bg-secondary transition-colors">
                 <FaMinus size={14} />
               </button>
-            {/* </div> */}
 
-            {/* <div className="flex items-center gap-2 border-b md:border-b-0 md:border-l border-zinc-200 dark:border-zinc-700 pb-2 md:pb-0 md:pl-2"> */}
-              <span className="text-sm text-zinc-500 font-bold">{tx("bold")}</span>
-              <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "b")} className="p-4 bg-zinc-100 dark:bg-zinc-700 rounded-xl hover:bg-zinc-200 transition">
+              <span className="text-sm text-muted-foreground font-bold">{tx("bold")}</span>
+              <button onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "b")} className="grid size-11 place-items-center bg-muted rounded-xl hover:bg-secondary transition-colors">
                 <FaBold size={14} />
               </button>
             </div>
 
             <div className="flex items-center gap-1 overflow-x-auto max-w-[90vw] md:max-w-none scrollbar-hide py-2 px-2">
-              <span className="text-sm text-zinc-500 font-bold shrink-0">{tx("colour")}</span>
+              <span className="text-sm text-muted-foreground font-bold shrink-0">{tx("colour")}</span>
               {presetColors.map((c) => (
                 <button
                   key={c}
                   onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "c", c)}
-                  className="w-12 h-12 rounded-full border-2 border-zinc-300 shadow-sm transition hover:scale-110 shrink-0"
+                  className="size-11 rounded-full border-2 border-border shadow-sm transition hover:scale-110 shrink-0"
                   style={{ backgroundColor: c }}
                 />
               ))}
-              <div className="relative w-12 h-12 rounded-full border-2 border-zinc-300 overflow-hidden shadow-sm hover:scale-110 transition cursor-pointer shrink-0">
+              <div className="relative size-11 rounded-full border-2 border-border overflow-hidden shadow-sm hover:scale-110 transition cursor-pointer shrink-0">
                 <input
                   type="color"
                   onChange={(e) => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "c", e.target.value)}
-                  className="absolute -top-4 -left-4 w-12 h-12 cursor-pointer"
+                  className="absolute -inset-2 size-16 cursor-pointer"
                 />
               </div>
               <button
                 onClick={() => toggleWordFormat(selectedWord.vId, selectedWord.wIdx, "c", undefined)}
-                className="w-12 h-12 rounded-full border-2 border-zinc-300 shadow-sm bg-transparent flex items-center justify-center text-xs hover:bg-red-50 transition text-red-500 shrink-0"
+                className="size-11 rounded-full border-2 border-border shadow-sm bg-transparent flex items-center justify-center text-xs hover:bg-danger/15 transition text-danger shrink-0"
                 title={tx("removeColour")}
               >
                 <FaTimes />
@@ -222,6 +221,7 @@ export default function PresentationPage() {
     );
   }
 
+  // A projector screen: plain black or white on purpose, whatever the site theme is.
   const bgClass = inverted ? "bg-white text-black" : "bg-black text-white";
 
   return (
@@ -229,14 +229,14 @@ export default function PresentationPage() {
       <div className="absolute top-4 right-4 z-50 flex gap-4">
         <button
           onClick={() => setIsEditMode(true)}
-          className="bg-zinc-500/20 hover:bg-zinc-500/40 backdrop-blur p-4 rounded-full transition shadow-lg"
+          className="bg-secondary hover:bg-muted grid size-11 place-items-center rounded-full text-secondary-foreground transition-colors shadow-sm"
           title={tx("edit")}
         >
           <FaEdit size={18} />
         </button>
         <button
           onClick={() => setInverted(!inverted)}
-          className="bg-zinc-500/20 hover:bg-zinc-500/40 backdrop-blur p-4 rounded-full transition shadow-lg"
+          className="bg-secondary hover:bg-muted grid size-11 place-items-center rounded-full text-secondary-foreground transition-colors shadow-sm"
           title={tx("invertColours")}
         >
           {inverted ? <FaMoon size={18} /> : <FaSun size={18} />}
@@ -251,13 +251,13 @@ export default function PresentationPage() {
         <>
           <button
             onClick={() => scrollContainer("prev")}
-            className="absolute left-4 top-1/2 -translate-y-1/2 z-40 bg-zinc-500/10 hover:bg-zinc-500/30 p-4 rounded-full transition opacity-50 hover:opacity-100"
+            className="absolute left-4 top-1/2 -translate-y-1/2 z-40 bg-secondary hover:bg-muted grid size-12 place-items-center rounded-full text-secondary-foreground transition-opacity opacity-60 hover:opacity-100 focus-visible:opacity-100"
           >
             <FaChevronLeft size={24} />
           </button>
           <button
             onClick={() => scrollContainer("next")}
-            className="absolute right-4 top-1/2 -translate-y-1/2 z-40 bg-zinc-500/10 hover:bg-zinc-500/30 p-4 rounded-full transition opacity-50 hover:opacity-100"
+            className="absolute right-4 top-1/2 -translate-y-1/2 z-40 bg-secondary hover:bg-muted grid size-12 place-items-center rounded-full text-secondary-foreground transition-opacity opacity-60 hover:opacity-100 focus-visible:opacity-100"
           >
             <FaChevronRight size={24} />
           </button>
@@ -265,7 +265,7 @@ export default function PresentationPage() {
       )}
 
       {showHelp && verses.length > 1 && (
-        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 bg-black/70 text-white px-6 py-2 rounded-full backdrop-blur text-sm animate-pulse pointer-events-none">
+        <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-50 bg-card text-foreground px-6 py-2 rounded-full backdrop-blur text-sm pointer-events-none">
           {tx("swipeLeftOrRightToMove")}
         </div>
       )}
@@ -276,10 +276,9 @@ export default function PresentationPage() {
         style={{ scrollBehavior: "smooth" }}
       >
         {verses.length === 0 ? (
-          <div className="w-full shrink-0 flex flex-col items-center justify-center p-8 mx-auto text-2xl text-zinc-500">
+          <div className="w-full shrink-0 flex flex-col items-center justify-center p-8 mx-auto text-2xl text-muted-foreground">
             <p>{tx("noVersesHaveBeenAddedTo")}</p>
-            {/* <button onClick={() => setIsEditMode(true)} className="mt-4 text-blue-500 text-lg underline">{tx("tapHereToEdit")}</button> */}
-            <Link href="/bible" className="mt-4 text-blue-500 text-lg underline">{tx("goToTheBibleAndAdd")}</Link>
+            <Link href="/bible" className="mt-4 text-primary-readable text-lg underline">{tx("goToTheBibleAndAdd")}</Link>
           </div>
         ) : (
           verses.map((verse) => (
@@ -288,7 +287,7 @@ export default function PresentationPage() {
                 <h1 className="text-4xl md:text-7xl lg:text-[6rem] leading-normal md:leading-[1.5] font-bold">
                   {renderFormattedText(verse, false)}
                 </h1>
-                <p className={`mt-2 text-2xl md:text-4xl font-bold opacity-80 ${inverted ? "text-amber-700" : "text-yellow-400"}`}>
+                <p className={`mt-2 text-2xl md:text-4xl font-bold opacity-80 ${inverted ? "text-stone-700" : "text-amber-200"}`}>
                   {verse.ref}
                 </p>
               </div>

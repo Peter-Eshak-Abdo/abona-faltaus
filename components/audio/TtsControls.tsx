@@ -11,7 +11,7 @@ const IS_IOS = () =>
   (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 
 /**
- * Read-aloud controls for one text: Play/Pause, Stop, speed (0.75 / 0.9 / 1 / 1.15) and progress,
+ * Read-aloud controls for one text: Play/Pause, Stop, speed (0.75 to 1.25) and progress,
  * with a live status line for screen readers. Several instances can share the page: only the one
  * whose `id` is loaded shows itself as active.
  */
