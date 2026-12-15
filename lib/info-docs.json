@@ -1,0 +1,208 @@
+{
+  "ar": {
+    "accessibility": {
+      "title": "إمكانية الوصول",
+      "intro": "الموقع للكل: الطفل اللي بيتعلم أول لحن، والخادم اللي بيحضر من الموبايل، والكبير اللي بيقرأ الأجبية بنظارة أو بقارئ شاشة.",
+      "updated": "2026-12-15",
+      "toc": {
+        "commitment": "التزامنا",
+        "settings": "اضبط الموقع على راحتك",
+        "keyboard": "الكتابة والتنقل من لوحة المفاتيح",
+        "readers": "قارئات الشاشة",
+        "languages": "العربية والقبطية والإنجليزية معاً",
+        "limits": "حدود نعرفها",
+        "report": "بلّغنا عن عائق"
+      },
+      "commitment": [
+        "هدفنا إن كل صفحة توافق إرشادات WCAG 2.1 في المستوى AA، بالعربي والإنجليزي وواجهة القبطي، وفي كل ألوان المناسبات الكنسية بالوضع الفاتح والداكن.",
+        "بنفحص الصفحات الأساسية آلياً قبل كل إصدار، وأي عائق يمنع قراءة الكتاب المقدس أو الأجبية أو القداس له الأولوية على أي ميزة جديدة."
+      ],
+      "settings": "التغيير بيظهر فوراً على الموقع كله ويتحفظ على جهازك. باقي الاختيارات في الإعدادات.",
+      "keys": [
+        [
+          "Tab / Shift + Tab",
+          "التنقل بين عناصر الصفحة. أول Tab يوصلك لرابط «تخطَّ إلى المحتوى»."
+        ],
+        [
+          "Enter / Space",
+          "تشغيل الزر أو الرابط أو المفتاح المحدد."
+        ],
+        [
+          "Esc",
+          "إغلاق النافذة أو البحث، والرجوع للزر اللي فتحها."
+        ],
+        [
+          "Ctrl + K",
+          "فتح البحث في الموقع أو إغلاقه (⌘ + K على ماك)."
+        ],
+        [
+          "← →",
+          "الصفحة أو الشريحة التالية والسابقة في القداس بملء الشاشة والعروض."
+        ],
+        [
+          "Enter",
+          "إرسال الرسالة للمساعد الذكي. Shift + Enter لسطر جديد."
+        ]
+      ],
+      "readers": [
+        "كل صفحة لها عنوان رئيسي واحد ومناطق واضحة، ورابط لتخطي القوائم.",
+        "الأزرار اللي فيها أيقونة فقط لها اسم منطوق، والصور الزخرفية لا تُقرأ.",
+        "نتيجة السؤال ورد المساعد وانقطاع الاتصال تُعلن بالصوت من غير ما تسيب مكانك.",
+        "النوافذ تحتفظ بالتركيز داخلها وترجعه لمكانه عند الإغلاق."
+      ],
+      "languages": [
+        "اتجاه الصفحة يتغير مع اللغة: من اليمين للعربي، ومن اليسار للإنجليزي.",
+        "كل نص قبطي أو إنجليزي داخل صفحة عربية معلّم بلغته واتجاهه، فلا تتلخبط علامات الترقيم ولا يقرأه القارئ على إنه عربي.",
+        "القبطي يظهر بخط واضح محفوظ داخل الموقع، ومعه نطقه بحروف عربية في القداس والتسبحة."
+      ],
+      "limits": [
+        "لا يوجد صوت قبطي في قارئات الشاشة. استخدم عمود النطق بالحروف العربية.",
+        "بعض نوت الألحان صور ممسوحة، والعلامات الموسيقية نفسها غير مقروءة آلياً.",
+        "المسابقات لها وقت محدد، ولا يوجد حالياً زر لإيقاف المؤقت.",
+        "فيديوهات يوتيوب ونافذة إذن الإشعارات تتبع مواقعها."
+      ],
+      "report": [
+        "لو حاجة صعبة أو مستحيلة الاستخدام، قول لنا اسم الصفحة وجهازك والمتصفح وأي أداة مساعدة بتستخدمها. هدفنا نرد خلال خمسة أيام عمل."
+      ]
+    },
+    "about": {
+      "title": "عن الموقع",
+      "intro": "كنيستك في جيبك: صلِّ واقرأ وتعلّم واخدم من مكان واحد، حتى بدون إنترنت.",
+      "toc": {
+        "mission": "الرؤية والرسالة",
+        "tribute": "أبونا فلتاؤس السرياني",
+        "features": "ماذا تجد هنا",
+        "offline": "يعمل بدون إنترنت",
+        "open": "كتاب مقدس مفتوح للمطورين",
+        "craft": "كيف بُني الموقع",
+        "church": "الكنيسة والفريق",
+        "more": "معلومات أخرى"
+      },
+      "mission": [
+        "رؤيتنا إن كل قبطي، في مصر أو في المهجر، يقدر يصلي بصلوات كنيسته ويفهمها بلغته.",
+        "رسالتنا نجمع تراث الكنيسة القبطية الأرثوذكسية في مكان واحد مجاني وسهل: النص والصوت والشرح، بالعربي والقبطي، وأدوات تساعد الخادم في تحضيره وفصله."
+      ],
+      "tribute": [
+        "الموقع على اسم القمص فلتاؤس السرياني، أحد شيوخ الرهبان في دير السيدة العذراء مريم (السريان) بوادي النطرون. تنيح سنة 2010، وعُرف بين محبيه بلقب «نسر البرية».",
+        "نطلب صلواته عنا، وأن يكون هذا العمل لمجد الله وخدمة كنيسته."
+      ],
+      "offline": [
+        "ثبّت الموقع كتطبيق من المتصفح على أندرويد وآيفون والكمبيوتر، من غير متجر. كل ما تفتحه يتحفظ على جهازك، وتقدر تحفظ الكتاب المقدس كله والأجبية وقداس اليوم وتسبحته من الإعدادات."
+      ],
+      "open": [
+        "نص الكتاب المقدس العربي (76 سفراً و35,797 آية) منظم في قاعدة بيانات Supabase مفتوحة للقراءة، بالتشكيل وبدونه، وتقدر تستخدمه في تطبيقك الخدمي. الشرح والأمثلة في المستودع."
+      ],
+      "craft": [
+        "مبني بتقنيات Next.js وReact وTypeScript وSupabase، ومستضاف على Vercel. ألوانه تتغير مع المناسبات الكنسية حسب التقويم القبطي: 21 لوناً للأعياد والأصوام وأسبوع الآلام.",
+        "الكود مفتوح المصدر برخصة MIT، والمساهمة مفتوحة."
+      ],
+      "church": [
+        "تطبيق تفاحة خدمة من كنيسة السيدة العذراء مريم القبطية الأرثوذكسية بالإسماعيلية، مصر.",
+        "تطوير: Peter Eshak Abdo"
+      ]
+    }
+  },
+  "en": {
+    "accessibility": {
+      "title": "Accessibility",
+      "intro": "This site is for everyone: a child learning a first hymn, a servant preparing on a phone, and an elder reading the Agpeya with glasses or a screen reader.",
+      "updated": "2026-12-15",
+      "toc": {
+        "commitment": "Our commitment",
+        "settings": "Make the site comfortable",
+        "keyboard": "Using the keyboard",
+        "readers": "Screen readers",
+        "languages": "Arabic, Coptic and English together",
+        "limits": "Limits we know about",
+        "report": "Tell us about a barrier"
+      },
+      "commitment": [
+        "Our goal is that every page meets WCAG 2.1 at level AA, in Arabic, English and the Coptic interface, and in every seasonal colour theme, light and dark.",
+        "The main pages are checked automatically before each release. A barrier that blocks reading the Bible, the Agpeya or the Liturgy comes before any new feature."
+      ],
+      "settings": "A change applies to the whole site at once and is saved on your device. The other choices are in Settings.",
+      "keys": [
+        [
+          "Tab / Shift + Tab",
+          "Move between the controls of the page. The first Tab reaches “Skip to main content”."
+        ],
+        [
+          "Enter / Space",
+          "Use the focused button, link or switch."
+        ],
+        [
+          "Esc",
+          "Close the dialog or the search and go back to the button that opened it."
+        ],
+        [
+          "Ctrl + K",
+          "Open or close the site search (⌘ + K on a Mac)."
+        ],
+        [
+          "← →",
+          "Next or previous page or slide, in the full-screen Liturgy and in presentations."
+        ],
+        [
+          "Enter",
+          "Send your message to the AI assistant. Shift + Enter starts a new line."
+        ]
+      ],
+      "readers": [
+        "Every page has one main heading, clear regions and a link that skips the menus.",
+        "Buttons that show only an icon have a spoken name. Decorative pictures are not read.",
+        "Quiz results, the assistant's replies and a lost connection are announced without moving you from your place.",
+        "Dialogs keep the focus inside, and return it where it was when they close."
+      ],
+      "languages": [
+        "The direction of the page follows the language: right to left for Arabic, left to right for English.",
+        "Coptic or English text inside an Arabic page is marked with its own language and direction, so punctuation stays in place and it is not read as Arabic.",
+        "Coptic uses a clear font that ships with the site, with its pronunciation in Arabic letters beside it in the Liturgy and the Tasbeha."
+      ],
+      "limits": [
+        "No screen reader has a Coptic voice. Use the column with the pronunciation in Arabic letters.",
+        "Some hymn sheets are scanned pictures, and their musical notation cannot be read aloud.",
+        "Quizzes are timed, and there is no switch to stop the timer yet.",
+        "YouTube videos and the notification permission window follow their own providers."
+      ],
+      "report": [
+        "If something is hard or impossible to use, tell us the page, your device and browser, and any assistive tool you use. We aim to reply within five working days."
+      ]
+    },
+    "about": {
+      "title": "About the site",
+      "intro": "Your church in your pocket: pray, read, learn and serve from one place, even without a connection.",
+      "toc": {
+        "mission": "Vision and mission",
+        "tribute": "Abouna Faltaous El-Soryany",
+        "features": "What you will find",
+        "offline": "It works offline",
+        "open": "An open Bible for developers",
+        "craft": "How it is built",
+        "church": "The church and the team",
+        "more": "More information"
+      },
+      "mission": [
+        "Our vision is that every Copt, in Egypt or abroad, can pray the prayers of their Church and understand them in their own language.",
+        "Our mission is to bring the heritage of the Coptic Orthodox Church together in one free and simple place: text, sound and explanation, in Arabic and Coptic, with tools that help servants prepare and teach."
+      ],
+      "tribute": [
+        "The site carries the name of Hegumen Faltaous El-Soryany, one of the elder monks of the Monastery of St. Mary (El-Sourian) in Wadi El-Natrun. He departed in 2010 and was known to those who love him as “the Eagle of the Wilderness”.",
+        "We ask his prayers for us, and that this work may be for the glory of God and the service of His Church."
+      ],
+      "offline": [
+        "Install the site as an app from the browser on Android, iPhone or a computer, with no store. Whatever you open is kept on your device, and Settings can save the whole Bible, the Agpeya and the Liturgy and Tasbeha of the day."
+      ],
+      "open": [
+        "The Arabic Bible text (76 books and 35,797 verses) is organised in a Supabase database that is open for reading, with and without vowel marks, and you can use it in your own ministry app. The guide and examples are in the repository."
+      ],
+      "craft": [
+        "Built with Next.js, React, TypeScript and Supabase, and hosted on Vercel. Its colours change with the Church year according to the Coptic calendar: 21 themes for the feasts, the fasts and Holy Week.",
+        "The code is open source under the MIT licence, and contributions are welcome."
+      ],
+      "church": [
+        "The Tofa7a app is a service of the Coptic Orthodox Church of St. Mary in Ismailia, Egypt.",
+        "Development: Peter Eshak Abdo"
+      ]
+    }
+  }
+}
