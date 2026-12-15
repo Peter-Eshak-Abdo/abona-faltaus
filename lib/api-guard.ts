@@ -1,7 +1,7 @@
 // lib/api-guard.ts — small, dependency-free guards shared by API route handlers.
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { checkRateLimit, getClientIp, rateLimitResponse } from "@/lib/rate-limit";
+import { checkRateLimit, getClientIp, peekRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 /**
  * Per-IP rate limit for a named bucket. Returns a 429 `NextResponse` to return
@@ -47,6 +47,11 @@ export function guardAiRequest(
     );
   }
   return null;
+}
+
+/** What is left of the daily allowance that `guardAiRequest` counts (best effort: each instance has its own count). */
+export function aiQuota(request: Request, bucket: string, perDay: number): { limit: number; remaining: number } {
+  return { limit: perDay, remaining: peekRateLimit(`${bucket}:day:${getClientIp(request)}`, perDay) };
 }
 
 /** CSRF + per-IP rate limit + declared body cap: the standard preamble for any mutating route. */

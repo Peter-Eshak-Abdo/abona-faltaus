@@ -79,7 +79,7 @@ export async function POST(req: Request) {
     ${htmlContent || ""}
   </div>
   <div class="footer">
-    تم إنشاء هذا الدرس بواسطة موقع أبونا فلتاؤس تفاحة
+    تم إنشاء هذا الدرس بواسطة موقع أبونا فلتاؤس السرياني
     | ${new Date().toLocaleDateString("ar-EG")}
   </div>
 </body>

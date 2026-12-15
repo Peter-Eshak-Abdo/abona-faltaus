@@ -61,6 +61,54 @@ export async function copyWithToast(text: string, done: string): Promise<boolean
   return ok;
 }
 
+/** Starts a download. The link must be in the document for Firefox. */
+export function downloadUrl(url: string, fileName: string): void {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+/** The picture behind a `data:` URL as a file, or null for any other URL. */
+export function dataUrlFile(url: string, name: string): File | null {
+  const match = /^data:([\w.+-]+\/[\w.+-]+);base64,(.+)$/.exec(url);
+  if (!match) return null;
+  const bytes = Uint8Array.from(atob(match[2]), (c) => c.charCodeAt(0));
+  return new File([bytes], `${name}.${match[1].split("/")[1].replace("jpeg", "jpg")}`, { type: match[1] });
+}
+
+/** Keeps a picture that lives at a temporary address; the address itself when it cannot be read. */
+export async function imageToDataUrl(url: string): Promise<string> {
+  if (url.startsWith("data:")) return url;
+  try {
+    const blob = await (await fetch(url)).blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return url;
+  }
+}
+
+/** Shares the picture itself where the device can, else the text. */
+export async function shareFileOrText(file: File | null, data: { title: string; text: string; url?: string }): Promise<ShareOutcome> {
+  const payload = file && { title: data.title, text: data.text, files: [file] };
+  if (payload && navigator.canShare?.(payload)) {
+    try {
+      await navigator.share(payload);
+      return "shared";
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return "cancelled";
+    }
+  }
+  return shareOrCopy(data);
+}
+
 /** Shares a picture where the device can; otherwise downloads it. */
 export async function shareOrDownloadImage(canvas: HTMLCanvasElement, fileName: string, data: { title: string; text: string }): Promise<void> {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
@@ -75,9 +123,6 @@ export async function shareOrDownloadImage(canvas: HTMLCanvasElement, fileName: 
     }
   }
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
+  downloadUrl(url, fileName);
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
