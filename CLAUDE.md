@@ -36,6 +36,7 @@ Next-stage stories (US-26…US-50, EC-22; Chromium + the Safari engine, AI answe
 ```bash
 NODE_OPTIONS="--import ./scripts/e2e-mock-ai.mjs" GOOGLE_GENERATIVE_AI_API_KEY=test AZURE_SPEECH_KEY=test AZURE_SPEECH_REGION=test npx next start -p 3100
 E2E_ENGINE=desktop|mobile|webkit node scripts/e2e-next-stage.mjs   # webkit: npx playwright-core install webkit
+node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow, covered text, axe in 3 seasons, main flows
 ```
 
 ## Layout

@@ -31,7 +31,7 @@ const executablePath = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
 
 const ALL_ROUTES = [
   "/", "/en", "/cop",
-  "/3zat", "/about", "/admin", "/agpeya", "/al7an", "/articles",
+  "/3zat", "/about", "/accessibility", "/admin", "/agpeya", "/al7an", "/articles",
   "/auth/forgot-password", "/auth/login", "/auth/profile", "/auth/reset-password",
   "/auth/signin", "/auth/signup", "/bible", "/bible/day", "/bible/favorites",
   "/calendar", "/chat", "/class-coordinator", "/exam", "/exam/exam-settings",
