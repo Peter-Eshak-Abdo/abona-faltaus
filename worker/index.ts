@@ -156,9 +156,79 @@ ctx.addEventListener("notificationclick", (event) => {
   );
 });
 
-// 4. تفعيل فوري للـ Service Worker عند تثبيت تحديث جديد
-ctx.addEventListener("install", () => {
+// 4. Install: activate at once, and keep the core pages ready for offline use. Without this, a page
+// worked offline only if it had been opened online before (a Bible opened first offline was blank).
+// Same cache as the navigation NetworkFirst rule in next.config.js, keyed by URL like a navigation.
+// Failures are ignored: install must never fail because one page could not be fetched.
+const CORE_PAGES = [
+  "/",
+  "/prayers",
+  "/agpeya",
+  "/bible",
+  "/liturgies",
+  "/tasbeha",
+  "/readings",
+  "/synaxarium",
+  "/al7an",
+  "/calendar",
+  "/exam/individual-questions",
+];
+const PAGES_CACHE = "pages-cache";
+
+async function precacheCorePages(): Promise<void> {
+  const cache = await caches.open(PAGES_CACHE);
+  await Promise.all(
+    CORE_PAGES.map(async (path) => {
+      try {
+        // The request carries the visitor's language and NEXT_LOCALE cookie, so the server answers with (or
+        // redirects to) the page in their locale: store it under that final URL (/x or /en/x), with the
+        // `redirected` flag cleared — a redirected response can't answer a navigation.
+        const res = await fetch(path, { credentials: "same-origin" });
+        if (!res.ok || !res.headers.get("content-type")?.includes("text/html")) return;
+        const key = res.url || path;
+        if (await cache.match(key)) return; // a fresher copy from a real visit wins
+        const clean = res.redirected
+          ? new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers })
+          : res;
+        await cache.put(key, clean);
+      } catch {
+        // offline during install, or the page failed: it is cached on the next visit instead
+      }
+    }),
+  );
+}
+
+// The Bible reader loads a small index and then one file per book. Keep the index and the books most
+// opened first (Genesis, Psalms, Matthew, John) so /bible opened for the first time offline still
+// reads; other books are cached as they are opened. Same caches and URLs as the runtime rules.
+const BIBLE_INDEX = "/bible-json/chunks/ar/index.json";
+const BIBLE_FIRST_BOOKS = ["gn", "ps", "mt", "jn"];
+
+async function precacheBibleStart(): Promise<void> {
+  try {
+    const res = await fetch(BIBLE_INDEX);
+    if (!res.ok) return;
+    const index = (await res.clone().json()) as { books: { abbrev: string; file: number; v: string }[] };
+    await (await caches.open("static-json-cache")).put(BIBLE_INDEX, res);
+    const chunks = await caches.open("bible-chunks");
+    await Promise.all(
+      index.books
+        .filter((b) => BIBLE_FIRST_BOOKS.includes(b.abbrev))
+        .map(async (b) => {
+          const url = `/bible-json/chunks/ar/${b.file}.json?v=${b.v}`;
+          if (await chunks.match(url)) return;
+          const chunk = await fetch(url);
+          if (chunk.ok) await chunks.put(url, chunk);
+        }),
+    );
+  } catch {
+    // offline during install: the reader caches what it opens
+  }
+}
+
+ctx.addEventListener("install", (event) => {
   ctx.skipWaiting();
+  event.waitUntil(Promise.all([precacheCorePages(), precacheBibleStart()]));
 });
 
 // 5. استلام التحكم بجميع الصفحات فوراً

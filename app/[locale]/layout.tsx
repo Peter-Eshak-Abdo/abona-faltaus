@@ -4,6 +4,8 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import Script from "next/script";
+import { liturgicalBootScript } from "@/lib/liturgical-theme-boot";
+import { LiturgicalThemeProvider } from "@/components/liturgical/LiturgicalThemeProvider";
 import LoadingProvider from "../loading-provider";
 import { LoadingProvider as GlobalLoadingProvider } from "../loading-context";
 import ClientLayoutAnimation from "@/components/ClientLayoutAnimation";
@@ -220,6 +222,8 @@ export default async function LocaleLayout({ children, params }: Props) {
       suppressHydrationWarning
     >
       <head>
+        {/* Applies today's Coptic liturgical theme before first paint (generated, no user input). */}
+        <script id="liturgical-theme-boot" dangerouslySetInnerHTML={{ __html: liturgicalBootScript() }} />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta
@@ -296,9 +300,11 @@ export default async function LocaleLayout({ children, params }: Props) {
             <LoadingProvider>
               <PwaManager />
               <Providers>
-                <LocaleSync />
-                {/* <UnifiedGlobalHeader /> */}
-                <ClientLayoutAnimation>{children}</ClientLayoutAnimation>
+                <LiturgicalThemeProvider>
+                  <LocaleSync />
+                  {/* <UnifiedGlobalHeader /> */}
+                  <ClientLayoutAnimation>{children}</ClientLayoutAnimation>
+                </LiturgicalThemeProvider>
               </Providers>
             </LoadingProvider>
           </GlobalLoadingProvider>

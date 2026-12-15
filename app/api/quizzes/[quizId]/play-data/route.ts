@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { UUID_RE } from "@/lib/api-guard";
+import { UUID_RE, guardRateLimit } from "@/lib/api-guard";
 
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ quizId: string }> }
 ) {
+  const limited = guardRateLimit(request, "quiz-play-data", 60);
+  if (limited) return limited;
   const { quizId } = await params;
   if (!UUID_RE.test(quizId)) {
     return NextResponse.json({ error: "المسابقة غير موجودة" }, { status: 404 });

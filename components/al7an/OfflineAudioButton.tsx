@@ -4,13 +4,13 @@ import { Download, Check, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { errorMessage } from "@/lib/error-message";
+import { deleteAudio, downloadAudio, findCachedAudioUrl } from "@/lib/audio-cache";
 
 interface OfflineAudioButtonProps {
   src: string;
   title: string;
 }
 
-const CACHE_NAME = "archive-audio-cache";
 
 export default function OfflineAudioButton({ src, title }: OfflineAudioButtonProps) {
   const t = useTranslations('Al7an.offline');
@@ -28,8 +28,7 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
     const checkCache = async () => {
       if (typeof window === "undefined" || !("caches" in window) || !cleanSrc) return;
       try {
-        const cache = await caches.open(CACHE_NAME);
-        const match = (await cache.match(audioUrl)) || (await cache.match(r2Url));
+        const match = await findCachedAudioUrl([audioUrl, r2Url]);
         if (isMounted) {
           setIsOfflineReady(!!match);
         }
@@ -58,39 +57,11 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
       setDownloadProgress(10);
       toast.info(t('downloading', { title }));
 
-      let response: Response | null = null;
-      let targetUrl = audioUrl;
-
-      // نجرب archive.org الأول
-      try {
-        response = await fetch(audioUrl);
-      } catch {
-        // Fallback إلى R2
-        targetUrl = r2Url;
-        response = await fetch(r2Url);
-      }
-
-      if (!response || !response.ok) {
-        // تجربة الرابط الاحتياطي لو الأول فشل
-        if (targetUrl !== r2Url) {
-          targetUrl = r2Url;
-          response = await fetch(r2Url);
-        }
-      }
-
-      if (!response || !response.ok) {
-        throw new Error("تعذر جلب ملف الصوت من السيرفر");
-      }
-
-      setDownloadProgress(60);
-      if (response && response.ok) {
-        const cache = await caches.open(CACHE_NAME);
-        await cache.put(targetUrl, response.clone());
-        setIsOfflineReady(true);
-        toast.success(t('saved'));
-      } else {
-        throw new Error("فشل تحميل الملف الصوتي");
-      }
+      // archive.org sends CORS headers (a readable, complete copy); R2 is tried second.
+      setDownloadProgress(40);
+      await downloadAudio([audioUrl, r2Url]);
+      setIsOfflineReady(true);
+      toast.success(t('saved'));
     } catch (err) {
       console.error("Audio download error:", err);
       toast.error(errorMessage(err) || "تعذر تحميل اللحن أوفلاين");
@@ -103,9 +74,7 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
   const handleDelete = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
-      const cache = await caches.open(CACHE_NAME);
-      await cache.delete(audioUrl);
-      await cache.delete(r2Url);
+      await deleteAudio([audioUrl, r2Url]);
       setIsOfflineReady(false);
       toast.info(t('removed'));
     } catch (err) {

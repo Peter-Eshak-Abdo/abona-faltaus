@@ -60,7 +60,8 @@ export function getCalendarDayInfo(date: Date): CalendarDayInfo {
   const dow = date.getDay();
   const dayOfWeekAr = DAYS_AR[dow];
   const dayOfWeekEn = DAYS_EN[dow];
-  const dateStr = date.toISOString().split("T")[0];
+  // Local Y-M-D (toISOString() is UTC: at local midnight in Egypt it gave the previous day).
+  const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 
   const ctx = determineLiturgyDayContext(date, cDate.month, cDate.day);
   const easterDate = calculateCopticEasterGregorian(date.getFullYear());

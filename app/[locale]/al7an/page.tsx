@@ -1,4 +1,5 @@
 "use client";
+import { findCachedAudioUrl } from "@/lib/audio-cache";
 import { useState, useMemo, useRef, useEffect, TouchEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
@@ -81,50 +82,24 @@ export default function UnifiedAl7anClient() {
   const getR2Src = (src: string) =>
     `https://pub-08244638454a477bbf9f9548b1fdb3b5.r2.dev/al7an/${encodeURIComponent(src.trim() + ".mp3")}`;
 
-  // تحديد رابط الصوت (كاش أوفلاين أو السيرفر)
+  // تحديد رابط الصوت: نسخة أوفلاين محفوظة (يخدمها الـ Service Worker مع دعم Range) أو السيرفر.
+  // لا نستخدم blob: — كانت النسخ المحفوظة القديمة فارغة (opaque) فتسبب ERR_REQUEST_RANGE_NOT_SATISFIABLE.
   useEffect(() => {
     let isMounted = true;
-    let objectUrlToRevoke: string | null = null;
-
     const resolveAudioSrc = async () => {
       if (!selectedHymn?.src) {
         if (isMounted) setAudioSrc("");
         return;
       }
-
       const r2 = getR2Src(selectedHymn.src);
       const archive = getArchiveSrc(selectedHymn.src);
-
-      // أولاً: فحص الكاش المحلي للأوفلاين
-      if (typeof window !== "undefined" && "caches" in window) {
-        try {
-          const cache = await caches.open("archive-audio-cache");
-          const cachedResponse = (await cache.match(r2)) || (await cache.match(archive));
-          if (cachedResponse && isMounted) {
-            const blob = await cachedResponse.blob();
-            const blobUrl = URL.createObjectURL(blob);
-            objectUrlToRevoke = blobUrl;
-            setAudioSrc(blobUrl);
-            return;
-          }
-        } catch (e) {
-          console.warn("Cache match warning:", e);
-        }
-      }
-
-      // إذا لم يكن مخزناً أو كان أونلاين
-      if (isMounted) {
-        setAudioSrc(useFallback ? archive : r2);
-      }
+      const cached = await findCachedAudioUrl([archive, r2]);
+      if (!isMounted) return;
+      setAudioSrc(cached ?? (useFallback ? archive : r2));
     };
-
     resolveAudioSrc();
-
     return () => {
       isMounted = false;
-      if (objectUrlToRevoke) {
-        URL.revokeObjectURL(objectUrlToRevoke);
-      }
     };
   }, [selectedHymn?.src, useFallback]);
 
@@ -308,7 +283,7 @@ export default function UnifiedAl7anClient() {
                 className="group w-full text-start cursor-pointer rounded-lg border bg-surface-container-lowest p-2 flex justify-between items-center hover:shadow-sm transition-all aria-pressed:border-primary"
               >
                 <div>
-                  <h3 className="font-bold text-sm">{h.name}</h3>
+                  <span className="block font-bold text-sm">{h.name}</span>
                   <p className="text-xs text-muted-foreground">
                     {searchQuery ? t('searchResults') : getMonasbaLabel(activeMonasba)}
                   </p>

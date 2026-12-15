@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./liturgical-themes.css";
 
 type Props = {
   children: ReactNode;

@@ -3,7 +3,7 @@ import React, { useRef, useEffect, useState, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { sanitizeHtml } from "@/lib/sanitize-html";
-import { Send, Sparkles, Plus, PanelRight } from "lucide-react";
+import { Send, Sparkles, Plus, PanelRight, Square, Copy, Check, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollArea } from "@radix-ui/react-scroll-area";
@@ -44,10 +44,75 @@ interface Conversation {
   created_at?: string;
 }
 
+interface ChatSource {
+  n: number;
+  author: string;
+  work: string;
+  ref?: string;
+  category: string;
+}
+
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  sources?: ChatSource[];
+}
+
+/** Turns the route's base64 UTF-8 JSON header back into sources (ignores anything malformed). */
+function decodeSources(header: string | null): ChatSource[] {
+  if (!header) return [];
+  try {
+    const bytes = Uint8Array.from(atob(header), (c) => c.charCodeAt(0));
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return Array.isArray(parsed) ? (parsed as ChatSource[]).filter((s) => s && typeof s.author === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Arabic error text the API sent (JSON {error}), or a generic one. */
+async function apiErrorText(response: Response): Promise<string> {
+  try {
+    const data: unknown = await response.json();
+    if (data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string") {
+      return (data as { error: string }).error;
+    }
+  } catch {
+    // not JSON
+  }
+  return response.status === 429 ? "طلبات كثيرة، انتظر قليلاً ثم حاول مرة أخرى." : "تعذر الحصول على إجابة الآن، حاول مرة أخرى.";
+}
+
+function htmlToText(html: string): string {
+  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>/gi, "\n"), "text/html");
+  return doc.body.textContent ?? "";
+}
+
+/** Conversation turns sent to the API (the server trims again; this keeps requests small). */
+const HISTORY_SENT = 12;
+
+function CopyButton({ html }: { html: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(htmlToText(html));
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        } catch {
+          toast.error("تعذر النسخ");
+        }
+      }}
+      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-stone-600 hover:bg-stone-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      aria-label="نسخ الإجابة"
+    >
+      {copied ? <Check size={14} /> : <Copy size={14} />}
+      <span>{copied ? "تم النسخ" : "نسخ"}</span>
+    </button>
+  );
 }
 
 export default function ChatBot() {
@@ -66,6 +131,9 @@ export default function ChatBot() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const sendingRef = useRef(false);
   const online = useOnlineStatus();
 
   // مراقبة الـ query param لو جاي من صفحة ثانية زي الكتاب المقدس أو الرابط لبوت معين
@@ -94,7 +162,8 @@ export default function ChatBot() {
         .from("conversations")
         .select("*")
         .eq("user_id", userId)
-        .order("created_at", { ascending: false });
+        .order("created_at", { ascending: false })
+        .limit(100);
       if (data) {
         setConvs(data);
         localStorage.setItem(CACHE_KEY, JSON.stringify(data)); // حفظ للأوفلاين
@@ -150,7 +219,8 @@ export default function ChatBot() {
       .from("messages")
       .select("*")
       .eq("conversation_id", id)
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true })
+      .limit(500);
 
     if (msgs) {
       setMessages(msgs.map((m) => ({ id: m.id, role: m.role, content: m.content })));
@@ -158,13 +228,11 @@ export default function ChatBot() {
     setIsLoading(false);
   };
 
-  // --- دالة الإرسال اليدوية "المضادة للرصاص" ---
-  const onFormSubmit = async (e: { preventDefault: () => void }) => {
-    e.preventDefault();
-    const text = input.trim();
-    if (!text || isLoading || !user) return;
+  // --- الإرسال: يُستخدم من النموذج ومن الاقتراحات ---
+  const sendText = async (raw: string) => {
+    const text = raw.trim();
+    if (!text || isLoading || !user || sendingRef.current) return;
 
-    // فحص الاتصال بالإنترنت قبل الإرسال
     if (!navigator.onLine) {
       toast.error("🔌 لا يوجد اتصال بالإنترنت", {
         description: "الشات يحتاج اتصال بالنت لإرسال الرسائل. تحقق من اتصالك وحاول مرة أخرى.",
@@ -173,20 +241,27 @@ export default function ChatBot() {
       return;
     }
 
+    sendingRef.current = true;
     setIsLoading(true);
     const userMsg: ChatMessage = { id: Date.now().toString(), role: "user", content: text };
+    const history = [...messages, userMsg].slice(-HISTORY_SENT);
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
 
-    try {
-      let currentCid = convId;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const aiMsgId = (Date.now() + 1).toString();
+    let aiContent = "";
+    let currentCid = convId;
 
-      // 1. إنشاء محادثة في Supabase لو جديدة
+    try {
+      // 1. محادثة جديدة في Supabase
       if (!currentCid) {
         const { data: newConv } = await supabase
           .from("conversations")
           .insert([{ user_id: user.id, title: text.slice(0, 40) }])
-          .select().single();
+          .select("id")
+          .single();
         if (newConv) {
           currentCid = newConv.id;
           setConvId(currentCid);
@@ -195,51 +270,60 @@ export default function ChatBot() {
       }
 
       // 2. حفظ رسالة المستخدم
-      await supabase.from("messages").insert([{ conversation_id: currentCid, role: "user", content: text }]);
+      if (currentCid) await supabase.from("messages").insert([{ conversation_id: currentCid, role: "user", content: text }]);
 
-      // 3. نداء الـ API يدوياً (Streaming) مع إرسال معرف البوت المتخصص
+      // 3. طلب الإجابة (Streaming)
       const response = await fetch("/api/chat", {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           botId: selectedBotId,
-          messages: [...messages, userMsg].map(m => ({ role: m.role, content: m.content }))
+          messages: history.map((m) => ({ role: m.role, content: m.content })),
         }),
       });
 
-      if (!response.ok) throw new Error("API Error");
-
-      // 4. قراءة الـ Stream وتحديث الـ UI لحظياً
-      const reader = response.body?.getReader();
-      const decoder = new TextDecoder();
-      let aiContent = "";
-
-      const aiMsgId = (Date.now() + 1).toString();
-      setMessages((prev) => [...prev, { id: aiMsgId, role: "assistant", content: "" }]);
-
-      while (true) {
-        if (!reader) break;
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        const chunk = decoder.decode(value);
-        // تنظيف الداتا من فورمات Vercel AI (لو الرد بيبدأ بـ 0: أو " )
-        const cleanChunk = chunk.replace(/^\d+:"/g, '').replace(/"$/g, '').replace(/\\n/g, '\n');
-        aiContent += cleanChunk;
-
-        setMessages((prev) =>
-          prev.map(m => m.id === aiMsgId ? { ...m, content: aiContent } : m)
-        );
+      if (!response.ok || !response.body) {
+        toast.error(await apiErrorText(response));
+        return;
       }
 
-      // 5. حفظ رد الـ AI النهائي في Supabase
-      await supabase.from("messages").insert([{ conversation_id: currentCid, role: "assistant", content: aiContent }]);
+      const sources = decodeSources(response.headers.get("X-Chat-Sources"));
+      setMessages((prev) => [...prev, { id: aiMsgId, role: "assistant", content: "", sources }]);
+      setIsStreaming(true);
 
+      // 4. قراءة الـ Stream (stream: true يحافظ على الحروف العربية المقسومة بين دفعتين)
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        aiContent += decoder.decode(value, { stream: true });
+        setMessages((prev) => prev.map((m) => (m.id === aiMsgId ? { ...m, content: aiContent } : m)));
+      }
+      aiContent += decoder.decode();
     } catch (err) {
-      console.error("Critical Chat Error:", err);
+      if ((err as { name?: string })?.name !== "AbortError") {
+        toast.error("انقطع الاتصال أثناء الإجابة، حاول مرة أخرى.");
+      }
     } finally {
+      // 5. حفظ الرد (حتى لو أوقفه المستخدم) — لا نحفظ رداً فارغاً
+      if (aiContent.trim() && currentCid) {
+        await supabase.from("messages").insert([{ conversation_id: currentCid, role: "assistant", content: aiContent }]);
+      }
+      abortRef.current = null;
+      sendingRef.current = false;
+      setIsStreaming(false);
       setIsLoading(false);
     }
   };
+
+  const onFormSubmit = (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    void sendText(input);
+  };
+
+  const stopAnswer = () => abortRef.current?.abort();
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -250,7 +334,7 @@ export default function ChatBot() {
       toast.error("برجاء تسجيل الدخول أولاً");
       return;
     }
-    setInput(suggestion);
+    void sendText(suggestion);
   };
 
   const handleSelectPersona = (bot: SubBotPersona) => {
@@ -310,7 +394,7 @@ export default function ChatBot() {
       </div>
 
       {/* --- منطقة الرسائل --- */}
-      <main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10" id="chat-messages">
+      <div data-page-main className="flex-1 overflow-y-auto px-4 sm:px-6 md:px-8 py-4 flex flex-col gap-4 relative z-10" id="chat-messages">
         {/* خلفية مزخرفة شفافة */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-[-1] opacity-30 mix-blend-multiply">
           <div className="absolute -top-10 -right-10 w-64 h-64 bg-amber-200/30 rounded-full blur-3xl"></div>
@@ -367,7 +451,29 @@ export default function ChatBot() {
                 {m.role === "user" ? (
                   <p className="text-[15px] leading-relaxed font-medium">{m.content}</p>
                 ) : (
-                  <div className="prose prose-sm md:prose-base prose-p:leading-relaxed max-w-none prose-strong:text-[#4a0012] dark:prose-strong:text-amber-400 prose-blockquote:border-r-4 prose-blockquote:border-amber-400 prose-blockquote:bg-amber-50/50 dark:prose-blockquote:bg-amber-950/20 prose-blockquote:p-8 prose-blockquote:rounded-l-lg" dangerouslySetInnerHTML={{ __html: sanitizeHtml(m.content) }} />
+                  <>
+                    <div className="prose prose-sm md:prose-base prose-p:leading-relaxed max-w-none prose-strong:text-[#4a0012] dark:prose-strong:text-amber-400 prose-blockquote:border-r-4 prose-blockquote:border-amber-400 prose-blockquote:bg-amber-50/50 dark:prose-blockquote:bg-amber-950/20 prose-blockquote:p-8 prose-blockquote:rounded-l-lg" dangerouslySetInnerHTML={{ __html: sanitizeHtml(m.content) }} />
+                    {m.sources && m.sources.length > 0 && (
+                      <details className="mt-2 rounded-xl border border-amber-900/10 bg-amber-50/60 p-2 text-xs dark:border-zinc-800 dark:bg-zinc-950/40" data-testid="chat-sources">
+                        <summary className="flex cursor-pointer items-center gap-1 font-bold text-stone-700 dark:text-zinc-200">
+                          <BookOpen size={14} /> المراجع ({m.sources.length})
+                        </summary>
+                        <ol className="mt-1 list-none space-y-1 ps-0">
+                          {m.sources.map((src) => (
+                            <li key={src.n} className="text-stone-700 dark:text-zinc-300">
+                              <span className="font-bold">[مرجع {src.n}]</span> {src.author} — {src.work}
+                              {src.ref ? ` (${src.ref})` : ""}
+                            </li>
+                          ))}
+                        </ol>
+                      </details>
+                    )}
+                    {m.content && !(isStreaming && m.id === messages[messages.length - 1]?.id) && (
+                      <div className="mt-1 flex justify-end">
+                        <CopyButton html={m.content} />
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </motion.div>
@@ -379,7 +485,7 @@ export default function ChatBot() {
           )}
         </AnimatePresence>
         <div ref={endRef} />
-      </main>
+      </div>
 
       {/* --- Quick Suggestions (Chips) --- */}
       <div className="flex-none px-2 py-2 overflow-x-auto whitespace-nowrap hide-scrollbar border-t border-[#dcc0c1]/20 bg-linear-to-t from-[#fcf9f8] dark:from-zinc-950 to-transparent z-10">
@@ -387,6 +493,8 @@ export default function ChatBot() {
           {currentPersona.defaultSuggestions.map((item, idx) => (
             <button
               key={idx}
+              type="button"
+              disabled={isLoading}
               onClick={() => handleSuggestionClick(item)}
               className={cn(
                 "inline-flex items-center gap-2 px-2 py-2 transition-all duration-300 rounded-full border text-xs font-semibold shadow-2xs shrink-0",
@@ -440,6 +548,17 @@ export default function ChatBot() {
             />
 
             <div className="flex items-center gap-4 shrink-0">
+              {isStreaming ? (
+              <button
+                type="button"
+                onClick={stopAnswer}
+                aria-label="إيقاف الإجابة"
+                title="إيقاف الإجابة"
+                className="w-12 h-12 flex-none rounded-xl flex items-center justify-center bg-stone-700 text-white shadow-md transition-all hover:bg-stone-800 active:scale-95"
+              >
+                <Square size={16} fill="currentColor" />
+              </button>
+              ) : (
               <button
                 type={user ? "submit" : "button"}
                 aria-label="إرسال الرسالة"
@@ -459,6 +578,7 @@ export default function ChatBot() {
               >
                 <Send size={18} className="rtl:rotate-270" />
               </button>
+              )}
             </div>
           </div>
           <div className="text-center mt-2">

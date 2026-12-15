@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 import { supabase } from "@/lib/supabase";
 import { NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/api-guard";
+import { egyptIsoDate } from "@/lib/egypt-date";
 
 export async function GET(request: Request) {
   try {
@@ -49,6 +50,7 @@ export async function GET(request: Request) {
     const osResponse = await fetch(
       "https://onesignal.com/api/v1/notifications",
       {
+        signal: AbortSignal.timeout(20_000),
         method: "POST",
         headers: {
           Authorization: `Basic ${process.env.ONESIGNAL_REST_API_KEY}`,
@@ -80,7 +82,7 @@ export async function GET(request: Request) {
     if (osResponse.ok) {
       await supabase
         .from("fathers_quotes")
-        .update({ used_date: new Date().toISOString().split("T")[0] })
+        .update({ used_date: egyptIsoDate() })
         .eq("id", quoteEntry.id);
     }
 

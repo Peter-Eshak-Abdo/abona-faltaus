@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useEffectEvent, useState, useCallback } from "react";
-import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz } from "@/lib/supabase-utils";
+import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz, PUBLIC_QUIZ_COLUMNS as PUBLIC_QUIZ_LIST_COLUMNS } from "@/lib/supabase-utils";
 import { supabase } from "@/lib/supabase";
 import CreateQuizDialog from "@/components/quiz/CreateQuizDialog";
 import type { Quiz } from "@/types/quiz";
@@ -24,6 +24,8 @@ import {
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type QuizHistoryItem = { id: string; code: string; title: string };
 
@@ -139,37 +141,25 @@ export default function Dashboard() {
 
         const historyQuizzes: Quiz[] = [];
 
-        if (validIds.length > 0) {
-          try {
-            const { data: byId } = await supabase
-              .from("quizzes")
-              .select("*")
-              .in("id", validIds);
-            if (byId) historyQuizzes.push(...byId);
-          } catch (e) {
-            console.warn("Fetch byId error:", e);
-          }
-        }
-
-        if (validCodes.length > 0) {
-          try {
-            const { data: byCode } = await supabase
-              .from("quizzes")
-              .select("*")
-              .in("code", validCodes);
-            if (byCode) historyQuizzes.push(...byCode);
-          } catch {
-            // fallback if code column is not directly filterable with in()
-          }
-
-          try {
-            const { data: byAdminCode } = await supabase
-              .from("quizzes")
-              .select("*")
-              .in("admin_code", validCodes);
-            if (byAdminCode) historyQuizzes.push(...byAdminCode);
-          } catch {
-            // ignore
+        // One bounded query: by id OR by join code (stored in admin_code — there is no `code`
+        // column, and `select=*&code=in.(...)` was answered with HTTP 400 on every visit).
+        const ids = Array.from(new Set(validIds.filter((id) => UUID_RE.test(id)))).slice(0, 100);
+        const codes = Array.from(new Set(validCodes.filter((c) => /^[A-Za-z0-9]{4,12}$/.test(c)))).slice(0, 100);
+        const filters = [
+          ids.length ? `id.in.(${ids.join(",")})` : "",
+          codes.length ? `admin_code.in.(${codes.join(",")})` : "",
+        ].filter(Boolean);
+        if (filters.length > 0) {
+          const { data: found, error: historyError } = await supabase
+            .from("quizzes")
+            .select(PUBLIC_QUIZ_LIST_COLUMNS)
+            .or(filters.join(","))
+            .limit(200);
+          if (historyError) console.warn("Quiz history lookup failed:", historyError.message);
+          if (found) {
+            historyQuizzes.push(
+              ...(found as unknown as Quiz[]).map((q) => ({ ...q, code: q.admin_code ?? q.code })),
+            );
           }
         }
 

@@ -15,6 +15,7 @@ import {
   HeartHandshake,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useIsClient } from "@/lib/use-stored-state";
 
 interface Step {
   title: string;
@@ -73,17 +74,12 @@ const ONBOARDING_STORAGE_KEY = "servant_onboarding_completed_v1";
 export default function ServantOnboardingTour() {
   const [isOpen, setIsOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
-
-  useEffect(() => {
-    // فحص ما إذا كان الخادم يزور الموقع لأول مرة
-    const hasSeenTour = localStorage.getItem(ONBOARDING_STORAGE_KEY);
-    if (!hasSeenTour) {
-      const timer = setTimeout(() => {
-        setIsOpen(true);
-      }, 1800);
-      return () => clearTimeout(timer);
-    }
-  }, []);
+  // First visit: invite (highlighted launcher with its label) instead of opening a full-screen modal over
+  // the page. The modal used to open by itself 1.8 s after load, covering the content (and becoming
+  // the page's Largest Contentful Paint, ~3.5 s on mobile).
+  const isClient = useIsClient();
+  const [opened, setOpened] = useState(false);
+  const invite = isClient && !opened && !localStorage.getItem(ONBOARDING_STORAGE_KEY);
 
   const handleComplete = () => {
     localStorage.setItem(ONBOARDING_STORAGE_KEY, "true");
@@ -116,6 +112,7 @@ export default function ServantOnboardingTour() {
 
   const handleOpenManually = () => {
     setCurrentStep(0);
+    setOpened(true);
     setIsOpen(true);
   };
 
@@ -126,12 +123,14 @@ export default function ServantOnboardingTour() {
     <>
       {/* زر عائم أو استدعاء يدوي لدليل الخادم */}
       <button
+        type="button"
         onClick={handleOpenManually}
-        className="fixed bottom-4 left-4 z-40 pointer-events-auto bg-amber-600/90 hover:bg-amber-600 text-white p-2.5 sm:px-4 sm:py-2 rounded-full shadow-2xl backdrop-blur-md flex items-center gap-2 text-xs font-bold transition hover:scale-105 border border-amber-400/40"
+        aria-label="دليل مزايا الموقع للخادم"
+        className={`fixed bottom-4 left-4 z-40 pointer-events-auto bg-amber-700 hover:bg-amber-800 text-white p-2.5 sm:px-4 sm:py-2 rounded-full shadow-2xl flex items-center gap-2 text-xs font-bold transition hover:scale-105 border border-amber-400/40 ${invite ? "px-4 py-2 ring-4 ring-amber-400/50 motion-safe:animate-pulse" : ""}`}
         title="دليل مزايا الموقع للخادم"
       >
         <Sparkles className="w-5 h-5 text-yellow-300 animate-spin-slow" />
-        <span className="hidden sm:inline">دليل مزايا الخادم</span>
+        <span className={invite ? "inline" : "hidden sm:inline"}>{invite ? "جولة سريعة في الموقع؟" : "دليل مزايا الخادم"}</span>
       </button>
 
       <AnimatePresence>

@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import LiturgicalThemePicker from "@/components/liturgical/LiturgicalThemePicker";
 import { User, Bell, Palette, HardDrive, WifiOff, Languages } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
@@ -75,14 +76,16 @@ export default function SettingsView() {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
         setUser(user);
+        // profiles has no theme columns: colours are a per-device preference kept in localStorage.
+        // (Selecting theme_primary/theme_secondary made PostgREST answer 400 on every visit.)
         const { data: profile } = await supabase
           .from("profiles")
-          .select("full_name, theme_primary, theme_secondary")
+          .select("full_name")
           .eq("id", user.id)
-          .single();
+          .maybeSingle();
 
-        const primary = profile?.theme_primary || localStorage.getItem('theme-primary') || "#4a0012";
-        const secondary = profile?.theme_secondary || localStorage.getItem('theme-secondary') || "#735c00";
+        const primary = localStorage.getItem('theme-primary') || "#4a0012";
+        const secondary = localStorage.getItem('theme-secondary') || "#735c00";
 
         setSettings({
           displayName: profile?.full_name || user.user_metadata?.full_name || "",
@@ -252,6 +255,9 @@ export default function SettingsView() {
                 <option value="dark">{t("themeDark")}</option>
                 <option value="gold">{t("themeGold")}</option>
               </select>
+            </div>
+            <div className="mt-4 border-t border-border pt-4">
+              <LiturgicalThemePicker />
             </div>
           </CardContent>
         </Card>

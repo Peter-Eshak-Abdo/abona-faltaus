@@ -20,7 +20,7 @@ export type NewGroup = { groupName: string; members: string[]; saintName?: strin
 export type QuizResponseInput = { questionIndex: number; choiceIndex: number; isCorrect: boolean; timeTaken: number };
 
 /** Columns any visitor may read. Correct answers are NOT here: they live in quiz_answer_keys. */
-const PUBLIC_QUIZ_COLUMNS =
+export const PUBLIC_QUIZ_COLUMNS =
   "id, title, description, questions, shuffle_questions, shuffle_choices, created_by, created_at, is_deleted, deleted_at, admin_code";
 
 /**
@@ -50,7 +50,8 @@ export const generateUniqueQuizCode = async (): Promise<string> => {
   for (let attempt = 0; attempt < 5; attempt++) {
     // توليد كود من 8 أرقام عشوائية تبدأ برقم غير صفري
     const code = secureRandomDigits(8);
-    const { data } = await supabase.from("quizzes").select("id").eq("code", code).maybeSingle();
+    // The join code lives in admin_code (production has no `code` column: filtering on it was a 400).
+    const { data } = await supabase.from("quizzes").select("id").eq("admin_code", code).maybeSingle();
     if (!data) return code;
   }
   // في حال وجود تصادم نادر جداً، توليد كود من 10 أرقام
@@ -71,32 +72,37 @@ export const createQuiz = async (quiz: Omit<Quiz, "id" | "createdAt"> & { code?:
     created_at: new Date().toISOString(),
     deleted_at: null,
     is_deleted: false,
-    code: generatedCode,
+    // The numeric join code is stored in admin_code; the DB trigger only generates one when empty.
+    admin_code: generatedCode,
   };
 
   const { data, error } = await supabase
     .from("quizzes")
     .insert([insertPayload])
-    .select()
+    .select("id, admin_code")
     .single();
 
-  if (error) {
-    // إذا كان حقل code غير موجود بعد في جدول Supabase كـ column، نحاول الإدخال بدونه ونحفظ الكود داخل JSON أو البيانات
-    if (error.message?.includes("code") || error.code === "PGRST204") {
-      delete insertPayload.code;
-      const fallback = await supabase.from("quizzes").insert([insertPayload]).select().single();
-      if (fallback.error) throw fallback.error;
-      await supabase.from("game_state").insert([{ quiz_id: fallback.data.id }]);
-      return { id: fallback.data.id, code: generatedCode };
-    }
-    throw error;
-  }
+  if (error) throw new Error(quizErrorMessage(error));
 
   // إنشاء صفحة حالة اللعبة تلقائياً عند إنشاء المسابقة
   await supabase.from("game_state").insert([{ quiz_id: data.id }]);
 
-  return { id: data.id, code: data.code || generatedCode };
+  return { id: data.id as string, code: (data.admin_code as string | null) || generatedCode };
 };
+
+/** Arabic, user-facing text for quota / validation errors raised by the quizzes DB trigger. */
+export function quizErrorMessage(error: { message?: string }): string {
+  const m = error.message ?? "";
+  if (m.includes("quota_daily")) return "وصلت للحد اليومي لإنشاء المسابقات (20). حاول غداً.";
+  if (m.includes("quota_total")) return "وصلت للحد الأقصى لعدد المسابقات. احذف مسابقات قديمة أولاً.";
+  if (m.includes("quota_guest")) return "تم إنشاء مسابقات كثيرة من الزوار الآن. سجّل الدخول أو حاول بعد قليل.";
+  if (m.includes("too_many_questions")) return "الحد الأقصى 200 سؤال في المسابقة.";
+  if (m.includes("payload_too_large")) return "حجم المسابقة كبير جداً.";
+  return "تعذر حفظ المسابقة الآن، حاول مرة أخرى.";
+}
+
+/** Columns a client may write on update (anything else — code, createdAt, id… — is dropped). */
+const UPDATABLE_QUIZ_COLUMNS = ["title", "description", "questions", "shuffle_questions", "shuffle_choices", "is_deleted", "deleted_at"] as const;
 
 export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
   const clean = quizIdOrCode.trim();
@@ -182,16 +188,20 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
 export const updateQuiz = async (quizId: string, updates: Partial<Omit<Quiz, "id">>) => {
   // console.log("🛠️ جاري تحديث المسابقة رقم:", quizId, "بالبيانات:", updates);
 
+  const patch: Record<string, unknown> = {};
+  const source = updates as Record<string, unknown>;
+  for (const key of UPDATABLE_QUIZ_COLUMNS) if (key in source) patch[key] = source[key];
+
   const { data, error } = await supabase
     .from("quizzes")
-    .update(updates)
+    .update(patch)
     .eq("id", quizId)
-    .select()
+    .select(PUBLIC_QUIZ_COLUMNS)
     .maybeSingle();
 
   if (error) {
     console.error("❌ خطأ أثناء التحديث في Supabase:", error);
-    throw error;
+    throw new Error(quizErrorMessage(error));
   }
 
   return data as unknown as Quiz;
@@ -230,9 +240,10 @@ export const deleteQuiz = async (quizId: string) => {
 export const getUserQuizzes = async (userId: string): Promise<Quiz[]> => {
   const { data, error } = await supabase
     .from("quizzes")
-    .select("*")
+    .select(PUBLIC_QUIZ_COLUMNS)
     .eq("created_by", userId)
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(200);
 
   if (error) throw error;
   // Owner view (dashboard / edit dialog): re-attach the answer keys this user is allowed to read.
@@ -240,12 +251,14 @@ export const getUserQuizzes = async (userId: string): Promise<Quiz[]> => {
   return (data || []).map(
     (q: {
       id: string;
+      admin_code?: string | null;
       questions: Array<Record<string, unknown>>;
       created_at: string | number | Date;
       shuffle_questions: boolean;
       shuffle_choices: boolean;
     }) => ({
       ...q,
+      code: q.admin_code ?? undefined,
       questions: keys.has(q.id) ? mergeAnswers(q.questions, keys.get(q.id)) : q.questions,
       createdAt: new Date(q.created_at),
       shuffleQuestions: q.shuffle_questions,
@@ -295,6 +308,7 @@ export const getQuizGroups = (
     .select("*")
     .eq("quiz_id", quizId)
     .order("joined_at", { ascending: true })
+    .limit(200)
     .then(({ data }) => {
       if (data) callback(data as unknown as Group[]);
     });
@@ -317,6 +331,7 @@ export const getQuizGroups = (
           .select("*")
           .eq("quiz_id", quizId)
           .order("joined_at", { ascending: true })
+          .limit(200)
           .then(({ data }) => {
             if (data) callback(data as unknown as Group[]);
           });
@@ -442,7 +457,8 @@ export const getQuestionResponses = async (
     .from("quiz_responses")
     .select("*")
     .eq("quiz_id", quizId)
-    .eq("question_index", questionIndex);
+    .eq("question_index", questionIndex)
+    .limit(500);
   return data || [];
 };
 
@@ -463,7 +479,8 @@ export const getTrashedQuizzes = async (userId: string) => {
     .from("trashed_quizzes")
     .select("*")
     .eq("created_by", userId)
-    .order("deleted_at", { ascending: false });
+    .order("deleted_at", { ascending: false })
+    .limit(200);
 
   return (data || []).map(
     (t: {

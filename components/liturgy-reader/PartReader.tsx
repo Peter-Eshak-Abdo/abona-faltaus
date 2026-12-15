@@ -128,7 +128,7 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
         </div>
       </aside>
 
-      <main id="lr-main" className="min-w-0 pb-36 lg:pb-28">
+      <div data-page-main id="lr-main" className="min-w-0 pb-36 lg:pb-28">
         <header className="mb-4 border-b border-border pb-3">
           <h2 className="font-naskh text-2xl font-bold text-primary sm:text-3xl">{title}</h2>
           {subtitle && <p className="mt-1 text-muted-foreground">{subtitle}</p>}
@@ -165,7 +165,7 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
             </button>
           )}
         </nav>
-      </main>
+      </div>
 
       <nav
         aria-label="التنقل داخل الصلاة"

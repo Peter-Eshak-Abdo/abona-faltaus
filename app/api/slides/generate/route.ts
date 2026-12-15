@@ -3,8 +3,9 @@ import { google } from "@ai-sdk/google";
 import { generateText } from "ai";
 import { temperatureFor, thinkingFor } from "@/lib/ai-models";
 import { searchOrthodoxCorpus } from "@/lib/orthodox-rag";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize, createAiBudget } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
+import { PROMPT_GUARDRAIL, sanitizePromptFields } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 45;
@@ -37,7 +38,7 @@ export interface SlideItem {
 }
 
 export async function POST(req: Request) {
-  const rateLimited = guardRateLimit(req, "slides-generate", 8);
+  const rateLimited = guardAiRequest(req, "slides-generate", { perMinute: 8, perDay: 30 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(req, 262144);
   if (tooLarge) return tooLarge;
@@ -50,7 +51,12 @@ export async function POST(req: Request) {
       mainGoal = "",
       theme = "orthodox-dark",
       customNotes = "",
-    } = await req.json();
+    } = sanitizePromptFields(await req.json(), {
+      topic: 300, targetAudience: 100, style: 100, mainGoal: 500, theme: 40, customNotes: 3_000,
+    });
+    // The theme is echoed inside a JSON template: only a plain slug may go there.
+    const slideTotal = Math.min(Math.max(Math.round(Number(slidesCount) || 6), 3), 20);
+    const safeTheme = /^[a-z0-9-]{1,40}$/.test(String(theme)) ? String(theme) : "orthodox-dark";
 
     if (!topic || topic.trim().length === 0) {
       return NextResponse.json({ error: "يرجى تحديد موضوع العرض التقديمي" }, { status: 400 });
@@ -86,18 +92,18 @@ export async function POST(req: Request) {
 
     const userPrompt = `موضوع العرض: ${topic}
 الفئة المستهدفة: ${targetAudience}
-عدد الشرائح المقترح: ${slidesCount}
+عدد الشرائح المقترح: ${slideTotal}
 أسلوب العرض: ${style}
 الهدف الروحي/التعليمي: ${mainGoal || "غرس الفضيلة والتعليم الأرثوذكسي السليم"}
 ملاحظات إضافية من الخادم: ${customNotes || "لا يوجد"}
-الثيم المفضل: ${theme}
+الثيم المفضل: ${safeTheme}
 
 ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragContext}\n` : ""}
 
 أرجع مصفوفة الشرائح JSON بالصيغة التالية تماماً:
 {
-  "presentationTitle": "${topic}",
-  "theme": "${theme}",
+  "presentationTitle": "${String(topic).replace(/"/g, "'")}",
+  "theme": "${safeTheme}",
   "slides": [
     {
       "id": "slide-1",
@@ -107,7 +113,7 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
       "points": [],
       "notes": "ملاحظات وتوجيهات للخادم أثناء الإلقاء",
       "illustrationPrompt": "وصف دقيق للأيقونة أو الصورة القبطية المناسبة لهذه الشريحة",
-      "backgroundTheme": "${theme}"
+      "backgroundTheme": "${safeTheme}"
     },
     {
       "id": "slide-2",
@@ -120,7 +126,7 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
       },
       "notes": "كيفية تحفيظ الآية للمخدومين",
       "illustrationPrompt": "أيقونة قبطية أو مشهد كتابي للآية",
-      "backgroundTheme": "${theme}"
+      "backgroundTheme": "${safeTheme}"
     }
   ]
 }`;
@@ -128,12 +134,15 @@ ${ragContext ? `مراجع كنسية مقترحة للاستئناس:\n${ragCon
     let generatedJson: { slides?: unknown } | null = null;
     let lastError: unknown = null;
 
+    const budget = createAiBudget(40000);
     for (const modelName of MODELS) {
+      if (budget.expired()) break;
       try {
         const response = await generateText({
+          abortSignal: budget.signal(),
           model: google(modelName),
           providerOptions: thinkingFor(modelName),
-          system: systemPrompt,
+          system: systemPrompt + PROMPT_GUARDRAIL,
           prompt: userPrompt,
           temperature: temperatureFor(modelName, 0.4),
         });

@@ -20,6 +20,25 @@ type ReadingControlsHeaderProps = {
   onLanguageChange?: (lang: "ar" | "cop") => void;
 };
 
+/** Narrations are 1–3 MB each: keep only the most recent few so IndexedDB never hits its quota. */
+const NARRATION_INDEX_KEY = "audio_offline_index";
+const MAX_NARRATIONS = 15;
+async function rememberNarration(key: string, blob: Blob): Promise<void> {
+  try {
+    const index = ((await localforage.getItem<string[]>(NARRATION_INDEX_KEY)) ?? []).filter((k) => k !== key);
+    index.push(key);
+    while (index.length > MAX_NARRATIONS) {
+      const evicted = index.shift();
+      if (evicted) await localforage.removeItem(evicted);
+    }
+    await localforage.setItem(key, blob);
+    await localforage.setItem(NARRATION_INDEX_KEY, index);
+  } catch (err) {
+    // QuotaExceededError & co: playing still works, it just is not kept for offline.
+    console.warn("Narration not cached:", err);
+  }
+}
+
 export default function ReadingControlsHeader({
   bibleData,
   currentBookIdx,
@@ -35,12 +54,17 @@ export default function ReadingControlsHeader({
   const [isPlaying, setIsPlaying] = useState(false);
   const [isAudioLoading, setIsAudioLoading] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
 
   const stopAudio = () => {
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -70,6 +94,7 @@ export default function ReadingControlsHeader({
 
     try {
       let audioBlob = await localforage.getItem<Blob>(cacheKey);
+      if (audioBlob && audioBlob.size === 0) audioBlob = null; // never replay a broken entry
 
       if (!audioBlob) {
         const response = await fetch('/api/tts', {
@@ -83,17 +108,16 @@ export default function ReadingControlsHeader({
         }
 
         audioBlob = await response.blob();
-        await localforage.setItem(cacheKey, audioBlob);
+        if (audioBlob.size === 0) throw new Error('TTS returned no audio');
+        await rememberNarration(cacheKey, audioBlob);
       }
 
       const url = URL.createObjectURL(audioBlob);
+      audioUrlRef.current = url;
       const audio = new Audio(url);
       audioRef.current = audio;
 
-      audio.onended = () => {
-        setIsPlaying(false);
-        URL.revokeObjectURL(url);
-      };
+      audio.onended = () => stopAudio();
 
       await audio.play();
       setIsPlaying(true);

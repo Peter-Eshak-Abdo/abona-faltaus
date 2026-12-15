@@ -282,7 +282,7 @@ export default function AgpeyaPage() {
       </header>
 
       {/* Main Content Area */}
-      <main className="max-w-8xl mx-auto px-2 pt-2 space-y-2">
+      <div data-page-main className="max-w-8xl mx-auto px-2 pt-2 space-y-2">
         {/* Hours Selector Horizontal Bar */}
         {!prayerMode && (
           <section className="space-y-2">
@@ -953,7 +953,7 @@ export default function AgpeyaPage() {
             );
           })()}
         </section>
-      </main>
+      </div>
     </div>
   );
 }

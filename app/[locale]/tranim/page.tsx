@@ -15,7 +15,7 @@ export default function Tranim() {
   const t = useTranslations('Tranim');
 
   return (
-    <main className="max-w-7xl mx-auto p-4 sm:p-6">
+    <div data-page-main className="max-w-7xl mx-auto p-4 sm:p-6">
       <div className="flex flex-col justify-center items-center">
         <h1 className="text-3xl sm:text-4xl text-center my-6 text-blue-600 font-extrabold">{t('pageTitle')}</h1>
         <h2 className="text-lg sm:text-xl text-gray-600 text-center font-light mb-6">{t('subtitle')}</h2>
@@ -35,6 +35,6 @@ export default function Tranim() {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-    </main>
+    </div>
   );
 }

@@ -3,8 +3,9 @@ import { GoogleGenAI } from "@google/genai";
 import { buildEnhancedOrthodoxPrompt, IconStyleType, AspectRatioType, ICON_STYLES } from "@/lib/orthodox-prompts";
 import { lookupSaintIcon } from "@/lib/coptic-saints-database";
 import Replicate from "replicate";
-import { guardRateLimit, guardBodySize } from "@/lib/api-guard";
+import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
+import { sanitizePromptFields } from "@/lib/prompt-safety";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -25,7 +26,7 @@ async function preparePromptAndInsight(
   userPrompt: string,
   style: IconStyleType
 ): Promise<{ englishPrompt: string; theologicalInsight: string; copticInscription?: string }> {
-  const styleDef = ICON_STYLES[style] || ICON_STYLES.coptic;
+  const styleDef = Object.hasOwn(ICON_STYLES, style) ? ICON_STYLES[style] : ICON_STYLES.coptic;
   const saintMatch = lookupSaintIcon(userPrompt);
 
   let saintHint = "";
@@ -82,7 +83,7 @@ async function preparePromptAndInsight(
         const response = await ai.models.generateContent({
           model,
           contents: promptEngineeringQuery,
-          config: { tools: [{ googleSearch: {} }] },
+          config: { tools: [{ googleSearch: {} }], abortSignal: AbortSignal.timeout(15_000) },
         });
         textOutput = response.text || "";
         if (textOutput) break;
@@ -164,7 +165,7 @@ async function generateWithPrimaryLoRA(
   const token = process.env.REPLICATE_API_TOKEN;
   if (!token) return null;
 
-  const styleDef = ICON_STYLES[style] || ICON_STYLES.coptic;
+  const styleDef = Object.hasOwn(ICON_STYLES, style) ? ICON_STYLES[style] : ICON_STYLES.coptic;
 
   try {
     let styleTrigger = "";
@@ -182,6 +183,7 @@ async function generateWithPrimaryLoRA(
     const output = await replicate.run(
       modelIdentifier as `${string}/${string}`,
       {
+        signal: AbortSignal.timeout(25_000),
         input: {
           prompt: fullPrompt,
           negative_prompt: styleDef.negativePrompt,
@@ -215,6 +217,7 @@ async function generateWithFluxSchnell(
     const output = await replicate.run(
       "black-forest-labs/flux-schnell",
       {
+        signal: AbortSignal.timeout(20_000),
         input: {
           prompt: promptText,
           aspect_ratio: aspectRatio || "1:1",
@@ -242,12 +245,13 @@ async function generateWithSdxl(
   const token = process.env.REPLICATE_API_TOKEN;
   if (!token) return null;
 
-  const styleDef = ICON_STYLES[style] || ICON_STYLES.coptic;
+  const styleDef = Object.hasOwn(ICON_STYLES, style) ? ICON_STYLES[style] : ICON_STYLES.coptic;
 
   try {
     const output = await replicate.run(
       "bytedance/sdxl-lightning-4step:5599ed30703defd1d160a25a63321b4dec97101d98b467d6ac78b211e2d7334c",
       {
+        signal: AbortSignal.timeout(20_000),
         input: {
           prompt: promptText,
           negative_prompt: styleDef.negativePrompt,
@@ -285,6 +289,7 @@ async function generateWithImagen3(
         numberOfImages: 1,
         aspectRatio: aspectRatio || "1:1",
         outputMimeType: "image/jpeg",
+        abortSignal: AbortSignal.timeout(25_000),
       },
     });
 
@@ -302,13 +307,17 @@ async function generateWithImagen3(
 }
 
 export async function POST(request: Request) {
-  const rateLimited = guardRateLimit(request, "generate-icon", 3);
+  const startedAt = Date.now();
+  const rateLimited = guardAiRequest(request, "generate-icon", { perMinute: 3, perDay: 15 });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 32768);
   if (tooLarge) return tooLarge;
   try {
-    const body: GenerateIconRequest = await request.json();
-    const { prompt, style = "coptic", aspectRatio = "1:1" } = body;
+    const body: GenerateIconRequest = sanitizePromptFields(await request.json(), { prompt: 1000, style: 30, aspectRatio: 10 });
+    const { prompt, style = "coptic" } = body;
+    // Only ratios the image engines accept; anything else falls back to square.
+    const ratios: readonly AspectRatioType[] = ["1:1", "3:4", "9:16", "16:9"];
+    const aspectRatio: AspectRatioType = ratios.find((r) => r === body.aspectRatio) ?? "1:1";
 
     if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
       return NextResponse.json(
@@ -325,36 +334,38 @@ export async function POST(request: Request) {
     }
 
     const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || "";
-    const styleDetails = ICON_STYLES[style] || ICON_STYLES.coptic;
+    const styleDetails = Object.hasOwn(ICON_STYLES, style) ? ICON_STYLES[style] : ICON_STYLES.coptic;
 
     // 1. ترجمة وهندسة البرومبت وتحضير التأمل اللاهوتي مع الحروف القبطية
     const { englishPrompt, theologicalInsight, copticInscription } = await preparePromptAndInsight(apiKey, prompt, style);
 
-    // 2. خطة التوليد المتسلسلة (Multi-Engine Fallback Pipeline)
+    // 2. خطة التوليد المتسلسلة (Multi-Engine Fallback Pipeline). A fallback only starts while
+    //    there is time for it to finish, so the route answers itself instead of a platform 504.
     let imageResult: { imageUrl: string; engine: string } | null = null;
+    const hasTimeFor = (ms: number) => Date.now() - startedAt + ms < maxDuration * 1000 - 3_000;
 
     // المحاولة 1: Google Imagen 3 (الأعلى دقة للقديسين وملامح الوجه النورانية)
     imageResult = await generateWithImagen3(englishPrompt, apiKey, aspectRatio);
 
     // المحاولة 2: Replicate LoRA مخصص
-    if (!imageResult) {
+    if (!imageResult && hasTimeFor(25_000)) {
       imageResult = await generateWithPrimaryLoRA(englishPrompt, style, aspectRatio);
     }
 
     // المحاولة 3: FLUX.1 Schnell
-    if (!imageResult) {
+    if (!imageResult && hasTimeFor(20_000)) {
       imageResult = await generateWithFluxSchnell(englishPrompt, aspectRatio);
     }
 
     // المحاولة 4: SDXL Lightning
-    if (!imageResult) {
+    if (!imageResult && hasTimeFor(20_000)) {
       imageResult = await generateWithSdxl(englishPrompt, style);
     }
 
     if (!imageResult?.imageUrl) {
       return NextResponse.json(
         { error: "تعذر توليد الصورة عبر محركات الرسم في الوقت الحالي، يرجى المحاولة مرة أخرى أو تعديل الوصف." },
-        { status: 500 }
+        { status: 503 }
       );
     }
 

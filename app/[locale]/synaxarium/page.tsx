@@ -35,6 +35,7 @@ import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { htmlToPlainText } from "@/lib/strip-tags";
+import { egyptToday } from "@/lib/egypt-date";
 
 interface SynaxariumStory {
   id: string;
@@ -66,7 +67,7 @@ export default function SynaxariumPage() {
   );
 
   // Current today coptic info
-  const todayCoptic = useMemo(() => getCopticDate(new Date()), []);
+  const todayCoptic = useMemo(() => getCopticDate(egyptToday()), []);
 
   // Selection states
   const [selectedMonth, setSelectedMonth] = useState<number>(todayCoptic.month);
@@ -86,6 +87,7 @@ export default function SynaxariumPage() {
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [audioLoadingId, setAudioLoadingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
 
   // Selected story for expanded reading modal / detail view
   const [activeModalStory, setActiveModalStory] = useState<SynaxariumStory | null>(null);
@@ -131,6 +133,10 @@ export default function SynaxariumPage() {
         audioRef.current.load();
       }
     } catch { }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current); // the narration blob is no longer referenced
+      audioUrlRef.current = null;
+    }
     setPlayingId(null);
     setAudioLoadingId(null);
   };
@@ -160,17 +166,13 @@ export default function SynaxariumPage() {
       if (!res.ok) throw new Error("تعذر توليد الصوت");
 
       const blob = await res.blob();
+      if (blob.size === 0) throw new Error("تعذر توليد الصوت");
       const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
 
       if (audioRef.current) {
         audioRef.current.src = url;
-        audioRef.current.onended = () => {
-          setPlayingId(null);
-          setAudioLoadingId(null);
-          try {
-            URL.revokeObjectURL(url);
-          } catch { }
-        };
+        audioRef.current.onended = () => stopAudio();
         await audioRef.current.play().catch(() => {
           stopAudio();
         });

@@ -6,6 +6,7 @@ import { Flame, Compass, X, Sparkles, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { useStoredState } from "@/lib/use-stored-state";
+import { egyptIsoDate } from "@/lib/egypt-date";
 
 export function MysteriousExperience() {
   const [activeTab, setActiveTab] = useState<"candle" | "ephemeral" | "compass" | null>(null);
@@ -15,7 +16,7 @@ export function MysteriousExperience() {
   const candleBoxRef = useRef<HTMLDivElement>(null);
 
   // تأثير الرسالة المتلاشية (Ephemeral Message): تُقرأ مرة واحدة في اليوم
-  const todayKey = `ephemeral_read_${new Date().toISOString().slice(0, 10)}`;
+  const todayKey = `ephemeral_read_${egyptIsoDate()}`;
   const [ephemeralHidden, setEphemeralHidden] = useStoredState<boolean>(todayKey, false);
 
   const startEphemeralExperience = () => {

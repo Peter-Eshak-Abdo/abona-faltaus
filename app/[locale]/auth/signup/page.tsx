@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/error-message";
+import { authCooldownSeconds, cooldownMessage, recordAuthFailure } from "@/lib/auth-throttle";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -71,6 +72,11 @@ export default function SignUpPage() {
       return;
     }
 
+    const wait = authCooldownSeconds("signup");
+    if (wait > 0) {
+      setError(cooldownMessage(wait));
+      return;
+    }
     setLoading(true);
 
     try {
@@ -87,7 +93,8 @@ export default function SignUpPage() {
         }
       }
     } catch (err) {
-      setError(translateError(errorMessage(err)));
+      const locked = recordAuthFailure("signup");
+      setError(locked ? cooldownMessage(locked) : translateError(errorMessage(err)));
     } finally {
       setLoading(false);
     }

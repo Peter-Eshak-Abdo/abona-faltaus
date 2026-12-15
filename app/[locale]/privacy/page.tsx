@@ -9,7 +9,7 @@ const REPO = process.env.NEXT_PUBLIC_GITHUB_REPO;
 export default function PrivacyPolicyPage() {
   return (
     <div dir="rtl" lang="ar" className="min-h-screen flex items-center justify-center from-slate-900 via-slate-800 to-slate-900 p-2">
-      <main className="w-full max-w-8xl p-2 rounded-2xl backdrop-blur-md bg-white/6 border border-white/10 shadow-2xl">
+      <div data-page-main className="w-full max-w-8xl p-2 rounded-2xl backdrop-blur-md bg-white/6 border border-white/10 shadow-2xl">
 
         <header className="flex items-center md:flex-row flex-col gap-2 mb-2">
           <Link href="/" aria-label="الرجوع إلى الصفحة الرئيسية" className="p-2 m-2 bg-zinc-200 dark:bg-zinc-800 rounded-full hover:bg-zinc-300 transition self-baseline">
@@ -109,7 +109,7 @@ export default function PrivacyPolicyPage() {
             </ul>
           </article>
         </section>
-      </main>
+      </div>
     </div>
   );
 }

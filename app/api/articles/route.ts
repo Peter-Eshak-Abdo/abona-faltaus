@@ -1,3 +1,4 @@
+import { guardMutation } from "@/lib/api-guard";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 import { withErrorHandling, requireAuth, isAdminUser } from "@/lib/api-helpers";
@@ -22,6 +23,8 @@ export async function GET() {
 
 // POST /api/articles - إضافة مقال جديد للمستخدم المسجل
 export async function POST(request: Request) {
+  const blocked = guardMutation(request, "articles-write", { perMinute: 10, maxBytes: 262144 });
+  if (blocked) return blocked;
   return withErrorHandling(async () => {
     const supabase = await createClient();
     const {

@@ -1,6 +1,6 @@
 import { GET as questionsGET } from "@/app/api/exam/individual/questions/route";
 import { POST as verifyPOST } from "@/app/api/exam/individual/verify/route";
-import { COMPREHENSIVE_QUESTIONS_BANK } from "@/lib/church-quiz-bank";
+import { ALL_QUIZ_QUESTIONS as COMPREHENSIVE_QUESTIONS_BANK } from "@/lib/church-quiz-stages";
 import { __resetRateLimitsForTests } from "@/lib/rate-limit";
 import fs from "node:fs";
 import path from "node:path";
@@ -67,7 +67,7 @@ describe("client bundle boundary", () => {
         if (e.isDirectory()) walk(p);
         else if (/\.(tsx?|jsx?)$/.test(e.name)) {
           const src = fs.readFileSync(p, "utf8");
-          if (/church-quiz-bank|quiz-answers-server/.test(src) && !p.split(path.sep).includes("api")) offenders.push(p);
+          if (/church-quiz-bank|church-quiz-stages|generated-bank|quiz-answers-server/.test(src) && !p.split(path.sep).includes("api")) offenders.push(p);
         }
       }
     };

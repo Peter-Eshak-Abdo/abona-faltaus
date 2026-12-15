@@ -16,6 +16,7 @@ export async function GET(request: Request) {
 
   try {
     const response = await fetch("https://onesignal.com/api/v1/notifications", {
+      signal: AbortSignal.timeout(20_000),
       method: "POST",
       headers: {
         "Content-Type": "application/json; charset=utf-8",

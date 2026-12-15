@@ -26,6 +26,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
+import { fetchJsonOnce, invalidateFetchOnce } from "@/lib/dedupe-fetch";
 import type { User } from "@supabase/supabase-js";
 import type { ChurchForm, ChurchFormResponse, FormField } from "@/types/forms";
 
@@ -83,11 +84,11 @@ export default function ChurchFormsDashboardPage() {
   const fetchServantForms = async () => {
     if (!user) return;
     try {
-      const res = await fetch(`/api/forms?userId=${user.id}&userEmail=${user.email || ""}`);
-      const data = await res.json();
-      if (data.success) {
+      // Identity comes from the session cookie on the server; user.id only keys the client cache.
+      const data = await fetchJsonOnce<{ success?: boolean; forms?: ChurchForm[] }>(`/api/forms?mine=1#${user.id}`);
+      if (data.success && data.forms) {
         setForms(data.forms || []);
-        if (data.forms?.length > 0 && !selectedForm) {
+        if (data.forms.length > 0 && !selectedForm) {
           loadFormResponses(data.forms[0]);
         }
       }
@@ -146,7 +147,6 @@ export default function ChurchFormsDashboardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "create_form",
-          userId: user.id,
           title: title.trim(),
           description: description.trim(),
           fields,
@@ -160,6 +160,7 @@ export default function ChurchFormsDashboardPage() {
         setShowCreateModal(false);
         setTitle("");
         setDescription("");
+        invalidateFetchOnce("/api/forms?mine=1");
         fetchServantForms();
       } else {
         toast.error(data.error || "فشل إنشاء الاستبيان");
@@ -192,6 +193,8 @@ export default function ChurchFormsDashboardPage() {
         toast.success(`تمت إضافة الخادم ${newAdminEmail} كـ Admin بنجاح!`);
         setSelectedForm((prev) => (prev ? { ...prev, admin_collaborators: data.admins } : prev));
         setNewAdminEmail("");
+      } else {
+        toast.error(data.error || "تعذر إضافة الخادم المشرف");
       }
     } catch {
       toast.error("تعذر إضافة الخادم المشرف");

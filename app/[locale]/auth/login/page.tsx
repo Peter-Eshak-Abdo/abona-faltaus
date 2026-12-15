@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Mail, Lock } from "lucide-react";
+import { authCooldownSeconds, clearAuthFailures, cooldownMessage, isAuthRateLimitError, recordAuthFailure } from "@/lib/auth-throttle";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -38,7 +39,8 @@ export default function LoginPage() {
   const handleEmailAuth = async (mode: 'login' | 'signup') => {
     setFormError(null);
     // Validate before calling Supabase (an empty submit was a guaranteed 400/422 round-trip).
-    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(email.trim())) {
+    // (The old pattern was /^[^s@]+@…/ — it rejected every address containing the letter "s".)
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setFormError("من فضلك أدخل بريداً إلكترونياً صحيحاً.");
       return;
     }
@@ -46,13 +48,26 @@ export default function LoginPage() {
       setFormError(mode === 'signup' ? "كلمة المرور يجب ألا تقل عن 8 أحرف." : "من فضلك أدخل كلمة المرور.");
       return;
     }
+    const wait = authCooldownSeconds(mode);
+    if (wait > 0) {
+      setFormError(cooldownMessage(wait));
+      return;
+    }
     setLoading(true);
     const { error } = mode === 'signup'
       ? await supabase.auth.signUp({ email: email.trim(), password })
       : await supabase.auth.signInWithPassword({ email: email.trim(), password });
 
-    if (error) setFormError(error.message);
-    else router.push("/auth/profile");
+    if (error) {
+      const locked = recordAuthFailure(mode);
+      if (isAuthRateLimitError(error)) setFormError(cooldownMessage(Math.max(locked, 60)));
+      else if (/invalid login credentials/i.test(error.message)) setFormError("البريد الإلكتروني أو كلمة المرور غير صحيحة");
+      else if (/email not confirmed/i.test(error.message)) setFormError("يرجى تأكيد بريدك الإلكتروني أولاً قبل تسجيل الدخول.");
+      else setFormError(locked ? cooldownMessage(locked) : "تعذر إتمام العملية، حاول مرة أخرى.");
+    } else {
+      clearAuthFailures(mode);
+      router.replace("/auth/profile");
+    }
     setLoading(false);
   };
 

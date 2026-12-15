@@ -15,8 +15,8 @@ describe("Arabic Bible (public/bible-json/bible_fixed.json)", () => {
   type Verse = { verse: number; text: string; text_vocalized?: string };
   const books = readJson<Array<{ abbrev: string; chapters: Verse[][] }>>("public", "bible-json", "bible_fixed.json");
 
-  it("has 66 books, each chapter numbered 1..n without gaps or duplicates", () => {
-    expect(books).toHaveLength(66);
+  it("has 67 books (66 canonical + 2 Maccabees), each chapter numbered 1..n without gaps or duplicates", () => {
+    expect(books).toHaveLength(67);
     const problems: string[] = [];
     for (const b of books)
       b.chapters.forEach((ch, ci) =>

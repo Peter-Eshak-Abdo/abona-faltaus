@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function ArticlesPage() {
   return (
-    <main className="min-h-screen py-4 px-2 md:px-4 max-w-6xl mx-auto">
+    <div data-page-main className="min-h-screen py-4 px-2 md:px-4 max-w-6xl mx-auto">
       <div className="text-center mb-2">
         <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-linear-to-r from-amber-600 via-orange-500 to-yellow-600 mb-2 drop-shadow-sm">
           المقالات الروحية والكنسية
@@ -20,6 +20,6 @@ export default function ArticlesPage() {
       </div>
 
       <ArticlesClient />
-    </main>
+    </div>
   );
 }

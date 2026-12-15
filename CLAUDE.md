@@ -108,7 +108,7 @@ violation, missing media, page without `<h1>`, duplicate `<title>`. Env: `E2E_RO
 - TypeScript 6 doesn't auto-include `@types/*`; `tsconfig.json` lists `types: ["node","jest"]`.
 - ESLint must stay on v9 until `eslint-config-next` supports 10.
 - `/_vercel/*` script URLs 404 outside Vercel — expected locally.
-- Home page polls the GitHub API from the browser (commit widget); it never reaches "network idle".
+- Home commit widget reads `/api/github/latest-commit` (server-cached 10 min; optional server-only `GITHUB_TOKEN`). Never call api.github.com from the browser: its anonymous limit is 60/h per IP.
 - Vercel Analytics / Speed Insights render only when `process.env.VERCEL` is set (their scripts 404 elsewhere).
 - `/exam/quiz/test` is a dev harness: `notFound()` in production.
-- Bundled `bible_fixed.json` has 66 books; Supabase has 76 (deuterocanon included).
+- Bundled `bible_fixed.json` has 67 books (66 canonical in Protestant order + 2 Maccabees at index 65, Revelation at 66 — indices are stored by favorites, never reorder); Supabase has 76.

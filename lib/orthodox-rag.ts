@@ -1,6 +1,8 @@
 import { GoogleGenAI } from "@google/genai";
 import { supabase } from "@/lib/supabase";
 import { errorMessage } from "@/lib/error-message";
+import { normalizeArabicSearch } from "@/lib/arabic-search";
+import { ragQueryTerms, reciprocalRankFusion, TtlCache, withBudget } from "@/lib/rag-fusion";
 
 /** One source passage in the RAG import JSON files (scripts/import-*-rag*.ts). */
 export type RagSourceItem = {
@@ -58,7 +60,18 @@ async function getLocalSearchExtractor() {
 /**
  * Generate 768-dimension text embedding with cloud & local fallback
  */
+const embeddingCache = new TtlCache<number[]>(300, 60 * 60_000);
+
 export async function generateOrthodoxEmbedding(text: string): Promise<number[]> {
+  const cacheKey = normalizeArabicSearch(text);
+  const cached = embeddingCache.get(cacheKey);
+  if (cached) return cached;
+  const values = await computeEmbedding(text);
+  embeddingCache.set(cacheKey, values);
+  return values;
+}
+
+async function computeEmbedding(text: string): Promise<number[]> {
   const apiKey = process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY;
 
   if (apiKey) {
@@ -140,7 +153,7 @@ export async function searchOrthodoxCorpus(
     }
 
     if (error) {
-      console.warn("Supabase RPC match_orthodox_documents error:", error);
+      console.warn("Supabase RPC match_orthodox_documents error:", error.code, error.message);
       return [];
     }
 
@@ -149,6 +162,85 @@ export async function searchOrthodoxCorpus(
     console.warn("Orthodox RAG search error:", err);
     return [];
   }
+}
+
+// ── hybrid retrieval ──────────────────────────────────────────────────────────────────────────
+
+/** Until this time the lexical RPC is known to be missing (PGRST202) and is skipped. */
+let lexicalAvailableUntil = 0;
+const LEXICAL_RETRY_MS = 10 * 60_000;
+
+/**
+ * Full-text arm: Arabic-normalized prefix search (RPC search_orthodox_documents_text, GIN index —
+ * migration 20261214010000). Missing RPC → [] (vector-only), re-checked every 10 minutes.
+ */
+export async function lexicalSearchOrthodoxCorpus(query: string, options: RAGSearchOptions = {}): Promise<OrthodoxDocument[]> {
+  if (Date.now() < lexicalAvailableUntil) return [];
+  const terms = ragQueryTerms(query);
+  if (terms.length === 0) return [];
+  const { data, error } = await supabase.rpc("search_orthodox_documents_text", {
+    terms,
+    match_count: options.limit ?? 8,
+    filter_category: options.category || null,
+  });
+  if (error) {
+    if (error.code === "PGRST202") lexicalAvailableUntil = Date.now() + LEXICAL_RETRY_MS;
+    else console.warn("search_orthodox_documents_text error:", error.message);
+    return [];
+  }
+  return (data as OrthodoxDocument[]) ?? [];
+}
+
+export interface HybridResult {
+  docs: OrthodoxDocument[];
+  /** Which arms produced results (for logs / tests). */
+  arms: { vector: number; lexical: number };
+  cached: boolean;
+}
+
+const hybridCache = new TtlCache<HybridResult>(200, 10 * 60_000);
+
+/**
+ * Vector + full-text retrieval fused with Reciprocal Rank Fusion. Each arm gets `budgetMs`; a slow or
+ * failing arm only removes its own contribution. Results are cached per (normalized query, category).
+ */
+export async function hybridSearchOrthodoxCorpus(
+  query: string,
+  options: RAGSearchOptions & { budgetMs?: number } = {},
+): Promise<HybridResult> {
+  const { limit = 4, budgetMs = 2500 } = options;
+  const key = `${options.category ?? ""}|${limit}|${normalizeArabicSearch(query)}`;
+  const hit = hybridCache.get(key);
+  if (hit) return { ...hit, cached: true };
+
+  const [vector, lexical] = await Promise.all([
+    withBudget(searchOrthodoxCorpus(query, { ...options, limit: limit * 2 }), budgetMs, [] as OrthodoxDocument[]),
+    withBudget(lexicalSearchOrthodoxCorpus(query, { ...options, limit: limit * 2 }), budgetMs, [] as OrthodoxDocument[]),
+  ]);
+  const docs = reciprocalRankFusion([vector, lexical], limit);
+  const result: HybridResult = { docs, arms: { vector: vector.length, lexical: lexical.length }, cached: false };
+  // Do not cache a total miss: it is often a transient timeout.
+  if (docs.length > 0) hybridCache.set(key, result);
+  return result;
+}
+
+/** Compact, header-safe description of the passages the answer may cite. */
+export interface ChatSource {
+  n: number;
+  author: string;
+  work: string;
+  ref?: string;
+  category: string;
+}
+
+export function toChatSources(docs: OrthodoxDocument[]): ChatSource[] {
+  return docs.map((d, i) => ({
+    n: i + 1,
+    author: d.author.slice(0, 120),
+    work: d.work_title.slice(0, 160),
+    ref: d.reference_location?.slice(0, 80) || undefined,
+    category: d.corpus_category,
+  }));
 }
 
 /**
@@ -231,7 +323,13 @@ ${formattedCitations}
 
 [توجيهات الإجابة بالاعتماد على مراجع RAG]
 - التزم بنصوص وتفاسير الآباء المذكورة أعلاه أولاً وأخيراً.
-- عند الاستشهاد بأي تفسير أو قول، اذكر المرجع والمؤلف بوضوح (مثال: بحسب القديس يوحنا ذهبي الفم، أو بحسب أبونا تادرس يعقوب ملطي).
+- عند الاستشهاد بمقتطف مسترجع اكتب رقمه بعد الجملة هكذا: [مرجع 1]، واذكر المؤلف بوضوح (مثال: بحسب القديس يوحنا ذهبي الفم).
+- لا تنسب أي قول أو تفسير لأب أو مرجع غير موجود في المقتطفات أعلاه، ولا تخترع أرقام مراجع أو اقتباسات.
+${
+    retrievedDocs.length === 0
+      ? "- لم يُسترجع أي مقتطف لهذا السؤال: إن لم تكن متأكداً من الإجابة من التعليم الأرثوذكسي المعروف فقل بوضوح: «لم أجد مرجعاً موثقاً في قاعدة المعرفة عن هذا السؤال» وانصح بسؤال أب الاعتراف، بدلاً من التخمين."
+      : "- إن لم تُجب المقتطفات عن السؤال فعلاً، فقل ذلك بصراحة ولا تستنتج ما ليس فيها."
+  }
 - ممنوع منعاً باتاً ذكر أي آراء لاهوتية مخالفة للعقيدة القبطية الأرثوذكسية أو الخروج عن التقليد الآبائي المقدس.
 `;
 }

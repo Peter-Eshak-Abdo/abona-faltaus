@@ -26,16 +26,16 @@ import Widgets from "./Widgets";
 import { Trophy } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import { getCopticDate as getCopticDateOf } from "@/lib/coptic-date";
+import { egyptToday } from "@/lib/egypt-date";
+import type { LatestCommit } from "@/lib/github-commit";
 
 const Background = dynamicImport(() => import("./Background"), { ssr: false });
 const MysteriousExperience = dynamicImport(() => import("./MysteriousExperience").then(m => m.MysteriousExperience), { ssr: false });
 const ServantOnboardingTour = dynamicImport(() => import("./ServantOnboardingTour"), { ssr: false });
 
 /** Today's Coptic date ("3 كيهك 1743 ش"), from the shared, tested converter. */
-const getCopticDate = () => getCopticDateOf(new Date()).formattedAr;
+const getCopticDate = () => getCopticDateOf(egyptToday()).formattedAr;
 
-/** Subset of GitHub's list-commits response used by the "last update" widget. */
-type GitHubCommit = { commit: { author: { name: string }; committer: { date: string }; message: string } };
 
 export default function HomeClient() {
   const router = useRouter();
@@ -133,54 +133,30 @@ export default function HomeClient() {
             if (count) setCommitCount(count);
             return;
           }
-        } catch (e) {
-          console.error(e);
+        } catch {
+          // corrupted cache entry: fetch again
         }
       }
 
       try {
-        const baseApiUrl = "https://api.github.com/repos/Peter-Eshak-Abdo/abona-faltaus";
-        const commitRes = await fetch(`${baseApiUrl}/commits?sha=main&per_page=5`);
-        if (!commitRes.ok) throw new Error("Failed to fetch");
+        // Same-origin and cached on the server (GitHub's anonymous limit is per IP).
+        const res = await fetch("/api/github/latest-commit");
+        if (!res.ok) throw new Error("Failed to fetch");
+        const data = (await res.json()) as LatestCommit;
+        if (!data.available) throw new Error("unavailable");
 
-        const commits = await commitRes.json();
-        let formattedDate = "";
-        let messageText = "";
-        let totalCommits = 0;
-
-        if (commits && commits.length > 0) {
-          const myCommit = (commits as GitHubCommit[]).find((c) => !c.commit.author.name.includes('dependabot')) || commits[0];
-          const commitObj = myCommit.commit;
-          const commitDate = new Date(commitObj.committer.date);
-
-          formattedDate = commitDate.toLocaleString('ar-EG', {
-            year: 'numeric', month: 'long', day: 'numeric',
-            hour: '2-digit', minute: '2-digit', hour12: true
-          });
-          messageText = commitObj.message;
-
-          setLastUpdate(formattedDate);
-          setLastMessage(messageText);
-        }
-
-        const countRes = await fetch(`${baseApiUrl}/commits?sha=main&per_page=1`);
-        const linkHeader = countRes.headers.get('link');
-        if (linkHeader) {
-          const match = linkHeader.match(/page=(\d+)>; rel="last"/);
-          if (match) {
-            totalCommits = parseInt(match[1], 10);
-            setCommitCount(totalCommits);
-          }
-        } else {
-          const allCommits = await countRes.json();
-          totalCommits = allCommits.length;
-          setCommitCount(totalCommits);
-        }
+        const formattedDate = new Date(data.date).toLocaleString("ar-EG", {
+          year: "numeric", month: "long", day: "numeric",
+          hour: "2-digit", minute: "2-digit", hour12: true,
+        });
+        setLastUpdate(formattedDate);
+        setLastMessage(data.message);
+        setCommitCount(data.count);
 
         localStorage.setItem("github_commit_cache", JSON.stringify({
           update: formattedDate,
-          message: messageText,
-          count: totalCommits,
+          message: data.message,
+          count: data.count,
           timestamp: Date.now()
         }));
       } catch {
@@ -313,14 +289,11 @@ export default function HomeClient() {
         </motion.div>
 
         {logoPos === "center" && showExploreHint && !showMenu && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, y: [0, -10, 0] }}
-            transition={{ repeat: Infinity, duration: 1.5, ease: "easeInOut" }}
-            className="absolute top-[65%] md:top-[70%] lg:top-[75%] left-1/2 -translate-x-1/2 z-10 bg-blue-600/90 text-white px-4 py-6 rounded-full text-sm md:text-base font-bold shadow-lg backdrop-blur-sm pointer-events-none whitespace-nowrap"
+          <div
+            className="absolute top-[65%] md:top-[70%] lg:top-[75%] left-1/2 -translate-x-1/2 motion-safe:animate-float z-10 bg-blue-600/90 text-white px-4 py-6 rounded-full text-sm md:text-base font-bold shadow-lg backdrop-blur-sm pointer-events-none whitespace-nowrap"
           >
             {t("exploreHint")}
-          </motion.div>
+          </div>
         )}
 
         <AnimatePresence>

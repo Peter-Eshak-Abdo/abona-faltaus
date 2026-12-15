@@ -24,6 +24,7 @@ import {
   FeastType,
 } from "@/lib/coptic-calendar-5years";
 import { cn } from "@/lib/utils";
+import { egyptIsoDate } from "@/lib/egypt-date";
 
 const YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
 const MONTH_NAMES_AR = [
@@ -131,7 +132,7 @@ export default function CopticCalendarPage() {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+      <div data-page-main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
         {/* Quick Year Selector Bar */}
         <div className="flex items-center justify-between gap-2 overflow-x-auto pb-8 scrollbar-none">
           <div className="flex items-center gap-2">
@@ -206,7 +207,7 @@ export default function CopticCalendarPage() {
             {/* Days Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
               {monthDays.map((day) => {
-                const isToday = new Date().toISOString().split("T")[0] === day.dateStr;
+                const isToday = egyptIsoDate() === day.dateStr;
                 return (
                   <div
                     key={day.dateStr}
@@ -403,7 +404,7 @@ export default function CopticCalendarPage() {
             </div>
           </div>
         )}
-      </main>
+      </div>
     </div>
   );
 }

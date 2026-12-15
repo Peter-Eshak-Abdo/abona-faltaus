@@ -21,7 +21,7 @@ export default function UserHeader({ user }: UserHeaderProps) {
           .from("profiles")
           .select("full_name")
           .eq("id", user.id)
-          .single();
+          .maybeSingle();
 
         if (isMounted && data?.full_name) {
           setCustomDisplayName(data.full_name);

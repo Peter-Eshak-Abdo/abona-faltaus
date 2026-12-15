@@ -14,6 +14,7 @@ import { supabase } from "@/lib/supabase";
 import { Mail, Loader2, CheckCircle2 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
+import { authCooldownSeconds, cooldownMessage, recordAuthFailure } from "@/lib/auth-throttle";
 
 export default function ForgotPasswordPage() {
   const locale = useLocale();
@@ -26,9 +27,16 @@ export default function ForgotPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
+    const wait = authCooldownSeconds("reset");
+    if (wait > 0) {
+      setError(cooldownMessage(wait));
+      return;
+    }
 
     setLoading(true);
     setError(null);
+    // Every send counts (success or not): reset e-mails are a classic spam vector.
+    recordAuthFailure("reset");
 
     try {
       const redirectUrl = `${window.location.origin}/auth/reset-password`;
@@ -43,7 +51,7 @@ export default function ForgotPasswordPage() {
         } else if (msg.includes("invalid email")) {
           setError("صيغة البريد الإلكتروني غير صحيحة.");
         } else {
-          setError(resetError.message || "حدث خطأ أثناء إرسال رابط الاستعادة.");
+          setError("حدث خطأ أثناء إرسال رابط الاستعادة، حاول مرة أخرى.");
         }
       } else {
         setSent(true);

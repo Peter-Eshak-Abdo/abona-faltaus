@@ -11,7 +11,7 @@ export default function W3zat() {
   const t = useTranslations('Sermons');
 
   return (
-    <main className="max-w-7xl mx-auto p-4 sm:p-6">
+    <div data-page-main className="max-w-7xl mx-auto p-4 sm:p-6">
       <div className="flex flex-col justify-center items-center">
         <h1 className="text-3xl sm:text-4xl text-center text-primary font-extrabold my-6">
           {t('pageTitle')}
@@ -57,6 +57,6 @@ export default function W3zat() {
           </AccordionItem>
         </Accordion>
       </div>
-    </main>
+    </div>
   );
 }

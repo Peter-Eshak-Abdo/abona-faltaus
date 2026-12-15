@@ -40,6 +40,7 @@ import { getCopticDate, CopticDate, COPTIC_MONTHS, copticToGregorian } from "@/l
 import { toast } from "sonner";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
+import { egyptToday } from "@/lib/egypt-date";
 
 interface SynaxariumEntry {
   titleAr: string;
@@ -82,7 +83,7 @@ export default function KatamarosPage() {
   const locale = useLocale();
   const isRtl = isRtlLocale(locale);
 
-  const [date, setDate] = useState<Date>(new Date());
+  const [date, setDate] = useState<Date>(() => egyptToday());
   const [copticInfo, setCopticInfo] = useState<CopticDate | null>(null);
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<KatamarosResponse | null>(null);
@@ -196,6 +197,8 @@ export default function KatamarosPage() {
       if (!res.ok) throw new Error("فشل توليد الصوت");
 
       const blob = await res.blob();
+      // An empty body would become an empty blob: URL, which the player rejects with a 416.
+      if (blob.size === 0) throw new Error("فشل توليد الصوت");
       const audioUrl = URL.createObjectURL(blob);
       audioUrlRef.current = audioUrl;
 

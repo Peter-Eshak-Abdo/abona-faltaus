@@ -90,3 +90,39 @@ export type PublicQuizLevelQuestion = Omit<QuizLevelQuestion, "correctAnswer" | 
 
 /** Question counts keyed by `${level}:${category}` (served by /api/exam/individual/questions?counts=1). */
 export type QuestionCounts = Record<string, number>;
+
+// ── 150-stage progression ─────────────────────────────────────────────────────────────────────
+/** Stages 1–150; each tier (question difficulty 1–5) spans 30 consecutive stages. */
+export const QUIZ_STAGE_COUNT = 150;
+export const STAGES_PER_TIER = 30;
+export const QUESTIONS_PER_STAGE = 10;
+/** Share of correct answers needed to pass a stage and unlock the next one. */
+export const STAGE_PASS_RATIO = 0.7;
+
+export function tierOfStage(stage: number): 1 | 2 | 3 | 4 | 5 {
+  const s = Math.min(QUIZ_STAGE_COUNT, Math.max(1, Math.floor(stage)));
+  return Math.ceil(s / STAGES_PER_TIER) as 1 | 2 | 3 | 4 | 5;
+}
+
+/** Player progress, kept in localStorage under STAGE_PROGRESS_KEY. */
+export interface StageProgress {
+  /** Highest stage passed (0 = none). */
+  highestPassed: number;
+  /** Best share of correct answers per stage ("12" → 0.9). */
+  best: Record<string, number>;
+}
+export const STAGE_PROGRESS_KEY = "church_quiz_stage_progress";
+export const EMPTY_STAGE_PROGRESS: StageProgress = { highestPassed: 0, best: {} };
+
+/** Records a finished stage; returns the new progress (pure). */
+export function recordStageResult(progress: StageProgress, stage: number, ratio: number): StageProgress {
+  const key = String(stage);
+  const best = { ...progress.best, [key]: Math.max(progress.best[key] ?? 0, ratio) };
+  const passed = ratio >= STAGE_PASS_RATIO;
+  return {
+    highestPassed: passed ? Math.max(progress.highestPassed, stage) : progress.highestPassed,
+    best,
+  };
+}
+
+export const isStageUnlocked = (progress: StageProgress, stage: number) => stage <= progress.highestPassed + 1;
