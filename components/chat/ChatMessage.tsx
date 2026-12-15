@@ -28,7 +28,7 @@ export interface ChatMessageData {
 }
 
 function htmlToText(html: string): string {
-  const doc = new DOMParser().parseFromString(html.replace(/<br\s*\/?>|<\/(p|li|h\d|blockquote|div)>/gi, "$&\n"), "text/html");
+  const doc = new DOMParser().parseFromString(sanitizeHtml(html).replace(/<br\s*\/?>|<\/(p|li|h\d|blockquote|div)>/gi, "$&\n"), "text/html");
   return (doc.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
