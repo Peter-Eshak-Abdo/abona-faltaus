@@ -1,5 +1,6 @@
 "use client";
 import PageHeader from "@/components/shell/PageHeader";
+import TodayPage from "@/components/shell/TodayPage";
 import { PageShell } from "@/components/shell/PageShell";
 import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
@@ -57,7 +58,7 @@ interface SynaxariumStory {
   category: "martyrs" | "monastics" | "patriarchs" | "biblical" | "feasts" | "general";
 }
 
-export default function SynaxariumPage() {
+function Synaxarium() {
   const tx = useTranslations("SynaxariumUi");
   const t = useTranslations("Synaxarium");
   const locale = useLocale();
@@ -682,5 +683,14 @@ function StoryCard({
         </div>
       </CardContent>
     </Card>
+  );
+}
+
+export default function SynaxariumPage() {
+  const t = useTranslations("Synaxarium");
+  return (
+    <TodayPage title={t("title")} variant="reader">
+      <Synaxarium />
+    </TodayPage>
   );
 }

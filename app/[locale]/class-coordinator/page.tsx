@@ -4,6 +4,8 @@ import { PageShell } from "@/components/shell/PageShell";
 import PillTabs from "@/components/shell/PillTabs";
 import { copyWithToast } from "@/lib/share";
 import { useLocale, useTranslations } from "next-intl";
+import { egyptIsoDate } from "@/lib/egypt-date";
+import { useIsClient } from "@/lib/use-stored-state";
 import { dateLocale } from "@/lib/date-locale";
 
 import React, { useState } from "react";
@@ -52,7 +54,9 @@ export default function ClassCoordinatorPage() {
       ? m.formattedDateAr
       : new Date(`${m.dateStr}T12:00:00`).toLocaleDateString(dateLocale(locale), { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const [meetingName, setMeetingName] = useState(tx("servantsPreparationAndSecondaryMeeting"));
-  const [startDate, setStartDate] = useState(new Date().toISOString().split("T")[0]);
+  const isClient = useIsClient();
+  const [pickedStart, setStartDate] = useState<string | null>(null);
+  const startDate = pickedStart ?? (isClient ? egyptIsoDate() : ""); // today, once in the browser (the page is prerendered)
   const [meetingDayOfWeek, setMeetingDayOfWeek] = useState(5); // الجمعة
   const [numberOfWeeks, setNumberOfWeeks] = useState(10);
   const [minSpacingWeeks, setMinSpacingWeeks] = useState(2);
@@ -277,7 +281,7 @@ export default function ClassCoordinatorPage() {
         <div className="hidden print:block text-center border-b pb-2 mb-2">
           <h2 className="text-xl font-bold">{tx("churchOfStMarySundaySchool")}</h2>
           <h3 className="text-base font-semibold mt-4">{tx("scheduleFor", { name: meetingName })}</h3>
-          <p className="text-xs text-muted-foreground">{tx("startsOn", { date: startDate })}</p>
+          <p className="text-xs text-muted-foreground">{startDate && tx("startsOn", { date: startDate })}</p>
         </div>
 
         {/* Tab 1: Schedule Table View */}

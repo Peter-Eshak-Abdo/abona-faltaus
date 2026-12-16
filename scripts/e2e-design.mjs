@@ -265,6 +265,15 @@ const FLOWS = {
     await page.getByRole("button", { name: ar.AI.chatTitle }).click();
     await box.waitFor();
   },
+  // These pages are prerendered: weeks after a deploy the visitor's day is not the day in the HTML.
+  async "pages of the day open on the visitor's day, weeks after the build"(page) {
+    await page.clock.install({ time: new Date(Date.now() + 45 * 864e5) });
+    for (const route of ["/calendar", "/readings", "/synaxarium", "/class-coordinator", "/agpeya", "/bible/day"]) {
+      await page.goto(BASE + route); // a hydration error fails the flow through `problems`
+      await page.locator("h1").first().waitFor();
+      await page.waitForTimeout(700);
+    }
+  },
   async "a slow connection shows a skeleton, and nothing jumps when the content comes"(page) {
     await page.addInitScript(() => {
       window.shift = 0;

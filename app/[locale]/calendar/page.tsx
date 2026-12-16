@@ -1,5 +1,6 @@
 "use client";
 import PageHeader from "@/components/shell/PageHeader";
+import TodayPage from "@/components/shell/TodayPage";
 import { PageShell } from "@/components/shell/PageShell";
 import PillTabs from "@/components/shell/PillTabs";
 import { useLocale, useTranslations } from "next-intl";
@@ -27,18 +28,19 @@ import {
 } from "@/lib/coptic-calendar-5years";
 import { cn } from "@/lib/utils";
 import { egyptIsoDate } from "@/lib/egypt-date";
+import { egyptToday } from "@/lib/egypt-date";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
 const YEARS = [2025, 2026, 2027, 2028, 2029, 2030];
 
-export default function CopticCalendarPage() {
+function CopticCalendar() {
   const tx = useTranslations("CalendarUi");
   const ar = useLocale() === "ar";
   const monthName = (m: number) => new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { month: "long" }).format(new Date(2026, m, 1));
   const weekday = (d: { dayOfWeekAr: string; dayOfWeekEn: string }) => (ar ? d.dayOfWeekAr : d.dayOfWeekEn);
   const copticMonth = (d: { copticDate: { monthNameAr: string; monthNameEn: string } }) => (ar ? d.copticDate.monthNameAr : d.copticDate.monthNameEn);
-  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
-  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth() + 1);
+  const [selectedYear, setSelectedYear] = useState<number>(() => egyptToday().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(() => egyptToday().getMonth() + 1);
   const [viewMode, setViewMode] = useState<"monthly" | "timeline">("monthly");
   const [activeDay, setActiveDay] = useState<CalendarDayInfo | null>(null);
   const dayDialogRef = useModalA11y(() => setActiveDay(null), tx("dayDetails"));
@@ -390,5 +392,14 @@ export default function CopticCalendarPage() {
         )}
       </PageShell>
     </div>
+  );
+}
+
+export default function CopticCalendarPage() {
+  const t = useTranslations("CalendarUi");
+  return (
+    <TodayPage title={t("copticOrthodoxCalendar")} variant="cards">
+      <CopticCalendar />
+    </TodayPage>
   );
 }

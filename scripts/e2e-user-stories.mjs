@@ -165,9 +165,9 @@ await story("US-14", "Orthodox Knight: play stage 1 end to end; back never re-en
   expect(!/exam-individual/.test(page.url()) || !(await page.getByText(/إجاباتك الصحيحة/).isVisible()), "back re-entered the finished exam");
 });
 
-await story("US-15", "Orthodox Knight: 'رجوع للمسابقات' goes to /exam", async () => {
+await story("US-15", "Orthodox Knight: the header's back button goes to /exam", async () => {
   await go("/exam/individual-questions");
-  await page.getByRole("link", { name: "رجوع للمسابقات" }).click();
+  await page.locator("[data-page-header]").getByRole("button", { name: "رجوع", exact: true }).click();
   await page.waitForURL((u) => u.pathname.endsWith("/exam"), { timeout: 15000 });
 });
 

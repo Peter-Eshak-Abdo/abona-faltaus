@@ -1,5 +1,6 @@
 "use client";
 import PageHeader from "@/components/shell/PageHeader";
+import TodayPage from "@/components/shell/TodayPage";
 import { PageShell } from "@/components/shell/PageShell";
 import PillTabs from "@/components/shell/PillTabs";
 import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
@@ -86,7 +87,7 @@ interface KatamarosResponse {
   synaxarium: SynaxariumEntry[];
 }
 
-export default function KatamarosPage() {
+function Katamaros() {
   const tx = useTranslations("ReadingsUi");
   const t = useTranslations('Readings');
   const locale = useLocale();
@@ -941,5 +942,14 @@ function SynaxariumCard({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+export default function KatamarosPage() {
+  const t = useTranslations("Readings");
+  return (
+    <TodayPage title={t("title")} variant="reader">
+      <Katamaros />
+    </TodayPage>
   );
 }
