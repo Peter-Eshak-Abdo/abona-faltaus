@@ -1,11 +1,11 @@
 "use client";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
 import ArLabel from "@/components/ArLabel";
 import { useTranslations } from "next-intl";
 
 import { Link, useRouter } from "@/i18n/navigation";
 import { useEffect, useState } from "react";
-import BackButton from "@/components/navigation/BackButton";
-import { Card, CardHeader, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
@@ -93,30 +93,18 @@ export default function ExamSettings() {
   const selectedMax = calculateMaxForSelected();
 
   return (
-    <div className="py-20">
-      <div className="flex justify-center">
-        <div className="w-full md:w-2/3">
-          <Card className="shadow">
-            <CardHeader className="bg-blue-700 text-white flex flex-row items-center justify-between">
-              <BackButton
-                fallbackUrl="/exam"
-                className="p-2 rounded-full bg-white/20 hover:bg-white/30 text-white transition flex items-center justify-center"
-                iconSize={16}
-                title={tx("backToQuizzes")}
-              />
-              <h2 className="text-lg mb-0 font-bold">{tx("groupExamSettings")}</h2>
-              <div className="w-24" />
-            </CardHeader>
-
-            <CardContent>
+    <>
+      <PageHeader title={tx("groupExamSettings")} backHref="/exam" width="md" />
+      <PageShell width="md">
+        <SurfaceCard className="space-y-6">
               {/* اختيار الفئات */}
-              <div className="mb-16">
-                <h5 className="text-lg mb-12">{tx("chooseCategories")}</h5>
-                <div className="flex flex-wrap gap-8">
+              <div className="space-y-3">
+                <h2 className="font-heading text-lg font-bold">{tx("chooseCategories")}</h2>
+                <div className="flex flex-wrap gap-2">
                   {categories.map((cat) => (
                     <Button
                       key={cat.name}
-                      size="sm"
+                      size="normal"
                       variant={selectedCategories.includes(cat.name) ? "default" : "outline"}
                       onClick={() => handleCategoryToggle(cat.name)}
                     >
@@ -127,8 +115,8 @@ export default function ExamSettings() {
               </div>
 
               {/* عدد الأسئلة */}
-              <div className="mb-16">
-                <label className="block mb-8">
+              <div className="space-y-3">
+                <label className="block font-bold">
                   {tx("questionsMax", { max: selectedMax })}
                 </label>
                 <Slider
@@ -137,7 +125,7 @@ export default function ExamSettings() {
                   max={selectedMax}
                   value={[questionCount]}
                   onValueChange={(value) => setQuestionCount(value[0])}
-                  className="mb-8"
+                  className="py-2"
                 />
                 <div className="flex justify-between">
                   <span>1</span>
@@ -147,8 +135,8 @@ export default function ExamSettings() {
               </div>
 
               {/* عدد المجموعات */}
-              <div className="mb-16">
-                <label className="block mb-8">{tx("numberOfGroups")}</label>
+              <div className="space-y-3">
+                <label className="block font-bold">{tx("numberOfGroups")}</label>
                 <Input
                   type="number"
                   min="1"
@@ -160,8 +148,8 @@ export default function ExamSettings() {
               </div>
 
               {/* الوقت لكل مجموعة */}
-              <div className="mb-16">
-                <label className="block mb-8">{tx("timePerGroupMinutes")}</label>
+              <div className="space-y-3">
+                <label className="block font-bold">{tx("timePerGroupMinutes")}</label>
                 <Input
                   type="number"
                   min="1"
@@ -173,7 +161,7 @@ export default function ExamSettings() {
               </div>
 
               {/* الأزرار */}
-              <div className="flex justify-between mt-16">
+              <div className="flex justify-between gap-2 border-t border-border pt-4">
                 <Link href="/exam">
                   <Button variant="secondary">{tx("back")}</Button>
                 </Link>
@@ -185,10 +173,8 @@ export default function ExamSettings() {
                   {tx("startTheExam")}
                 </Button>
               </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </div>
+        </SurfaceCard>
+      </PageShell>
+    </>
   );
 }

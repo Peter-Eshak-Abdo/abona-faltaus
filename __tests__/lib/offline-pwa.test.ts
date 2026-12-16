@@ -104,7 +104,6 @@ describe("/bible never renders an empty page", () => {
   it("shows a retry card when no data could be loaded", () => {
     const page = fs.readFileSync(path.join(ROOT, "app", "[locale]", "bible", "page.tsx"), "utf8");
     expect(page).not.toMatch(/if \(!bibleData\.length\) return null;/);
-    expect(page).toMatch(/role="alert"/);
-    expect(page).toContain('tx("tryAgain")');
+    expect(page).toMatch(/<ErrorState[^>]*onRetry=/);
   });
 });

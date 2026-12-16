@@ -74,7 +74,7 @@ describe("code", () => {
       const src = fs.readFileSync(path.join(ROOT, file), "utf8");
       // A name may be bound to two namespaces in one file (two components): a key must exist in one of them.
       const namespaces = new Map<string, Set<string>>();
-      for (const m of src.matchAll(/const (\w+) = (?:await )?(?:useTranslations|getTranslations)\(["'](\w+)["']\)/g))
+      for (const m of src.matchAll(/const (\w+) = (?:await )?(?:useTranslations|getTranslations)\(["']([\w.]+)["']\)/g))
         namespaces.set(m[1], (namespaces.get(m[1]) ?? new Set()).add(m[2]));
       for (const [name, spaces] of namespaces)
         for (const m of src.matchAll(new RegExp(`(?<![\\w.])${name}(?:\\.rich)?\\(["']([\\w.]+)["']`, "g")))

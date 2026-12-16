@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import DailyVerseCard from "@/components/daily-verse/DailyVerseCard";
 import DailyVersePageClient from "./DailyVersePageClient";
-import BackButton from "@/components/navigation/BackButton";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
 import poolMeta from "@/public/data/daily-verses.json";
 
 export default async function DailyVersePage({ params }: { params: Promise<{ locale: string }> }) {
@@ -10,15 +11,14 @@ export default async function DailyVersePage({ params }: { params: Promise<{ loc
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "DailyVerse" });
   return (
-    <div data-page-main className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-6">
-      <div className="flex items-center gap-2">
-        <BackButton />
-        <h1 className="text-2xl font-black">{t("title")}</h1>
-      </div>
+    <>
+      <PageHeader title={t("title")} width="md" />
+      <PageShell width="md" className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">{t("poolInfo", { count: poolMeta.count })}</p>
       <Suspense fallback={<DailyVerseCard />}>
         <DailyVersePageClient />
       </Suspense>
-    </div>
+      </PageShell>
+    </>
   );
 }

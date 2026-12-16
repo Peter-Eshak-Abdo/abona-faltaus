@@ -1,14 +1,14 @@
 'use client';
 
 import { useLoading } from './loading-context';
-import LoadingSpinner from '../components/LoadingSpinner';
+import CopticLoader from '@/components/loading/CopticLoader';
 
 export default function LoadingProvider({ children }: { children: React.ReactNode }) {
   const { loading } = useLoading();
 
   return (
     <>
-      {loading && <LoadingSpinner />}
+      {loading && <CopticLoader fullScreen />}
       {children}
     </>
   );

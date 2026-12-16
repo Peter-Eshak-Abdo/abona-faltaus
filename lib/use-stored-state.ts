@@ -14,6 +14,9 @@ type Parse<T> = (raw: string) => T;
 const listeners = new Set<() => void>();
 const cache = new Map<string, { raw: string | null; value: unknown }>();
 
+/** Calls back after any `useStoredState` value changes, in this tab or another. Returns the unsubscribe function. */
+export const subscribeStored = (onChange: () => void) => subscribe(onChange);
+
 function subscribe(onChange: () => void) {
   listeners.add(onChange);
   window.addEventListener("storage", onChange);

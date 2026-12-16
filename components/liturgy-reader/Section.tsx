@@ -54,7 +54,7 @@ export default function Section({ section, prefs, anchored = false, headingLevel
       data-section={section.id}
       data-role={section.speaker}
       aria-labelledby={title ? titleId : undefined}
-      className={`relative my-3 scroll-mt-32 rounded-lg border-s-4 border-[var(--role)] bg-[var(--role-bg)] px-4 pb-4 pt-2 lg:px-6 ${
+      className={`relative my-3 scroll-mt-32 rounded-xl border-s-4 border-[var(--role)] bg-[var(--role-bg)] px-4 pb-4 pt-2 lg:px-6 ${
         mine ? "ring-2 ring-[var(--role)] ring-offset-2 ring-offset-background" : ""
       }`}
     >

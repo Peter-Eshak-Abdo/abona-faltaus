@@ -8,17 +8,12 @@ import { locales, type AppLocale } from "@/i18n/routing";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
-type Props = {
-  className?: string;
-  compact?: boolean;
-};
-
-export default function LanguageSwitcher({ className, compact }: Props) {
-  const t = useTranslations("Language");
+/** Changes the language of the interface, here and (when signed in) on the account. */
+export function useSwitchLocale() {
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const pathname = usePathname();
-  const [isPending, startTransition] = useTransition();
+  const [pending, startTransition] = useTransition();
 
   const persistLocale = async (next: AppLocale) => {
     document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
@@ -37,8 +32,7 @@ export default function LanguageSwitcher({ className, compact }: Props) {
     }
   };
 
-  const onChange = (next: string) => {
-    const nextLocale = next as AppLocale;
+  const switchTo = (nextLocale: AppLocale) => {
     if (nextLocale === locale) return;
 
     startTransition(async () => {
@@ -49,29 +43,37 @@ export default function LanguageSwitcher({ className, compact }: Props) {
     });
   };
 
+  return { switchTo, pending };
+}
+
+export default function LanguageSwitcher({ className, compact }: { className?: string; compact?: boolean }) {
+  const t = useTranslations("Language");
+  const locale = useLocale();
+  const { switchTo, pending } = useSwitchLocale();
+
   return (
     <label
       className={cn(
-        "inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/15 backdrop-blur-md px-2 py-1 text-sm shadow-sm",
-        isPending && "opacity-60 pointer-events-none",
+        "inline-flex min-h-11 items-center gap-2 rounded-xl border border-border bg-card px-3 text-sm text-card-foreground",
+        pending && "opacity-60 pointer-events-none",
         className,
       )}
       title={t("hint")}
     >
-      <Languages className="w-14 h-14 shrink-0 opacity-80" aria-hidden />
+      <Languages className="size-5 shrink-0 text-primary-readable" aria-hidden />
       {!compact && (
-        <span className="sr-only sm:not-sr-only sm:inline text-xs font-medium opacity-80">
+        <span className="flex-1 text-sm font-bold">
           {t("label")}
         </span>
       )}
       <select
         aria-label={t("label")}
         value={locale}
-        onChange={(e) => onChange(e.target.value)}
-        className="bg-transparent border-0 outline-none text-sm font-semibold cursor-pointer py-1 pe-2 max-w-[7.5rem]"
+        onChange={(e) => switchTo(e.target.value as AppLocale)}
+        className="min-h-10 cursor-pointer border-0 bg-transparent pe-1 text-sm font-semibold outline-none"
       >
         {locales.map((code) => (
-          <option key={code} value={code} lang={code} className="text-black">
+          <option key={code} value={code} lang={code} className="bg-popover text-popover-foreground">
             {t(code)}
           </option>
         ))}

@@ -10,7 +10,6 @@ export interface StyleDefinition {
   description: string;
   badge: string;
   samplePrompt: string;
-  previewGradient: string;
   systemDirective: string;
   negativePrompt: string;
 }
@@ -54,7 +53,6 @@ export const ICON_STYLES: Record<IconStyleType, StyleDefinition> = {
     description: "أيقونة قبطية معاصرة بمدرسة د. إيساك فانوس: خطوط هندسية حادة، عيون واسعة متيقظة، فم صغير، مساحات لونية مسطحة (2D) بدون ظلال أرضية، هالة دائرية ذهبية مثالية بصلبان قبطية.",
     badge: "د. إيساك فانوس (قبطي أرثوذكسي)",
     samplePrompt: "السيدة العذراء مريم تحمل الطفل يسوع المسيح محاطة بالملاكين ميخائيل وغبريال",
-    previewGradient: "from-amber-600/30 via-yellow-600/20 to-amber-950/40",
     // What the image model reads. Written as a description, not as rules: image models paint the words they are
     // given, so it never mentions text, letters or inscriptions (the app overlays the Coptic title as real text).
     systemDirective: `Neo-Coptic Orthodox icon in the school of Dr. Isaac Fanous, egg tempera on a gessoed wooden panel. Frontal, hieratic, still figures built on a geometric grid of circles and straight lines; bold dark contour lines; colour laid in flat unmodelled fields; earthen palette of ochre, sienna and umber with lapis blue, cinnabar red and white accents on a flat ochre-gold ground. Rounded heads, large almond eyes, long thin nose, small closed mouth, calm serene gaze; small stylised hands and feet; garments drawn as simple geometric folds without muscular anatomy. Flat gold disc halo behind each holy head. Two-dimensional spiritual space without cast shadows or vanishing-point perspective; symbolic scale with the holiest figure largest; little or no landscape, architecture only as simple shapes; clean plain background.`,
@@ -67,7 +65,6 @@ export const ICON_STYLES: Record<IconStyleType, StyleDefinition> = {
     description: "أيقونة بيزنطية أرثوذكسية كلاسيكية: ألوان غامقة وثرية (أحمر قاني، أزرق داكن)، خلفيات من الذهب الخالص، تدرج لوني خفيف بالوجوه لإعطاء وقار نسكي، ملابس مطرزة بدقة.",
     badge: "تراثي بيزنطي (جبل آثوس)",
     samplePrompt: "السيد المسيح ضابط الكل (البانتوكراتور) ممسكاً بالإنجيل ومباركاً بيده اليمنى",
-    previewGradient: "from-blue-600/30 via-amber-600/20 to-stone-900/40",
     systemDirective: `Traditional Byzantine Eastern Orthodox sacred icon masterpiece, classic Mount Athos and ancient Eastern church iconostasis tradition.
 VISUAL TRAITS: Detailed majestic holy robes with golden chrysography assist patterns, pure solid gold leaf background, deep rich liturgical colors (imperial vermilion, deep lapis lazuli), subtle sacred facial shading for solemn ascetic contemplation, highly detailed tempera painting style, sacred and solemn atmosphere, elaborate radiant golden halo.`,
     negativePrompt: `cartoon, flat design, geometric neo-coptic, modern digital art, smiling, casual posture, 3D, perspective, western baroque, text, words, inscriptions, letters, numbers, blurry facial features, low quality, warped anatomy, signature, watermark, modern clothes.`,
@@ -79,7 +76,6 @@ VISUAL TRAITS: Detailed majestic holy robes with golden chrysography assist patt
     description: "مستوحى من الجداريات القديمة في الأديرة القبطية: خطوط تحديد خارجية عريضة (Outlines)، ألوان مسطحة عتيقة، وملمس كأنه مرسوم على جص أو خشب أثري قديم.",
     badge: "فن جداري رهباني قديم",
     samplePrompt: "القديس مارمرقس الرسول الإنجيلي كاروز الديار المصرية",
-    previewGradient: "from-amber-900/40 via-stone-800/30 to-zinc-950/50",
     systemDirective: `Ancient Monastic Coptic fresco style icon, raw authentic early Christian Egyptian monastic art (inspired by ancient Bawit and Red Sea monastery murals).
 VISUAL TRAITS: Prominent thick graphic outlines, flat earthen primary colors, wide spiritual eyes, historical wall fresco texture with aged patina, ancient Egyptian Christian sacred art influence, dignified holy figure with glowing peaceful halo.`,
     negativePrompt: `clean modern vectors, modern digital art, realistic proportions, high definition, shiny glossy, perfect symmetry, 3D render, western renaissance, text, letters, words, inscriptions, typography, watermark, signature.`,

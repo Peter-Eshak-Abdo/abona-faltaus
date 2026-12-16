@@ -8,7 +8,7 @@
 // The device's speechSynthesis voice is used only when the network is unavailable (offline, or a
 // request that hangs on a bad connection); a server error while online shows a Retry instead.
 import { claimAudio, releaseAudio } from "./coordinator";
-import { capTtsText, chunkTtsText, hasSpeakableText, prepareTtsText, ttsHash, TTS_DEFAULT_SPEED, TTS_SPEEDS, type TtsVoice } from "@/lib/tts/text";
+import { capTtsText, chunkTtsText, hasSpeakableText, prepareTtsText, ttsHash, TTS_DEFAULT_SPEED, TTS_SPEEDS, TTS_VOICES, type TtsVoice } from "@/lib/tts/text";
 
 export type TtsStatus = "idle" | "loading" | "playing" | "paused" | "error";
 export type TtsError = "server" | "offline" | "unsupported" | "blocked" | null;
@@ -27,6 +27,7 @@ export interface TtsState {
 const OWNER = "tts";
 const CACHE = "tts-audio-v1";
 const SPEED_KEY = "tts_speed";
+const VOICE_KEY = "tts_voice";
 const FETCH_TIMEOUT_MS = 15_000;
 // 0.1 s of silence (8 kHz, 8-bit PCM WAV), played inside the tap to unlock the element on iOS.
 let silentUri: string | null = null;
@@ -51,6 +52,16 @@ function silentWav(): string {
   bytes.fill(128, 44); // 8-bit silence is the midpoint
   silentUri = `data:audio/wav;base64,${btoa(String.fromCharCode(...bytes))}`;
   return silentUri;
+}
+
+/** The voice chosen in Settings; undefined means the server's default. Plain text, so the account can carry it. */
+export function readVoice(): TtsVoice | undefined {
+  try {
+    const v = localStorage.getItem(VOICE_KEY);
+    return TTS_VOICES.find((x) => x === v);
+  } catch {
+    return undefined;
+  }
 }
 
 function readSpeed(): number {
@@ -91,7 +102,13 @@ let audio: HTMLAudioElement | null = null;
 let session = 0;
 let abort: AbortController | null = null;
 let objectUrl: string | null = null;
-let lastRequest: { text: string; key: string; voice?: TtsVoice } | null = null;
+interface SpeakOptions {
+  key: string;
+  voice?: TtsVoice;
+  /** Called when the whole text has been read (not when it is stopped). */
+  onEnd?: () => void;
+}
+let lastRequest: (SpeakOptions & { text: string }) | null = null;
 
 function element(): HTMLAudioElement {
   if (!audio) {
@@ -184,15 +201,16 @@ function finish(my: number) {
   if (my !== session) return;
   releaseAudio(OWNER);
   set({ status: "idle", progress: 1, deviceVoice: false });
+  lastRequest?.onEnd?.();
 }
 
 /** Reads `text` aloud. Must be called from a user gesture (click / key press). */
-export function speak(text: string, opts: { key: string; voice?: TtsVoice }): void {
+export function speak(text: string, opts: SpeakOptions): void {
   const prepared = capTtsText(prepareTtsText(text));
   stopInternal();
   if (!hasSpeakableText(prepared)) return;
   const my = ++session;
-  lastRequest = { text, key: opts.key, voice: opts.voice };
+  lastRequest = { text, ...opts, voice: opts.voice ?? readVoice() };
   unlock();
   claimAudio(OWNER, () => pause());
   abort = new AbortController();
@@ -288,7 +306,7 @@ export function stop(): void {
 
 /** Must be called from a user gesture. */
 export function retry(): void {
-  if (lastRequest) speak(lastRequest.text, { key: lastRequest.key, voice: lastRequest.voice });
+  if (lastRequest) speak(lastRequest.text, lastRequest);
 }
 
 export function setSpeed(speed: number): void {

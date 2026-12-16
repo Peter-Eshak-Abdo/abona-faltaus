@@ -26,7 +26,7 @@ const executablePath = [
 ].filter(Boolean).find((p) => fs.existsSync(p));
 
 const ROUTES = (process.env.UX_ROUTES ||
-  "/,/about,/agpeya,/al7an,/articles,/auth/login,/auth/signup,/bible,/bible/day,/bible/favorites,/calendar,/chat,/class-coordinator,/exam,/exam/exam-settings,/exam/individual-questions,/exam/quiz/dashboard,/forms,/icon-generator,/liturgies,/preparation,/readings,/saraha,/settings,/slides,/synaxarium,/tasbeha,/tranim,/privacy,/terms,/review,/prayers,/3zat,/en,/en/liturgies,/cop").split(",");
+  "/,/about,/accessibility,/agpeya,/al7an,/articles,/auth/login,/auth/signup,/bible,/bible/day,/bible/favorites,/calendar,/chat,/class-coordinator,/exam,/exam/exam-settings,/exam/individual-questions,/exam/quiz/dashboard,/forms,/icon-generator,/liturgies,/preparation,/readings,/saraha,/settings,/slides,/synaxarium,/tasbeha,/tranim,/privacy,/terms,/review,/prayers,/3zat,/en,/en/liturgies,/cop").split(",");
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },

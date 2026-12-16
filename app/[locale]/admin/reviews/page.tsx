@@ -1,3 +1,5 @@
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
 import { getLocale, getTranslations } from "next-intl/server";
 import AdminReviewsClient from "@/components/AdminReviewsClient";
 import { redirect } from "@/i18n/navigation";
@@ -12,9 +14,11 @@ export default async function AdminPage() {
 
   const t = await getTranslations("Misc");
   return (
-    <div className="container mx-auto p-2">
-      <h1 className="text-2xl font-bold">{t("adminTitle")}</h1>
-      <AdminReviewsClient />
-    </div>
+    <>
+      <PageHeader title={t("adminTitle")} backHref="/admin" />
+      <PageShell>
+        <AdminReviewsClient />
+      </PageShell>
+    </>
   );
 }

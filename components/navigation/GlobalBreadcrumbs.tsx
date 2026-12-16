@@ -33,10 +33,10 @@ export default function GlobalBreadcrumbs() {
   if (segments.length === 0) return null;
 
   return (
-    <nav className="flex items-center gap-4 text-xs text-neutral-400 overflow-x-auto no-scrollbar whitespace-nowrap" aria-label={tNav("breadcrumbs")}>
+    <nav className="flex items-center gap-4 text-xs text-muted-foreground overflow-x-auto no-scrollbar whitespace-nowrap" aria-label={tNav("breadcrumbs")}>
       <Link
         href="/"
-        className="flex items-center gap-2 text-neutral-400 hover:text-amber-400 transition"
+        className="flex items-center gap-2 text-muted-foreground hover:text-primary-readable transition"
         title={tNav("home")}
       >
         <FaHome aria-hidden className="text-xs" />
@@ -55,18 +55,18 @@ export default function GlobalBreadcrumbs() {
 
         return (
           <div key={href} className="flex items-center gap-4">
-            <FaChevronLeft className="ltr:rotate-180 text-[9px] text-neutral-600 shrink-0" />
+            <FaChevronLeft className="ltr:rotate-180 text-xs text-muted-foreground shrink-0" />
             {isLast ? (
-              <span className="font-bold text-neutral-100 flex items-center gap-2">
-                {Icon && <Icon className="text-[11px] text-amber-400" />}
+              <span className="font-bold text-foreground flex items-center gap-2">
+                {Icon && <Icon className="text-xs text-primary-readable" />}
                 <span>{label}</span>
               </span>
             ) : (
               <Link
                 href={href}
-                className="text-neutral-400 hover:text-amber-400 flex items-center gap-2 transition"
+                className="text-muted-foreground hover:text-primary-readable flex items-center gap-2 transition"
               >
-                {Icon && <Icon className="text-[11px] text-neutral-500" />}
+                {Icon && <Icon className="text-xs text-muted-foreground" />}
                 <span>{label}</span>
               </Link>
             )}

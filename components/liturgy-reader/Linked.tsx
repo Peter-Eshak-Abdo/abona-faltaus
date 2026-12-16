@@ -24,7 +24,7 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
     <div aria-hidden className="my-3 space-y-2 rounded-lg border-s-4 border-border px-4 py-3">
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="h-4 animate-pulse rounded bg-muted motion-reduce:animate-none" style={{ width: `${90 - i * 15}%` }} />
+        <div key={i} className="h-4 skeleton rounded-lg bg-muted" style={{ width: `${90 - i * 15}%` }} />
       ))}
     </div>
   );

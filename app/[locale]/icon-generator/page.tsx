@@ -1,5 +1,5 @@
-import IconGeneratorClient from "@/components/icon-generator/IconGeneratorClient";
+import AssistantPage from "@/components/chat/AssistantPage";
 
 export default function IconGeneratorPage() {
-  return <IconGeneratorClient />;
+  return <AssistantPage initialMode="icons" />;
 }

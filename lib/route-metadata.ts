@@ -13,7 +13,7 @@ type Entry = {
   srH1?: boolean;
 };
 
-const SITE_AR = "أبونا فلتاؤس";
+const SITE_AR = "أبونا فلتاؤس السرياني";
 const SITE_EN = "Abouna Faltaous";
 
 export const ROUTE_METADATA = {
@@ -22,14 +22,17 @@ export const ROUTE_METADATA = {
     en: { title: "Sermons & Meditations", description: "Audio and video sermons from Coptic Orthodox fathers." },
   },
   "/about": {
-    ar: { title: "عن أبونا فلتاؤس السرياني", description: "سيرة القمص فلتاؤس السرياني وفكرة الموقع ورسالته." },
-    en: { title: "About Abouna Faltaous", description: "The life of Fr. Faltaous El-Souriany and the mission of this site." },
+    ar: { title: "عن أبونا فلتاؤس السرياني", description: "رؤية الموقع ورسالته، ونبذة عن القمص فلتاؤس السرياني، ومميزاته وفريقه." },
+    en: { title: "About Abouna Faltaous", description: "The vision of the site, a word about Hegumen Faltaous El-Soryany, its features and its team." },
+  },
+  "/accessibility": {
+    ar: { title: "إمكانية الوصول", description: "التزامنا بإرشادات WCAG 2.1 AA، وأدوات راحة القراءة، واختصارات لوحة المفاتيح، وطريقة الإبلاغ عن عائق." },
+    en: { title: "Accessibility", description: "Our WCAG 2.1 AA commitment, reading comfort tools, keyboard shortcuts and how to report a barrier." },
   },
   "/admin": {
     ar: { title: "لوحة التحكم", description: "إدارة الإشعارات والآيات اليومية." },
     en: { title: "Admin", description: "Site administration." },
     noindex: true,
-    srH1: true,
   },
   "/admin/reviews": {
     ar: { title: "إدارة التقييمات", description: "مراجعة تقييمات الزوار والرد عليها." },
@@ -43,7 +46,6 @@ export const ROUTE_METADATA = {
   "/al7an": {
     ar: { title: "الألحان القبطية", description: "مكتبة الألحان القبطية بالصوت والنص مع إمكانية الاستماع بدون إنترنت." },
     en: { title: "Coptic Hymns", description: "A library of Coptic hymns with audio and text, available offline." },
-    srH1: true,
   },
   "/auth/forgot-password": {
     ar: { title: "نسيت كلمة المرور", description: "استعادة الدخول إلى حسابك." },
@@ -51,10 +53,9 @@ export const ROUTE_METADATA = {
     noindex: true,
   },
   "/auth/login": {
-    ar: { title: "تسجيل الدخول", description: "سجّل الدخول إلى حسابك في موقع أبونا فلتاؤس." },
+    ar: { title: "تسجيل الدخول", description: "سجّل الدخول إلى حسابك في موقع أبونا فلتاؤس السرياني." },
     en: { title: "Sign in", description: "Sign in to your Abouna Faltaous account." },
     noindex: true,
-    srH1: true,
   },
   "/auth/profile": {
     ar: { title: "الملف الشخصي", description: "بيانات حسابك وإعداداته." },
@@ -67,7 +68,7 @@ export const ROUTE_METADATA = {
     noindex: true,
   },
   "/auth/signin": {
-    ar: { title: "الدخول إلى الحساب", description: "الدخول إلى حسابك في موقع أبونا فلتاؤس." },
+    ar: { title: "الدخول إلى الحساب", description: "الدخول إلى حسابك في موقع أبونا فلتاؤس السرياني." },
     en: { title: "Account sign-in", description: "Sign in to your account." },
     noindex: true,
   },
@@ -79,7 +80,6 @@ export const ROUTE_METADATA = {
   "/bible": {
     ar: { title: "الكتاب المقدس — قراءة وبحث", description: "اقرأ الكتاب المقدس بالعربية (مع الأسفار القانونية الثانية) والقبطية، وابحث في كل الآيات." },
     en: { title: "The Holy Bible — Read & Search", description: "Read the Holy Bible in Arabic (with the deuterocanon) and Coptic, and search every verse." },
-    srH1: true,
   },
   "/bible/day": {
     ar: { title: "فقرات الاجتماع", description: "أنشئ فقرات آيات لاجتماعك وشاركها بكود." },
@@ -105,9 +105,8 @@ export const ROUTE_METADATA = {
     en: { title: "Verse of the Day", description: "A Bible verse for every day (Cairo time) to read, hear, share and save, also offline." },
   },
   "/chat": {
-    ar: { title: "المساعد الأرثوذكسي الذكي", description: "اسأل عن الكتاب المقدس والعقيدة والطقس والتاريخ الكنسي." },
+    ar: { title: "المساعد الذكي أبونا فلتاؤس السرياني", description: "اسأل عن الكتاب المقدس والعقيدة والطقس والتاريخ الكنسي." },
     en: { title: "Orthodox AI Assistant", description: "Ask about Scripture, dogma, rites and church history." },
-    srH1: true,
   },
   "/class-coordinator": {
     ar: { title: "منسق فصول مدارس الأحد", description: "تنظيم فصول وخدام مدارس الأحد." },
@@ -117,13 +116,11 @@ export const ROUTE_METADATA = {
   "/exam/exam-settings": {
     ar: { title: "إعدادات امتحان المجموعات", description: "اختر الفئات وعدد المجموعات والأسئلة لامتحان المجموعات." },
     en: { title: "Group quiz settings", description: "Choose categories and question counts." },
-    srH1: true,
   },
   "/exam/exam-settings/exam-groups": {
     ar: { title: "امتحان المجموعات", description: "مسابقة بين المجموعات على أسئلة كنسية." },
     en: { title: "Group quiz", description: "Run a quiz between groups." },
     noindex: true,
-    srH1: true,
   },
   "/exam/individual-questions": {
     ar: { title: "الأسئلة الفردية — مستويات الشماس", description: "اختبر معلوماتك الكنسية وارتقِ في المستويات من مبتدئ إلى شماس كامل." },
@@ -133,7 +130,6 @@ export const ROUTE_METADATA = {
     ar: { title: "ميدان الأسئلة الفردية", description: "أجب عن الأسئلة واجمع النقاط." },
     en: { title: "Solo quiz", description: "Answer the questions and see your score." },
     noindex: true,
-    srH1: true,
   },
   "/exam/quiz/dashboard": {
     ar: { title: "لوحة المسابقات", description: "أنشئ مسابقاتك وأدرها وشاركها بالكود." },
@@ -149,7 +145,6 @@ export const ROUTE_METADATA = {
     ar: { title: "الانضمام إلى المسابقة", description: "اختر اسم فريقك وانضم إلى المسابقة." },
     en: { title: "Join a quiz", description: "Join a live quiz with your name." },
     noindex: true,
-    srH1: true,
   },
   "/exam/quiz/quiz/[quizId]/play": {
     ar: { title: "المسابقة المباشرة", description: "أجب عن أسئلة المسابقة." },
@@ -170,7 +165,6 @@ export const ROUTE_METADATA = {
     ar: { title: "استبيان", description: "املأ هذا الاستبيان." },
     en: { title: "Survey", description: "Fill in this survey." },
     noindex: true,
-    srH1: true,
   },
   "/preparation": {
     ar: { title: "تحضير الدرس", description: "مساعد ذكي لتحضير دروس مدارس الأحد والاجتماعات." },
@@ -187,7 +181,6 @@ export const ROUTE_METADATA = {
   "/saraha": {
     ar: { title: "صراحة — أسئلة مجهولة للخادم", description: "استقبل أسئلة واستفسارات المخدومين بدون ذكر أسمائهم." },
     en: { title: "Saraha — anonymous questions", description: "Receive anonymous questions from the people you serve." },
-    srH1: true,
   },
   "/saraha/[slug]": {
     ar: { title: "أرسل سؤالك", description: "أرسل سؤالك أو استفسارك بدون ذكر اسمك." },
@@ -205,8 +198,8 @@ export const ROUTE_METADATA = {
     en: { title: "Daily Synaxarium", description: "Lives of the saints for each day of the Coptic calendar." },
   },
   "/terms": {
-    ar: { title: "شروط الخدمة", description: "شروط استخدام موقع أبونا فلتاؤس." },
-    en: { title: "Terms of Service", description: "Terms of use for the Abouna Faltaous site." },
+    ar: { title: "الشروط والأحكام", description: "شروط استخدام موقع أبونا فلتاؤس السرياني." },
+    en: { title: "Terms of use", description: "Terms of use for the Abouna Faltaous site." },
   },
   "/tranim": {
     ar: { title: "الترانيم", description: "مكتبة ترانيم بالكلمات والصوت." },
@@ -262,7 +255,6 @@ export const ROUTE_METADATA = {
   "/prayers": {
     ar: { title: "الصلوات القبطية", description: "قطمارس وصلوات الكنيسة القبطية الأرثوذكسية كاملة - قداسات ومزامير وتراتيل." },
     en: { title: "Coptic Prayers", description: "Coptic Orthodox prayers, liturgies, psalms and readings." },
-    srH1: true,
   },
 } satisfies Record<string, Entry>;
 

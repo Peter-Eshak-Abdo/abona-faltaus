@@ -1,4 +1,8 @@
 "use client";
+import { SectionSkeleton } from "@/components/loading/PageSkeleton";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import { EmptyState } from "@/components/shell/States";
 import { normalizeQuizCode } from "@/lib/normalize-input";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useEffectEvent, useState, useCallback } from "react";
@@ -6,7 +10,6 @@ import { getUserQuizzes, deleteQuiz, createQuiz, getQuiz, PUBLIC_QUIZ_COLUMNS as
 import { supabase } from "@/lib/supabase";
 import CreateQuizDialog from "@/components/quiz/CreateQuizDialog";
 import type { Quiz } from "@/types/quiz";
-import BackButton from "@/components/navigation/BackButton";
 import { Button } from "@/components/ui/button";
 import {
   Plus,
@@ -268,39 +271,31 @@ export default function Dashboard() {
   };
 
   return (
-    <div className="p-2 max-w-8xl mx-auto font-sans">
-      {/* قسم الترويسة الرئيسي */}
-      <div className="flex justify-between items-center mb-4 flex-wrap gap-4">
-        <div className="flex items-center gap-2">
-          <BackButton
-            fallbackUrl="/exam"
-            className="p-2 bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-2xl hover:bg-zinc-200 dark:hover:bg-zinc-700 transition shadow-sm flex items-center justify-center"
-            iconSize={20}
-            title={t("back")}
-          />
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-black text-gray-800 dark:text-gray-100 flex items-center gap-2">
-              {t("title")}
-            </h1>
-            <p className="text-xs sm:text-sm text-zinc-500 font-medium mt-2">
-              {t("subtitle")}
-            </p>
-          </div>
-
+    <>
+      <PageHeader
+        title={t("title")}
+        subtitle={t("subtitle")}
+        backHref="/exam"
+        width="xl"
+        actions={
+          <Button onClick={handleCreateNew} aria-label={t("newQuiz")} className="size-11 rounded-full px-0 sm:w-auto sm:px-4">
+            <Plus aria-hidden /> <span className="hidden sm:inline">{t("newQuiz")}</span>
+          </Button>
+        }
+      />
+      <PageShell width="xl">
+      <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden">
           {!isOnline && (
-            <span className="flex items-center gap-2 px-4 py-2 bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-700 rounded-full text-xs font-bold">
+            <span className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary-readable border border-primary/30 rounded-full text-xs font-bold">
               <WifiOff size={13} />
               {t("offline")}
             </span>
           )}
           {pendingCount > 0 && (
-            <span className="flex items-center gap-2 px-4 py-2 bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400 border border-blue-300 dark:border-blue-700 rounded-full text-xs font-bold">
+            <span className="flex items-center gap-2 px-4 py-2 bg-primary/10 text-primary-readable border border-primary/30 rounded-full text-xs font-bold">
               {t("pendingUpload", { count: pendingCount })}
             </span>
           )}
-        </div>
-
-        <div className="flex gap-2 items-center flex-wrap">
           {isOnline && pendingCount > 0 && (
             <Button
               onClick={syncAllPending}
@@ -316,23 +311,16 @@ export default function Dashboard() {
               {isSyncing ? t("syncing") : t("syncOffline")}
             </Button>
           )}
-          <Button
-            onClick={handleCreateNew}
-            className="gap-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm sm:text-base rounded-2xl h-12 px-4 shadow-lg shadow-blue-500/20 transition-all active:scale-[0.98] w-32"
-          >
-            <Plus size={18} /> {t("newQuiz")}
-          </Button>
-        </div>
       </div>
 
       {/* قسم الدخول المباشر بكود المسابقة (8 - 10 أرقام) */}
-      <div className="bg-linear-to-r from-blue-50/80 to-indigo-50/80 dark:from-zinc-900 dark:to-zinc-800/80 p-4 rounded-3xl border border-blue-100 dark:border-zinc-800 shadow-sm mb-4">
+      <div className="bg-primary/10 p-4 rounded-2xl border border-primary/30 shadow-sm mb-4">
         <div className="max-w-xl mx-auto text-center space-y-2">
-          <div className="flex items-center justify-center gap-2 text-blue-600 dark:text-blue-400 font-bold text-lg">
+          <div className="flex items-center justify-center gap-2 text-primary-readable font-bold text-lg">
             <KeyRound size={20} />
             <h2>{t("enterByCodeTitle")}</h2>
           </div>
-          <p className="text-xs text-zinc-500 font-medium">
+          <p className="text-xs text-muted-foreground font-medium">
             {t("enterByCodeDesc")}
           </p>
 
@@ -347,25 +335,25 @@ export default function Dashboard() {
               onChange={(e) => setCodeInput(normalizeQuizCode(e.target.value))}
               placeholder={t("codePlaceholder")}
               dir="ltr"
-              className="flex-1 px-4 py-2 border-2 border-blue-200 dark:border-zinc-700 rounded-2xl text-center tracking-[0.2em] font-black text-lg bg-white dark:bg-zinc-800 outline-none focus:border-blue-500 transition-colors"
+              className="flex-1 px-4 py-2 border-2 border-primary/30 rounded-2xl text-center tracking-[0.2em] font-bold text-lg bg-card text-card-foreground outline-none focus:border-primary min-w-0"
             />
             <Button
               type="submit"
               disabled={isEnteringCode || codeInput.length < 8 || codeInput.length > 10}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 h-12 rounded-2xl text-sm shadow-md transition disabled:opacity-50 w-24"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-4 h-12 rounded-2xl text-sm shadow-sm transition disabled:opacity-50 w-24"
             >
               {isEnteringCode ? t("searching") : t("enterBtn")}
             </Button>
           </form>
 
           {codeError && (
-            <p role="alert" className="text-red-700 dark:text-red-400 text-xs font-bold text-center mt-4">{codeError}</p>
+            <p role="alert" className="text-danger text-xs font-bold text-center mt-4">{codeError}</p>
           )}
         </div>
       </div>
 
       {!isOnline && (
-        <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-2xl flex items-center gap-2 text-xs sm:text-sm text-amber-700 dark:text-amber-300">
+        <div className="mb-4 p-4 bg-primary/10 border border-primary/30 rounded-2xl flex items-center gap-2 text-xs sm:text-sm text-primary-readable">
           <WifiOff size={16} className="shrink-0" />
           <span>{t("offlineNotice")}</span>
         </div>
@@ -373,12 +361,12 @@ export default function Dashboard() {
 
       {/* قائمة المسابقات */}
       {loading ? (
-        <div className="text-center py-2 font-bold text-zinc-400 text-lg animate-pulse">
-          {t("searching")}
+        <div role="status" aria-label={t("searching")}>
+          <SectionSkeleton variant="cards" />
         </div>
       ) : (
         <div className="space-y-2">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {quizzes.map((quiz,i) => (
               <QuizCard
                 key={quiz.id}
@@ -391,18 +379,7 @@ export default function Dashboard() {
           </div>
 
           {quizzes.length === 0 && (
-            <div className="text-center py-2 text-zinc-400 bg-white dark:bg-zinc-900 rounded-3xl border border-zinc-100 dark:border-zinc-800 p-4">
-              <Sparkles className="mx-auto text-blue-500 mb-2" size={24} />
-              <p className="text-lg font-bold text-zinc-700 dark:text-zinc-200 mb-4">
-                {t("noQuizzes")}
-              </p>
-              <Button
-                onClick={handleCreateNew}
-                className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl px-4 h-12 text-sm"
-              >
-                {t("newQuiz")}
-              </Button>
-            </div>
+            <EmptyState icon={<Sparkles />} title={t("noQuizzes")} action={<Button onClick={handleCreateNew}>{t("newQuiz")}</Button>} />
           )}
         </div>
       )}
@@ -413,6 +390,7 @@ export default function Dashboard() {
         onSuccess={refreshQuizzes}
         initialData={selectedQuiz}
       />
-    </div>
+      </PageShell>
+    </>
   );
 }

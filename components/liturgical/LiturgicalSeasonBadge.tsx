@@ -16,12 +16,12 @@ export default function LiturgicalSeasonBadge({ className = "" }: { className?: 
     <Link
       href="/calendar"
       data-testid="liturgical-badge"
-      className={`inline-flex min-h-8 max-w-full items-center gap-2 rounded-full bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground shadow-sm ring-1 ring-ring/40 transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ${className}`}
+      className={`inline-flex min-h-9 max-w-full flex-wrap items-center justify-center gap-x-2 rounded-2xl bg-primary px-4 py-1.5 text-center text-sm font-bold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 ${className}`}
       title={ar ? shown.motifAr : undefined}
     >
-      <span className="truncate">{ar ? todayName || shown.nameAr : todayNameEn || shown.nameEn}</span>
+      <span>{ar ? todayName || shown.nameAr : todayNameEn || shown.nameEn}</span>
       <span aria-hidden className="opacity-60">•</span>
-      <span className="shrink-0">{labelFor(shown.tuneAr, locale)}</span>
+      <span>{labelFor(shown.tuneAr, locale)}</span>
     </Link>
   );
 }

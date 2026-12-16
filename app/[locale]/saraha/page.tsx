@@ -1,4 +1,8 @@
 "use client";
+import PageSkeleton, { SectionSkeleton } from "@/components/loading/PageSkeleton";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import { EmptyState } from "@/components/shell/States";
 import { useDraft } from "@/lib/use-draft";
 import { serverMessage } from "@/lib/error-message";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
@@ -35,7 +39,6 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { fetchJsonOnce, invalidateFetchOnce } from "@/lib/dedupe-fetch";
-import BackButton from "@/components/navigation/BackButton";
 import type { User } from "@supabase/supabase-js";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
@@ -292,12 +295,7 @@ export default function SarahaPage() {
   // ==========================================
   if (slug) {
     if (loadingLink) {
-      return (
-        <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 gap-4 text-stone-600 dark:text-stone-300">
-          <Loader2 className="w-24 h-24 animate-spin text-amber-600" />
-          <p className="text-sm font-semibold">{tx("openingTheQuestionsBox")}</p>
-        </div>
-      );
+      return <PageSkeleton variant="form" width="sm" title={tx("openingTheQuestionsBox")} />;
     }
 
     if (!linkData) {
@@ -307,29 +305,29 @@ export default function SarahaPage() {
     return (
       <div className={cn("min-h-screen py-4 px-2 flex flex-col items-center justify-center relative transition-colors duration-500", respondentMeta.themeObj.bgClass)}>
         {/* Background ambient glow */}
-        <div className="absolute inset-0 bg-radial from-amber-500/10 via-transparent to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-radial via-transparent to-transparent pointer-events-none" />
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-lg w-full relative z-10 space-y-12"
+          className="relative z-10 w-full max-w-lg"
         >
           {/* Header Card */}
-          <Card className={cn("rounded-3xl backdrop-blur-xl shadow-2xl overflow-hidden text-center transition-all", respondentMeta.themeObj.cardClass)}>
-            <CardHeader className="pb-2 pt-2 px-4 bg-linear-to-b from-amber-500/10 to-transparent">
-              <div className="mx-auto w-12 h-12 rounded-2xl bg-amber-600/15 text-amber-500 flex items-center justify-center mb-8 shadow-xs">
-                <ShieldCheck className="w-8 h-8" />
+          <Card className={cn("rounded-2xl shadow-sm overflow-hidden text-center transition-all", respondentMeta.themeObj.cardClass)}>
+            <CardHeader className="px-4 pb-2 pt-5">
+              <div className="mx-auto w-12 h-12 rounded-2xl bg-primary/10 text-primary-readable flex items-center justify-center mb-3">
+                <ShieldCheck className="size-5" />
               </div>
               <CardTitle className="text-xl font-bold tracking-tight">
                 {linkData.title}
               </CardTitle>
-              <CardDescription className="text-xs mt-4 leading-relaxed opacity-85">
+              <CardDescription className="mt-2 text-sm leading-relaxed text-inherit">
                 {respondentMeta.desc}
               </CardDescription>
 
               {/* Privacy Guarantee Badge */}
-              <div className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold">
-                <EyeOff className="w-6 h-6" />
+              <div className="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-success/10 border border-success/30 text-success text-xs font-semibold">
+                <EyeOff className="size-6" />
                 <span>{tx("youAreAnonymousTheServantNever")}</span>
               </div>
             </CardHeader>
@@ -341,32 +339,32 @@ export default function SarahaPage() {
                   animate={{ scale: 1, opacity: 1 }}
                   className="py-8 space-y-4 text-center"
                 >
-                  <div className="w-20 h-20 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-md">
-                    <CheckCircle2 className="w-12 h-12" />
+                  <div className="w-20 h-20 mx-auto rounded-full bg-success/10 text-success flex items-center justify-center shadow-sm">
+                    <CheckCircle2 className="size-5" />
                   </div>
                   <h3 className="text-lg font-bold">
                     {tx("yourQuestionHasReachedTheServant")}
                   </h3>
 
                   {/* Servant Custom Thank You / Blessing */}
-                  <div className="p-2 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs leading-relaxed font-semibold max-w-sm mx-auto text-amber-900 dark:text-amber-200 shadow-xs">
-                    <p className="mb-4 text-[11px] font-black uppercase opacity-75">{tx("aMessageFromTheServant")}</p>
+                  <div className="p-2 rounded-2xl bg-primary/10 border border-primary/30 text-xs leading-relaxed font-semibold max-w-sm mx-auto text-primary-readable shadow-xs">
+                    <p className="mb-4 text-xs font-black uppercase opacity-75">{tx("aMessageFromTheServant")}</p>
                     <p className="text-sm font-serif">"{respondentMeta.thankYou}"</p>
                   </div>
 
-                  <p className="text-xs text-stone-500 max-w-xs mx-auto">
+                  <p className="text-xs text-muted-foreground max-w-xs mx-auto">
                     {tx("thankYouForYourTrustThe")}
                   </p>
                   <Button
                     onClick={() => setIsSentSuccess(false)}
                     variant="outline"
-                    className="rounded-xl text-xs font-bold mt-4 border-stone-300 dark:border-zinc-700"
+                    className="rounded-xl text-xs font-bold mt-4 border-border"
                   >
                     {tx("sendAnotherQuestion")}
                   </Button>
                 </motion.div>
               ) : (
-                <form onSubmit={handleSendQuestion} className="space-y-4 text-right">
+                <form onSubmit={handleSendQuestion} className="space-y-4 text-start">
                   <input
                     type="text"
                     name="website"
@@ -378,7 +376,7 @@ export default function SarahaPage() {
                     className="absolute -start-[9999px] h-px w-px opacity-0"
                   />
                   <div>
-                    <label htmlFor="saraha-question" className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
+                    <label htmlFor="saraha-question" className="block text-xs font-bold mb-2">
                       {tx("writeYourQuestionHere")}
                     </label>
                     <Textarea
@@ -386,13 +384,13 @@ export default function SarahaPage() {
                       value={questionText}
                       onChange={(e) => setQuestionText(e.target.value)}
                       placeholder={tx("writeWhateverIsOnYourHeart")}
-                      className="min-h-[140px] rounded-2xl bg-stone-50 dark:bg-zinc-800/70 border-stone-200 dark:border-zinc-700 text-sm leading-relaxed p-4 resize-none focus-visible:ring-amber-500"
+                      className="min-h-36 rounded-2xl p-4 leading-relaxed"
                     />
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] text-stone-400 pt-2">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground pt-2">
                     <span className="flex items-center gap-1">
-                      <Lock className="w-6 h-6" />
+                      <Lock className="size-6" />
                       {tx("anonymous")}
                     </span>
                     <span>{tx("charsN", { count: questionText.length })}</span>
@@ -401,16 +399,16 @@ export default function SarahaPage() {
                   <Button
                     type="submit"
                     disabled={isSending || !questionText.trim()}
-                    className="w-full bg-amber-700 hover:bg-amber-800 text-white font-bold py-4 rounded-2xl shadow-lg transition-all text-sm flex items-center justify-center gap-2"
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground "
                   >
                     {isSending ? (
                       <>
-                        <Loader2 className="w-8 h-8 animate-spin" />
+                        <Loader2 className="size-5 animate-spin" />
                         <span>{tx("sending")}</span>
                       </>
                     ) : (
                       <>
-                        <Send className="w-8 h-8" />
+                        <Send className="size-5" />
                         <span>{tx("sendAnonymously")}</span>
                       </>
                     )}
@@ -428,81 +426,56 @@ export default function SarahaPage() {
   // 2. عرض لوحة تحكم الخادم (إنشاء الروابط والاطلاع على الأسئلة)
   // ==========================================
   if (authLoading) {
-    return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 gap-4">
-        <Loader2 className="w-24 h-24 animate-spin text-amber-600" />
-        <p className="text-sm font-semibold text-stone-500">{tx("checkingYourAccount")}</p>
-      </div>
-    );
+    return <PageSkeleton variant="list" title={tx("anonymousQuestionsDashboard")} />;
   }
 
   if (!user) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 text-center">
-        <Card className="max-w-md w-full p-8 border-stone-200 dark:border-zinc-800 shadow-2xl rounded-3xl bg-white/90 dark:bg-zinc-900/90">
-          <div className="w-20 h-20 mx-auto rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center mb-4">
-            <HeartHandshake className="w-12 h-12" />
-          </div>
-          <h2 className="text-xl font-bold text-amber-950 dark:text-amber-100 mb-2">
-            {tx("anAnonymousBoxForYourClass")}
-          </h2>
-          <p className="text-xs text-stone-500 mb-6 leading-relaxed">
-            {tx("createYourOwnLinkAndShare")}
-          </p>
-          <Button asChild className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-2xl font-bold">
-            <Link href="/auth/signin">{tx("signInAsAServantTo2")}</Link>
-          </Button>
-        </Card>
-      </div>
+      <>
+        <PageHeader title={tx("anAnonymousBoxForYourClass")} width="md" />
+        <PageShell width="md">
+          <EmptyState
+            icon={<HeartHandshake />}
+            title={tx("anAnonymousBoxForYourClass")}
+            hint={tx("createYourOwnLinkAndShare")}
+            action={
+              <Button asChild>
+                <Link href="/auth/signin">{tx("signInAsAServantTo2")}</Link>
+              </Button>
+            }
+          />
+        </PageShell>
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen py-8 px-4 sm:px-8 max-w-6xl mx-auto space-y-6">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white/80 dark:bg-zinc-900/80 p-6 rounded-3xl border border-stone-200 dark:border-zinc-800 shadow-xs">
-        <div className="flex items-center gap-4">
-          <BackButton
-            fallbackUrl="/"
-            className="p-4 rounded-2xl bg-stone-100 dark:bg-zinc-800 text-stone-700 dark:text-zinc-300 hover:bg-stone-200 dark:hover:bg-zinc-700 transition flex items-center justify-center"
-            iconSize={18}
-            title={tx("backToThePreviousPage")}
-          />
-          <div>
-            <h1 className="text-xl font-bold text-amber-950 dark:text-amber-200 flex items-center gap-2">
-              <HeartHandshake className="w-12 h-12 text-amber-600" />
-              <span>{tx("anonymousQuestionsDashboard")}</span>
-            </h1>
-            <p className="text-xs text-stone-500 mt-1">
-              {tx("receiveYourClassSQuestionsWithout")}
-            </p>
-          </div>
-        </div>
-
-        <Button
-          onClick={() => setShowCreateModal(true)}
-          className="bg-amber-700 hover:bg-amber-800 text-white font-bold rounded-2xl text-xs flex items-center gap-2 shadow-md"
-        >
-          <Plus className="w-8 h-8" />
-          <span>{tx("newQuestionsLink")}</span>
-        </Button>
-      </div>
-
+    <>
+      <PageHeader
+        title={tx("anonymousQuestionsDashboard")}
+        subtitle={tx("receiveYourClassSQuestionsWithout")}
+        actions={
+          <Button onClick={() => setShowCreateModal(true)} aria-label={tx("newQuestionsLink")} className="size-11 rounded-full px-0 sm:w-auto sm:px-4">
+            <Plus aria-hidden /> <span className="hidden sm:inline">{tx("newQuestionsLink")}</span>
+          </Button>
+        }
+      />
+      <PageShell>
       {/* Grid: Left Links, Right Received Questions */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Active Links Box */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-stone-800 dark:text-zinc-200 flex items-center gap-2">
-              <LinkIcon className="w-8 h-8 text-amber-600" />
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <LinkIcon className="size-5 text-primary-readable" />
               <span>{tx("yourLinks")}</span>
             </h2>
             {myLinks.length > 0 && (
               <button
                 onClick={() => setSelectedLinkId(null)}
-                className={`text-[11px] font-bold px-1.5 py-0.5 rounded-lg transition ${selectedLinkId === null
-                    ? "bg-amber-600 text-white"
-                    : "bg-stone-200 dark:bg-zinc-800 text-stone-600 dark:text-stone-300"
+                className={`text-xs font-bold px-1.5 py-0.5 rounded-lg transition ${selectedLinkId === null
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted text-muted-foreground"
                   }`}
               >
                 {tx("all")}
@@ -511,16 +484,11 @@ export default function SarahaPage() {
           </div>
 
           {myLinks.length === 0 ? (
-            <Card className="rounded-2xl p-4 text-center border-dashed border-stone-300 dark:border-zinc-700 bg-transparent">
-              <p className="text-xs text-stone-500 mb-2">{tx("youHaveNoLinksYet")}</p>
-              <Button
-                onClick={() => setShowCreateModal(true)}
-                variant="outline"
-                className="rounded-xl text-xs font-bold"
-              >
-                {tx("createYourFirstLink")}
-              </Button>
-            </Card>
+            <EmptyState
+              icon={<LinkIcon />}
+              title={tx("youHaveNoLinksYet")}
+              action={<Button onClick={() => setShowCreateModal(true)}>{tx("createYourFirstLink")}</Button>}
+            />
           ) : (
             <div className="space-y-2">
               {myLinks.map((lnk) => {
@@ -529,24 +497,24 @@ export default function SarahaPage() {
                   <Card
                     key={lnk.id}
                     onClick={() => setSelectedLinkId(lnk.id)}
-                    className={`rounded-2xl p-1 transition cursor-pointer border ${isSelected
-                        ? "border-amber-600 bg-amber-500/10 dark:bg-amber-950/30 ring-1 ring-amber-600"
-                        : "border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-amber-400"
+                    className={`rounded-2xl p-3 transition cursor-pointer border ${isSelected
+                        ? "border-primary bg-primary/10 ring-1 ring-ring"
+                        : "border-border bg-card hover:border-primary"
                       } shadow-xs`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-xs font-bold text-amber-950 dark:text-amber-300 truncate">{lnk.title}</h3>
-                      <Badge variant="outline" className={`text-[10px] ${isSelected ? "text-amber-600 border-amber-500" : "text-emerald-600 border-emerald-500/30"}`}>
+                      <h3 className="text-xs font-bold text-primary-readable truncate">{lnk.title}</h3>
+                      <Badge variant="outline" className={`text-xs ${isSelected ? "text-primary-readable border-primary" : "text-success border-success/30"}`}>
                         {isSelected ? tx("selected") : tx("active")}
                       </Badge>
                     </div>
-                    <p className="text-[11px] font-mono text-stone-400 bg-stone-50 dark:bg-zinc-800 p-2 rounded-lg truncate mb-2">
+                    <p className="text-xs font-mono text-muted-foreground bg-muted p-2 rounded-lg truncate mb-2">
                       /saraha/{lnk.slug}
                     </p>
                     <div className="flex gap-2" onClick={(e) => e.stopPropagation()}>
                       <Button
                         onClick={() => copyShareLink(lnk.slug)}
-                        className="w-full bg-stone-100 hover:bg-amber-100 text-stone-800 dark:bg-zinc-800 dark:hover:bg-amber-950/60 dark:text-zinc-200 rounded-xl text-xs font-bold"
+                        className="w-full bg-muted hover:bg-primary/15 text-foreground rounded-xl text-xs font-bold"
                       >
                         {tx("copyLinkToShare")}
                       </Button>
@@ -561,32 +529,23 @@ export default function SarahaPage() {
         {/* Received Questions Stream */}
         <div className="md:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-stone-800 dark:text-zinc-200 flex items-center gap-2">
-              <MessageSquare className="w-8 h-8 text-amber-600" />
+            <h2 className="text-sm font-bold text-foreground flex items-center gap-2">
+              <MessageSquare className="size-5 text-primary-readable" />
               <span>{tx("inboxN", { count: messages.length })}</span>
             </h2>
           </div>
 
           {loadingDashboard ? (
-            <div className="flex flex-col items-center justify-center py-12 gap-4">
-              <Loader2 className="w-20 h-20 animate-spin text-amber-600" />
-              <p className="text-xs font-semibold text-stone-500">{tx("loadingQuestions")}</p>
-            </div>
+            <SectionSkeleton variant="list" count={4} label={tx("loadingQuestions")} />
           ) : messages.length === 0 ? (
-            <Card className="rounded-3xl p-12 text-center border-stone-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">
-              <HelpCircle className="w-20 h-20 text-amber-500/40 mx-auto mb-2" />
-              <h3 className="text-sm font-bold text-stone-700 dark:text-zinc-300">{tx("noQuestionsYet")}</h3>
-              <p className="text-xs text-stone-500 max-w-sm mx-auto mt-1">
-                {tx("copyTheLinkAndShareIt")}
-              </p>
-            </Card>
+            <EmptyState icon={<HelpCircle />} title={tx("noQuestionsYet")} hint={tx("copyTheLinkAndShareIt")} />
           ) : (
             <div className="space-y-4">
               {messages.map((msg) => (
-                <Card key={msg.id} className="rounded-3xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xs overflow-hidden">
-                  <div className="p-4 border-b border-stone-100 dark:border-zinc-800 flex items-center justify-between bg-amber-50/40 dark:bg-zinc-800/40 text-xs">
-                    <span className="flex items-center gap-1 text-stone-500">
-                      <Clock className="w-6 h-6" />
+                <Card key={msg.id} className="rounded-2xl border-border bg-card shadow-xs overflow-hidden">
+                  <div className="p-4 border-b border-border flex items-center justify-between bg-primary/10 text-xs">
+                    <span className="flex items-center gap-1 text-muted-foreground">
+                      <Clock className="size-6" />
                       {new Date(msg.created_at).toLocaleString(dateLocale(locale), {
                         day: "numeric",
                         month: "short",
@@ -597,14 +556,14 @@ export default function SarahaPage() {
                     </span>
                     <button
                       onClick={() => handleDeleteMessage(msg.id)}
-                      className="text-stone-400 hover:text-rose-600 p-1 transition"
+                      className="text-muted-foreground hover:text-danger p-1 transition"
                       title={tx("deleteMessage")}
                     >
-                      <Trash2 className="w-8 h-8" />
+                      <Trash2 className="size-5" />
                     </button>
                   </div>
                   <div className="p-6">
-                    <p className="text-sm leading-relaxed text-stone-900 dark:text-zinc-100 font-sans">
+                    <p className="text-sm leading-relaxed text-foreground font-sans">
                       {msg.content}
                     </p>
                   </div>
@@ -618,14 +577,14 @@ export default function SarahaPage() {
       {/* Modal: Create New Saraha Link */}
       {showCreateModal && (
         <div ref={createDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-stone-200 dark:border-zinc-800 space-y-4">
-            <h3 className="text-base font-bold text-amber-950 dark:text-amber-200">
+          <div className="bg-card rounded-2xl max-w-md w-full p-6 shadow-sm border border-border space-y-4">
+            <h3 className="text-base font-bold text-primary-readable">
               {tx("createANewQuestionsLink")}
             </h3>
 
             <form onSubmit={handleCreateLink} className="space-y-4 text-right">
               <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-bold text-foreground mb-1">
                   {tx("boxTitle")}
                 </label>
                 <Input
@@ -637,7 +596,7 @@ export default function SarahaPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-1">
+                <label className="block text-xs font-bold text-foreground mb-1">
                   {tx("uniqueLinkNameSlugInEnglish")}
                 </label>
                 <Input
@@ -647,14 +606,14 @@ export default function SarahaPage() {
                   className="rounded-xl text-xs font-mono text-left"
                   dir="ltr"
                 />
-                <p className="text-[11px] text-stone-500 mt-4 bg-amber-50 dark:bg-zinc-800 p-6 rounded-xl border border-amber-200 dark:border-zinc-700 leading-relaxed">
+                <p className="text-xs text-muted-foreground mt-4 bg-primary/10 p-6 rounded-xl border border-primary/30 leading-relaxed">
                   💡 <strong>{tx("whatIsTheSlugUniqueName")}</strong><br />
                   {tx("slugHelp", { example: "/saraha/shabab" })}
                 </p>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
+                <label className="block text-xs font-bold text-foreground mb-2">
                   {tx("messageToYourClassOptional")}
                 </label>
                 <Textarea
@@ -667,7 +626,7 @@ export default function SarahaPage() {
 
               {/* Orthodox Background Theme Selector */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-4">
+                <label className="block text-xs font-bold text-foreground mb-4">
                   {tx("chooseThePageSLook")}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -679,14 +638,14 @@ export default function SarahaPage() {
                       className={cn(
                         "p-4 rounded-xl text-right text-xs font-bold border transition flex flex-col justify-between h-16",
                         selectedBgTheme === theme.id
-                          ? "border-amber-600 bg-amber-500/15 ring-2 ring-amber-500/30"
-                          : "border-stone-200 dark:border-zinc-700 hover:bg-stone-50 dark:hover:bg-zinc-800"
+                          ? "border-primary bg-primary/10 ring-2 ring-ring"
+                          : "border-border hover:bg-muted"
                       )}
                     >
-                      <span className="text-[11px] leading-tight">{theme.name}</span>
+                      <span className="text-xs leading-tight">{theme.name}</span>
                       <div className="flex items-center gap-4">
-                        <span className="w-12 h-12 rounded-full border border-black/20" style={{ backgroundColor: theme.accent }} />
-                        {selectedBgTheme === theme.id && <span className="text-[10px] text-amber-600 dark:text-amber-400 font-bold">{tx("chosen")}</span>}
+                        <span className="w-12 h-12 rounded-full border border-border" style={{ backgroundColor: theme.accent }} />
+                        {selectedBgTheme === theme.id && <span className="text-xs text-primary-readable font-bold">{tx("chosen")}</span>}
                       </div>
                     </button>
                   ))}
@@ -695,7 +654,7 @@ export default function SarahaPage() {
 
               {/* Custom Thank You / Blessing after submission */}
               <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
+                <label className="block text-xs font-bold text-foreground mb-2">
                   {tx("messageShownAfterAQuestionIs")}
                 </label>
                 <Input
@@ -710,7 +669,7 @@ export default function SarahaPage() {
                 <Button
                   type="submit"
                   disabled={isCreatingLink || !newSlug.trim()}
-                  className="w-full bg-amber-700 hover:bg-amber-800 text-white rounded-xl text-xs font-bold"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold"
                 >
                   {isCreatingLink ? tx("creating") : tx("createTheLink")}
                 </Button>
@@ -727,6 +686,7 @@ export default function SarahaPage() {
           </div>
         </div>
       )}
-    </div>
+      </PageShell>
+    </>
   );
 }

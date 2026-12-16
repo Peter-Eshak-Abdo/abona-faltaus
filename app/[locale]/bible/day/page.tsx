@@ -1,12 +1,14 @@
 "use client";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
+import PillTabs from "@/components/shell/PillTabs";
 import { copyWithToast } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useState } from "react";
 import { useStoredState } from "@/lib/use-stored-state";
 import { supabase } from "@/lib/supabase";
-import { FaBookOpen, FaPlus, FaCopy, FaEdit, FaTrash, FaCheck, FaTimes, FaArrowLeft } from "react-icons/fa";
-import BackButton from "@/components/navigation/BackButton";
+import { FaPlus, FaCopy, FaEdit, FaTrash, FaCheck, FaTimes, FaArrowLeft } from "react-icons/fa";
 
 type DayHistory = { code: string; title: string };
 const NO_HISTORY: DayHistory[] = [];
@@ -97,41 +99,23 @@ export default function DayPortalPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-zinc-950 flex flex-col items-center justify-start p-2 text-zinc-900 dark:text-zinc-100 font-arabic pt-4">
-      <div className="max-w-md w-full bg-white dark:bg-zinc-900 p-4 rounded-3xl shadow-xl border border-zinc-200 dark:border-zinc-800 mb-4">
+    <>
+      <PageHeader title={tx("meetingVerses")} subtitle={tx("showVersesFullScreenAndArrange")} backHref="/bible" width="md" />
+      <PageShell width="md">
+        <SurfaceCard>
+        <PillTabs
+          stretch
+          className="mb-4"
+          label={tx("meetingVerses")}
+          value={mode}
+          onChange={(v) => { setMode(v); setError(""); }}
+          options={[
+            { value: "enter", label: tx("openWithACode") },
+            { value: "create", label: tx("createNew") },
+          ]}
+        />
 
-        <div className="flex items-center gap-2">
-          <div className="relative">
-            <div className="w-12 h-12 rounded-full overflow-hidden relative flex items-center justify-center">
-              <BackButton fallbackUrl="/bible" />
-            </div>
-          </div>
-          <div className="flex flex-row">
-            <FaBookOpen size={18} />
-            <div className="flex flex-col">
-              <h1 className="text-2xl font-black text-start ps-2">{tx("meetingVerses")}</h1>
-              <span className="text-xs text-[#564243] flex items-center">
-                <p className="text-center text-zinc-500 dark:text-zinc-300 mb-4 text-sm">{tx("showVersesFullScreenAndArrange")}</p>
-              </span>
-            </div>
-          </div>
-        </div>
-        <div className="flex gap-2 mb-4 bg-zinc-100 dark:bg-zinc-800 p-1 rounded-xl">
-          <button
-            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "enter" ? "bg-white dark:bg-zinc-700 shadow text-blue-600 dark:text-blue-300" : "text-zinc-500 dark:text-zinc-300"}`}
-            onClick={() => { setMode("enter"); setError(""); }}
-          >
-            {tx("openWithACode")}
-          </button>
-          <button
-            className={`flex-1 py-0.5 font-bold rounded-lg transition ${mode === "create" ? "bg-white dark:bg-zinc-700 shadow text-blue-600 dark:text-blue-300" : "text-zinc-500 dark:text-zinc-300"}`}
-            onClick={() => { setMode("create"); setError(""); }}
-          >
-            {tx("createNew")}
-          </button>
-        </div>
-
-        {error && <p className="text-red-500 text-sm text-center font-bold mb-4">{error}</p>}
+        {error && <p className="text-danger text-sm text-center font-bold mb-4">{error}</p>}
 
         {mode === "enter" ? (
           <div className="space-y-4">
@@ -142,14 +126,14 @@ export default function DayPortalPage() {
                 maxLength={12}
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ""))}
-                className="w-full p-2 border rounded-xl text-center tracking-[0.2em] font-bold text-2xl bg-zinc-50 dark:bg-zinc-800 dark:border-zinc-700 outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full p-2 border rounded-xl text-center tracking-[0.2em] font-bold text-2xl bg-muted outline-none focus:ring-2 focus:ring-ring"
                 dir="ltr"
                 placeholder="123456789012"
               />
             </div>
             <button
               onClick={handleEnterDay}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition shadow-lg shadow-blue-500/30"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-xl transition shadow-sm"
             >
               {tx("showVerses")}
             </button>
@@ -157,17 +141,17 @@ export default function DayPortalPage() {
         ) : (
           <div className="space-y-2">
             {createdDayInfo && (
-              <div className="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-800 p-2 rounded-2xl text-center space-y-2">
-                <p className="text-xs font-bold text-green-700 dark:text-green-300">
+              <div className="bg-success/10 border border-success/30 p-2 rounded-2xl text-center space-y-2">
+                <p className="text-xs font-bold text-success">
                   🎉 {tx("createdDay", { title: createdDayInfo.title })}
                 </p>
                 <div className="flex items-center justify-center gap-2">
-                  <span className="font-mono font-black text-xl tracking-widest text-green-900 dark:text-green-200 bg-white dark:bg-zinc-800 px-4 py-4 rounded-xl border border-green-300 dark:border-green-700" dir="ltr">
+                  <span className="font-mono font-black text-xl tracking-widest text-success bg-card px-4 py-4 rounded-xl border border-success/30" dir="ltr">
                     {createdDayInfo.code}
                   </span>
                   <button
                     onClick={() => copyToClipboard(createdDayInfo.code)}
-                    className="p-4 bg-green-600 hover:bg-green-700 text-white rounded-xl text-xs font-bold"
+                    className="p-4 bg-success hover:bg-success/90 text-success-foreground rounded-xl text-xs font-bold"
                     title={tx("copyCode")}
                   >
                     {tx("copy")}
@@ -175,7 +159,7 @@ export default function DayPortalPage() {
                 </div>
                 <button
                   onClick={() => router.push(`/bible/day/${createdDayInfo.code}`)}
-                  className="text-xs text-blue-600 dark:text-blue-400 font-bold hover:underline block mx-auto"
+                  className="text-xs text-primary-readable font-bold hover:underline block mx-auto"
                 >
                   {tx("goToTheVerses")}
                 </button>
@@ -188,27 +172,27 @@ export default function DayPortalPage() {
                 type="text"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full p-4 border rounded-xl font-bold bg-zinc-50 dark:bg-zinc-800 dark:border-zinc-700 outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                className="w-full p-4 border rounded-xl font-bold bg-muted outline-none focus:ring-2 focus:ring-ring text-sm"
                 placeholder={tx("eGYouthMeetingLove")}
               />
             </div>
             <button
               onClick={handleCreateDay}
               disabled={isCreating}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 rounded-xl transition shadow-lg shadow-blue-500/30 flex items-center justify-center gap-4 text-sm"
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold py-4 rounded-xl transition shadow-sm flex items-center justify-center gap-4 text-sm"
             >
               {isCreating ? tx("creating") : <><FaPlus /> {tx("createCode")}</>}
             </button>
           </div>
         )}
-      </div>
+        </SurfaceCard>
 
       {history.length > 0 && (
-        <div className="max-w-md w-full bg-white dark:bg-zinc-900 p-4 rounded-3xl shadow border border-zinc-200 dark:border-zinc-800">
+        <SurfaceCard className="mt-4">
           <h2 className="text-lg font-black mb-4">{tx("previous")}</h2>
           <div className="space-y-4">
             {history.map((item) => (
-              <div key={item.code} className="bg-zinc-50 dark:bg-zinc-800 p-2 rounded-xl flex flex-col gap-2 border border-zinc-100 dark:border-zinc-700">
+              <div key={item.code} className="bg-muted p-2 rounded-xl flex flex-col gap-2 border border-border">
                 <div className="flex justify-between items-center">
                   {editingCode === item.code ? (
                     <div className="flex w-full gap-2">
@@ -216,17 +200,17 @@ export default function DayPortalPage() {
                         type="text"
                         value={editTitle}
                         onChange={(e) => setEditTitle(e.target.value)}
-                        className="flex-1 p-1 border rounded font-bold dark:bg-zinc-700 dark:border-zinc-600 outline-none"
+                        className="flex-1 p-1 border rounded font-bold outline-none"
                       />
-                      <button onClick={() => saveEditedTitle(item.code)} className="text-green-600 p-2"><FaCheck /></button>
-                      <button onClick={() => setEditingCode(null)} className="text-red-500 p-2"><FaTimes /></button>
+                      <button onClick={() => saveEditedTitle(item.code)} className="text-success p-2"><FaCheck /></button>
+                      <button onClick={() => setEditingCode(null)} className="text-danger p-2"><FaTimes /></button>
                     </div>
                   ) : (
                     <>
-                      <h3 className="font-bold text-md cursor-pointer hover:text-blue-600 transition" onClick={() => router.push(`/bible/day/${item.code}`)}>
+                      <h3 className="font-bold text-md cursor-pointer hover:text-primary-readable transition" onClick={() => router.push(`/bible/day/${item.code}`)}>
                         {item.title}
                       </h3>
-                      <span className="text-xs font-mono bg-zinc-200 dark:bg-zinc-700 px-2 py-1 rounded text-zinc-600 dark:text-zinc-300">
+                      <span className="text-xs font-mono bg-muted px-2 py-1 rounded text-muted-foreground">
                         {item.code}
                       </span>
                     </>
@@ -234,21 +218,21 @@ export default function DayPortalPage() {
                 </div>
 
                 {editingCode !== item.code && (
-                  <div className="flex justify-between items-center border-t border-zinc-200 dark:border-zinc-700 pt-2">
+                  <div className="flex justify-between items-center border-t border-border pt-2">
                     <button
                       onClick={() => router.push(`/bible/day/${item.code}`)}
-                      className="text-sm text-blue-600 dark:text-blue-300 font-bold flex items-center gap-1 hover:underline"
+                      className="text-sm text-primary-readable font-bold flex items-center gap-1 hover:underline"
                     >
                       {tx("open")} <FaArrowLeft aria-hidden size={10} className="ltr:rotate-180" />
                     </button>
                     <div className="flex gap-2">
-                      <button onClick={() => copyToClipboard(item.code)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition" title={tx("copyCode")}>
+                      <button onClick={() => copyToClipboard(item.code)} className="p-2 text-muted-foreground hover:text-primary-readable hover:bg-primary/15 rounded-lg transition" title={tx("copyCode")}>
                         <FaCopy />
                       </button>
-                      <button onClick={() => startEditing(item)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-green-500 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition" title={tx("rename")}>
+                      <button onClick={() => startEditing(item)} className="p-2 text-muted-foreground hover:text-success hover:bg-success/15 rounded-lg transition" title={tx("rename")}>
                         <FaEdit />
                       </button>
-                      <button onClick={() => removeFromHistory(item.code)} className="p-2 text-zinc-500 dark:text-zinc-300 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/30 rounded-lg transition" title={tx("delete")}>
+                      <button onClick={() => removeFromHistory(item.code)} className="p-2 text-muted-foreground hover:text-danger hover:bg-danger/15 rounded-lg transition" title={tx("delete")}>
                         <FaTrash />
                       </button>
                     </div>
@@ -257,8 +241,9 @@ export default function DayPortalPage() {
               </div>
             ))}
           </div>
-        </div>
+        </SurfaceCard>
       )}
-    </div>
+      </PageShell>
+    </>
   );
 }

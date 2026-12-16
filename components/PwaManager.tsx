@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { usePathname } from "@/i18n/navigation";
 import { currentPlatform, type PlatformInfo } from "@/lib/platform";
+import { askToInstall, setInstallPrompt, useInstallPrompt } from "@/lib/install-prompt";
 import { copyText } from "@/lib/share";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
@@ -40,7 +41,7 @@ function writeFlag(key: string, storage: "local" | "session") {
  */
 export default function PwaManager() {
   const t = useTranslations("Install");
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const deferredPrompt = useInstallPrompt();
   const [platform, setPlatform] = useState<PlatformInfo | null>(null);
   const [mode, setMode] = useState<Mode>(null);
   const [interacted, setInteracted] = useState(false);
@@ -66,7 +67,7 @@ export default function PwaManager() {
     if (p.standalone) return;
     const onPrompt = (e: BeforeInstallPromptEvent) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setInstallPrompt(e);
       if (!readFlag(CLOSED_KEY, "local")) setMode((m) => m ?? "prompt");
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
@@ -91,11 +92,7 @@ export default function PwaManager() {
   const sheetRef = useModalA11y(close, t("iosTitle"));
 
   const install = async () => {
-    if (!deferredPrompt) return;
-    await deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    setDeferredPrompt(null);
-    if (outcome === "accepted") setMode(null);
+    if (await askToInstall()) setMode(null);
   };
 
   const copyLink = async () => {
@@ -116,18 +113,18 @@ export default function PwaManager() {
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-9999 flex w-[90%] max-w-sm -translate-x-1/2 flex-col items-center gap-2 rounded-2xl border border-white/20 bg-blue-700 p-2 text-white shadow-2xl print:hidden"
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-9999 flex w-[90%] max-w-sm -translate-x-1/2 flex-col items-center gap-2 rounded-2xl border border-transparent bg-primary p-2 text-primary-foreground shadow-2xl print:hidden"
         >
           <div className="flex w-full items-start justify-between">
             <p className="text-start text-sm font-bold leading-relaxed">{t("promptText")}</p>
-            <button type="button" onClick={close} aria-label={t("close")} className="ms-4 shrink-0 rounded-full bg-white/20 p-2 transition hover:bg-white/30">
+            <button type="button" onClick={close} aria-label={t("close")} className="ms-4 shrink-0 rounded-full bg-primary-foreground/15 p-2 transition hover:bg-primary-foreground/25">
               <X size={16} aria-hidden />
             </button>
           </div>
           <button
             type="button"
             onClick={install}
-            className="flex w-full items-center justify-center gap-4 rounded-xl bg-white py-3 font-bold text-blue-700 transition hover:bg-gray-100 active:scale-95"
+            className="flex w-full items-center justify-center gap-4 rounded-xl bg-card py-3 font-bold text-primary-readable transition hover:bg-muted active:scale-95"
           >
             <Download size={18} aria-hidden />
             {t("install")}
@@ -142,36 +139,36 @@ export default function PwaManager() {
           initial={{ y: 100, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 100, opacity: 0 }}
-          className="fixed inset-x-0 bottom-0 z-9999 rounded-t-3xl border-t border-white/10 bg-[#1c1c1e] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-white shadow-2xl sm:p-5 print:hidden"
+          className="fixed inset-x-0 bottom-0 z-9999 rounded-t-3xl border-t border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:p-5 print:hidden"
         >
-          <button type="button" onClick={close} aria-label={t("close")} className="absolute end-3 top-3 rounded-full bg-white/10 p-1.5 transition hover:bg-white/20">
+          <button type="button" onClick={close} aria-label={t("close")} className="absolute end-3 top-3 rounded-full bg-muted p-1.5 transition hover:bg-muted">
             <X size={14} aria-hidden />
           </button>
 
           <div className="mb-2 flex items-center justify-center gap-2">
-            <Image src="/images/icons/apple-touch-icon-180x180.png" alt="" width={40} height={40} className="rounded-2xl border border-white/20 shadow-md" />
+            <Image src="/images/icons/apple-touch-icon-180x180.png" alt="" width={40} height={40} className="rounded-2xl border border-border shadow-sm" />
             <div className="text-start">
               <p className="text-base font-bold">{t("iosTitle")}</p>
-              <p className="text-xs text-white/75">{t("iosWhy")}</p>
+              <p className="text-xs text-foreground">{t("iosWhy")}</p>
             </div>
           </div>
 
           {notSafari && (
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-amber-400/15 p-2 text-sm">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-primary/10 p-2 text-sm">
               <p>{t("iosOtherBrowser", { browser: BROWSER_NAMES[platform?.iosBrowser ?? "other"] })}</p>
-              <button type="button" onClick={copyLink} className="rounded-lg bg-white/20 px-3 py-1 font-semibold hover:bg-white/30">
+              <button type="button" onClick={copyLink} className="rounded-lg bg-muted px-3 py-1 font-semibold hover:bg-muted">
                 {t("copyLink")}
               </button>
             </div>
           )}
 
           <ol className="mb-2 flex flex-col gap-2">
-            <Step number={1} icon={<Share2 size={18} className="shrink-0 text-blue-400" aria-hidden />}>{t("iosStep1")}</Step>
-            <Step number={2} icon={<Plus size={18} className="shrink-0 text-green-400" aria-hidden />}>{t("iosStep2")}</Step>
-            <Step number={3} icon={<CheckCircle size={18} className="shrink-0 text-yellow-400" aria-hidden />}>{t("iosStep3")}</Step>
+            <Step number={1} icon={<Share2 size={18} className="shrink-0 text-primary-readable" aria-hidden />}>{t("iosStep1")}</Step>
+            <Step number={2} icon={<Plus size={18} className="shrink-0 text-success" aria-hidden />}>{t("iosStep2")}</Step>
+            <Step number={3} icon={<CheckCircle size={18} className="shrink-0 text-primary-readable" aria-hidden />}>{t("iosStep3")}</Step>
           </ol>
 
-          <button type="button" onClick={close} className="mt-2 w-full rounded-xl bg-white/20 py-2 text-sm font-bold text-white transition hover:bg-white/30">
+          <button type="button" onClick={close} className="mt-2 w-full rounded-xl bg-muted py-2 text-sm font-bold text-foreground transition hover:bg-muted">
             {t("gotIt")}
           </button>
         </motion.div>
@@ -185,7 +182,7 @@ export default function PwaManager() {
           initial={{ y: -60, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: -60, opacity: 0 }}
-          className="fixed inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-9999 mx-auto max-w-md rounded-2xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 shadow-xl dark:border-amber-700 dark:bg-amber-950 dark:text-amber-50 print:hidden"
+          className="fixed inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-9999 mx-auto max-w-md rounded-2xl border border-primary/30 bg-primary/10 p-3 text-sm text-primary-readable shadow-xl print:hidden"
         >
           <div className="flex items-start gap-2">
             <ExternalLink size={18} className="mt-0.5 shrink-0" aria-hidden />
@@ -197,7 +194,7 @@ export default function PwaManager() {
                 {t("copyLink")}
               </button>
             </div>
-            <button type="button" onClick={close} aria-label={t("close")} className="shrink-0 rounded-full p-1 hover:bg-black/10 dark:hover:bg-white/10">
+            <button type="button" onClick={close} aria-label={t("close")} className="shrink-0 rounded-full p-1 hover:bg-muted">
               <X size={16} aria-hidden />
             </button>
           </div>
@@ -209,8 +206,8 @@ export default function PwaManager() {
 
 function Step({ number, icon, children }: { number: number; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <li className="flex items-center gap-2 rounded-2xl bg-white/5 px-2 py-1">
-      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-bold text-white/70">
+    <li className="flex items-center gap-2 rounded-2xl bg-muted px-2 py-1">
+      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">
         {number}
       </span>
       {icon}

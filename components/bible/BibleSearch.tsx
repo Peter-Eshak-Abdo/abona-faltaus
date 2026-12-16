@@ -1,157 +1,156 @@
 "use client";
-import ArLabel from "@/components/ArLabel";
 
-import { useState } from "react";
-import { FaTimes, FaSearch } from "react-icons/fa";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { useModalA11y } from "@/lib/use-modal-a11y";
+import { Search } from "lucide-react";
+import ArLabel from "@/components/ArLabel";
+import Modal from "@/components/shell/Modal";
+import PillTabs from "@/components/shell/PillTabs";
+import { ErrorState } from "@/components/shell/States";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { isOldTestament } from "@/lib/bible-reader";
+import { loadBible, loadCopticBible, type BookObj } from "@/lib/bible-utils";
 
-type VerseObj = { verse: number; text_plain: string; text_vocalized: string };
-type BookObj = { abbrev: string; name: string; chapters: VerseObj[][] };
+const MAX_HITS = 100;
+type Filter = "all" | "old" | "new";
+type Hit = { abbrev: string; chapter: number; verse: number; book: string; text: string };
 
-interface BibleSearchProps {
-  isOpen: boolean;
-  onClose: () => void;
-  bibleData: BookObj[];
-  /** False while the remaining books are still being fetched (the reader loads books lazily). */
-  ready?: boolean;
-  onGoToVerse: (bookIdx: number, chapterIdx: number, verseNum: number) => void;
-}
-
-// دالة توحيد الحروف (null-safe: some verse objects have no text_plain)
-const normalizeArabic = (text?: string | null) => {
-  return (text || "")
+// توحيد الحروف (null-safe: some verse objects have no text_plain)
+const normalize = (text?: string | null) =>
+  (text || "")
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
-    .replace(/[\u064B-\u065F\u0640]/g, "")
+    .replace(/[ً-ٟـ̀-ͯ]/g, "")
     .toLowerCase();
-};
 
-type SearchHit = { bookIdx: number; chapterIdx: number; verseNum: number; bookName: string; text: string };
+/** Full-text search. The reader loads one book at a time; the rest is fetched only when this opens. */
+export default function BibleSearch({
+  script,
+  loading,
+  onClose,
+  onGoTo,
+}: {
+  script: "ar" | "cop";
+  loading: ReactNode;
+  onClose: () => void;
+  onGoTo: (abbrev: string, chapter: number, verse: number) => void;
+}) {
+  const t = useTranslations("Bible");
+  const input = useRef<HTMLInputElement>(null);
+  const [books, setBooks] = useState<BookObj[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [term, setTerm] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
+  const [found, setFound] = useState<{ total: number; hits: Hit[] } | null>(null);
 
-export default function BibleSearch({ isOpen, onClose, bibleData, ready = true, onGoToVerse }: BibleSearchProps) {
-  const tx = useTranslations("BibleUi");
-  const dialogRef = useModalA11y(onClose, tx("searchTheBible"));
-  const t = useTranslations('Bible');
-  const [searchTerm, setSearchTerm] = useState("");
-  const [filter, setFilter] = useState("all"); // 'all', 'old', 'new'
-  const [results, setResults] = useState<SearchHit[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    (script === "cop" ? loadCopticBible() : loadBible()).then(
+      (all) => {
+        if (cancelled) return;
+        if (all.length) setBooks(all);
+        else setFailed(true);
+      },
+      () => {
+        if (!cancelled) setFailed(true);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [script, attempt]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (books) input.current?.focus();
+  }, [books]);
 
-  const handleSearch = () => {
-    if (!searchTerm.trim() || !ready) return;
-    setIsSearching(true);
-    setResults([]); // تفريغ النتائج القديمة أثناء البحث
-
-    // استخدام setTimeout عشان الـ UI ميهنجش أثناء البحث في 31 ألف آية
-    setTimeout(() => {
-      const normalizedSearch = normalizeArabic(searchTerm);
-      const found: SearchHit[] = [];
-
-      bibleData.forEach((book, bIdx) => {
-        // فلترة العهدين (بافتراض أول 46 سفر عهد قديم، والباقي جديد)
-        if (filter === "old" && bIdx >= 46) return;
-        if (filter === "new" && bIdx < 46) return;
-
-        book.chapters.forEach((chapter, cIdx) => {
-          chapter.forEach((verse) => {
-            if (normalizeArabic(verse.text_plain || verse.text_vocalized).includes(normalizedSearch)) {
-              found.push({
-                bookIdx: bIdx,
-                chapterIdx: cIdx,
-                verseNum: verse.verse,
-                bookName: book.name,
-                text: verse.text_vocalized
-              });
-            }
-          });
-        });
+  const search = (where: Filter) => {
+    const q = normalize(term.trim());
+    if (!q || !books) return;
+    const hits: Hit[] = [];
+    let total = 0;
+    for (const book of books) {
+      if (where !== "all" && isOldTestament(book.abbrev) !== (where === "old")) continue;
+      book.chapters.forEach((verses, chapter) => {
+        for (const v of verses) {
+          if (!normalize(v.text_plain || v.text_vocalized).includes(q)) continue;
+          total++;
+          if (hits.length < MAX_HITS) hits.push({ abbrev: book.abbrev, chapter, verse: v.verse, book: book.name, text: v.text_vocalized });
+        }
       });
-
-      setResults(found.slice(0, 100)); // عرض أول 100 نتيجة فقط للسرعة
-      setIsSearching(false);
-    }, 100);
+    }
+    setFound({ total, hits });
   };
 
   return (
-    <div ref={dialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-2">
-      <div className="bg-white dark:bg-zinc-900 w-full max-w-2xl rounded-2xl shadow-2xl flex flex-col max-h-[90vh]">
-        {/* الهيدر */}
-        <div className="flex justify-between items-center p-2 border-b dark:border-zinc-800">
-          <h2 className="text-xl font-bold text-blue-600">{t('searchTitle')}</h2>
-          <button onClick={onClose} className="p-2 text-zinc-500 hover:text-red-500 rounded-full transition">
-            <FaTimes size={20} />
-          </button>
+    <Modal title={t("searchTitle")} onClose={onClose} className="sm:max-w-2xl">
+      {failed ? (
+        <ErrorState
+          onRetry={() => {
+            setFailed(false);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      ) : !books ? (
+        loading
+      ) : (
+        <div className="space-y-3">
+          <form
+            role="search"
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              search(filter);
+            }}
+          >
+            <Input ref={input} type="search" enterKeyHint="search" aria-label={t("searchTitle")} placeholder={t("searchPlaceholder")} value={term} onChange={(e) => setTerm(e.target.value)} />
+            <Button type="submit">
+              <Search aria-hidden /> {t("searchBtn")}
+            </Button>
+          </form>
+          <PillTabs
+            size="sm"
+            stretch
+            label={t("searchTitle")}
+            value={filter}
+            onChange={(f) => {
+              setFilter(f);
+              if (found) search(f);
+            }}
+            options={[
+              { value: "all", label: t("filterAll") },
+              { value: "old", label: t("filterOld") },
+              { value: "new", label: t("filterNew") },
+            ]}
+          />
+          <p role="status" className="text-sm text-muted-foreground empty:hidden">
+            {found && (found.total ? t("foundCount", { count: found.total }) : t("noResults"))}
+          </p>
+          {found && (
+            <ul className="space-y-2">
+              {found.hits.map((hit) => (
+                <li key={`${hit.abbrev}-${hit.chapter}-${hit.verse}`}>
+                  <button
+                    type="button"
+                    onClick={() => onGoTo(hit.abbrev, hit.chapter, hit.verse)}
+                    className="w-full rounded-xl border border-border bg-card p-3 text-start transition-colors hover:bg-muted"
+                  >
+                    <span className="block text-sm font-bold text-primary-readable">
+                      <ArLabel>{hit.book}</ArLabel> {hit.chapter + 1} : {hit.verse}
+                    </span>
+                    <span lang={script} dir={script === "cop" ? "ltr" : "rtl"} className="mt-1 block leading-loose">
+                      {hit.text}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
-
-        {/* أدوات البحث */}
-        <div className="p-2 space-y-2 border-b dark:border-zinc-800">
-          <div className="flex gap-2">
-            <input
-              type="text"
-              placeholder={t('searchPlaceholder')}
-              className="flex-1 p-2 rounded-lg border dark:border-zinc-700 bg-zinc-50 dark:bg-zinc-800 focus:ring-2 focus:ring-blue-500 outline-none"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            />
-            <button
-              onClick={handleSearch}
-              disabled={!ready}
-              className="px-2 bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white rounded-lg font-bold transition flex items-center gap-2"
-            >
-              <FaSearch /> {t('searchBtn')}
-            </button>
-          </div>
-
-          <div className="flex gap-2 text-sm font-bold justify-around">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="filter" value="all" checked={filter === "all"} onChange={() => setFilter("all")} />
-              {t('filterAll')}
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="filter" value="old" checked={filter === "old"} onChange={() => setFilter("old")} />
-              {t('filterOld')}
-            </label>
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="radio" name="filter" value="new" checked={filter === "new"} onChange={() => setFilter("new")} />
-              {t('filterNew')}
-            </label>
-          </div>
-        </div>
-
-        {/* نتائج البحث */}
-        <div className="flex-1 overflow-y-auto p-2 space-y-2">
-          {!ready ? (
-            <p role="status" className="text-center text-zinc-500 py-4">{tx("preparingBibleSearch")}</p>
-          ) : isSearching ? (
-            <p className="text-center text-zinc-500 py-4">{t('searchBtn')}...</p>
-          ) : results.length > 0 ? (
-            results.map((res, idx) => (
-              <div
-                key={idx}
-                onClick={() => {
-                  onGoToVerse(res.bookIdx, res.chapterIdx, res.verseNum);
-                  onClose();
-                }}
-                className="p-2 rounded-lg border dark:border-zinc-800 hover:bg-blue-50 dark:hover:bg-zinc-800 cursor-pointer transition"
-              >
-                <div className="text-sm font-bold text-blue-600">
-                  <ArLabel>{res.bookName}</ArLabel> {res.chapterIdx + 1} : {res.verseNum}
-                </div>
-                <div className="text-base text-zinc-800 dark:text-zinc-200 mt-1">
-                  {res.text}
-                </div>
-              </div>
-            ))
-          ) : searchTerm ? (
-            <p className="text-center text-zinc-500 py-4">{t('noResults')}</p>
-          ) : null}
-        </div>
-      </div>
-    </div>
+      )}
+    </Modal>
   );
 }

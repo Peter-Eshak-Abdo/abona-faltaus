@@ -36,6 +36,7 @@ Next-stage stories (US-26…US-50, EC-22; Chromium + the Safari engine, AI answe
 ```bash
 NODE_OPTIONS="--import ./scripts/e2e-mock-ai.mjs" GOOGLE_GENERATIVE_AI_API_KEY=test AZURE_SPEECH_KEY=test AZURE_SPEECH_REGION=test npx next start -p 3100
 E2E_ENGINE=desktop|mobile|webkit node scripts/e2e-next-stage.mjs   # webkit: npx playwright-core install webkit
+node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow, covered text, axe in 3 seasons, main flows
 ```
 
 ## Layout
@@ -60,6 +61,14 @@ E2E_ENGINE=desktop|mobile|webkit node scripts/e2e-next-stage.mjs   # webkit: npx
 - Resilience helpers: `lib/use-draft.ts` (form text that survives a reload), `lib/exam-run.ts` (exam in progress, per
   tab), `lib/fetch-timeout.ts`, `lib/share.ts` (share or copy), `components/LoadFailed.tsx` (failure + Retry; never show
   "nothing found" for a failed request). Error toasts go through `serverMessage` so no technical text reaches the user.
+- UI shell: `components/shell/*` (`PageHeader` = the page's `<h1>` + back + actions + site menu, `PageShell`, `SurfaceCard`,
+  `PillTabs`, `Modal`, `EmptyState`/`ErrorState`); rules in `docs/design-system.md`. Every route needs a `loading.tsx`
+  (`PageSkeleton`); waits with no known shape use `<CopticLoader />`. No fixed Tailwind palette classes (a test fails).
+- Preferences: `lib/preferences.ts` (keys, boot script before paint) + `usePreferences()`; `lib/preference-sync.ts` carries
+  them in the account's auth metadata (no table). Sections and info links: `lib/site-sections.ts`.
+- Bible page: `lib/bible-reader.ts` (Arabic order, Coptic-only books appended). `/chat` and `/icon-generator` share
+  `components/chat/AssistantPage.tsx`. Offline status/download per section: `lib/offline-library.ts`.
+- Info pages: texts in `lib/legal-docs.json` and `lib/info-docs.json` (ar + en, same structure; tested).
 - AI: every Gemini call goes through `lib/ai/model-router.ts` (model lists per task, failover, circuit breaker; see
   `docs/AI_MODEL_ROUTER.md`). Never name a model in a route. Read-aloud: `/api/tts` uses Azure Speech when
   `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` are set, else the unofficial Edge service (answers 403 since 2026).

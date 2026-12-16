@@ -70,9 +70,9 @@ export default function SlideEditor({
   return (
     <div className="flex flex-col gap-4">
       {/* Slide Type & Theme Selectors */}
-      <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
+      <div className="bg-muted border border-border rounded-2xl p-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-bold text-stone-500 dark:text-stone-300">{tx("slideType")}</span>
+          <span className="text-xs font-bold text-muted-foreground">{tx("slideType")}</span>
           {[
             { type: "cover", label: tx("cover"), icon: <Sparkles size={14} /> },
             { type: "content", label: tx("content"), icon: <FileText size={14} /> },
@@ -89,8 +89,8 @@ export default function SlideEditor({
               className={cn(
                 "flex items-center gap-2 text-xs font-bold px-2 py-2 rounded-xl border transition-all",
                 slide.slideType === type
-                  ? "bg-amber-700 text-white border-amber-700 shadow-sm"
-                  : "bg-white dark:bg-zinc-800 text-stone-700 dark:text-stone-300 border-stone-200 dark:border-zinc-700 hover:border-amber-400"
+                  ? "bg-primary text-primary-foreground border-transparent shadow-sm"
+                  : "bg-card text-foreground border-border hover:border-primary"
               )}
             >
               {icon}
@@ -101,7 +101,7 @@ export default function SlideEditor({
 
         {/* Individual Background Theme Override */}
         <div className="flex items-center gap-2">
-          <span className="text-xs font-bold text-stone-500 dark:text-stone-300">{tx("theme")}</span>
+          <span className="text-xs font-bold text-muted-foreground">{tx("theme")}</span>
           <select
             aria-label={tx("slideTheme")}
             value={slide.backgroundTheme || "default"}
@@ -111,7 +111,7 @@ export default function SlideEditor({
                 backgroundTheme: e.target.value === "default" ? undefined : (e.target.value as SlideTheme),
               })
             }
-            className="text-xs font-bold bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl px-2 py-2 outline-none text-stone-800 dark:text-stone-200"
+            className="text-xs font-bold bg-card border border-border rounded-xl px-2 py-2 outline-none text-foreground"
           >
             <option value="default">{tx("sameAsPresentation")}</option>
             {Object.entries(SLIDE_THEMES).map(([key, item]) => (
@@ -126,7 +126,7 @@ export default function SlideEditor({
       {/* WYSIWYG Slide Canvas / Preview */}
       <div
         className={cn(
-          "w-full aspect-16/9 rounded-3xl p-4 sm:p-8 border shadow-md flex flex-col justify-between transition-all duration-300 overflow-y-auto relative",
+          "w-full aspect-16/9 rounded-2xl p-4 sm:p-8 border shadow-sm flex flex-col justify-between transition-all duration-300 overflow-y-auto relative",
           themeConfig.bgClass
         )}
       >
@@ -152,7 +152,7 @@ export default function SlideEditor({
               onChange={(e) => handleTitleChange(e.target.value)}
               placeholder={tx("slideTitle")}
               className={cn(
-                "w-full bg-transparent border-b border-white/20 focus:border-amber-400 outline-none pb-4 font-black text-xl sm:text-2xl md:text-3xl",
+                "w-full bg-transparent border-b border-border focus:border-primary outline-none pb-4 font-black text-xl sm:text-2xl md:text-3xl",
                 themeConfig.titleColor
               )}
             />
@@ -165,7 +165,7 @@ export default function SlideEditor({
                 onChange={(e) => handleSubtitleChange(e.target.value)}
                 placeholder={tx("subtitle2")}
                 className={cn(
-                  "w-full bg-transparent border-b border-white/10 focus:border-amber-400 outline-none pb-4 font-medium text-sm sm:text-lg",
+                  "w-full bg-transparent border-b border-border focus:border-primary outline-none pb-4 font-medium text-sm sm:text-lg",
                   themeConfig.subtitleColor
                 )}
               />
@@ -186,7 +186,7 @@ export default function SlideEditor({
                 rows={2}
                 placeholder={tx("goldenVerseText")}
                 className={cn(
-                  "w-full bg-black/20 rounded-xl p-2 border border-amber-400/30 text-lg sm:text-xl font-bold outline-none text-center resize-none",
+                  "w-full bg-muted rounded-xl p-2 border border-primary/30 text-lg sm:text-xl font-bold outline-none text-center resize-none",
                   themeConfig.accentColor
                 )}
               />
@@ -201,7 +201,7 @@ export default function SlideEditor({
                 }
                 placeholder={tx("referenceEGMt514")}
                 className={cn(
-                  "w-full bg-transparent border-b border-white/20 text-center font-bold text-sm outline-none",
+                  "w-full bg-transparent border-b border-border text-center font-bold text-sm outline-none",
                   themeConfig.titleColor
                 )}
               />
@@ -222,7 +222,7 @@ export default function SlideEditor({
                 rows={2}
                 placeholder={tx("theSaintSSaying")}
                 className={cn(
-                  "w-full bg-black/20 rounded-xl p-2 border border-rose-400/30 text-base sm:text-xl font-bold italic outline-none text-center resize-none",
+                  "w-full bg-muted rounded-xl p-2 border border-danger/30 text-base sm:text-xl font-bold italic outline-none text-center resize-none",
                   themeConfig.textColor
                 )}
               />
@@ -237,7 +237,7 @@ export default function SlideEditor({
                 }
                 placeholder={tx("saintSNameEGSt")}
                 className={cn(
-                  "w-full bg-transparent border-b border-white/20 text-center font-bold text-sm outline-none",
+                  "w-full bg-transparent border-b border-border text-center font-bold text-sm outline-none",
                   themeConfig.titleColor
                 )}
               />
@@ -256,14 +256,14 @@ export default function SlideEditor({
                     onChange={(e) => handlePointChange(pIdx, e.target.value)}
                     placeholder={tx("point")}
                     className={cn(
-                      "flex-1 bg-transparent border-b border-white/10 focus:border-amber-400 outline-none pb-2 text-sm sm:text-lg font-medium",
+                      "flex-1 bg-transparent border-b border-border focus:border-primary outline-none pb-2 text-sm sm:text-lg font-medium",
                       themeConfig.textColor
                     )}
                   />
                   <button
                     type="button"
                     onClick={() => handleRemovePoint(pIdx)}
-                    className="text-stone-400 hover:text-red-400 p-2"
+                    className="text-muted-foreground hover:text-danger p-2"
                     title={tx("deletePoint")}
                   >
                     <Trash2 size={14} />
@@ -274,7 +274,7 @@ export default function SlideEditor({
               <button
                 type="button"
                 onClick={handleAddPoint}
-                className="flex min-h-9 items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 mt-2"
+                className="flex min-h-9 items-center gap-2 text-xs font-bold text-primary-readable hover:text-primary-readable mt-2"
               >
                 <Plus size={14} />
                 <span>{tx("addAPoint")}</span>
@@ -283,7 +283,7 @@ export default function SlideEditor({
           )}
 
           {/* Footer of Slide */}
-          <div className="flex justify-between items-center text-xs opacity-60 pt-2 border-t border-white/10">
+          <div className="flex justify-between items-center text-xs opacity-60 pt-2 border-t border-border">
             <span className={themeConfig.textColor}>
               {slide.illustrationPrompt ? `🎨 ${slide.illustrationPrompt}` : tx("sundaySchoolLessonContent")}
             </span>
@@ -293,8 +293,8 @@ export default function SlideEditor({
 
       {/* Speaker Notes & Illustration Prompt Settings */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-        <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-2 space-y-2">
-          <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block">
+        <div className="bg-muted border border-border rounded-2xl p-2 space-y-2">
+          <label className="text-xs font-bold text-muted-foreground block">
             {tx("speakerNotes")}
           </label>
           <textarea
@@ -302,12 +302,12 @@ export default function SlideEditor({
             onChange={(e) => onUpdate({ ...slide, notes: e.target.value })}
             placeholder={tx("guidanceIdeasAndQuestionsThatOpen")}
             rows={2}
-            className="w-full bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-xs font-medium outline-none resize-none"
+            className="w-full bg-card border border-border rounded-xl p-2 text-xs font-medium outline-none resize-none"
           />
         </div>
 
-        <div className="bg-stone-50 dark:bg-zinc-900 border border-stone-200 dark:border-zinc-800 rounded-2xl p-2 space-y-2">
-          <label className="text-xs font-bold text-stone-600 dark:text-stone-300 block">
+        <div className="bg-muted border border-border rounded-2xl p-2 space-y-2">
+          <label className="text-xs font-bold text-muted-foreground block">
             {tx("suggestedCopticIconOrPicture")}
           </label>
           <div className="flex gap-2">
@@ -316,7 +316,7 @@ export default function SlideEditor({
               value={slide.illustrationPrompt || ""}
               onChange={(e) => onUpdate({ ...slide, illustrationPrompt: e.target.value })}
               placeholder={tx("eGTheGoodShepherdThe")}
-              className="flex-1 bg-white dark:bg-zinc-800 border border-stone-200 dark:border-zinc-700 rounded-xl p-2 text-xs font-medium outline-none"
+              className="flex-1 bg-card border border-border rounded-xl p-2 text-xs font-medium outline-none"
             />
           </div>
         </div>

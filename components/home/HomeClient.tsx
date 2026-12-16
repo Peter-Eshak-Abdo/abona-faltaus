@@ -1,390 +1,173 @@
 "use client";
-import ContinueReading from "@/components/home/ContinueReading";
-import { dateLocale } from "@/lib/date-locale";
-import { useState, useEffect, useMemo } from "react";
-import { motion, AnimatePresence, useAnimation } from "framer-motion";
-import Image from "next/image";
-import { useLocale, useTranslations } from "next-intl";
-import { Link, useRouter } from "@/i18n/navigation";
-import {
-  FaMusic,
-  FaChurch,
-  FaFileAlt,
-  FaPenFancy,
-  FaCog,
-  FaGoogle,
-  FaSun,
-  FaPray,
-  FaBookOpen,
-  FaCalendarAlt,
-  FaUsers,
-} from "react-icons/fa";
-import dynamicImport from "next/dynamic";
-import LogoHeader from "./LogoHeader";
-import UserHeader from "./UserHeader";
-import { supabase } from "@/lib/supabase";
-import { toast } from "sonner";
-import Widgets from "./Widgets";
-import { Trophy } from "lucide-react";
-import type { User } from "@supabase/supabase-js";
-import { getCopticDate as getCopticDateOf } from "@/lib/coptic-date";
-import { egyptToday } from "@/lib/egypt-date";
-import type { LatestCommit } from "@/lib/github-commit";
 
-const Background = dynamicImport(() => import("./Background"), { ssr: false });
-const MysteriousExperience = dynamicImport(() => import("./MysteriousExperience").then(m => m.MysteriousExperience), { ssr: false });
+import { useEffect, useState, type CSSProperties } from "react";
+import dynamicImport from "next/dynamic";
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { ChevronLeft, LogIn, Trophy } from "lucide-react";
+import type { User } from "@supabase/supabase-js";
+import { Link } from "@/i18n/navigation";
+import ContinueReading from "@/components/home/ContinueReading";
+import { DailyVerseCard, PrayerHoursCard } from "@/components/home/Widgets";
+import UserGreeting from "@/components/home/UserGreeting";
+import LiturgicalSeasonBadge from "@/components/liturgical/LiturgicalSeasonBadge";
+import { SurfaceCard } from "@/components/shell/PageShell";
+import SiteMenu from "@/components/shell/SiteMenu";
+import { INFO_LINKS, SETTINGS_SECTION, SITE_SECTIONS } from "@/lib/site-sections";
+import { supabase } from "@/lib/supabase";
+import { useStoredState } from "@/lib/use-stored-state";
+
+const QuietCorner = dynamicImport(() => import("./MysteriousExperience").then((m) => m.MysteriousExperience), { ssr: false });
 const ServantOnboardingTour = dynamicImport(() => import("./ServantOnboardingTour"), { ssr: false });
 
-/** Today's Coptic date, from the shared, tested converter. */
-const getCopticDate = (arabic: boolean) => {
-  const d = getCopticDateOf(egyptToday());
-  return arabic ? d.formattedAr : d.formattedEn;
-};
+const HOME_SECTIONS = SITE_SECTIONS.filter((s) => s.home);
 
+function parseQuizLevel(raw: string): number {
+  const level = (JSON.parse(raw) as { currentLevel?: unknown } | null)?.currentLevel;
+  return typeof level === "number" && level > 0 ? level : 1;
+}
 
+/**
+ * The home page is one flow: nothing is positioned over anything else, so the name, the season, the
+ * greeting and the cards can never collide whatever the screen, the language or the text size. On a wide
+ * screen the sections form a wheel around the eagle (`.home-wheel`, pure CSS); elsewhere they are a grid.
+ */
 export default function HomeClient() {
-  const router = useRouter();
   const t = useTranslations("Home");
-  const locale = useLocale();
-  const sections = useMemo(
-    () => [
-      { name: t("sections.liturgies"), href: "/liturgies", icon: <FaChurch /> },
-      { name: t("sections.tasbeha"), href: "/tasbeha", icon: <FaMusic /> },
-      { name: t("sections.hymns"), href: "/al7an", icon: <FaMusic /> },
-      { name: t("sections.bible"), href: "/bible", icon: <FaBookOpen /> },
-      { name: t("sections.agpeya"), href: "/agpeya", icon: <FaPray /> },
-      { name: t("sections.synaxarium"), href: "/synaxarium", icon: <FaSun /> },
-      { name: t("sections.calendar"), href: "/calendar", icon: <FaCalendarAlt /> },
-      { name: t("sections.coordinator"), href: "/class-coordinator", icon: <FaUsers /> },
-      { name: t("sections.preparation"), href: "/preparation", icon: <FaFileAlt /> },
-      { name: t("sections.exams"), href: "/exam/quiz/dashboard", icon: <FaPenFancy /> },
-      { name: t("sections.forms"), href: "/forms", icon: <FaFileAlt /> },
-      { name: t("sections.saraha"), href: "/saraha", icon: <FaChurch /> },
-      { name: t("sections.chat"), href: "/chat", icon: <FaFileAlt />, requiresAuth: true },
-      { name: t("sections.settings"), href: "/settings", icon: <FaCog /> },
-    ],
-    [t],
-  );
-  const [showMenu, setShowMenu] = useState(false);
-  const [logoPos, setLogoPos] = useState("center");
-  const eagleControls = useAnimation();
-  const [lastUpdate, setLastUpdate] = useState("");
-  const [lastMessage, setLastMessage] = useState("");
-  const [commitCount, setCommitCount] = useState(0);
-  const [copticDate, setCopticDate] = useState("");
-  const [mounted, setMounted] = useState(false);
+  const tShell = useTranslations("Shell");
+  const tCommon = useTranslations("Common");
   const [user, setUser] = useState<User | null>(null);
-  const [showExploreHint, setShowExploreHint] = useState(false);
-  const [menuRadius, setMenuRadius] = useState(135);
-  const [isMobile, setIsMobile] = useState(false);
-  const [quizLevel, setQuizLevel] = useState(1);
+  const [authKnown, setAuthKnown] = useState(false);
+  const [quizLevel] = useStoredState<number>("church_quiz_user_profile", 1, { parse: parseQuizLevel });
 
   useEffect(() => {
-    try {
-      const savedStats = localStorage.getItem("church_quiz_user_profile");
-      if (savedStats) {
-        const parsed = JSON.parse(savedStats);
-        if (parsed.currentLevel) setQuizLevel(parsed.currentLevel);
+    let alive = true;
+    void supabase.auth
+      .getSession()
+      .then(({ data }) => alive && setUser(data.session?.user ?? null))
+      .catch(() => undefined)
+      .finally(() => alive && setAuthKnown(true));
+    // Returning from Google: the session arrives in the URL hash.
+    if (!window.location.hash) return () => void (alive = false);
+    const { data } = supabase.auth.onAuthStateChange((event: string, session) => {
+      if (event === "SIGNED_IN") {
+        setUser(session?.user ?? null);
+        window.history.replaceState(null, "", window.location.pathname);
       }
-    } catch {}
+    });
+    return () => {
+      alive = false;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
-  useEffect(() => {
-    setMounted(true);
-    setCopticDate(getCopticDate(locale === "ar"));
-
-    // فحص تسجيل الدخول
-    const checkUser = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user || null);
-    };
-    checkUser();
-
-    if (window.location.hash) {
-      const { data: authListener } = supabase.auth.onAuthStateChange((event: string, session) => {
-        if (event === 'SIGNED_IN') {
-          setUser(session?.user ?? null);
-          window.history.replaceState(null, '', window.location.pathname);
-        }
-      });
-      return () => authListener.subscription.unsubscribe();
-    }
-  }, [locale]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      setIsMobile(w < 1024);
-      if (w >= 1024) setMenuRadius(240);
-      else if (w >= 768) setMenuRadius(190);
-      else if (w >= 400 && h >= 700) setMenuRadius(125);
-      else setMenuRadius(105);
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  useEffect(() => {
-    const fetchLastCommit = async () => {
-      // فحص الكاش المؤقت لبيانات التحديث
-      const cachedCommit = localStorage.getItem("github_commit_cache");
-      if (cachedCommit) {
-        try {
-          const { update, message, count, timestamp } = JSON.parse(cachedCommit);
-          if (Date.now() - timestamp < 30 * 60 * 1000) { // 30 دقيقة
-            if (update) setLastUpdate(update);
-            if (message) setLastMessage(message);
-            if (count) setCommitCount(count);
-            return;
-          }
-        } catch {
-          // corrupted cache entry: fetch again
-        }
-      }
-
-      try {
-        // Same-origin and cached on the server (GitHub's anonymous limit is per IP).
-        const res = await fetch("/api/github/latest-commit");
-        if (!res.ok) throw new Error("Failed to fetch");
-        const data = (await res.json()) as LatestCommit;
-        if (!data.available) throw new Error("unavailable");
-
-        const formattedDate = new Date(data.date).toLocaleString(dateLocale(locale), {
-          year: "numeric", month: "long", day: "numeric",
-          hour: "2-digit", minute: "2-digit", hour12: true,
-        });
-        setLastUpdate(formattedDate);
-        setLastMessage(data.message);
-        setCommitCount(data.count);
-
-        localStorage.setItem("github_commit_cache", JSON.stringify({
-          update: formattedDate,
-          message: data.message,
-          count: data.count,
-          timestamp: Date.now()
-        }));
-      } catch {
-        setLastUpdate(t("offlineStatus"));
-        setLastMessage(t("offlineMessage"));
-      }
-    };
-
-    // تأخير جلب تحديثات GitHub بعد اكتمال تفاعل الصفحة
-    if (typeof window !== "undefined" && "requestIdleCallback" in window) {
-      window.requestIdleCallback(() => fetchLastCommit());
-    } else {
-      setTimeout(fetchLastCommit, 2000);
-    }
-  }, [t, locale]);
-
-  useEffect(() => {
-    if (showMenu) {
-      eagleControls.start({
-        y: ["-50%", "calc(-50% - 15px)", "-50%"],
-        rotate: [0, 2, -2, 0],
-        transition: { repeat: Infinity, duration: 4, ease: "easeInOut" },
-      });
-    }
-  }, [showMenu, eagleControls]);
-
-  const toggleMenu = () => {
-    if (showExploreHint) {
-      setShowExploreHint(false);
-      localStorage.setItem("hasSeenExploreHint", "true");
-    }
-    setShowMenu((prev) => !prev);
-    setLogoPos((prev) => (prev === "center" ? "bottom" : "center"));
-    // إضافة إهتزاز خفيف للأجهزة المدعومة
-    if (window.navigator && window.navigator.vibrate) {
-      window.navigator.vibrate(50);
-    }
-  };
+  const emblem = (className: string) => (
+    <Image
+      src="/images/logo.webp"
+      alt=""
+      width={224}
+      height={224}
+      sizes="224px"
+      priority
+      className={`rounded-full border-2 border-border shadow-lg ${className}`}
+    />
+  );
+  const eagle = (className: string) => (
+    <Image src="/images/eagle.webp" alt="" width={56} height={37} sizes="56px" className={`hidden h-auto w-14 shrink-0 xl:block ${className}`} />
+  );
 
   return (
-    <motion.div className="min-h-screen relative overflow-x-hidden flex flex-col items-center justify-center">
-      {/* <LogoHeader />
-      <UserHeader /> */}
-      <Background />
-      <Widgets showMenu={showMenu} />
-      <MysteriousExperience />
-
-      {/* Standalone Individual Exam Button with Level */}
-      {!showMenu && (
-        <motion.div
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="fixed top-72 mx-auto z-30 flex max-w-[90vw] flex-col-reverse items-center gap-2 pointer-events-auto"
-      >
-        <Link href="/exam/individual-questions">
-          <div className="bg-white/80 dark:bg-zinc-900/90 backdrop-blur-md border border-amber-500/40 shadow-xl px-2 py-2 rounded-2xl flex items-center gap-2 hover:scale-105 transition-all text-xs sm:text-sm group">
-            <div className="w-20 h-12 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
-              <Trophy size={16} className="group-hover:rotate-12 transition-transform" />
-            </div>
-            <div className="text-right">
-              <div className="font-bold text-stone-800 dark:text-zinc-200">{t("soloQuiz")}</div>
-              <div className="text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                {t("level", { n: quizLevel })}
-              </div>
-            </div>
-          </div>
-        </Link>
-        <ContinueReading />
-      </motion.div>
-      )}
-
-      {/* <div className="relative z-20 w-dvw h-dvh"> */}
-      <div className="absolute inset-0 z-20 w-full h-full pointer-events-none">
-        <div className="pointer-events-auto">
-          <LogoHeader />
-          {mounted && user && <UserHeader user={user} />}
+    <div data-page-main className="mx-auto flex w-full max-w-7xl flex-col gap-4 px-3 pb-6 pt-2 sm:px-4">
+      <div className="flex min-h-11 items-center justify-between gap-2">
+        {/* The space is reserved until the session is known, so the page does not jump. */}
+        <div className="min-w-0">
+          {authKnown &&
+            (user ? (
+              <UserGreeting user={user} />
+            ) : (
+              <Link
+                href="/auth/signin"
+                className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-bold text-card-foreground shadow-xs hover:bg-muted"
+              >
+                <LogIn aria-hidden className="size-4 shrink-0 text-primary-readable" /> {t("signInGoogle")}
+              </Link>
+            ))}
         </div>
-        {/* تنبيه تسجيل الدخول بجوجل */}
-        {mounted && !user && (
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="absolute top-24 left-1/2 -translate-x-1/2 z-30 pointer-events-auto"
-          >
-            <Link href="/auth/signin">
-              <div className="bg-white/90 dark:bg-black/80 backdrop-blur-md border border-gray-200 dark:border-gray-800 shadow-lg px-4 py-2 rounded-full flex items-center gap-2 cursor-pointer hover:scale-105 transition-transform text-xs sm:text-sm">
-                <FaGoogle className="text-blue-500" />
-                <span className="font-bold text-gray-800 dark:text-gray-200">{t("signInGoogle")}</span>
-              </div>
-            </Link>
-          </motion.div>
-        )}
-
-        {/* Center Logo */}
-        <motion.div
-          className={`z-30 absolute flex items-center justify-center pointer-events-auto group ${!showMenu ? 'animate-breathe' : ''}`}
-          initial={
-            isMobile
-              ? { top: "48%", left: "50%", x: "-50%", y: "-50%", scale: 1 }
-              : { top: "40%", left: "40%", x: "-50%", y: "-50%", scale: 1 }
-          }
-          animate={
-            logoPos === "center"
-              ? isMobile
-                ? { top: "40%", left: "31%", x: "-50%", y: "-50%", scale: 1 }
-                : { top: "40%", left: "40%", x: "-50%", y: "-50%", scale: 1 }
-              : { top: "90%", left: "50%", x: "-50%", y: "-50%", scale: 0.35 }
-          }
-          transition={{ duration: 0.5, ease: "easeInOut" }}
-        >
-          <div className="absolute inset-0 bg-blue-500/20 rounded-full blur-3xl opacity-0 transition-opacity duration-700 group-hover:opacity-100 mix-blend-screen pointer-events-none"></div>
-          <div className="absolute inset-0 bg-amber-500/10 rounded-full blur-2xl opacity-50 scale-75 animate-pulse pointer-events-none"></div>
-
-          <motion.button
-            onClick={toggleMenu}
-            whileTap={{ scale: 0.90 }}
-            className="rounded-full bg-transparent shadow-[0_8px_32px_rgba(74,0,18,0.2)] relative focus:outline-none transition-transform duration-500 z-10"
-            style={{ outline: "none" }}
-          >
-            <Image
-              src="/images/logo.webp"
-              alt="Logo"
-              width={160}
-              height={160}
-              sizes="(max-width: 768px) 160px, (max-width: 1024px) 220px, 250px"
-              className="w-40 h-40 md:w-56 md:h-56 lg:w-64 lg:h-64 rounded-full border-2 border-blue-300"
-              priority
-              fetchPriority="high"
-            />
-          </motion.button>
-        </motion.div>
-
-        {logoPos === "center" && showExploreHint && !showMenu && (
-          <div
-            className="absolute top-[65%] md:top-[70%] lg:top-[75%] left-1/2 -translate-x-1/2 motion-safe:animate-float z-10 bg-blue-600/90 text-white px-4 py-6 rounded-full text-sm md:text-base font-bold shadow-lg backdrop-blur-sm pointer-events-none whitespace-nowrap"
-          >
-            {t("exploreHint")}
-          </div>
-        )}
-
-        <AnimatePresence>
-          {showMenu && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ duration: 0.8 }}
-              className={`absolute ${isMobile ? 'top-[48%] left-[29%]' : 'top-[55%] left-[37%]'} z-10 flex items-center justify-center pointer-events-none`}
-              style={{ transform: "translate(-50%, -50%)" }}
-            >
-              <motion.div animate={eagleControls} className="w-[50vw] max-w-49 md:max-w-75 lg:max-w-100">
-                <Image src="/images/eagle.webp" alt="Eagle" width={400} height={266} className="w-full h-auto" priority loading="eager" />
-              </motion.div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence>
-          {showMenu &&
-            sections.map((section, index) => {
-              const angle = (index / sections.length) * 2 * Math.PI;
-              const x = Math.cos(angle) * menuRadius;
-              const y = Math.sin(angle) * menuRadius;
-              const isLocked = section.requiresAuth && !user;
-              return (
-                <motion.div
-                  key={section.name}
-                  initial={{ x: 0, y: 0, opacity: 0, scale: 0.5 }}
-                  animate={{ x, y, opacity: 1, scale: 1 }}
-                  exit={{ x: 0, y: 0, opacity: 0, scale: 0.5 }}
-                  transition={{ type: "spring", stiffness: 120, damping: 15, delay: index * 0.04 }}
-                  className={`absolute ${isMobile ? 'top-[42%] left-[44%]' : 'top-[49%] left-[45%]'} z-20 pointer-events-auto`}
-                  style={{ transform: "translate(-50%, -50%)" }}
-                >
-                  {isLocked ? (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        toast.error(t("loginRequired"));
-                        router.push("/auth/signin");
-                      }}
-                      title={t("loginRequired")}
-                      className="bg-gray-400/90 dark:bg-gray-700/90 backdrop-blur-md rounded-full w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 flex flex-col items-center justify-center text-center shadow-md border border-gray-400 dark:border-gray-600 transition-all duration-300 cursor-not-allowed text-gray-200 dark:text-gray-400 group relative overflow-hidden opacity-75 grayscale"
-                    >
-                      <div className="text-xl md:text-2xl lg:text-3xl z-10">{section.icon}</div>
-                      <div className="leading-tight text-[9px] md:text-[11px] lg:text-xs font-bold z-10 px-4">{section.name}</div>
-                    </button>
-                  ) : (
-                    <Link href={section.href} prefetch={true}>
-                      <div className="hover:bg-blue-500 bg-white/80 dark:bg-black/80 backdrop-blur-md rounded-full w-16 h-16 md:w-20 md:h-20 lg:w-24 lg:h-24 flex flex-col items-center justify-center text-center shadow-xl border border-gray-200 dark:border-gray-800 transition-all duration-300 cursor-pointer hover:scale-110 text-gray-800 dark:text-gray-200 hover:text-white group relative overflow-hidden">
-                        <div className="absolute inset-0 bg-linear-to-br from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
-                        <div className="text-xl md:text-2xl lg:text-3xl z-10">{section.icon}</div>
-                        <div className="leading-tight text-[9px] md:text-[11px] lg:text-xs font-bold z-10 px-4">{section.name}</div>
-                      </div>
-                    </Link>
-                  )}
-                </motion.div>
-              );
-            })}
-        </AnimatePresence>
-        {!showMenu && !isMobile &&
-          <footer className="absolute text-start mt-4 text-xs md:text-sm opacity-80 bottom-4 ltr:left-4 rtl:right-4 z-0 pointer-events-none w-full">
-            <div className="flex flex-col gap-2">
-              <p className="font-bold text-amber-600 dark:text-amber-400">{t("copticDate", { date: copticDate })}</p>
-              <p><strong>{t("lastUpdate")}</strong> {lastUpdate || "..."}</p>
-              {lastMessage && <p className="italic opacity-70 border-r-2 border-primary pr-1">"{lastMessage}"</p>}
-              <p className="text-[10px]">{t("totalUpdates")} <span className="font-bold text-blue-500">{commitCount}</span></p>
-            </div>
-            <div className="flex justify-center gap-1 pointer-events-auto">
-              <Link href="/privacy" className="hover:underline">{t("privacy")}</Link>
-              <span>•</span>
-              <Link href="/terms" className="hover:underline">{t("terms")}</Link>
-              <span>•</span>
-              <Link href="/about" className="hover:underline">{t("about")}</Link>
-            </div>
-            <p className="mt-2 flex justify-end pe-8">{t("copyright", { year: new Date().getFullYear() })}</p>
-          </footer>
-        }
+        <SiteMenu className="border border-border bg-card" />
       </div>
-      <ServantOnboardingTour />
-    </motion.div>
+
+      <header data-testid="home-hero" className="flex flex-col items-center gap-3 text-center">
+        {emblem("size-28 sm:size-32 xl:hidden")}
+        <div className="flex items-center justify-center gap-4">
+          {eagle("")}
+          <h1 className="font-heading text-3xl font-bold leading-tight text-foreground sm:text-4xl">{tCommon("appName")}</h1>
+          {eagle("-scale-x-100")}
+        </div>
+        <div className="flex min-h-9 max-w-full items-center">
+          <LiturgicalSeasonBadge />
+        </div>
+      </header>
+
+      <div className="grid items-center gap-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_33rem_minmax(0,1fr)]">
+        <PrayerHoursCard />
+        <div className="grid min-w-0 content-start gap-4 self-stretch xl:order-3 xl:self-center">
+          <DailyVerseCard />
+          <ContinueReading />
+          <Link href="/exam/individual-questions" className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <SurfaceCard className="flex items-center gap-3 p-3 transition-colors group-hover:bg-muted sm:p-3">
+              <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary-readable">
+                <Trophy className="size-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-bold">{t("soloQuiz")}</span>
+                <span className="block text-sm text-muted-foreground">{t("level", { n: quizLevel })}</span>
+              </span>
+              <ChevronLeft aria-hidden className="size-5 shrink-0 text-muted-foreground ltr:rotate-180" />
+            </SurfaceCard>
+          </Link>
+        </div>
+
+        <nav aria-label={t("sectionsNav")} className="min-w-0 md:col-span-2 xl:order-2 xl:col-span-1">
+          <div className="home-wheel">
+            <div className="home-wheel-centre hidden xl:block">{emblem("size-52")}</div>
+            <ul>
+              {HOME_SECTIONS.map(({ key, href, icon: Icon }, i) => (
+                <li key={key} style={{ "--i": i } as CSSProperties}>
+                  <Link
+                    href={href}
+                    className="flex size-full flex-col items-center justify-center gap-1.5 rounded-2xl border border-border bg-card p-2 text-center text-card-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:rounded-full xl:gap-1 xl:p-1.5"
+                  >
+                    <Icon aria-hidden className="size-6 shrink-0 xl:size-5" />
+                    <span className="text-xs font-bold leading-tight sm:text-sm xl:text-[0.6875rem]">{t(`sections.${key}`)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label={t("cell")}>
+        <QuietCorner />
+        <ServantOnboardingTour />
+      </div>
+
+      <footer className="pt-2 text-center text-sm text-muted-foreground print:hidden">
+        <ul className="flex flex-wrap items-center justify-center gap-x-4">
+          <li>
+            <Link href={SETTINGS_SECTION.href} className="inline-flex min-h-9 items-center underline-offset-4 hover:text-foreground hover:underline">
+              {t("sections.settings")}
+            </Link>
+          </li>
+          {INFO_LINKS.map((l) => (
+            <li key={l.key}>
+              <Link href={l.href} className="inline-flex min-h-9 items-center underline-offset-4 hover:text-foreground hover:underline">
+                {tShell(l.key)}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </footer>
+    </div>
   );
 }

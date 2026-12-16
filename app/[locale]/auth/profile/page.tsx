@@ -1,13 +1,19 @@
 // app/auth/profile/page.tsx
-'use client';
+import { getTranslations } from "next-intl/server";
+import AccountInfo from "@/components/AccountInfo";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+
 export const dynamic = "force-dynamic";
 
-import AccountInfo from '@/components/AccountInfo';
-
-export default function ProfilePage() {
+export default async function ProfilePage() {
+  const t = await getTranslations("Account");
   return (
-    <div className="min-h-screen bg-stone-50/50 dark:bg-zinc-950 flex items-center justify-center p-12">
-      <AccountInfo />
-    </div>
+    <>
+      <PageHeader title={t("profile")} width="sm" />
+      <PageShell width="sm">
+        <AccountInfo />
+      </PageShell>
+    </>
   );
 }

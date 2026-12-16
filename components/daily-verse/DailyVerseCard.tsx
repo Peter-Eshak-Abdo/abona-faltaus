@@ -1,4 +1,5 @@
 "use client";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -83,9 +84,9 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
           </div>
         ) : !verse ? (
           <div className="space-y-3 py-2" aria-hidden>
-            <div className="h-5 w-full animate-pulse rounded bg-muted" />
-            <div className="h-5 w-5/6 animate-pulse rounded bg-muted" />
-            <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
+            <Skeleton className="h-5 w-full" />
+            <Skeleton className="h-5 w-5/6" />
+            <Skeleton className="h-4 w-1/3" />
           </div>
         ) : (
           <figure>

@@ -1,6 +1,8 @@
 "use client";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
-import { motion } from "framer-motion";
 import { WifiOff, BookOpen, Music, BookMarked, Home, RefreshCw, Church, Calendar, ScrollText, Trophy } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -15,36 +17,17 @@ export default function OfflinePage() {
   };
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center bg-background text-foreground text-center p-4"
-    >
-      {/* Ambient Glow */}
-
-      <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6 }}
-        className="relative z-10 flex flex-col items-center max-w-md w-full"
-      >
-        {/* Icon */}
-        <motion.div
-          animate={{ scale: [1, 1.05, 1] }}
-          transition={{ duration: 3, repeat: Infinity }}
-          className="w-20 h-20 mb-4 rounded-full bg-muted border border-border flex items-center justify-center shadow-lg"
-        >
-          <WifiOff aria-hidden size={28} className="text-primary-readable" />
-        </motion.div>
-
-        <h1 className="text-xl sm:text-2xl font-bold mb-2 text-foreground">
-          {t("title")}
-        </h1>
-        <p className="text-muted-foreground mb-4 leading-relaxed text-xs sm:text-sm">
-          {t("body")}
-        </p>
+    <>
+      <PageHeader title={t("title")} width="md" />
+      <PageShell width="md" className="grid justify-items-center gap-4 text-center">
+        <span aria-hidden className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary-readable">
+          <WifiOff className="size-7" />
+        </span>
+        <p className="max-w-md leading-relaxed text-muted-foreground">{t("body")}</p>
 
         {/* Available Offline Links */}
-        <div className="w-full bg-card border border-border rounded-2xl p-4 mb-4">
-          <p className="text-muted-foreground text-xs mb-2 font-semibold">
+        <div className="w-full bg-card border border-border rounded-2xl p-4">
+          <p className="mb-2 text-sm font-bold text-muted-foreground">
             {t("available")}
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -64,7 +47,7 @@ export default function OfflinePage() {
               <Link
                 key={href}
                 href={href}
-                className="flex items-center gap-2 p-2 bg-muted hover:bg-secondary rounded-xl text-xs font-medium text-foreground transition-all active:scale-95"
+                className="flex items-center min-h-11 gap-2 rounded-xl bg-muted px-3 text-sm font-medium transition-colors hover:bg-secondary"
               >
                 <Icon aria-hidden size={16} className="text-primary-readable" />
                 {label}
@@ -73,21 +56,13 @@ export default function OfflinePage() {
           </div>
         </div>
 
-        {/* Retry button */}
-        <button
-          type="button"
-          onClick={handleRetry}
-          disabled={retrying}
-          className="flex items-center gap-8 bg-primary hover:opacity-90 text-primary-foreground font-bold px-24 py-12 rounded-full shadow-lg transition-all active:scale-95 disabled:opacity-50"
-        >
-          <RefreshCw aria-hidden size={16} className={retrying ? "animate-spin" : ""} />
+        <Button onClick={handleRetry} disabled={retrying}>
+          <RefreshCw aria-hidden className={retrying ? "animate-spin" : ""} />
           {retrying ? t("retrying") : t("retry")}
-        </button>
+        </Button>
 
-        <p className="mt-24 text-muted-foreground text-xs">
-          💡 {t("installTip")}
-        </p>
-      </motion.div>
-    </div>
+        <p className="text-sm text-muted-foreground">{t("installTip")}</p>
+      </PageShell>
+    </>
   );
 }

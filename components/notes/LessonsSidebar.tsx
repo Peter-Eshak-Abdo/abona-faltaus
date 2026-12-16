@@ -1,11 +1,12 @@
 "use client";
+import { Skeleton } from "@/components/ui/skeleton";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
-import { BookOpen, Plus, Trash2, X, PanelRight, Loader2, Calendar } from "lucide-react";
+import { BookOpen, Plus, Trash2, X, PanelRight, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
@@ -129,11 +130,12 @@ export default function LessonsSidebar({
           setIsOpen(true);
           fetchLessons();
         }}
-        className="flex items-center gap-1 px-2 py-1 bg-[#5c4538]/90 hover:bg-[#5c4538] text-[#e8cfae] rounded-xl text-xs sm:text-sm font-bold shadow-sm transition-all border border-[#e8cfae]/20 active:scale-95"
+        className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-bold text-card-foreground transition-colors hover:bg-muted"
         title={tx("previousLessons")}
+        aria-label={tx("savedLessons")}
       >
         <PanelRight size={16} />
-        <span>{tx("savedLessons")}</span>
+        <span className="hidden sm:inline">{tx("savedLessons")}</span>
       </button>
 
       {/* شاشة الـ Sidebar */}
@@ -153,30 +155,30 @@ export default function LessonsSidebar({
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="fixed right-0 top-0 h-full w-[310px] max-w-[85vw] bg-zinc-900 text-stone-100 z-50 flex flex-col shadow-2xl border-l border-zinc-800"
+              className="fixed right-0 top-0 h-full w-[310px] max-w-[85vw] bg-card text-foreground z-50 flex flex-col shadow-2xl border-l border-border"
             >
               {/* Header */}
-              <div className="p-4 border-b border-zinc-800 flex justify-between items-center bg-zinc-950/60">
+              <div className="p-4 border-b border-border flex justify-between items-center bg-card">
                 <div className="flex items-center gap-1">
-                  <BookOpen size={18} className="text-amber-500" />
-                  <h2 className="font-black text-base text-amber-100">{tx("mySavedLessons")}</h2>
+                  <BookOpen size={18} className="text-primary-readable" />
+                  <h2 className="font-black text-base text-primary-readable">{tx("mySavedLessons")}</h2>
                 </div>
                 <button
                   onClick={() => setIsOpen(false)}
-                  className="p-1 text-zinc-400 hover:text-white rounded-lg hover:bg-zinc-800 transition"
+                  className="p-1 text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted transition"
                 >
                   <X size={18} />
                 </button>
               </div>
 
               {/* Action Button: درس جديد */}
-              <div className="p-2 border-b border-zinc-800/80">
+              <div className="p-2 border-b border-border">
                 <button
                   onClick={() => {
                     onNewLesson();
                     setIsOpen(false);
                   }}
-                  className="w-full py-2 px-4 bg-amber-600 hover:bg-amber-500 text-zinc-950 font-black rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1 transition shadow-md"
+                  className="w-full py-2 px-4 bg-primary hover:bg-primary/90 text-primary-foreground font-black rounded-xl text-xs sm:text-sm flex items-center justify-center gap-1 transition shadow-sm"
                 >
                   <Plus size={16} />
                   <span>{tx("newLesson")}</span>
@@ -186,15 +188,16 @@ export default function LessonsSidebar({
               {/* القائمة */}
               <div className="flex-1 overflow-y-auto p-4 space-y-1">
                 {loading ? (
-                  <div className="flex flex-col items-center justify-center py-4 text-zinc-500 gap-1">
-                    <Loader2 size={24} className="animate-spin text-amber-500" />
-                    <span className="text-xs">{tx("loadingYourLessons")}</span>
+                  <div role="status" aria-label={tx("loadingYourLessons")} className="space-y-2">
+                    {[1, 2, 3, 4].map((i) => (
+                      <Skeleton key={i} className="h-14 rounded-xl" />
+                    ))}
                   </div>
                 ) : lessons.length === 0 ? (
-                  <div className="text-center py-8 px-4 text-zinc-500 space-y-1">
-                    <BookOpen size={32} className="mx-auto opacity-30 text-amber-500" />
+                  <div className="text-center py-8 px-4 text-muted-foreground space-y-1">
+                    <BookOpen size={32} className="mx-auto opacity-30 text-primary-readable" />
                     <p className="text-xs">{tx("noSavedLessonsYet")}</p>
-                    <p className="text-[11px] text-zinc-600">
+                    <p className="text-xs text-muted-foreground">
                       {tx("lessonsYouGenerateAreSavedHere")}
                     </p>
                   </div>
@@ -208,16 +211,16 @@ export default function LessonsSidebar({
                       }}
                       className={`p-0.5 rounded-2xl cursor-pointer flex justify-between items-start group transition-all border ${
                         currentLessonId === lesson.id
-                          ? "bg-amber-500/20 border-amber-500/60 shadow-md"
-                          : "bg-zinc-800/80 hover:bg-zinc-800 border-zinc-700/50 hover:border-zinc-600"
+                          ? "bg-primary/10 border-primary shadow-sm"
+                          : "bg-card hover:bg-muted border-border hover:border-border"
                       }`}
                     >
                       <div className="flex-1 min-w-0 pr-1">
-                        <p className="font-bold text-xs sm:text-sm text-stone-200 truncate">
+                        <p className="font-bold text-xs sm:text-sm text-foreground truncate">
                           {lesson.title || tx("untitledLesson")}
                         </p>
-                        <div className="flex items-center gap-1 text-[10px] text-zinc-400 mt-2">
-                          <Calendar size={11} className="text-amber-500/80" />
+                        <div className="flex items-center gap-1 text-xs text-muted-foreground mt-2">
+                          <Calendar size={11} className="text-primary-readable" />
                           <span>
                             {lesson.created_at
                               ? new Date(lesson.created_at).toLocaleDateString(dateLocale(locale), {
@@ -232,7 +235,7 @@ export default function LessonsSidebar({
 
                       <button
                         onClick={(e) => deleteLesson(lesson.id, e)}
-                        className="p-2 text-zinc-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition"
+                        className="p-2 text-muted-foreground hover:text-danger hover:bg-danger/15 rounded-lg transition"
                         title={tx("deleteLesson")}
                       >
                         <Trash2 size={14} />

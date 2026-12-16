@@ -17,7 +17,7 @@ const executablePath = [
 ].find((p) => p && fs.existsSync(p));
 
 const ROUTES = (process.env.E2E_ROUTES?.split(",") ?? [
-  "", "/3zat", "/about", "/agpeya", "/al7an", "/articles", "/auth/forgot-password", "/auth/login",
+  "", "/3zat", "/about", "/accessibility", "/agpeya", "/al7an", "/articles", "/auth/forgot-password", "/auth/login",
   "/auth/reset-password", "/auth/signin", "/auth/signup", "/bible", "/bible/day", "/bible/favorites",
   "/calendar", "/chat", "/class-coordinator", "/daily-verse", "/exam", "/exam/exam-settings",
   "/exam/individual-questions", "/exam/quiz/dashboard", "/forms", "/icon-generator", "/liturgies", "/prayers",

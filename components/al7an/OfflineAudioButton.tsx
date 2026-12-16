@@ -87,17 +87,17 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
     return (
       <div className="flex items-center gap-1">
         <span
-          className="flex items-center gap-1 text-xs text-emerald-400 bg-emerald-950/60 border border-emerald-500/30 px-2 py-1 rounded-full font-medium shadow-xs"
+          className="flex items-center gap-1 text-xs text-success-foreground bg-success border border-transparent px-2 py-1 rounded-full font-medium shadow-xs"
           title={t('readyBtn')}
         >
-          <Check size={13} className="text-emerald-400" />
+          <Check size={13} className="text-success-foreground" />
           <span>{t('readyBtn')}</span>
         </span>
         <button
           type="button"
           onClick={handleDelete}
           aria-label={t('deleteBtn')}
-          className="grid size-9 place-items-center text-neutral-400 hover:text-red-400 hover:bg-red-950/40 rounded-full transition-colors"
+          className="grid size-9 place-items-center text-muted-foreground hover:text-danger hover:bg-danger/15 rounded-full transition-colors"
           title={t('deleteBtn')}
         >
           <Trash2 size={13} />
@@ -113,19 +113,19 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
       disabled={isDownloading}
       className={`flex min-h-9 items-center gap-1 text-xs px-3 py-1 rounded-full font-medium transition-all shadow-xs ${
         isDownloading
-          ? "bg-amber-500/20 text-amber-300 border border-amber-500/40 cursor-wait"
-          : "bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-700 hover:border-neutral-500 active:scale-95"
+          ? "bg-primary/10 text-primary-readable border border-primary/30 cursor-wait"
+          : "bg-card hover:bg-muted text-foreground border border-border hover:border-border active:scale-95"
       }`}
       title={t('saveBtn')}
     >
       {isDownloading ? (
         <>
-          <Loader2 size={13} className="animate-spin text-amber-400" />
+          <Loader2 size={13} className="animate-spin text-primary-readable" />
           <span>{downloadProgress}%</span>
         </>
       ) : (
         <>
-          <Download size={13} className="text-neutral-400 group-hover:text-white" />
+          <Download size={13} className="text-muted-foreground group-hover:text-foreground" />
           <span>{t('saveBtn')}</span>
         </>
       )}

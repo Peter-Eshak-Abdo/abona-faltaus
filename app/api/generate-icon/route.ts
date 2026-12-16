@@ -4,7 +4,7 @@ import { GoogleGenAI } from "@google/genai";
 import { buildEnhancedOrthodoxPrompt, IconStyleType, AspectRatioType, ICON_STYLES } from "@/lib/orthodox-prompts";
 import { lookupSaintIcon } from "@/lib/coptic-saints-database";
 import Replicate from "replicate";
-import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
+import { aiQuota, guardAiRequest, guardBodySize, guardRateLimit } from "@/lib/api-guard";
 import { errorMessage } from "@/lib/error-message";
 import { sanitizePromptFields } from "@/lib/prompt-safety";
 
@@ -297,9 +297,16 @@ async function generateWithGemini(
   return { imageUrl: `data:${routed.value.mimeType};base64,${routed.value.data}`, engine: "Google Gemini" };
 }
 
+const PER_DAY = 15;
+
+/** How many icons this visitor can still create today (shown beside the button). */
+export function GET(request: Request) {
+  return guardRateLimit(request, "generate-icon-quota", 60) ?? NextResponse.json(aiQuota(request, "generate-icon", PER_DAY), { headers: { "Cache-Control": "no-store" } });
+}
+
 export async function POST(request: Request) {
   const startedAt = Date.now();
-  const rateLimited = guardAiRequest(request, "generate-icon", { perMinute: 3, perDay: 15 });
+  const rateLimited = guardAiRequest(request, "generate-icon", { perMinute: 3, perDay: PER_DAY });
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 32768);
   if (tooLarge) return tooLarge;
@@ -362,6 +369,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
+      quota: aiQuota(request, "generate-icon", PER_DAY),
       imageUrl: imageResult.imageUrl,
       engine: imageResult.engine,
       mimeType: "image/webp",

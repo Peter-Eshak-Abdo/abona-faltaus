@@ -1,334 +1,516 @@
 {
   "ar": {
     "privacy": {
-      "title": "سياسة الخصوصية — موقع ابونا فلتاؤس",
-      "intro": "نحترم خصوصيتك ونلتزم بحماية بيانات زوار الموقع ومرتاديه. اقرأ التفاصيل أدناه لتعرف إزاي بنجمع ونستخدم ونحمي البيانات.",
+      "title": "سياسة الخصوصية",
+      "intro": "إيه البيانات اللي الموقع بيحفظها، وليه، ومين بيشوفها، وإزاي تمسحها.",
       "sections": [
         {
-          "h": "١. التعريف والمقدِّمة",
+          "id": "summary",
+          "h": "الخلاصة",
           "p": [
-            "هذه الصفحة توضّح كيفية جمعنا للمعلومات الشخصية والغير شخصية، وطرق استخدامها وحماية البيانات لمستخدمي الموقع {site} — (ابونا فلتاؤس). ننصحك تقرأ السياسة كاملة علشان تكون على علم بحقوقك."
+            "تقدر تقرأ الكتاب المقدس والأجبية والقداس والتسبحة والقطمارس والسنكسار وتسمع الألحان من غير حساب ومن غير ما تكتب أي بيانات.",
+            "الحساب مطلوب فقط للحاجات المرتبطة بيك: المحادثات المحفوظة، المسابقات، الاستمارات، وصراحة. مش بنبيع بيانات، ومفيش إعلانات."
           ],
           "li": []
         },
         {
-          "h": "٢. المعلومات التي نجمعها",
-          "p": [],
+          "id": "collect",
+          "h": "البيانات التي نحفظها",
+          "p": [
+            "كل نوع بيتحفظ فقط لما تستخدم الخدمة الخاصة بيه:"
+          ],
           "li": [
-            "المعلومات التي تقدمها طوعياً: مثل البريد الإلكتروني عند التسجيل أو التواصل.",
-            "المعلومات التقنية: مثل عنوان الـ IP، نوع المتصفح، صفحات الزيارة، وبيانات الاستخدام لتحسين الخدمة.",
-            "ملفات التخزين المؤقت (Cookies) وتقنيات مماثلة لتخصيص التجربة وتحليل الأداء."
+            "الحساب: الاسم والبريد الإلكتروني، وصورة الحساب لو دخلت بجوجل. كلمة المرور بتتحفظ مشفرة عند Supabase ومحدش يقدر يقرأها.",
+            "المفضلة والتفضيلات: الآيات المحفوظة ولغة الموقع المفضلة.",
+            "المسابقات: الأسئلة اللي بتكتبها، وأسماء المجموعات والأعضاء، والإجابات والنتائج.",
+            "الاستمارات: الأسئلة اللي بيكتبها صاحب الاستمارة، والردود اللي بيرسلها الناس عليها.",
+            "صراحة: رابط صاحب الحساب ونص الرسائل اللي بتوصله.",
+            "المساعد الذكي: عناوين محادثاتك ورسائلها، علشان تقدر ترجع لها.",
+            "التقييمات: الرأي والاسم والبريد إن كتبتهم. البريد لا يظهر للزوار أبداً."
           ]
         },
         {
-          "h": "٣. استخدام بيانات حساب جوجل",
+          "id": "technical",
+          "h": "البيانات التقنية",
           "p": [
-            "يطلب تطبيق \"أبونا فلتاؤوس\" الوصول إلى معلومات حساب جوجل الأساسية الخاصة بك (الاسم، البريد الإلكتروني، والصورة الشخصية) فقط لأغراض إنشائك للملف الشخصي، والتعرف عليك أثناء استخدام الألعاب والامتحانات والتفاعلات داخل التطبيق. نحن لا نشارك بياناتك مع أي طرف ثالث ولا نستخدمها لأغراض إعلانية."
+            "عنوان الإنترنت (IP) بيتستخدم لحظياً لمنع إساءة الاستخدام، زي عدد الطلبات في الدقيقة، ومش بنسجله في قاعدة بياناتنا. شركة الاستضافة بتحتفظ بسجلات تشغيل قصيرة المدة حسب سياستها.",
+            "بنعدّ مشاهدات المحتوى من غير ربطها باسمك أو حسابك. وممكن نستخدم قياسات إجمالية من Vercel وGoogle لمعرفة الصفحات المستخدمة وسرعتها."
           ],
           "li": []
         },
         {
-          "h": "٤. لماذا ونستخدم هذه البيانات؟",
-          "p": [],
+          "id": "device",
+          "h": "ما يُحفظ على جهازك",
+          "p": [
+            "إعداداتك ومكان آخر قراءة والمسودات والأيقونات اللي ولّدتها والمحتوى المحفوظ للعمل بدون إنترنت كلها على جهازك أنت. تقدر تمسحها من صفحة الإعدادات أو من إعدادات المتصفح.",
+            "ملفات تعريف الارتباط (Cookies) الأساسية بتحفظ الدخول إلى حسابك ولغة الموقع. منعها بيوقف تسجيل الدخول فقط، والقراءة بتفضل شغالة."
+          ],
+          "li": []
+        },
+        {
+          "id": "ai",
+          "h": "المساعد الذكي والخدمات الذكية",
+          "p": [
+            "لما تستخدم خدمة ذكية، النص اللي كتبته بيتبعت لمزود الخدمة علشان يجهز الرد:"
+          ],
           "li": [
-            "لتشغيل وصيانة الموقع وتحسين تجربة المستخدم.",
-            "للرد على الاستفسارات والاتصالات (مثل طلبات الصلاة، طلبات كلمات الترانيم، أو ملاحظات عن المحتوى).",
-            "لأغراض أمنية منعاً لسوء الاستعمال أو الأنشطة الضارة.",
-            "لتحليل الاستخدام إحصائياً حتى نطوّر المحتوى والخدمات."
+            "المحادثة وتحضير الدروس: Google Gemini.",
+            "الأيقونات: وصف الأيقونة فقط، إلى Google Gemini، وإلى Replicate عند الحاجة.",
+            "القراءة بالصوت: نص القراءة إلى خدمة الصوت من Microsoft.",
+            "الإملاء بالصوت: التسجيل إلى Groq، أو ElevenLabs أو OpenAI كبديل. مش بنحتفظ بالتسجيل بعد تحويله إلى نص."
           ]
         },
         {
-          "h": "٥. ملفات تعريف الارتباط (Cookies)",
+          "id": "ai-advice",
+          "h": "نصيحة مهمة قبل الكتابة للمساعد",
           "p": [
-            "نستخدم الكوكيز لتذكر تفضيلاتك، لقياس أداء الموقع، ولتحسين تجربة الاستخدام. تقدر تمنع الكوكيز من إعدادات متصفحك لكن في الحالة دي بعض أجزاء الموقع ممكن متشتغلش بشكل كامل."
+            "ما تكتبش للمساعد اعترافاتك أو أسراراً تخصك أو تخص غيرك أو بيانات هوية وأرقام تليفونات. الاعتراف مكانه مع أب الاعتراف، مش في أي موقع أو تطبيق."
           ],
           "li": []
         },
         {
-          "h": "٦. الخدمات الخارجية (جهات خارجية)",
+          "id": "providers",
+          "h": "من يعالج البيانات معنا",
           "p": [
-            "الموقع قد يعتمد على خدمات خارجية (مثل Vercel لاستضافة الواجهة، Firebase أو خدمات تحليلات) — هتتبادل بعض البيانات التقنية معهم لضمان عمل الموقع. لو في تكاملات تانية (مثل مزودي الفيديو أو خرائط) هنذكرها هنا ونوضّح طبيعتها وسبب مشاركتها."
+            "الموقع شغال على خدمات بتعالج البيانات نيابة عنا وبحسب سياساتها:"
           ],
-          "li": []
-        },
-        {
-          "h": "٧. كيف نحمي بياناتك",
-          "p": [],
           "li": [
-            "نتخذ تدابير تقنية وإدارية لحماية البيانات من الوصول غير المصرح به.",
-            "نوصي بتحديث كلمات المرور وعدم مشاركتها مع أحد.",
-            "رغم كده، لا يوجد نظام آمن 100%، وإذا حصل أي خرق هنقوم بالإجراءات القانونية والإعلامية اللازمة."
+            "Supabase: الحسابات وقاعدة البيانات.",
+            "Vercel: استضافة الموقع.",
+            "OneSignal: إرسال الإشعارات لمن فعّلها.",
+            "Google: تسجيل الدخول بحساب جوجل إن اخترته، والاسم والبريد والصورة هي كل ما نطلبه."
           ]
         },
         {
-          "h": "٨. حفظ البيانات ومدة الاحتفاظ",
+          "id": "who-sees",
+          "h": "من يستطيع أن يرى ما تكتبه",
+          "p": [],
+          "li": [
+            "محادثاتك ومفضلتك: أنت فقط.",
+            "ردود الاستمارة: صاحب الاستمارة والمشرفون الذين أضافهم.",
+            "رسائل صراحة: صاحب الرابط يرى النص فقط. لا نحفظ اسم المرسل ولا نعرضه.",
+            "المسابقات المباشرة: المشاركون يرون أسماء المجموعات والنتائج.",
+            "القائم على الموقع يقدر فنياً يوصل لقاعدة البيانات للصيانة، ولا يستخدم ذلك لغير تشغيل الخدمة أو تنفيذ طلبك."
+          ]
+        },
+        {
+          "id": "notifications",
+          "h": "الإشعارات",
           "p": [
-            "نحتفظ بالبيانات طالما كانت مطلوبة لتقديم الخدمة أو للامتثال للقوانين المعمول بها. لو احتجت حذف أي بيانات، تقدر تراسلنا (سياسة الحذف أدناه)."
+            "الإشعارات لا تعمل إلا لو فعّلتها أنت. وقتها بيتحفظ عند OneSignal رقم اشتراك للجهاز وأنواع الإشعارات اللي اخترتها. تقدر توقفها أو تختار أنواعها من الإعدادات في أي وقت."
           ],
           "li": []
         },
         {
-          "h": "٩. حقوق المستخدمين",
+          "id": "retention",
+          "h": "مدة الاحتفاظ والأمان",
           "p": [
-            "لك الحق في الوصول لبياناتك، طلب تصحيحها، طلب حذفها، وطلب تقييد معالجتها. لو عايز تمارس أي من الحقوق دي، ابعتلنا رسالة على البريد التالي:"
+            "بنحتفظ ببياناتك طول ما حسابك موجود أو لحد ما تطلب حذفها. كل الاتصالات مشفرة، وقواعد البيانات بتمنع أي حساب من قراءة بيانات غيره. ومع ذلك مفيش نظام آمن بنسبة مئة في المئة، ولو حصل تسريب يخصك هنبلغك."
           ],
           "li": []
         },
         {
-          "h": "١٠. الأطفال",
+          "id": "rights",
+          "h": "حقوقك",
           "p": [
-            "الموقع مخصّص عامة للجمهور. لا نجمع عن قصد بيانات شخصية من أطفال دون موافقة الوالدين أو الأوصياء. لو اكتشفنا أننا جمعنا بيانات طفل سنقوم بحذفها فوراً عند طلب ذلك."
+            "تقدر تطلب نسخة من بياناتك، أو تصحيحها، أو حذف حسابك وكل ما يرتبط به. ابعت الطلب من البريد المسجل في حسابك علشان نتأكد من هويتك. حذف الحساب بيحذف استمارات صاحبه وردودها وروابط صراحة ورسائلها."
           ],
           "li": []
         },
         {
-          "h": "١١. تغييرات على سياسة الخصوصية",
+          "id": "children",
+          "h": "الأطفال",
           "p": [
-            "نحتفظ بحق تحديث السياسة بحسب الحاجة. أي تغييرات هتظهر هنا مع تاريخ آخر تحديث. ننصحك بزيارة الصفحة دورياً."
+            "القراءة والاستماع متاحة لكل الأعمار من غير حساب. لو الطفل محتاج حساب للمسابقات، يكون بمعرفة ولي الأمر أو الخادم المسؤول. لو وصلتنا بيانات طفل من غير موافقة ولي أمره هنحذفها عند الطلب."
           ],
           "li": []
         },
         {
-          "h": "١٢. تواصل معنا",
+          "id": "changes",
+          "h": "تعديل هذه السياسة",
           "p": [
-            "لو عندك أي استفسار، أو طلب حذف بيانات، أو ملاحظة على سياسة الخصوصية تواصل معنا:"
+            "أي تغيير هيظهر هنا مع تاريخ آخر تحديث أعلى الصفحة."
+          ],
+          "li": []
+        },
+        {
+          "id": "contact",
+          "h": "تواصل معنا",
+          "p": [
+            "لأي سؤال أو طلب حذف أو تصحيح:"
           ],
           "li": []
         }
-      ]
+      ],
+      "updated": "2026-12-15"
     },
     "terms": {
-      "title": "شروط الخدمة — موقع ابونا فلتاؤس",
-      "intro": "باستخدامك للموقع، أنت بتوافق على الشروط والأحكام الموضحة أدناه. يرجى قراءتها بعناية.",
+      "title": "الشروط والأحكام",
+      "intro": "قواعد بسيطة لاستخدام الموقع. استخدامك له يعني موافقتك عليها.",
       "sections": [
         {
-          "h": "١. قبول الشروط",
+          "id": "service",
+          "h": "عن الخدمة",
           "p": [
-            "بمجرد دخولك واستخدامك لموقع {site}، فأنك تقر بالتزامك الكامل بهذه الشروط. لو مش موافق على أي بند، يفضل عدم استخدام الموقع."
+            "الموقع خدمة مجانية للقراءة والصلاة والتعليم على تراث الكنيسة القبطية الأرثوذكسية: الكتاب المقدس، الأجبية، القداس، التسبحة، القطمارس، السنكسار، الألحان، المسابقات، وأدوات للخدام.",
+            "الموقع عمل خدمة مستقل، وليس جهة كنسية رسمية ولا يتكلم باسمها."
           ],
           "li": []
         },
         {
-          "h": "٢. وصف الخدمة",
+          "id": "use",
+          "h": "الاستخدام المقبول",
           "p": [
-            "موقع \"ابونا فلتاؤس\" هو منصة لتقديم محتوى روحي، سير قديسين، طلبات صلاة، وترانيم. الخدمة مقدمة \"كما هي\" وبنحاول دايماً نحدث المحتوى ونحافظ على دقته."
+            "الموقع للاستخدام الروحي والتعليمي. المطلوب منك:"
           ],
-          "li": []
-        },
-        {
-          "h": "٣. حقوق الملكية الفكرية",
-          "p": [],
           "li": [
-            "كل المحتوى الموجود (نصوص، صور، تصاميم) ملك للموقع أو مستخدم بتصريح.",
-            "يُسمح بالمشاركة الشخصية للمحتوى لغرض المنفعة الروحية، لكن يُمنع استغلاله تجارياً بدون إذن مسبق."
+            "احترام الكنيسة ومقدساتها وكل الناس اللي بتستخدم الموقع.",
+            "عدم استخدامه في أي شيء مخالف للقانون أو مؤذٍ لأي شخص.",
+            "عدم محاولة اختراقه أو تعطيله أو الضغط عليه بطلبات آلية.",
+            "المحافظة على بيانات الدخول إلى حسابك."
           ]
         },
         {
-          "h": "٤. السلوك العام للمستخدم",
+          "id": "content",
+          "h": "المحتوى الذي تكتبه",
           "p": [
-            "عند استخدام الموقع، يرجى الالتزام بما يلي:"
+            "المسابقات والاستمارات ورسائل صراحة والتقييمات مسؤولية من يكتبها. ما تكتبه يظل ملكك، وتسمح لنا بحفظه وعرضه للأشخاص الذين تقدمه لهم فقط."
           ],
           "li": [
-            "عدم استخدام الموقع في أي عمل غير قانوني أو يسيء للآخرين.",
-            "عدم محاولة اختراق الموقع أو تعطيل سير العمل فيه.",
-            "الاحترام الكامل في التعليقات أو طلبات الصلاة (في حال تفعيلها)."
+            "ممنوع الإساءة والتنمر والتهديد ونشر بيانات الآخرين.",
+            "صاحب الاستمارة يطلب فقط البيانات التي يحتاجها، ويحافظ على سريتها، خصوصاً بيانات الأطفال.",
+            "رسائل صراحة لا يظهر فيها اسم المرسل، وهذا للتشجيع على الصدق لا للإساءة.",
+            "يحق لنا حذف المحتوى المخالف أو إيقاف الحساب المسيء."
           ]
         },
         {
-          "h": "٥. الروابط الخارجية",
+          "id": "ai",
+          "h": "المساعد الذكي",
           "p": [
-            "الموقع قد يحتوي على روابط لمواقع تانية (مثل فيديوهات يوتيوب أو مصادر خارجية). إحنا مش مسؤولين عن محتوى أو سياسات المواقع دي، واستخدامك ليها بيبقى على مسؤوليتك الشخصية."
+            "المساعد أداة مساعدة للبحث والتعلم، وقد يخطئ في المعلومة أو في المرجع."
+          ],
+          "li": [
+            "لا يحل محل الكاهن أو أب الاعتراف أو الإرشاد الروحي.",
+            "لا يحل محل الكتب والمصادر الكنسية الرسمية. راجع المراجع المذكورة تحت الإجابة.",
+            "ليس مصدراً للاستشارات الطبية أو النفسية أو القانونية.",
+            "اسم «أبونا فلتاؤس السرياني» على المساعد للتبرك به، والإجابات مكتوبة آلياً وليست أقواله."
+          ]
+        },
+        {
+          "id": "icons",
+          "h": "الأيقونات المولَّدة",
+          "p": [
+            "الصور المولَّدة للاستخدام الشخصي والتعليمي. ليست أيقونات مدشنة، وقد تخالف أصول الفن القبطي في تفاصيلها. راجعها مع كاهن أو فنان أيقونات قبل استخدامها في الكنيسة."
           ],
           "li": []
         },
         {
-          "h": "٦. إخلاء المسؤولية",
+          "id": "ip",
+          "h": "حقوق الملكية والمصادر",
           "p": [
-            "بنحاول بكل جهدنا إن الموقع يفضل شغال بدون أعطال، لكننا مش بنضمن عدم حدوث انقطاع تقني أو أخطاء غير مقصودة. الموقع غير مسؤول عن أي أضرار ناتجة عن استخدام الخدمة."
+            "كل عمل يظل ملكاً لأصحابه:"
+          ],
+          "li": [
+            "كود الموقع مفتوح المصدر برخصة MIT.",
+            "النص العربي للكتاب المقدس ترجمة منشورة كنسياً، ومتاح هنا للقراءة والخدمة. قبل أي استخدام تجاري راجع الناشر.",
+            "النصوص الطقسية والتسبحة والأجبية من تراث الكنيسة القبطية الأرثوذكسية.",
+            "الألحان والترانيم والعظات ملك لأصحابها ومعلميها ومنتجيها.",
+            "المشاركة الشخصية وفي الخدمة مرحب بها. الاستغلال التجاري يحتاج إذن صاحب الحق.",
+            "لو لك حق في مادة معروضة هنا وتريد نسبتها إليك أو حذفها، راسلنا وسننفذ طلبك."
+          ]
+        },
+        {
+          "id": "availability",
+          "h": "توفر الخدمة",
+          "p": [
+            "الموقع مقدَّم «كما هو». نجتهد أن يعمل دائماً وأن تكون النصوص دقيقة، لكن قد يحدث انقطاع أو خطأ. بعض الخدمات الذكية لها حد يومي للاستخدام.",
+            "المحتوى المحفوظ على جهازك يعمل بدون إنترنت، لكن المتصفح قد يمسحه إذا امتلأت مساحة الجهاز."
           ],
           "li": []
         },
         {
-          "h": "٧. التعديلات على الشروط",
+          "id": "links",
+          "h": "الروابط الخارجية",
           "p": [
-            "ممكن نعدل شروط الخدمة دي في أي وقت. التعديلات بتبدأ من لحظة نشرها على الصفحة دي. استمرارك في استخدام الموقع معناه إنك موافق على الشروط الجديدة."
+            "بعض الصفحات فيها روابط أو فيديوهات من مواقع أخرى مثل يوتيوب. محتواها وسياساتها مسؤولية أصحابها."
           ],
           "li": []
         },
         {
-          "h": "٨. التواصل معنا",
+          "id": "changes",
+          "h": "تعديل الشروط",
           "p": [
-            "لو عندك أي استفسار بخصوص شروط الخدمة، تقدر تراسلنا:"
+            "قد نعدل هذه الشروط. التعديل يظهر هنا مع تاريخ آخر تحديث، واستمرارك في الاستخدام يعني قبوله."
+          ],
+          "li": []
+        },
+        {
+          "id": "contact",
+          "h": "تواصل معنا",
+          "p": [
+            "لأي سؤال عن الشروط أو بلاغ عن محتوى:"
           ],
           "li": []
         }
-      ]
+      ],
+      "updated": "2026-12-15"
     }
   },
   "en": {
     "privacy": {
-      "title": "Privacy Policy — Abouna Faltaous",
-      "intro": "We respect your privacy and protect the data of everyone who visits the site. Read below how we collect, use and protect it.",
+      "title": "Privacy policy",
+      "intro": "What this site keeps, why, who can see it, and how to have it deleted.",
       "sections": [
         {
-          "h": "1. Introduction",
+          "id": "summary",
+          "h": "In short",
           "p": [
-            "This page explains how we collect personal and non-personal information, how we use it and how we protect the data of users of {site} (Abouna Faltaous). Please read the whole policy so that you know your rights."
+            "You can read the Bible, Agpeya, Liturgy, Tasbeha, Katameros and Synaxarium and listen to the hymns without an account and without giving any details.",
+            "An account is needed only for things that belong to you: saved chats, quizzes, forms and Saraha. We do not sell data and there are no advertisements."
           ],
           "li": []
         },
         {
-          "h": "2. Information we collect",
-          "p": [],
+          "id": "collect",
+          "h": "What we keep",
+          "p": [
+            "Each kind is kept only when you use the feature it belongs to:"
+          ],
           "li": [
-            "Information you give us yourself, such as your e-mail when you register or contact us.",
-            "Technical information, such as your IP address, browser type, pages visited and usage data, to improve the service.",
-            "Cookies and similar technologies, to personalise your experience and measure performance."
+            "Account: your name and e-mail address, and your picture if you sign in with Google. Your password is stored hashed by Supabase, and nobody can read it.",
+            "Favourites and preferences: saved verses and your preferred language.",
+            "Quizzes: the questions you write, team and member names, answers and results.",
+            "Forms: the questions written by the form's owner and the answers people send.",
+            "Saraha: the owner's link and the text of the messages they receive.",
+            "AI assistant: the titles and messages of your chats, so that you can return to them.",
+            "Reviews: your opinion, and your name and e-mail if you give them. Your e-mail is never shown to visitors."
           ]
         },
         {
-          "h": "3. Use of Google account data",
+          "id": "technical",
+          "h": "Technical data",
           "p": [
-            "The Abouna Faltaous app asks for your basic Google account information (name, e-mail and profile picture) only to create your profile and recognise you in the games, quizzes and interactions inside the app. We do not share your data with any third party and do not use it for advertising."
+            "Your IP address is used for a moment to prevent abuse (for example, requests per minute). We do not record it in our database. Our hosting company keeps short-lived operating logs under its own policy.",
+            "We count views of content without linking them to your name or account. We may use aggregate measurements from Vercel and Google to learn which pages are used and how fast they are."
           ],
           "li": []
         },
         {
-          "h": "4. Why do we use this data?",
-          "p": [],
+          "id": "device",
+          "h": "What stays on your device",
+          "p": [
+            "Your settings, last reading place, drafts, the icons you created and the content saved for offline use are all on your own device. You can clear them in Settings or in your browser.",
+            "Essential cookies keep you signed in and remember the language. Blocking them only stops sign-in; reading still works."
+          ],
+          "li": []
+        },
+        {
+          "id": "ai",
+          "h": "The AI assistant and other smart features",
+          "p": [
+            "When you use one of these, what you wrote is sent to the provider that prepares the answer:"
+          ],
           "li": [
-            "To run and maintain the site and improve your experience.",
-            "To answer questions and messages (such as prayer requests, hymn lyrics requests or comments on the content).",
-            "For security, to prevent misuse or harmful activity.",
-            "To understand usage statistically so that we can improve the content and services."
+            "Chat and lesson preparation: Google Gemini.",
+            "Icons: only the description of the icon, to Google Gemini, and to Replicate when needed.",
+            "Read-aloud: the text being read, to Microsoft's speech service.",
+            "Dictation: the recording, to Groq, or to ElevenLabs or OpenAI as a fallback. We do not keep the recording after it becomes text."
           ]
         },
         {
-          "h": "5. Cookies",
+          "id": "ai-advice",
+          "h": "Before you write to the assistant",
           "p": [
-            "We use cookies to remember your preferences, measure the site’s performance and improve your experience. You can block cookies in your browser settings, but some parts of the site may then not work fully."
+            "Please do not write confessions, secrets of yours or of others, identity details or phone numbers. Confession belongs with your father of confession, not in any site or app."
           ],
           "li": []
         },
         {
-          "h": "6. Third-party services",
+          "id": "providers",
+          "h": "Who processes data for us",
           "p": [
-            "The site may rely on third-party services (such as Vercel for hosting, Firebase or analytics services); some technical data is exchanged with them so that the site works. If there are other integrations (such as video or map providers) we will list them here and explain why the data is shared."
+            "The site runs on services that process data on our behalf and under their own policies:"
           ],
-          "li": []
-        },
-        {
-          "h": "7. How we protect your data",
-          "p": [],
           "li": [
-            "We take technical and organisational measures to protect data from unauthorised access.",
-            "We recommend that you update your passwords and never share them.",
-            "Even so, no system is 100% secure; if a breach happens we will take the necessary legal and notification steps."
+            "Supabase: accounts and the database.",
+            "Vercel: hosting.",
+            "OneSignal: notifications, for those who turn them on.",
+            "Google: sign-in with a Google account if you choose it. Your name, e-mail and picture are all we ask for."
           ]
         },
         {
-          "h": "8. How long we keep data",
+          "id": "who-sees",
+          "h": "Who can see what you write",
+          "p": [],
+          "li": [
+            "Your chats and favourites: only you.",
+            "Answers to a form: its owner and the supervisors they added.",
+            "Saraha messages: the owner of the link sees the text only. We neither store nor show the sender's name.",
+            "Live quizzes: the players see team names and results.",
+            "The site's maintainer can technically reach the database for maintenance, and uses that only to run the service or to carry out your request."
+          ]
+        },
+        {
+          "id": "notifications",
+          "h": "Notifications",
           "p": [
-            "We keep data for as long as it is needed to provide the service or to comply with the law. If you need any data deleted, you can write to us (see below)."
+            "Notifications work only if you turn them on. OneSignal then stores a subscription number for the device and the kinds you chose. You can stop them or choose the kinds in Settings at any time."
           ],
           "li": []
         },
         {
-          "h": "9. Your rights",
+          "id": "retention",
+          "h": "How long, and how safe",
           "p": [
-            "You have the right to access your data, to ask for it to be corrected or deleted, and to ask for its processing to be restricted. To use any of these rights, write to us at the e-mail address below."
+            "We keep your data while your account exists, or until you ask us to delete it. All connections are encrypted, and the database stops any account from reading another's data. Still, no system is perfectly safe: if a breach affects you, we will tell you."
           ],
           "li": []
         },
         {
-          "h": "10. Children",
+          "id": "rights",
+          "h": "Your rights",
           "p": [
-            "The site is meant for the general public. We do not knowingly collect personal data from children without the consent of a parent or guardian. If we find that we have collected a child’s data, we will delete it immediately on request."
+            "You can ask for a copy of your data, for a correction, or for your account and everything tied to it to be deleted. Write from the e-mail address of your account, so that we know it is you. Deleting an account also deletes the owner's forms with their answers, and their Saraha links with their messages."
           ],
           "li": []
         },
         {
-          "h": "11. Changes to this policy",
+          "id": "children",
+          "h": "Children",
           "p": [
-            "We may update this policy when needed. Any changes appear here with the date of the last update. Please visit this page from time to time."
+            "Reading and listening are open to all ages without an account. If a child needs an account for quizzes, a parent or the responsible servant should know. If we receive a child's data without a parent's consent, we will delete it on request."
           ],
           "li": []
         },
         {
-          "h": "12. Contact us",
+          "id": "changes",
+          "h": "Changes to this policy",
           "p": [
-            "For any question, data deletion request or comment about this policy, contact us:"
+            "Any change appears here, with the date of the last update at the top of the page."
+          ],
+          "li": []
+        },
+        {
+          "id": "contact",
+          "h": "Contact us",
+          "p": [
+            "For any question, or to ask for a deletion or correction:"
           ],
           "li": []
         }
-      ]
+      ],
+      "updated": "2026-12-15"
     },
     "terms": {
-      "title": "Terms of Service — Abouna Faltaous",
-      "intro": "By using the site you agree to the terms below. Please read them carefully.",
+      "title": "Terms of use",
+      "intro": "A few simple rules. By using the site you agree to them.",
       "sections": [
         {
-          "h": "1. Accepting the terms",
+          "id": "service",
+          "h": "About the service",
           "p": [
-            "By entering and using {site} you agree to these terms in full. If you do not agree with any of them, please do not use the site."
+            "The site is a free service for reading, prayer and learning in the tradition of the Coptic Orthodox Church: the Bible, Agpeya, Liturgy, Tasbeha, Katameros, Synaxarium, hymns, quizzes and tools for servants.",
+            "It is an independent work of service. It is not an official body of the Church and does not speak in its name."
           ],
           "li": []
         },
         {
-          "h": "2. The service",
+          "id": "use",
+          "h": "Acceptable use",
           "p": [
-            "Abouna Faltaous is a platform for spiritual content, lives of the saints, prayer requests and hymns. The service is provided “as is”, and we always try to keep the content up to date and accurate."
+            "The site is for spiritual and educational use. We ask you to:"
           ],
-          "li": []
-        },
-        {
-          "h": "3. Intellectual property",
-          "p": [],
           "li": [
-            "All content (texts, pictures, designs) belongs to the site or is used with permission.",
-            "You may share the content personally for spiritual benefit, but commercial use is not allowed without prior permission."
+            "Respect the Church, what it holds sacred, and everyone who uses the site.",
+            "Never use it for anything unlawful or harmful to anyone.",
+            "Not try to break into it, disrupt it or load it with automated requests.",
+            "Keep your sign-in details safe."
           ]
         },
         {
-          "h": "4. User conduct",
+          "id": "content",
+          "h": "What you write",
           "p": [
-            "When you use the site, please:"
+            "Quizzes, forms, Saraha messages and reviews are the responsibility of the person who writes them. What you write stays yours, and you allow us to store it and show it only to the people you offer it to."
           ],
           "li": [
-            "Do not use it for anything illegal or harmful to others.",
-            "Do not try to break into the site or disrupt it.",
-            "Be fully respectful in comments and prayer requests (where available)."
+            "No insults, bullying, threats or publishing of other people's details.",
+            "The owner of a form asks only for what is needed and keeps it confidential, above all children's details.",
+            "Saraha messages do not show the sender's name. This is meant to encourage honesty, not abuse.",
+            "We may remove content that breaks these rules or suspend an abusive account."
           ]
         },
         {
-          "h": "5. External links",
+          "id": "ai",
+          "h": "The AI assistant",
           "p": [
-            "The site may link to other sites (such as YouTube videos or external sources). We are not responsible for their content or policies; you use them at your own responsibility."
+            "The assistant is an aid for searching and learning. It can be wrong about a fact or a source."
+          ],
+          "li": [
+            "It does not replace a priest, a father of confession or spiritual guidance.",
+            "It does not replace books and official Church sources. Check the sources listed under each answer.",
+            "It is not a source of medical, psychological or legal advice.",
+            "It carries the name of Abouna Faltaous El-Soryany for his blessing. Its answers are written by a machine and are not his words."
+          ]
+        },
+        {
+          "id": "icons",
+          "h": "Generated icons",
+          "p": [
+            "Generated pictures are for personal and educational use. They are not consecrated icons, and their details may depart from the canons of Coptic art. Check with a priest or an iconographer before using one in church."
           ],
           "li": []
         },
         {
-          "h": "6. Disclaimer",
+          "id": "ip",
+          "h": "Ownership and sources",
           "p": [
-            "We do our best to keep the site running without faults, but we cannot guarantee that there will be no technical interruption or unintended error. The site is not responsible for any damage resulting from the use of the service."
+            "Every work still belongs to its owners:"
+          ],
+          "li": [
+            "The code of the site is open source under the MIT licence.",
+            "The Arabic Bible text is a church-published translation, offered here for reading and service. Check with the publisher before any commercial use.",
+            "The liturgical texts, the Tasbeha and the Agpeya are from the heritage of the Coptic Orthodox Church.",
+            "Hymns, songs and sermons belong to their cantors, authors and producers.",
+            "Sharing personally and in service is welcome. Commercial use needs the owner's permission.",
+            "If you own something shown here and want it credited or removed, write to us and we will do so."
+          ]
+        },
+        {
+          "id": "availability",
+          "h": "Availability",
+          "p": [
+            "The site is offered “as is”. We work to keep it running and its texts accurate, but there may be interruptions or mistakes. Some AI features have a daily limit.",
+            "What you save on your device works offline, but the browser may remove it when the device runs out of space."
           ],
           "li": []
         },
         {
-          "h": "7. Changes to the terms",
+          "id": "links",
+          "h": "External links",
           "p": [
-            "We may change these terms at any time. Changes apply from the moment they are published on this page. Continuing to use the site means that you accept the new terms."
+            "Some pages hold links or videos from other sites such as YouTube. Their content and policies are their owners' responsibility."
           ],
           "li": []
         },
         {
-          "h": "8. Contact us",
+          "id": "changes",
+          "h": "Changes to these terms",
           "p": [
-            "For any question about these terms, you can write to us:"
+            "We may change these terms. A change appears here with the date of the last update, and continuing to use the site means accepting it."
+          ],
+          "li": []
+        },
+        {
+          "id": "contact",
+          "h": "Contact us",
+          "p": [
+            "For any question about these terms, or to report content:"
           ],
           "li": []
         }
-      ]
+      ],
+      "updated": "2026-12-15"
     }
   }
 }

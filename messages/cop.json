@@ -1,6 +1,6 @@
 {
   "Common": {
-    "appName": "Ⲁⲃⲟⲩⲛⲁ Ⲫⲁⲗⲧⲁⲱⲥ",
+    "appName": "Abouna Faltaous",
     "loading": "ϫⲓⲛⲓ...",
     "save": "ⲥⲱϯ",
     "saving": "ϫⲓⲛⲓ...",
@@ -24,8 +24,7 @@
   },
   "Home": {
     "signInGoogle": "Ⲥⲓⲛ ⲓⲛ · Google",
-    "exploreHint": "Ⲕⲱϣ ⲉⲑⲣⲉⲕϫⲓⲙⲓ",
-    "loginRequired": "Please sign in first / Ⲙⲁϣⲉ ⲛ̀ϧⲟⲩⲛ",
+    "loginRequired": "Please sign in first",
     "welcome": "Ⲭⲉⲣⲉ",
     "helloUser": "Ⲭⲉⲣⲉ، {name}",
     "signInPrompt": "Please sign in",
@@ -40,7 +39,7 @@
     "offlineMessage": "No internet connection",
     "dailyVerse": "Ⲭⲱ ⲛ̀ϯⲉϩⲟⲟⲩ",
     "prayerTimes": "Agpeya Hours",
-    "openPrayer": "Open Prayer ↗",
+    "openPrayer": "Open",
     "agpeyaHours": {
       "baker": "Ϩⲁⲛⲁ̀ⲧⲟⲟⲩⲓ (6 AM)",
       "third": "ⲅ̅ ⲛ̀ⲁ̀ϫⲡ (9 AM)",
@@ -52,28 +51,34 @@
     },
     "sections": {
       "exams": "Quizzes",
-      "icons": "Icons AI",
-      "preparation": "Notes",
+      "icons": "Icon generator",
+      "preparation": "Lesson notes",
       "settings": "Settings",
-      "chat": "Chat AI",
-      "hymns": "Ⲁⲗϩⲁⲛ (Hymns)",
+      "chat": "AI assistant",
+      "hymns": "Coptic hymns",
       "bible": "Ⲡⲓϫⲱⲙ (Bible)",
-      "agpeya": "Ϯⲁ̀ϫⲡⲓⲁ (Agpeya)",
-      "liturgies": "Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ̀ (Liturgies)",
-      "tasbeha": "Ⲡⲓⲧⲱϣ (Tasbeha)",
-      "synaxarium": "Ⲡⲓⲥⲩⲛⲁⲝⲁⲣⲓⲟⲛ",
-      "slides": "Slides AI",
+      "agpeya": "Agpeya",
+      "liturgies": "Liturgies",
+      "tasbeha": "Tasbeha",
+      "synaxarium": "Synaxarium",
+      "slides": "Slide maker",
       "articles": "Articles",
       "prayers": "Coptic prayers",
       "auth": "Account",
-      "calendar": "Coptic calendar & feasts",
+      "calendar": "Coptic calendar",
       "coordinator": "Class coordinator",
       "forms": "Service forms",
-      "saraha": "Questions box"
+      "saraha": "Questions box",
+      "readings": "Daily readings",
+      "dailyVerse": "Verse of the Day"
     },
-    "dailyVerseMore": "More →",
+    "dailyVerseMore": "More",
     "soloQuiz": "Solo quiz",
-    "level": "Level {n}"
+    "level": "Level {n}",
+    "currentHour": "Now",
+    "allHours": "All hours",
+    "sectionsNav": "Site sections",
+    "cell": "Quiet corner"
   },
   "Navigation": {
     "home": "Ⲡⲓⲏⲓ",
@@ -96,32 +101,22 @@
   },
   "Settings": {
     "title": "Settings",
-    "subtitle": "Account & preferences",
-    "storage": "Storage & connection",
-    "connectionStatus": "Connection",
-    "clearCache": "Clear cache",
-    "appearance": "Appearance",
-    "chooseTheme": "Theme",
-    "themeSystem": "System",
+    "subtitle": "Appearance, language, reading, sound, notifications and offline use",
+    "chooseTheme": "Colour mode",
+    "themeSystem": "Device",
     "themeLight": "Light",
     "themeDark": "Dark",
-    "themeGold": "Coptic Gold",
-    "notifications": "Notifications",
-    "notificationsMain": "Receive notifications",
-    "notificationsMainHint": "Master switch",
-    "notificationsCustomize": "Message types:",
-    "profile": "Profile",
+    "themeGold": "Gold",
+    "notificationsMain": "Notifications on this device",
+    "notificationsMainHint": "Turn them on, then choose the kinds you want.",
     "displayName": "Display name",
-    "emailReadOnly": "Email (Read Only)",
-    "accountManagement": "Manage Account / Password",
+    "accountManagement": "Manage account",
     "saved": "Saved",
     "saveError": "Error",
-    "cacheCleared": "Cache cleared",
     "notifOff": "Notifications off",
     "notifOn": "Notifications on",
     "notifFail": "Not enabled",
     "notifError": "Error",
-    "notifEnableFirst": "Enable notifications first",
     "notifTagFail": "Update failed",
     "guest": "Guest",
     "categories": {
@@ -136,8 +131,19 @@
       "confession": {
         "name": "Confession",
         "desc": "Confession reminders"
+      },
+      "agpeya": {
+        "name": "Agpeya prayers",
+        "desc": "A reminder of the first hour in the morning and compline in the evening"
+      },
+      "occasion": {
+        "name": "Feasts and fasts",
+        "desc": "The evening before each feast or the start of a fast"
       }
-    }
+    },
+    "notificationsOn": "On. Each notification reaches this device once.",
+    "guestHint": "Sign in to carry your settings and favourites between your devices.",
+    "syncHint": "Your settings are saved on this account and follow you to your devices."
   },
   "Synaxarium": {
     "back": "ⲉⲡⲁϩⲟⲩ",
@@ -290,7 +296,8 @@
       "saveBtn": "Save",
       "readyBtn": "Offline",
       "deleteBtn": "Delete"
-    }
+    },
+    "seasonsLabel": "Season"
   },
   "Bible": {
     "title": "Ⲡⲓϫⲱⲙ ⲉⲑⲟⲩⲁⲃ (Bible)",
@@ -454,7 +461,7 @@
   "Sermons": {
     "title": "Sermons",
     "subtitle": "Orthodox Christian Sermons",
-    "pageTitle": "Abona Faltaus",
+    "pageTitle": "Sermons",
     "dawoodSection": "Fr. Dawood Lamei",
     "shenoudaSection": "Pope Shenouda III",
     "prayerSection": "Prayer",
@@ -494,14 +501,9 @@
   "Tranim": {
     "title": "Tranim",
     "subtitle": "Christian Hymns & Chants",
-    "pageTitle": "Abona Faltaus",
+    "pageTitle": "Spiritual songs",
     "meladSection": "Nativity Hymns",
     "kyamaSection": "Resurrection Hymns",
-    "hymnName": "Name",
-    "occasion": "Occasion",
-    "meladOccasion": "Nativity Feast",
-    "kyamaOccasion": "Resurrection Feast",
-    "details": "Details",
     "audioNotSupported": "Audio not supported."
   },
   "Slides": {
@@ -692,25 +694,9 @@
     }
   },
   "AI": {
-    "chatTitle": "Chat",
-    "iconsTitle": "Icons & Art 🎨",
-    "generatorTitle": "Icon Generator",
-    "generatorSubtitle": "Orthodox Icons & Theological Reflections",
-    "createTab": "Create Icon",
-    "galleryTab": "Gallery ({count})",
-    "promptLabel": "Description",
-    "promptPlaceholder": "e.g., Saint George...",
-    "styleLabel": "Style",
-    "ratioLabel": "Ratio",
-    "generateBtn": "Generate 🪄",
-    "generatingBtn": "Generating...",
-    "quickSuggestions": "Suggestions",
-    "savedToGallery": "Saved to gallery",
-    "download": "Download",
-    "share": "Share",
-    "explain": "Reflection",
-    "regenerate": "Regenerate",
-    "loadingChat": "Loading..."
+    "chatTitle": "AI assistant",
+    "iconsTitle": "Icons and images",
+    "modes": "Assistant mode"
   },
   "Exams": {
     "back": "ⲉⲡⲁϩⲟⲩ",
@@ -922,7 +908,8 @@
       "pascha": "Holy Week",
       "joyful": "Holy Fifty Days",
       "annual": "Annual"
-    }
+    },
+    "today": "Today: {name}"
   },
   "Chrome": {
     "home": "Home",
@@ -1141,9 +1128,6 @@
     "offlineBody": "The chat needs internet to send messages. Check your connection and try again.",
     "interrupted": "The connection dropped during the answer. Please try again.",
     "signInFirst": "Please sign in first",
-    "back": "Back to the previous page",
-    "iconTitle": "Create icons and images with AI",
-    "icons": "Icon generator",
     "history": "Conversation history",
     "previousChats": "Previous conversations",
     "conversation": "Conversation",
@@ -1161,14 +1145,20 @@
     "sourceN": "[Source {n}]",
     "tooMany": "Too many requests. Wait a moment and try again.",
     "answerFailed": "Couldn’t get an answer right now. Please try again.",
-    "loading": "Loading the chat…"
+    "subtitle": "Abouna Faltaous El-Soryany: Orthodox answers with their sources",
+    "regenerate": "Answer again",
+    "noChats": "No saved chats yet.",
+    "starters": "Questions to start with"
   },
   "PrayerFiles": {
     "arabic": "Arabic",
     "noContent": "No readable text here.",
     "fileOf": "File {n} of {total}",
     "root": "Home",
-    "back": "Back"
+    "back": "Back",
+    "coptic": "Coptic",
+    "english": "English",
+    "title": "Coptic prayers"
   },
   "BibleUi": {
     "addToAVerseDay": "Add to a verse day",
@@ -1271,7 +1261,29 @@
     "createdDay": "“{title}” was created!",
     "open": "Open",
     "saveShow": "Save and show",
-    "noVerses": "There are no verses in this chapter."
+    "noVerses": "There are no verses in this chapter.",
+    "chooseChapter": "Choose a book and chapter",
+    "allBooks": "All books",
+    "findBook": "Find a book",
+    "noBook": "No book has this name.",
+    "verseActions": "Verse {n}: select and show actions",
+    "actionsFor": "Actions for {citation}",
+    "listenFromHere": "Listen from here",
+    "askAssistant": "Ask",
+    "layout": "Layout",
+    "layoutParagraph": "Paragraph",
+    "layoutVerses": "Verse by verse",
+    "script": "Text",
+    "scriptArabic": "Arabic",
+    "scriptCoptic": "Coptic",
+    "scriptBoth": "Parallel",
+    "chapters": "Chapters",
+    "previousChapter": "Previous chapter",
+    "nextChapter": "Next chapter",
+    "noCopticText": "This book is not available in Coptic, so the Arabic text is shown.",
+    "noArabicText": "This book is available here in Coptic only.",
+    "tabTexts": "Texts",
+    "tabWords": "Words"
   },
   "Tour": {
     "welcomeServantOfChristToAbouna": "Welcome, servant of Christ, to Abouna Faltaous!",
@@ -1319,8 +1331,7 @@
     "todaySPracticeSpendAMinute": "Today’s practice: spend a minute in silent prayer for someone who upset you recently.",
     "close": "Close",
     "suggestedHourNow": "Suggested hour now",
-    "censerTitle": "The censer ({count} here now) – tap to enter the dark cell",
-    "onlineCount": "{count} online",
+    "censerTitle": "Enter the dark cell and move the candle",
     "seconds": "{count} s"
   },
   "Account": {
@@ -1508,7 +1519,8 @@
       "kiahk": "Kiahk",
       "shaanine": "Palm Sunday",
       "mourning": "Mournful (Holy Week)"
-    }
+    },
+    "year": "Year"
   },
   "ExamUi": {
     "createAQuiz": "Create a quiz",
@@ -1653,7 +1665,6 @@
     "clearSelection": "Clear selection",
     "selectAll": "Select all",
     "difficulty2": "Difficulty",
-    "backToQuizzes": "Back to quizzes",
     "aTimerForEveryQuestion": "A timer for every question",
     "pointsSavedOnYourDevice": "Points saved on your device",
     "hintsAndAnExplanationAfterYou": "Hints, and an explanation after you answer",
@@ -1712,7 +1723,7 @@
     "pleaseEnterTheExamCode": "Please enter the exam code",
     "theExamCodeIsWrongOr": "The exam code is wrong or the quiz does not exist",
     "theExamCodeCouldNotBe": "The exam code could not be checked",
-    "enterTheExamCodeEG": "Enter the exam code (e.g. 819203)",
+    "enterTheExamCodeEG": "Exam code",
     "enterTheExam": "Enter the exam",
     "showingQuizzesSavedOnThisDevice": "📱 Showing quizzes saved on this device",
     "theCodeMustHave8To": "The code must have 8 to 10 digits",
@@ -1768,7 +1779,9 @@
     "minSec": "{mins} min {secs} s",
     "createdOn": "Created: {date}",
     "startQuiz": "Start quiz",
-    "answersLabel": "Answers:"
+    "answersLabel": "Answers:",
+    "scoreboard": "Scoreboard",
+    "groupExam": "Group quiz"
   },
   "Saraha": {
     "papyrus": "Papyrus",
@@ -1947,7 +1960,7 @@
     "creating": "Creating…",
     "createForm": "Create form",
     "checkingYourAccount": "Checking your account…",
-    "serviceFormsAndSurveys": "Service forms and surveys",
+    "serviceFormsAndSurveys": "Service forms",
     "newForm": "New form",
     "youHaveNoFormsYet": "You have no forms yet",
     "exportExcel": "Export Excel",
@@ -2091,86 +2104,69 @@
     "addSource": "Add another source"
   },
   "Icons": {
-    "square11": "Square 1:1",
-    "standardIcon": "Standard icon",
-    "portrait34": "Portrait 3:4",
-    "wallIcon": "Wall icon",
-    "fullScreen916": "Full screen 9:16",
-    "phoneWallpaperAndStories": "Phone wallpaper and stories",
-    "wide169": "Wide 16:9",
-    "panoramicMural": "Panoramic mural",
     "checkingTheSynaxariumAndIconRules": "Checking the Synaxarium and icon rules…",
     "findingTheCopticLetteringAndColours": "Finding the Coptic lettering and colours…",
     "applyingTheIsaacFanousStyle": "Applying the Isaac Fanous style…",
     "addingLightAndWritingTheMeditation": "Adding light and writing the meditation…",
-    "beforeWhoseEyesJesusChristHath": "“Before whose eyes Jesus Christ hath been evidently set forth” (Gal 3:1)",
-    "mineEyesAreEverTowardThe": "“Mine eyes are ever toward the Lord; for he shall pluck my feet out of the net” (Ps 25:15)",
-    "weBeheldHisGloryTheGlory": "“We beheld his glory, the glory as of the only begotten of the Father, full of grace and truth” (Jn 1:14)",
-    "lookingUntoJesusTheAuthorAnd": "“Looking unto Jesus the author and finisher of our faith” (Heb 12:2)",
-    "theCopticIconIsAWindow": "The Coptic icon is a window onto the peace of eternity",
-    "pleaseDescribeTheIconFirst": "Please describe the icon first",
-    "paintingTheIcon": "Painting the icon…",
     "theIconCouldNotBeCreated": "The icon could not be created",
     "theIconAndItsMeditationAre": "The icon and its meditation are ready!",
     "somethingWentWrongPleaseTryAgain": "Something went wrong. Please try again later",
-    "favouritesUpdated": "Favourites updated",
-    "backToThePreviousPage": "Back to the previous page",
-    "nameASaintOrSceneE": "Name a saint or scene… (e.g. the Resurrection, St. George, St. Anthony, St. Mary)",
     "clearTheIconsSavedOnThis": "Clear the icons saved on this device?",
-    "galleryCleared": "Gallery cleared",
-    "generation": "Generation",
     "painting": "Painting…",
     "createTheIcon": "Create the icon",
-    "n3ClassicalStyles": "3 classical styles",
-    "viewAndMeditation": "View and meditation",
     "noIconYet": "No icon yet",
     "theGalleryIsEmpty": "The gallery is empty",
-    "copticOrthodoxIconGenerator": "Coptic Orthodox icon generator",
-    "inTheStyleOfTheIsaac": "In the style of the Isaac Fanous school, with Coptic lettering and a meditation",
-    "describeTheIconOrNameThe": "Describe the icon or name the saint",
-    "searchesTheCopticSynaxarium": "Searches the Coptic Synaxarium",
-    "quickChoiceOfSaints": "⚡ Quick choice of saints:",
-    "aspectRatio": "Aspect ratio:",
-    "chooseTheIconographicStyle": "Choose the iconographic style",
-    "wellKnownScenesAndIcons": "Well-known scenes and icons:",
-    "aboutTheCopticIcon": "About the Coptic icon:",
-    "principles": "Principles",
+    "inTheStyleOfTheIsaac": "Coptic and Byzantine icons with their Coptic title and a short meditation",
+    "quickChoiceOfSaints": "Quick choice",
+    "chooseTheIconographicStyle": "Icon style",
+    "wellKnownScenesAndIcons": "Well-known scenes and icons",
+    "aboutTheCopticIcon": "What a Coptic icon says",
     "preview": "Preview",
-    "meditation": "🕊️ Meditation:",
     "nameASaintOrSceneChoose": "Name a saint or scene, choose a style and create the icon",
-    "meditationOnTheIcon": "Meditation on the icon:",
-    "yourIconGallery": "Your icon gallery",
+    "meditationOnTheIcon": "Meditation on the icon",
     "iconsSavedOnThisDeviceReady": "Icons saved on this device, ready to download or share",
     "clearGallery": "Clear gallery",
     "iconsYouCreateAreSavedHere": "Icons you create are saved here automatically",
-    "createYourFirstIcon": "Create your first icon",
     "iconDetails": "Icon details",
-    "downloadStarted": "Download started",
-    "theDownloadFailed": "The download failed",
-    "iconLinkCopied": "Icon link copied",
-    "theLinkCouldNotBeCopied": "The link could not be copied",
-    "close": "Close",
-    "copied": "Copied",
+    "iconLinkCopied": "Icon description copied",
+    "theLinkCouldNotBeCopied": "Could not copy",
     "share": "Share",
-    "saveToFavourites": "Save to favourites",
-    "meditationOnTheIcon2": "Meditation on the icon",
     "download": "Download",
-    "selected": "Selected",
-    "chooseStyle": "Choose style",
-    "orthodoxStyle": "Orthodox style",
     "iconOf": "Icon: {name}",
     "shareText": "{name} – made with AI ({style})",
     "ratioN": "Ratio {ratio}",
-    "galleryN": "Gallery ({count})",
-    "rule1": "1. What the colours mean:",
-    "rule2": "2. Flat spiritual perspective:",
-    "rule3": "3. Facial features:",
-    "rule4": "4. Church symbols:",
-    "verse2": "“Mine eyes are ever toward the Lord; for he shall pluck my feet out of the net” (Ps 25:15)",
-    "verse3": "“We beheld his glory, the glory as of the only begotten of the Father, full of grace and truth” (Jn 1:14)",
-    "verse4": "“Looking unto Jesus the author and finisher of our faith” (Heb 12:2)",
-    "verse1": "“Before whose eyes Jesus Christ hath been evidently set forth” (Gal 3:1)",
-    "rule2Text": "A Coptic icon does not follow earthly perspective or three dimensions. It shows a flat, spiritual reality, where every detail serves the theological message."
+    "galleryN": "My gallery ({count})",
+    "rule1": "What the colours mean",
+    "rule2": "Flat spiritual perspective",
+    "rule3": "Facial features",
+    "rule4": "Symbols",
+    "rule2Text": "A Coptic icon does not follow earthly perspective or three dimensions. It shows a flat, spiritual reality, where every detail serves the theological message.",
+    "studioTitle": "Icons and images",
+    "subject": "Saint or scene",
+    "subjectPlaceholder": "Example: St. George",
+    "shape": "Shape",
+    "ratioSquare": "Square",
+    "ratioPortrait": "Portrait",
+    "ratioPhone": "Phone",
+    "ratioWide": "Wide",
+    "details": "Extra details (optional)",
+    "detailsPlaceholder": "Example: on a white horse, with an angel holding a crown",
+    "refineGold": "gold background",
+    "refineAngels": "an angel on each side",
+    "refineMonastery": "a monastery in the background",
+    "refineCalm": "calm colours",
+    "requestPreview": "Your request as it will be sent",
+    "requestEmpty": "Name a saint or a scene to see the request here.",
+    "copticTitle": "Coptic title:",
+    "copticTitleLater": "found while the icon is painted",
+    "quota": "{remaining} of {limit} left today",
+    "quotaSpent": "No icons left today. You can continue tomorrow.",
+    "couldNotSave": "The gallery could not be saved on this device",
+    "again": "Paint it again",
+    "favouritesOnly": "Favourites only",
+    "save": "Save to favourites",
+    "saved": "In favourites",
+    "delete": "Delete the icon"
   },
   "Misc": {
     "yourReviewWasSentThankYou": "Your review was sent. Thank you!",
@@ -2198,7 +2194,6 @@
     "searchForAHymn": "Search for a hymn…",
     "chooseTheAssistantSSpecialty": "Choose the assistant’s specialty",
     "orthodoxAssistantSpecialties": "Orthodox assistant specialties",
-    "n8SpecialtiesGeneral": "8 specialties + general",
     "backToThePreviousPage": "Back to the previous page",
     "book": "Book",
     "chapter": "Chapter",
@@ -2226,7 +2221,8 @@
     "reviewIntro": "We value your feedback. Help us improve the site for everyone.",
     "articlesTitle": "Spiritual and Church articles",
     "articlesIntro": "Meditations, doctrinal studies and lives of the Fathers",
-    "adminTitle": "Admin panel"
+    "adminTitle": "Admin panel",
+    "adminHome": "Administration"
   },
   "About": {
     "missionText": "We share the Orthodox faith and encourage Christian spiritual life with Church hymns, songs, the Bible and teaching, in the service of the children of the Coptic Orthodox Church.",
@@ -2282,5 +2278,169 @@
       "form": "This form is no longer available"
     },
     "answerNotSent": "Your answer was not sent because of the connection. Choose it again."
+  },
+  "Shell": {
+    "menu": "Site menu",
+    "menuHint": "Sections, language and information pages",
+    "siteName": "Abouna Faltaous El-Souriany",
+    "close": "Close",
+    "home": "Home",
+    "about": "About",
+    "accessibility": "Accessibility",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "groups": {
+      "prayer": "Prayer and praise",
+      "word": "Scripture and saints",
+      "service": "Service and learning"
+    },
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you are looking for does not exist or has moved."
+  },
+  "Loading": {
+    "label": "Loading",
+    "phrases": {
+      "1": "Grace and peace… just a moment.",
+      "2": "“Be still, and know that I am God.” (Ps 46:10)",
+      "3": "Quietly preparing this page.",
+      "4": "“The Lord is my shepherd; I shall not want.” (Ps 23:1)",
+      "5": "Take a breath… and say a short prayer."
+    }
+  },
+  "Info": {
+    "updated": "Last updated:",
+    "contents": "On this page",
+    "email": "E-mail us",
+    "feedback": "Feedback page",
+    "siteUpdated": "Site last updated:",
+    "keys": "Keys",
+    "action": "What they do",
+    "openSettings": "All settings",
+    "openTheme": "Colour mode",
+    "guide": "Guide and examples",
+    "links": {
+      "about": {
+        "title": "About",
+        "hint": "Mission, features and team"
+      },
+      "accessibility": {
+        "title": "Accessibility",
+        "hint": "Comfort tools, keyboard and screen readers"
+      },
+      "privacy": {
+        "title": "Privacy",
+        "hint": "What we keep and how to delete it"
+      },
+      "terms": {
+        "title": "Terms",
+        "hint": "Rules of use and ownership"
+      }
+    }
+  },
+  "Prefs": {
+    "sectionsNav": "Settings sections",
+    "preview": "Preview",
+    "fontSize": "Text size",
+    "fontSizeHint": "All text on the site grows together.",
+    "lineSpacing": "Line spacing",
+    "leading": {
+      "normal": "Normal",
+      "relaxed": "Relaxed",
+      "loose": "Loose"
+    },
+    "copticSize": "Coptic text size",
+    "copticSizeHint": "Compared with the Arabic beside it.",
+    "readingMode": "Reading comfort",
+    "readingModeHint": "A plain background and more room in the reading pages",
+    "highContrast": "High contrast",
+    "highContrastHint": "Stronger text and borders in every theme",
+    "reducedMotion": "Reduced motion",
+    "reducedMotionHint": "Stops animations and transitions",
+    "keepAwake": "Keep the screen on",
+    "keepAwakeHint": "In the Mass, Tasbeha, Agpeya and Bible",
+    "languageHint": "The language of menus and buttons. Church texts keep their own.",
+    "script": "Liturgical text",
+    "scriptHint": "What the Mass and Tasbeha show when you open them.",
+    "scripts": {
+      "arabic": "Arabic only",
+      "both": "Coptic + Arabic",
+      "all": "Coptic + pronunciation + Arabic"
+    },
+    "voice": "Reading voice",
+    "voiceHint": "A calm Arabic voice with an Egyptian accent.",
+    "voiceMale": "Shakir (man)",
+    "voiceFemale": "Salma (woman)",
+    "testVoice": "Test voice",
+    "testVoiceButton": "Play",
+    "testVoiceHint": "The opening of the Shepherd's Psalm at the chosen speed.",
+    "autoNext": "Continue automatically",
+    "autoNextHint": "Read the next chapter when one ends",
+    "offline": {
+      "connection": "Connection",
+      "ready": "Ready offline",
+      "notSaved": "Not saved",
+      "partly": "{percent}% saved",
+      "unknown": "Unknown right now",
+      "unsupported": "This browser cannot save it",
+      "hymnsSaved": "{count} recordings saved",
+      "chooseHymns": "Choose hymns to save",
+      "save": "Save {name} for offline use",
+      "saveAll": "Save all for offline",
+      "saving": "Saving…",
+      "failed": "Could not finish saving. What was downloaded is kept, and you can continue later.",
+      "hint": "The Mass and Tasbeha are saved for today. Hymns are saved one by one from their page.",
+      "clear": "Clear and refresh",
+      "clearConfirm": "Delete everything saved for offline use and load the latest version? Your settings stay.",
+      "cleared": "Cleared"
+    },
+    "install": {
+      "title": "The app on your device",
+      "hint": "Opens full screen and works offline.",
+      "installed": "Installed, and you are using it now",
+      "android1": "Open the browser menu ⋮",
+      "android2": "Choose “Install app” or “Add to Home screen”.",
+      "desktop1": "Press the install icon at the end of the address bar (Chrome or Edge).",
+      "desktop2": "Choose “Install”."
+    },
+    "infoTitle": "About and legal",
+    "version": "Version",
+    "sections": {
+      "appearance": {
+        "title": "Appearance",
+        "short": "Look",
+        "hint": "Light, dark and the colours of the Church year"
+      },
+      "language": {
+        "title": "Language and texts",
+        "short": "Language",
+        "hint": "The site's language and the Coptic texts"
+      },
+      "reading": {
+        "title": "Reading and accessibility",
+        "short": "Reading",
+        "hint": "Fit the text to your eyes. The preview follows."
+      },
+      "audio": {
+        "title": "Sound and read-aloud",
+        "short": "Sound",
+        "hint": "The reader's voice and speed"
+      },
+      "notifications": {
+        "title": "Notifications",
+        "short": "Alerts",
+        "hint": "Choose what reaches you"
+      },
+      "offline": {
+        "title": "Offline and storage",
+        "short": "Offline",
+        "hint": "What is saved on your device"
+      },
+      "account": {
+        "title": "Account",
+        "short": "Account",
+        "hint": "Your name and sign-in"
+      }
+    },
+    "letter": "A"
   }
 }

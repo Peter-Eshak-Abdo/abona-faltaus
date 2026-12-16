@@ -31,7 +31,7 @@ const executablePath = CHROME_CANDIDATES.find((p) => fs.existsSync(p));
 
 const ALL_ROUTES = [
   "/", "/en", "/cop",
-  "/3zat", "/about", "/admin", "/agpeya", "/al7an", "/articles",
+  "/3zat", "/about", "/accessibility", "/admin", "/agpeya", "/al7an", "/articles",
   "/auth/forgot-password", "/auth/login", "/auth/profile", "/auth/reset-password",
   "/auth/signin", "/auth/signup", "/bible", "/bible/day", "/bible/favorites",
   "/calendar", "/chat", "/class-coordinator", "/exam", "/exam/exam-settings",
@@ -73,8 +73,8 @@ function sameOrigin(u) {
 async function flowBible(page, note) {
   await page.waitForFunction(() => (document.querySelector("#reading-canvas")?.textContent || "").length > 300, null, { timeout: 20000 });
   note("bible: chapter rendered");
-  await page.locator('button[title="بحث"]').first().click();
-  const modal = page.locator("div.fixed.inset-0.z-50");
+  await page.getByRole("button", { name: "بحث", exact: true }).first().click();
+  const modal = page.getByRole("dialog");
   // The full Bible is fetched (per-book chunks) only once search opens; wait until it is ready.
   await page.waitForFunction(() => !document.body.innerText.includes("جاري تجهيز البحث"), null, { timeout: 60000 });
   const input = page.locator('input[placeholder*="محبة"]');
@@ -82,7 +82,7 @@ async function flowBible(page, note) {
   await input.press("Enter");
   // Each hit renders "<book> <chapter> : <verse>"; expect plenty of them.
   await page.waitForFunction(
-    () => ((document.querySelector("div.fixed.inset-0.z-50")?.textContent || "").match(/\d+ : \d+/g) || []).length >= 20,
+    () => ((document.querySelector("[role=dialog]")?.textContent || "").match(/\d+ : \d+/g) || []).length >= 20,
     null,
     { timeout: 20000 },
   );

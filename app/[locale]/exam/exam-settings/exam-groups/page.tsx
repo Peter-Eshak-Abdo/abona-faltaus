@@ -1,4 +1,7 @@
 "use client";
+import PageSkeleton from "@/components/loading/PageSkeleton";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
 import { clearRun, loadRun, saveRun } from "@/lib/exam-run";
 import { shareOrDownloadImage } from "@/lib/share";
 import { useTranslations } from "next-intl";
@@ -233,7 +236,7 @@ function GroupedQuestionsContent() {
 
   // عرض أزرار الترقيم
   const renderPagination = () => (
-    <div className="flex flex-wrap gap-8 justify-center my-12">
+    <div className="flex flex-wrap gap-2 justify-center my-4">
       {currentQuestions.map((q, index) => {
         const answered = selectedAnswers[q.id];
         const status = questionStatus[q.id];
@@ -285,7 +288,7 @@ function GroupedQuestionsContent() {
     const canvas = await html2canvas(element, {
       scale: 2,
       useCORS: true,
-      backgroundColor: "#18181b",
+      backgroundColor: getComputedStyle(document.body).backgroundColor,
       onclone: (clonedDoc) => {
         const el = clonedDoc.getElementById("result-share-box");
         if (el) {
@@ -306,19 +309,13 @@ function GroupedQuestionsContent() {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-[50vh]">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-500"></div>
-      </div>
-    );
+    return <PageSkeleton variant="question" width="md" title={tx("groupExam")} />;
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[75vh] p-4 relative">
-      <div className="absolute w-full top-0 left-0">
-        <div className="wave-animation"></div>
-      </div>
-
+    <>
+    <PageHeader title={tx("groupExam")} width="md" />
+    <PageShell width="md">
       <AnimatePresence mode="wait">
         <motion.div
           key={quizFinished ? "done" : currentGroup}
@@ -326,7 +323,7 @@ function GroupedQuestionsContent() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -20 }}
           transition={{ duration: 0.3 }}
-          className="bg-white dark:bg-zinc-900 p-4 sm:p-6 rounded-2xl shadow-md w-full md:w-3/4"
+          className="rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-sm sm:p-6"
         >
           {quizFinished ? (
             <div id="result-share-box" className="text-center">
@@ -337,59 +334,38 @@ function GroupedQuestionsContent() {
               <motion.div
                 initial={{ scale: 0.5, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
-                className="bg-green-500 text-white p-4 sm:p-6 rounded-xl shadow-lg border border-green-400"
+                className="space-y-5"
               >
-                <h2 className="text-xl mb-4 font-bold">{tx("finalResults")}</h2>
+                <h2 className="font-heading text-2xl font-bold">{tx("finalResults")}</h2>
 
-                {groupResults.map((group) => (
-                  <div key={group.group} className="my-12 text-lg">
-                    <span className="font-bold">{tx("groupN", { n: group.group })}: </span>
-                    <span className="text-yellow-500">
-                      {group.score}/{group.total}
-                    </span>
-                  </div>
-                ))}
+                <ul className="space-y-2 text-lg">
+                  {groupResults.map((group) => (
+                    <li key={group.group} className="flex items-center justify-between rounded-xl bg-muted px-4 py-3">
+                      <span className="font-bold">{tx("groupN", { n: group.group })}</span>
+                      <span className="font-bold text-success">
+                        {group.score}/{group.total}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
 
-                <div className="mt-16">
-                  <h5 className="text-lg mb-12">{tx("questionBreakdown")}</h5>
-                  <div className="flex flex-wrap justify-center gap-12">
+                <div>
+                  <h3 className="mb-2 font-bold">{tx("questionBreakdown")}</h3>
+                  <div className="flex flex-wrap justify-center gap-2">
                     {Object.entries(categoriesCount).map(([cat, count]) => (
-                      <span key={cat} className="bg-blue-500 text-white px-8 py-4 rounded">
+                      <span key={cat} className="rounded-full bg-primary px-3 py-1 text-sm text-primary-foreground">
                         {cat}: {count}
                       </span>
                     ))}
                   </div>
                 </div>
 
-                <motion.div
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="mt-20"
-                >
-                  <Image
-                    src="/exam/celebration.webp"
-                    unoptimized
-                    alt={tx("celebration")}
-                    width={125}
-                    height={125}
-                    className="w-1/2 mx-auto rounded-full shadow"
-                  />
-                </motion.div>
+                <Image src="/exam/celebration.webp" unoptimized alt={tx("celebration")} width={125} height={125} className="mx-auto size-32 rounded-full object-cover" />
 
-                <div className="mt-16 flex flex-col items-center gap-8">
-                  <Button
-                    onClick={generateShareImage}
-                    className="bg-blue-600 hover:bg-blue-700"
-                  >
-                    {tx("shareMyResult")}
-                  </Button>
-
+                <div className="flex flex-col items-center gap-3">
+                  <Button onClick={generateShareImage}>{tx("shareMyResult")}</Button>
                   {shareImageURL && (
-                    <a
-                      href={shareImageURL}
-                      download="my_exam_result.png"
-                      className="text-sm text-blue-500 underline"
-                    >
+                    <a href={shareImageURL} download="my_exam_result.png" className="text-sm text-primary-readable underline">
                       {tx("downloadImage")}
                     </a>
                   )}
@@ -398,7 +374,7 @@ function GroupedQuestionsContent() {
                 <Button
                   onClick={() => router.push("/exam")}
                   variant="secondary"
-                  className="mt-16 px-20 py-8 text-lg"
+                  
                 >
                   {tx("backToHome")}
                 </Button>
@@ -406,35 +382,35 @@ function GroupedQuestionsContent() {
             </div>
           ) : (currentQuestion && (
             <>
-              <div className="flex justify-between items-center mb-12">
-                <span className="text-gray-500">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-muted-foreground">
                   {tx("groupN", { n: currentGroup + 1 })} - {tx("questionOf", { n: currentQuestionIndex + 1, total: currentQuestions.length })}
                 </span>
-                <div className={`px-2 py-1 rounded ${timeLeft < 60 ? 'bg-red-500' : 'bg-yellow-500'} text-black`}>
+                <div className={`px-2 py-1 rounded ${timeLeft < 60 ? 'bg-destructive text-destructive-foreground' : 'bg-primary text-primary-foreground'}`}>
                   {tx("timeLeft", { time: formatTime(timeLeft) })}
                 </div>
               </div>
 
-              <div className="mb-8">
-                <span className="bg-gray-500 text-white px-8 py-4 rounded">
+              <div className="mb-3">
+                <span className="rounded-full bg-secondary px-3 py-1 text-sm text-secondary-foreground">
                   {currentQuestion.category}
                 </span>
               </div>
 
-              <div className="mb-16">
-                <h2 className="text-lg">{currentQuestion.text}</h2>
+              <div className="mb-4">
+                <h2 className="text-xl font-bold leading-relaxed">{currentQuestion.text}</h2>
                 {currentQuestion.type === "mcq" && (
-                  <small className="text-gray-500">{tx("chooseTheCorrectAnswer")}</small>
+                  <small className="text-muted-foreground">{tx("chooseTheCorrectAnswer")}</small>
                 )}
               </div>
 
-              <div className="grid gap-12 mb-16">
+              <div className="mb-4 grid gap-2">
                 {currentQuestion.options.map((option, index) => (
                   <Button
                     key={index}
                     onClick={() => handleAnswer(option)}
                     variant="outline"
-                    className={`text-left ${selectedAnswers[currentQuestion.id] === option ? "bg-blue-500 text-white" : ""}`}
+                    className={`h-auto min-h-12 justify-start whitespace-normal py-3 text-start text-base ${selectedAnswers[currentQuestion.id] === option ? "bg-primary text-primary-foreground" : ""}`}
                   >
                     {option}
                   </Button>
@@ -464,14 +440,15 @@ function GroupedQuestionsContent() {
           )}
         </motion.div>
       </AnimatePresence>
-    </div>
+    </PageShell>
+    </>
   );
 }
 
 export default function GroupedQuestionsPage() {
   const tx = useTranslations("ExamUi");
   return (
-    <Suspense fallback={<div className="min-h-screen flex justify-center items-center">{tx("loading")}</div>}>
+    <Suspense fallback={<PageSkeleton variant="question" width="md" title={tx("groupExam")} />}>
       <GroupedQuestionsContent />
     </Suspense>
   );

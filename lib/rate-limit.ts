@@ -67,6 +67,12 @@ export function checkRateLimit(
   };
 }
 
+/** How many requests are left in the window, without using one. */
+export function peekRateLimit(identifier: string, limit: number): number {
+  const record = rateLimitMap.get(identifier);
+  return !record || Date.now() > record.resetTime ? limit : Math.max(0, limit - record.count);
+}
+
 const IP_RE = /^[0-9a-fA-F:.]{3,45}$/;
 
 /**

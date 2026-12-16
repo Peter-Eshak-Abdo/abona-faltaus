@@ -1,4 +1,8 @@
 "use client";
+import PageSkeleton, { SectionSkeleton } from "@/components/loading/PageSkeleton";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import { EmptyState } from "@/components/shell/States";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { copyWithToast } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
@@ -14,14 +18,13 @@ import {
   BarChart3,
   FileSpreadsheet,
   FileText,
-  Loader2,
   ShieldCheck,
   HelpCircle,
   Clock,
   ChevronRight,
   ChevronLeft,
   Printer,
-  UserCheck,
+  UserCheck
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -249,57 +252,37 @@ export default function ChurchFormsDashboardPage() {
   };
 
   if (authLoading) {
-    return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center p-8 gap-4">
-        <Loader2 className="w-24 h-24 animate-spin text-blue-600" />
-        <p className="text-sm font-semibold text-stone-500">{tx("checkingYourAccount")}</p>
-      </div>
-    );
+    return <PageSkeleton variant="list" width="xl" title={tx("serviceFormsAndSurveys")} />;
   }
 
   return (
-    <div className="min-h-screen py-2 px-2 sm:px-16 max-w-7xl mx-auto space-y-2 font-sans">
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-white/80 dark:bg-zinc-900/80 p-2 rounded-3xl border border-stone-200 dark:border-zinc-800 shadow-sm">
-        <div>
-          <h1 className="text-2xl font-bold text-stone-900 dark:text-zinc-100 flex items-center gap-2">
-            <ClipboardList className="w-8 h-8 text-blue-600" />
-            <span>{tx("serviceFormsAndSurveys")}</span>
-          </h1>
-          <p className="text-xs text-stone-500 mt-2">
-            {tx("createFormsShareLinksReadThe")}
-          </p>
-        </div>
-
-        <Button
-          onClick={() => setShowCreateModal(true)}
-          className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-2xl text-xs flex items-center gap-2 shadow-md h-12 px-4"
-        >
-          <Plus className="w-8 h-8" />
-          <span>{tx("newForm")}</span>
-        </Button>
-      </div>
-
+    <>
+      <PageHeader
+        title={tx("serviceFormsAndSurveys")}
+        subtitle={tx("createFormsShareLinksReadThe")}
+        width="xl"
+        actions={
+          <Button onClick={() => setShowCreateModal(true)} aria-label={tx("newForm")} className="size-11 rounded-full px-0 sm:w-auto sm:px-4">
+            <Plus aria-hidden /> <span className="hidden sm:inline">{tx("newForm")}</span>
+          </Button>
+        }
+      />
+      <PageShell width="xl" className="space-y-4">
       {/* Main Grid: Forms list + Dashboard */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Left: Active Forms list */}
         <div className="space-y-2">
-          <h2 className="text-sm font-bold text-stone-800 dark:text-zinc-200 flex items-center gap-1">
-            <ClipboardList className="w-8 h-8 text-blue-600" />
+          <h2 className="text-sm font-bold text-foreground flex items-center gap-1">
+            <ClipboardList className="size-5 text-primary-readable" />
             <span>{tx("yourForms", { count: forms.length })}</span>
           </h2>
 
           {forms.length === 0 ? (
-            <Card className="rounded-2xl p-2 text-center border-dashed border-stone-300 dark:border-zinc-700 bg-transparent">
-              <p className="text-xs text-stone-500 mb-2">{tx("youHaveNoFormsYet")}</p>
-              <Button
-                onClick={() => setShowCreateModal(true)}
-                variant="outline"
-                className="rounded-xl text-xs font-bold"
-              >
-                {tx("createYourFirstForm")}
-              </Button>
-            </Card>
+            <EmptyState
+              icon={<ClipboardList />}
+              title={tx("youHaveNoFormsYet")}
+              action={<Button onClick={() => setShowCreateModal(true)}>{tx("createYourFirstForm")}</Button>}
+            />
           ) : (
             <div className="space-y-6">
               {forms.map((f) => {
@@ -308,22 +291,22 @@ export default function ChurchFormsDashboardPage() {
                   <Card
                     key={f.id}
                     onClick={() => loadFormResponses(f)}
-                    className={`rounded-2xl p-0.5 transition cursor-pointer border ${
+                    className={`rounded-2xl p-3 transition cursor-pointer border ${
                       isSelected
-                        ? "border-blue-600 bg-blue-500/10 dark:bg-blue-950/30 ring-1 ring-blue-600"
-                        : "border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-blue-400"
+                        ? "border-primary bg-primary/10 ring-1 ring-ring"
+                        : "border-border bg-card hover:border-primary"
                     } shadow-xs`}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <h3 className="text-xs font-bold text-stone-900 dark:text-zinc-100 truncate">{f.title}</h3>
-                      <Badge variant="outline" className={`text-[10px] ${isSelected ? "text-blue-600 border-blue-500" : "text-emerald-600 border-emerald-500/30"}`}>
+                      <h3 className="text-xs font-bold text-foreground truncate">{f.title}</h3>
+                      <Badge variant="outline" className={`text-xs ${isSelected ? "text-primary-readable border-primary" : "text-success border-success/30"}`}>
                         {isSelected ? tx("selected") : tx("active")}
                       </Badge>
                     </div>
-                    <div className="flex items-center justify-between text-[11px] text-stone-400 mb-2">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground mb-2">
                       <span>{tx("questionsN", { count: f.fields?.length || 0 })}</span>
                       <span className="flex items-center gap-2">
-                        <Users className="w-12 h-12" />
+                        <Users className="size-5" />
                         {tx("adminsN", { count: f.admin_collaborators?.length || 1 })}
                       </span>
                     </div>
@@ -332,9 +315,9 @@ export default function ChurchFormsDashboardPage() {
                         e.stopPropagation();
                         copyShareLink(f.id);
                       }}
-                      className="w-full bg-stone-100 hover:bg-blue-100 text-stone-800 dark:bg-zinc-800 dark:hover:bg-blue-950/60 dark:text-zinc-200 rounded-xl text-xs font-bold"
+                      className="w-full bg-muted hover:bg-primary/15 text-foreground rounded-xl text-xs font-bold"
                     >
-                      <Share2 className="w-10 h-10 ml-2" />
+                      <Share2 className="size-4" />
                       {tx("copyLinkToShare")}
                     </Button>
                   </Card>
@@ -349,19 +332,19 @@ export default function ChurchFormsDashboardPage() {
           {selectedForm ? (
             <>
               {/* Form Dashboard Header */}
-              <Card className="rounded-3xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs space-y-2">
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-stone-100 dark:border-zinc-800 pb-2">
+              <Card className="rounded-2xl border-border bg-card p-4 shadow-xs space-y-2">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-border pb-2">
                   <div>
-                    <h2 className="text-lg font-bold text-stone-900 dark:text-zinc-100">{selectedForm.title}</h2>
-                    <p className="text-xs text-stone-500 mt-2">{selectedForm.description || tx("serviceForm")}</p>
+                    <h2 className="text-lg font-bold text-foreground">{selectedForm.title}</h2>
+                    <p className="text-xs text-muted-foreground mt-2">{selectedForm.description || tx("serviceForm")}</p>
                   </div>
 
                   <div className="flex flex-wrap gap-2">
                     <Button
                       onClick={exportToExcel}
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-2"
+                      className="bg-success hover:bg-success/90 text-success-foreground rounded-xl text-xs font-bold flex items-center gap-2"
                     >
-                      <FileSpreadsheet className="w-10 h-10" />
+                      <FileSpreadsheet className="size-5" />
                       <span>{tx("exportExcel")}</span>
                     </Button>
 
@@ -370,17 +353,17 @@ export default function ChurchFormsDashboardPage() {
                       variant="outline"
                       className="rounded-xl text-xs font-bold flex items-center gap-2"
                     >
-                      <FileText className="w-8 h-8" />
+                      <FileText className="size-5" />
                       <span>{tx("exportPDF")}</span>
                     </Button>
                   </div>
                 </div>
 
                 {/* Admins & Collaborators Section */}
-                <div className="bg-stone-50 dark:bg-zinc-800/50 p-2 rounded-2xl border border-stone-200/60 dark:border-zinc-700/60 space-y-2">
+                <div className="bg-muted p-2 rounded-2xl border border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-stone-700 dark:text-zinc-300 flex items-center gap-2">
-                      <ShieldCheck className="w-8 h-8 text-blue-600" />
+                    <span className="text-xs font-bold text-foreground flex items-center gap-2">
+                      <ShieldCheck className="size-5 text-primary-readable" />
                       {tx("formSupervisors")}
                     </span>
                   </div>
@@ -404,7 +387,7 @@ export default function ChurchFormsDashboardPage() {
                     <Button
                       type="submit"
                       disabled={isAddingAdmin || !newAdminEmail.trim()}
-                      className="bg-stone-800 hover:bg-black text-white text-xs rounded-xl h-10 font-bold px-2 shrink-0"
+                      className="bg-card hover:bg-muted text-foreground text-xs rounded-xl h-10 font-bold px-2 shrink-0"
                     >
                       {isAddingAdmin ? tx("adding") : tx("addSupervisor")}
                     </Button>
@@ -414,18 +397,18 @@ export default function ChurchFormsDashboardPage() {
 
               {/* Google Forms Style Dashboard: Summary & Individual Tabs */}
               <div className="space-y-2">
-                <div className="flex items-center justify-between flex-wrap gap-2 border-b border-stone-200 dark:border-zinc-800 pb-2">
-                  <div className="flex items-center gap-1 bg-stone-100 dark:bg-zinc-800/80 p-4 rounded-2xl">
+                <div className="flex items-center justify-between flex-wrap gap-2 border-b border-border pb-2">
+                  <div className="flex items-center gap-1 bg-muted p-1 rounded-2xl">
                     <button
                       type="button"
                       onClick={() => setDashboardTab("summary")}
                       className={`px-1 py-0.5 rounded-xl text-xs font-bold transition-all flex items-center gap-0.5 ${
                         dashboardTab === "summary"
-                          ? "bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 shadow-xs"
-                          : "text-stone-600 dark:text-zinc-400 hover:text-stone-900"
+                          ? "bg-card text-primary-readable shadow-xs"
+                          : "text-muted-foreground hover:text-foreground"
                       }`}
                     >
-                      <BarChart3 className="w-14 h-14" />
+                      <BarChart3 className="size-5" />
                       <span>{tx("summaryN", { count: responses.length })}</span>
                     </button>
                     <button
@@ -434,11 +417,11 @@ export default function ChurchFormsDashboardPage() {
                       disabled={responses.length === 0}
                       className={`px-1 py-0.5 rounded-xl text-xs font-bold transition-all flex items-center gap-0.5 ${
                         dashboardTab === "individual"
-                          ? "bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 shadow-xs"
-                          : "text-stone-600 dark:text-zinc-400 hover:text-stone-900 disabled:opacity-40"
+                          ? "bg-card text-primary-readable shadow-xs"
+                          : "text-muted-foreground hover:text-foreground disabled:opacity-40"
                       }`}
                     >
-                      <UserCheck className="w-14 h-14" />
+                      <UserCheck className="size-5" />
                       <span>{tx("individualResponses")}</span>
                     </button>
                   </div>
@@ -448,19 +431,19 @@ export default function ChurchFormsDashboardPage() {
                       <Button
                         variant="outline"
                         onClick={() => window.print()}
-                        className="rounded-xl text-xs h-12 gap-4 border-stone-300 dark:border-zinc-700"
+                        className="rounded-xl text-xs h-12 gap-4 border-border"
                       >
-                        <Printer className="w-14 h-14" />
+                        <Printer className="size-5" />
                         <span>{tx("printResponse")}</span>
                       </Button>
-                      <div className="flex items-center gap-4 text-xs font-bold text-stone-600 dark:text-zinc-400">
+                      <div className="flex items-center gap-4 text-xs font-bold text-muted-foreground">
                         <button
                           type="button"
                           onClick={() => setIndividualIndex((i) => Math.max(0, i - 1))}
                           disabled={individualIndex === 0}
-                          className="p-2 rounded-lg border border-stone-200 dark:border-zinc-700 hover:bg-stone-100 dark:hover:bg-zinc-800 disabled:opacity-30"
+                          className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-30"
                         >
-                          <ChevronRight className="ltr:rotate-180 w-12 h-12" />
+                          <ChevronRight className="ltr:rotate-180 size-5" />
                         </button>
                         <span>
                           {tx("nOf", { n: individualIndex + 1, total: responses.length })}
@@ -469,9 +452,9 @@ export default function ChurchFormsDashboardPage() {
                           type="button"
                           onClick={() => setIndividualIndex((i) => Math.min(responses.length - 1, i + 1))}
                           disabled={individualIndex >= responses.length - 1}
-                          className="p-2 rounded-lg border border-stone-200 dark:border-zinc-700 hover:bg-stone-100 dark:hover:bg-zinc-800 disabled:opacity-30"
+                          className="p-2 rounded-lg border border-border hover:bg-muted disabled:opacity-30"
                         >
-                          <ChevronLeft className="ltr:rotate-180 w-12 h-12" />
+                          <ChevronLeft className="ltr:rotate-180 size-5" />
                         </button>
                       </div>
                     </div>
@@ -479,15 +462,12 @@ export default function ChurchFormsDashboardPage() {
                 </div>
 
                 {loadingResponses ? (
-                  <div className="flex flex-col items-center justify-center py-6 gap-2">
-                    <Loader2 className="w-8 h-8 animate-spin text-blue-600" />
-                    <p className="text-xs font-semibold text-stone-500">{tx("loadingResponses")}</p>
-                  </div>
+                  <SectionSkeleton variant="reader" count={2} label={tx("loadingResponses")} />
                 ) : responses.length === 0 ? (
-                  <Card className="rounded-3xl p-6 text-center border-stone-200 dark:border-zinc-800 bg-white/60 dark:bg-zinc-900/60">
-                    <HelpCircle className="w-8 h-8 text-stone-300 dark:text-zinc-600 mx-auto mb-2" />
-                    <h4 className="text-sm font-bold text-stone-700 dark:text-zinc-300">{tx("noResponsesYet")}</h4>
-                    <p className="text-xs text-stone-500 max-w-sm mx-auto mt-2">
+                  <Card className="rounded-2xl p-6 text-center border-border bg-card">
+                    <HelpCircle className="size-5 text-foreground mx-auto mb-2" />
+                    <h4 className="text-sm font-bold text-foreground">{tx("noResponsesYet")}</h4>
+                    <p className="text-xs text-muted-foreground max-w-sm mx-auto mt-2">
                       {tx("shareTheLinkAndResponsesWill")}
                     </p>
                   </Card>
@@ -496,17 +476,17 @@ export default function ChurchFormsDashboardPage() {
                   <div className="space-y-2">
                     {/* KPI Summary Cards */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                      <div className="bg-blue-50/80 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 rounded-2xl p-2 text-center">
-                        <span className="text-[11px] font-bold text-blue-700 dark:text-blue-300 block">{tx("totalResponses")}</span>
-                        <span className="text-2xl font-black text-blue-900 dark:text-blue-100">{responses.length}</span>
+                      <div className="bg-primary/10 border border-primary/30 rounded-2xl p-2 text-center">
+                        <span className="text-xs font-bold text-primary-readable block">{tx("totalResponses")}</span>
+                        <span className="text-2xl font-black text-primary-readable">{responses.length}</span>
                       </div>
-                      <div className="bg-amber-50/80 dark:bg-amber-950/20 border border-amber-200/60 dark:border-amber-900/40 rounded-2xl p-2 text-center">
-                        <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 block">{tx("questions")}</span>
-                        <span className="text-2xl font-black text-amber-900 dark:text-amber-100">{selectedForm.fields?.length || 0}</span>
+                      <div className="bg-primary/10 border border-primary/30 rounded-2xl p-2 text-center">
+                        <span className="text-xs font-bold text-primary-readable block">{tx("questions")}</span>
+                        <span className="text-2xl font-black text-primary-readable">{selectedForm.fields?.length || 0}</span>
                       </div>
-                      <div className="bg-emerald-50/80 dark:bg-emerald-950/20 border border-emerald-200/60 dark:border-emerald-900/40 rounded-2xl p-2 text-center col-span-2 sm:col-span-1">
-                        <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 block">{tx("formStatus")}</span>
-                        <span className="text-sm font-bold text-emerald-800 dark:text-emerald-200 mt-4 block">{tx("openForResponses")}</span>
+                      <div className="bg-success/10 border border-success/30 rounded-2xl p-2 text-center col-span-2 sm:col-span-1">
+                        <span className="text-xs font-bold text-success block">{tx("formStatus")}</span>
+                        <span className="text-sm font-bold text-success mt-4 block">{tx("openForResponses")}</span>
                       </div>
                     </div>
 
@@ -517,15 +497,15 @@ export default function ChurchFormsDashboardPage() {
                         const totalAnswers = Object.values(fieldStats).reduce((a, b) => a + b, 0);
 
                         return (
-                          <Card key={field.id} className="rounded-2xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-xs space-y-12">
-                            <div className="flex items-center justify-between border-b border-stone-100 dark:border-zinc-800/80 pb-2">
-                              <h4 className="text-xs font-bold text-stone-900 dark:text-zinc-100 flex items-center gap-2">
-                                <span className="w-20 h-20 rounded-full bg-stone-100 dark:bg-zinc-800 text-stone-600 dark:text-zinc-300 inline-flex items-center justify-center text-[10px] font-bold">
+                          <Card key={field.id} className="rounded-2xl border-border bg-card p-4 shadow-xs space-y-3">
+                            <div className="flex items-center justify-between border-b border-border pb-2">
+                              <h4 className="text-xs font-bold text-foreground flex items-center gap-2">
+                                <span className="w-20 h-20 rounded-full bg-muted text-muted-foreground inline-flex items-center justify-center text-xs font-bold">
                                   {idx + 1}
                                 </span>
                                 <span>{field.label}</span>
                               </h4>
-                              <span className="text-[11px] text-stone-400 font-medium">
+                              <span className="text-xs text-muted-foreground font-medium">
                                 {tx("answersN", { count: totalAnswers })}
                               </span>
                             </div>
@@ -536,15 +516,15 @@ export default function ChurchFormsDashboardPage() {
                                   const pct = totalAnswers > 0 ? Math.round((count / totalAnswers) * 100) : 0;
                                   return (
                                     <div key={opt} className="space-y-1">
-                                      <div className="flex items-center justify-between text-xs text-stone-700 dark:text-zinc-300">
+                                      <div className="flex items-center justify-between text-xs text-foreground">
                                         <span className="font-semibold">{opt}</span>
-                                        <span className="font-bold text-stone-500 text-[11px]">
+                                        <span className="font-bold text-muted-foreground text-xs">
                                           {count} ({pct}%)
                                         </span>
                                       </div>
-                                      <div className="w-full bg-stone-100 dark:bg-zinc-800 h-8 rounded-full overflow-hidden">
+                                      <div className="w-full bg-muted h-8 rounded-full overflow-hidden">
                                         <div
-                                          className="bg-blue-600 dark:bg-blue-500 h-full rounded-full transition-all duration-500"
+                                          className="bg-primary h-full rounded-full transition-all duration-500"
                                           style={{ width: `${pct}%` }}
                                         />
                                       </div>
@@ -560,7 +540,7 @@ export default function ChurchFormsDashboardPage() {
                                   .map((r, i) => (
                                     <div
                                       key={r.id || i}
-                                      className="text-xs bg-stone-50 dark:bg-zinc-800/60 p-2 rounded-xl border border-stone-100 dark:border-zinc-800 text-stone-800 dark:text-zinc-200"
+                                      className="text-xs bg-muted p-2 rounded-xl border border-border text-foreground"
                                     >
                                       {r.responses[field.id]}
                                     </div>
@@ -575,13 +555,13 @@ export default function ChurchFormsDashboardPage() {
                 ) : (
                   /* Individual Examinee View */
                   responses[individualIndex] && (
-                    <Card className="rounded-2xl border-stone-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-3 shadow-xs space-y-3">
-                      <div className="flex items-center justify-between border-b border-stone-100 dark:border-zinc-800 pb-2 text-xs text-stone-400">
-                        <span className="flex items-center gap-2 font-semibold text-stone-600 dark:text-zinc-400">
-                          <UserCheck className="w-4 h-4 text-blue-600" />
+                    <Card className="rounded-2xl border-border bg-card p-3 shadow-xs space-y-3">
+                      <div className="flex items-center justify-between border-b border-border pb-2 text-xs text-muted-foreground">
+                        <span className="flex items-center gap-2 font-semibold text-muted-foreground">
+                          <UserCheck className="size-4 text-primary-readable" />
                           <span>{tx("respondentN", { n: individualIndex + 1 })}</span>
                         </span>
-                        <span className="flex items-center gap-2 text-[11px]">
+                        <span className="flex items-center gap-2 text-xs">
                           <Clock className="w-3.5 h-3.5" />
                           {new Date(responses[individualIndex].submitted_at).toLocaleString(dateLocale(locale))}
                         </span>
@@ -591,14 +571,14 @@ export default function ChurchFormsDashboardPage() {
                         {(selectedForm.fields || []).map((f) => (
                           <div
                             key={f.id}
-                            className="bg-stone-50/80 dark:bg-zinc-800/40 p-2 rounded-2xl border border-stone-100 dark:border-zinc-800/60 space-y-1"
+                            className="bg-muted p-2 rounded-2xl border border-border space-y-1"
                           >
-                            <span className="font-bold text-xs text-stone-600 dark:text-zinc-400 block">
+                            <span className="font-bold text-xs text-muted-foreground block">
                               {f.label}
                             </span>
-                            <div className="text-sm font-semibold text-stone-900 dark:text-zinc-100">
+                            <div className="text-sm font-semibold text-foreground">
                               {responses[individualIndex].responses[f.id] || (
-                                <span className="text-stone-400 italic font-normal text-xs">{tx("notAnswered")}</span>
+                                <span className="text-muted-foreground italic font-normal text-xs">{tx("notAnswered")}</span>
                               )}
                             </div>
                           </div>
@@ -610,9 +590,9 @@ export default function ChurchFormsDashboardPage() {
               </div>
             </>
           ) : (
-            <Card className="rounded-3xl p-6 text-center border-stone-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50">
-              <ClipboardList className="w-8 h-8 text-stone-400 mx-auto mb-2" />
-              <h3 className="text-base font-bold text-stone-700 dark:text-zinc-300">{tx("chooseAFormToSeeIts")}</h3>
+            <Card className="rounded-2xl p-6 text-center border-border bg-card">
+              <ClipboardList className="size-5 text-muted-foreground mx-auto mb-2" />
+              <h3 className="text-base font-bold text-foreground">{tx("chooseAFormToSeeIts")}</h3>
             </Card>
           )}
         </div>
@@ -621,12 +601,12 @@ export default function ChurchFormsDashboardPage() {
       {/* Modal: Create Form */}
       {showCreateModal && (
         <div ref={createDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
-          <div className="bg-white dark:bg-zinc-900 rounded-3xl max-w-xl w-full p-4 shadow-2xl border border-stone-200 dark:border-zinc-800 space-y-2 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-bold text-stone-900 dark:text-zinc-100">{tx("createANewForm")}</h3>
+          <div className="bg-card rounded-2xl max-w-xl w-full p-4 shadow-sm border border-border space-y-2 max-h-[90vh] overflow-y-auto">
+            <h3 className="text-lg font-bold text-foreground">{tx("createANewForm")}</h3>
 
             <form onSubmit={handleCreateForm} className="space-y-2 text-right">
               <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
+                <label className="block text-xs font-bold text-foreground mb-2">
                   {tx("formTitle")}
                 </label>
                 <Input
@@ -638,7 +618,7 @@ export default function ChurchFormsDashboardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-stone-700 dark:text-zinc-300 mb-2">
+                <label className="block text-xs font-bold text-foreground mb-2">
                   {tx("descriptionOptional")}
                 </label>
                 <Textarea
@@ -650,23 +630,23 @@ export default function ChurchFormsDashboardPage() {
               </div>
 
               {/* Fields Builder */}
-              <div className="space-y-2 pt-2 border-t border-stone-200 dark:border-zinc-800">
+              <div className="space-y-2 pt-2 border-t border-border">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-stone-800 dark:text-zinc-200">{tx("questions2")}</span>
+                  <span className="text-xs font-bold text-foreground">{tx("questions2")}</span>
                   <Button
                     type="button"
                     onClick={handleAddField}
                     variant="outline"
                     className="rounded-xl text-xs flex items-center gap-2"
                   >
-                    <Plus className="w-10 h-10" />
+                    <Plus className="size-5" />
                     {tx("addQuestion")}
                   </Button>
                 </div>
 
                 <div className="space-y-2">
                   {fields.map((field) => (
-                    <div key={field.id} className="flex gap-2 items-center bg-stone-50 dark:bg-zinc-800 p-2 rounded-xl">
+                    <div key={field.id} className="flex gap-2 items-center bg-muted p-2 rounded-xl">
                       <Input
                         value={field.label}
                         onChange={(e) => {
@@ -680,9 +660,9 @@ export default function ChurchFormsDashboardPage() {
                       <button
                         type="button"
                         onClick={() => handleRemoveField(field.id)}
-                        className="text-stone-400 hover:text-rose-600 p-2"
+                        className="text-muted-foreground hover:text-danger p-2"
                       >
-                        <Trash2 className="w-10 h-10" />
+                        <Trash2 className="size-5" />
                       </button>
                     </div>
                   ))}
@@ -693,7 +673,7 @@ export default function ChurchFormsDashboardPage() {
                 <Button
                   type="submit"
                   disabled={isSubmittingForm || !title.trim()}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold h-9"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl text-xs font-bold h-9"
                 >
                   {isSubmittingForm ? tx("creating") : tx("createForm")}
                 </Button>
@@ -710,6 +690,7 @@ export default function ChurchFormsDashboardPage() {
           </div>
         </div>
       )}
-    </div>
+      </PageShell>
+    </>
   );
 }

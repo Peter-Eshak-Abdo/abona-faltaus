@@ -1,16 +1,28 @@
 import { getTranslations } from "next-intl/server";
+import { Compass } from "lucide-react";
+import PageHeader from "@/components/shell/PageHeader";
+import { PageShell } from "@/components/shell/PageShell";
+import { EmptyState } from "@/components/shell/States";
+import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 
 export default async function NotFoundPage() {
-  const t = await getTranslations("Common");
-
+  const t = await getTranslations("Shell");
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-2 p-4 text-center">
-      <h1 className="text-4xl font-bold">404</h1>
-      <p className="opacity-70">{t("appName")}</p>
-      <Link href="/" className="underline text-primary">
-        {t("back")}
-      </Link>
-    </div>
+    <>
+      <PageHeader title={t("notFoundTitle")} width="md" />
+      <PageShell width="md">
+        <EmptyState
+          icon={<Compass />}
+          title="404"
+          hint={t("notFoundBody")}
+          action={
+            <Button asChild>
+              <Link href="/">{t("home")}</Link>
+            </Button>
+          }
+        />
+      </PageShell>
+    </>
   );
 }
