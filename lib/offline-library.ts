@@ -32,7 +32,7 @@ export function bucketFor(url: string): string {
 
 async function bibleFiles(): Promise<string[]> {
   const lists = await Promise.all(
-    (["ar", "cop"] as const).map(async (lang) => {
+    (["ar", "en", "cop"] as const).map(async (lang) => {
       const index = `/bible-json/chunks/${lang}/index.json`;
       const res = await fetch(index);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);

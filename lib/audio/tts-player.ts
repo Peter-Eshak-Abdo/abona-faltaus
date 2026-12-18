@@ -8,7 +8,7 @@
 // The device's speechSynthesis voice is used only when the network is unavailable (offline, or a
 // request that hangs on a bad connection); a server error while online shows a Retry instead.
 import { claimAudio, releaseAudio } from "./coordinator";
-import { capTtsText, chunkTtsText, hasSpeakableText, prepareTtsText, ttsHash, TTS_DEFAULT_SPEED, TTS_SPEEDS, TTS_VOICES, type TtsVoice } from "@/lib/tts/text";
+import { capTtsText, chunkTtsText, hasSpeakableText, prepareTtsText, ttsHash, TTS_DEFAULT_SPEED, TTS_SPEEDS, TTS_VOICES, type TtsLang, type TtsVoice } from "@/lib/tts/text";
 
 export type TtsStatus = "idle" | "loading" | "playing" | "paused" | "error";
 export type TtsError = "server" | "offline" | "unsupported" | "blocked" | null;
@@ -105,6 +105,8 @@ let objectUrl: string | null = null;
 interface SpeakOptions {
   key: string;
   voice?: TtsVoice;
+  /** Language of the text; Arabic when left out. */
+  lang?: TtsLang;
   /** Called when the whole text has been read (not when it is stopped). */
   onEnd?: () => void;
 }

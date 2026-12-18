@@ -822,7 +822,12 @@
     "retry": "إعادة المحاولة",
     "more": "المزيد",
     "dayOf": "آية يوم {date}",
-    "poolInfo": "{count} آية تتجدد يوميًا بتوقيت القاهرة"
+    "poolInfo": "{count} آية تتجدد يوميًا بتوقيت القاهرة",
+    "languages": "لغات الآية",
+    "langAr": "عربي",
+    "langEn": "إنجليزي",
+    "langCop": "قبطي",
+    "langAll": "التلاتة"
   },
   "Push": {
     "title": "تفعيل الإشعارات",
@@ -1273,17 +1278,16 @@
     "layout": "شكل العرض",
     "layoutParagraph": "فقرة متصلة",
     "layoutVerses": "آية آية",
-    "script": "لغة النص",
+    "script": "لغات النص",
     "scriptArabic": "عربي",
     "scriptCoptic": "قبطي",
-    "scriptBoth": "متوازي",
     "chapters": "التنقل بين الأصحاحات",
     "previousChapter": "الأصحاح السابق",
     "nextChapter": "الأصحاح التالي",
-    "noCopticText": "السفر ده مش متاح بالقبطية، فالمعروض هو النص العربي.",
-    "noArabicText": "السفر ده متاح عندنا بالقبطية فقط.",
+    "noCopticText": "النص القبطي للسفر ده مش موجود في المخطوطات اللي عندنا.",
     "tabTexts": "النصوص",
-    "tabWords": "معاني الكلمات"
+    "tabWords": "معاني الكلمات",
+    "scriptEnglish": "إنجليزي"
   },
   "Tour": {
     "welcomeServantOfChristToAbouna": "أهلاً بك يا خادم المسيح في موقع أبونا فلتاؤس السرياني!",

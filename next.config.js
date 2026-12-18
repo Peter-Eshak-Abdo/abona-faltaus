@@ -141,7 +141,7 @@ const withPWA = withPWAInit({
         },
       },
       // Per-book Bible chunks are content-addressed (?v=<hash>), so CacheFirst is safe and every book
-      // the user has opened stays available offline. 66 ar + 63 cop books + 2 indexes.
+      // the user has opened stays available offline. 76 ar + 76 en + 67 cop books, and room for replaced versions.
       // ===== Mass / Tasbeha books (public/liturgy-data): kept once opened, refreshed in the background =====
       {
         urlPattern: /\/liturgy-data\/.+\.json$/,
@@ -157,7 +157,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "bible-chunks",
-          expiration: { maxEntries: 140, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { maxEntries: 300, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },

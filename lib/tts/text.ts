@@ -135,3 +135,4 @@ export const TTS_VOICES = ["ar-EG-ShakirNeural", "ar-EG-SalmaNeural"] as const;
 export type TtsVoice = (typeof TTS_VOICES)[number];
 export const TTS_SPEEDS = [0.75, 0.9, 1, 1.15, 1.25] as const;
 export const TTS_DEFAULT_SPEED = 0.9;
+export type TtsLang = "ar" | "en";

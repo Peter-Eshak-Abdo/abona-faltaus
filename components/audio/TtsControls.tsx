@@ -3,7 +3,7 @@ import { useTranslations } from "next-intl";
 import { Loader2, Pause, Play, RotateCcw, Square, Volume2 } from "lucide-react";
 import { useTts } from "@/lib/audio/use-tts";
 import { pause, resume, retry, setSpeed, speak, stop } from "@/lib/audio/tts-player";
-import { TTS_SPEEDS } from "@/lib/tts/text";
+import { TTS_SPEEDS, type TtsLang } from "@/lib/tts/text";
 import { cn } from "@/lib/utils";
 
 const IS_IOS = () =>
@@ -15,7 +15,7 @@ const IS_IOS = () =>
  * with a live status line for screen readers. Several instances can share the page: only the one
  * whose `id` is loaded shows itself as active.
  */
-export default function TtsControls({ text, id, compact = false, className }: { text: string; id: string; compact?: boolean; className?: string }) {
+export default function TtsControls({ text, id, lang, compact = false, className }: { text: string; id: string; lang?: TtsLang; compact?: boolean; className?: string }) {
   const t = useTranslations("Audio");
   const s = useTts();
   const mine = s.key === id;
@@ -24,7 +24,7 @@ export default function TtsControls({ text, id, compact = false, className }: { 
   const onPlay = () => {
     if (status === "playing" || status === "loading") pause();
     else if (status === "paused") resume();
-    else speak(text, { key: id });
+    else speak(text, { key: id, lang });
   };
 
   const label = status === "playing" || status === "loading" ? t("pause") : status === "paused" ? t("resume") : t("listen");

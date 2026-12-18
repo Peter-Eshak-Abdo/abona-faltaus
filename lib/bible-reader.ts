@@ -1,11 +1,24 @@
 // lib/bible-reader.ts — what the Bible page needs to know about books, chapters and verse ranges.
 import { bookNames, oldTestament } from "@/lib/books";
-import { COPTIC_BOOK_NAMES, loadBible, loadBibleSkeleton, type BookObj } from "@/lib/bible-utils";
+import { COPTIC_BOOK_NAMES, loadBible, loadBibleSkeleton, type BibleLang, type BookObj } from "@/lib/bible-utils";
 
-export type BibleScript = "ar" | "cop" | "both";
-export const BIBLE_SCRIPTS: readonly BibleScript[] = ["ar", "cop", "both"];
-export const BIBLE_SCRIPT_KEY = "bible_reader_lang";
-export const parseScript = (raw: string): BibleScript => (BIBLE_SCRIPTS.includes(raw as BibleScript) ? (raw as BibleScript) : "ar");
+/** The texts on the page, in the order they are shown. One alone, or several side by side. */
+export const BIBLE_TEXTS = ["ar", "en", "cop"] as const satisfies readonly BibleLang[];
+export const BIBLE_TEXTS_KEY = "bible_reader_lang";
+const DEFAULT_TEXTS: Record<string, readonly BibleLang[]> = { ar: ["ar"], en: ["en"], cop: ["ar", "cop"] };
+/** What a reader sees before choosing: the Bible in the language of the site. */
+export const defaultTexts = (locale: string): readonly BibleLang[] => DEFAULT_TEXTS[locale] ?? DEFAULT_TEXTS.ar;
+/** "ar", "cop" and "both" were stored by older versions; now "ar,en,cop" in any combination. */
+export function parseTexts(raw: string): readonly BibleLang[] {
+  const wanted = raw === "both" ? ["ar", "cop"] : raw.split(",");
+  const texts = BIBLE_TEXTS.filter((t) => wanted.includes(t));
+  return texts.length ? texts : DEFAULT_TEXTS.ar;
+}
+/** Adds or removes one text; the last one always stays. */
+export function toggleText(texts: readonly BibleLang[], text: BibleLang): readonly BibleLang[] {
+  const next = BIBLE_TEXTS.filter((t) => (t === text ? !texts.includes(t) : texts.includes(t)));
+  return next.length ? next : texts;
+}
 
 export type BibleLayout = "verses" | "paragraph";
 export const BIBLE_LAYOUT_KEY = "bible_layout";
@@ -17,6 +30,7 @@ export interface ReaderBook {
   name: string;
   /** Number of chapters in each text; 0 when the book is missing from it. */
   ar: number;
+  en: number;
   cop: number;
 }
 
@@ -24,34 +38,35 @@ const COPTIC_TO_ARABIC = new Map(Object.values(COPTIC_BOOK_NAMES).map((b) => [b.
 const OLD = new Set<string>(oldTestament);
 
 export const isOldTestament = (abbrev: string): boolean => OLD.has(abbrev);
-export const chapterCount = (b: ReaderBook): number => b.ar || b.cop;
+export const chapterCount = (b: ReaderBook): number => b.ar || b.en || b.cop;
 
 /**
  * The books of the reader. The Arabic list comes first and keeps its order, because favourites and the last place
- * read are stored as positions in it; the books that exist only in Coptic are added after it.
+ * read are stored as positions in it; books that exist in another text only are added after it.
  */
-export function mergeBooks(ar: readonly BookObj[], cop: readonly BookObj[]): ReaderBook[] {
-  const coptic = new Map(cop.map((b) => [b.abbrev, b.chapters.length]));
-  const known = new Set(ar.map((b) => b.abbrev));
-  return [
-    ...ar.map((b) => ({ abbrev: b.abbrev, name: b.name, ar: b.chapters.length, cop: coptic.get(b.abbrev) ?? 0 })),
-    ...cop
-      .filter((b) => !known.has(b.abbrev))
-      .map((b) => ({
-        abbrev: b.abbrev,
-        name: bookNames[b.abbrev as keyof typeof bookNames] ?? COPTIC_TO_ARABIC.get(b.abbrev) ?? b.name,
-        ar: 0,
-        cop: b.chapters.length,
-      })),
-  ];
+export function mergeBooks(ar: readonly BookObj[], cop: readonly BookObj[], en: readonly BookObj[] = []): ReaderBook[] {
+  const list = new Map<string, ReaderBook>();
+  const add = (text: BibleLang, books: readonly BookObj[]) => {
+    for (const b of books) {
+      const name = bookNames[b.abbrev as keyof typeof bookNames] ?? COPTIC_TO_ARABIC.get(b.abbrev) ?? b.name;
+      const entry = list.get(b.abbrev) ?? { abbrev: b.abbrev, name: text === "ar" ? b.name : name, ar: 0, en: 0, cop: 0 };
+      entry[text] = b.chapters.length;
+      list.set(b.abbrev, entry);
+    }
+  };
+  add("ar", ar);
+  add("cop", cop);
+  add("en", en);
+  return [...list.values()];
 }
 
 export async function loadReaderBooks(): Promise<ReaderBook[]> {
-  const [ar, cop] = await Promise.all([
+  const [ar, cop, en] = await Promise.all([
     loadBibleSkeleton("ar").catch(() => loadBible()), // falls back to Supabase
     loadBibleSkeleton("cop").catch(() => [] as BookObj[]), // Arabic alone is still a Bible
+    loadBibleSkeleton("en").catch(() => [] as BookObj[]),
   ]);
-  return mergeBooks(ar, cop);
+  return mergeBooks(ar, cop, en);
 }
 
 export interface Place {
@@ -85,7 +100,7 @@ export function safePlace(books: readonly ReaderBook[], raw: string | null): Pla
 }
 
 /** 1, 2, 3, 5 → "1-3، 5". */
-export function verseRanges(verses: readonly number[]): string {
+export function verseRanges(verses: readonly number[], separator = "، "): string {
   const sorted = [...new Set(verses)].sort((a, b) => a - b);
   const runs: Array<[number, number]> = [];
   for (const v of sorted) {
@@ -93,5 +108,5 @@ export function verseRanges(verses: readonly number[]): string {
     if (last && v === last[1] + 1) last[1] = v;
     else runs.push([v, v]);
   }
-  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join("، ");
+  return runs.map(([a, b]) => (a === b ? `${a}` : `${a}-${b}`)).join(separator);
 }

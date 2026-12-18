@@ -2,21 +2,21 @@
 
 import { useTranslations } from "next-intl";
 import { Heart } from "lucide-react";
-import type { VerseObj } from "@/lib/bible-utils";
-import type { BibleLayout } from "@/lib/bible-reader";
+import type { BibleLang, VerseObj } from "@/lib/bible-utils";
+import { BIBLE_TEXTS, type BibleLayout } from "@/lib/bible-reader";
 import { cn } from "@/lib/utils";
 
 export interface Verse {
   n: number;
   ar?: VerseObj;
+  en?: VerseObj;
   cop?: VerseObj;
 }
 
-/** Both texts of a chapter, matched by verse number. */
-export function pairVerses(ar: readonly VerseObj[], cop: readonly VerseObj[]): Verse[] {
+/** The texts of a chapter, matched by verse number. */
+export function pairVerses(texts: Partial<Record<BibleLang, readonly VerseObj[]>>): Verse[] {
   const all = new Map<number, Verse>();
-  for (const v of ar) all.set(v.verse, { n: v.verse, ar: v });
-  for (const v of cop) all.set(v.verse, { ...all.get(v.verse), n: v.verse, cop: v });
+  for (const lang of BIBLE_TEXTS) for (const v of texts[lang] ?? []) all.set(v.verse, { ...all.get(v.verse), n: v.verse, [lang]: v });
   return [...all.values()].sort((a, b) => a.n - b.n);
 }
 
@@ -40,7 +40,8 @@ export default function ChapterText({
   onToggle: (n: number) => void;
 }) {
   const tx = useTranslations("BibleUi");
-  const parallel = verses.some((v) => v.ar) && verses.some((v) => v.cop);
+  const present = BIBLE_TEXTS.filter((lang) => verses.some((v) => v[lang]));
+  const parallel = present.length > 1;
 
   const click = (n: number) => {
     if (!window.getSelection()?.toString()) onToggle(n); // the reader is marking text with the mouse
@@ -66,42 +67,56 @@ export default function ChapterText({
       {favourites.has(n) && <Heart aria-hidden className="size-[0.8em] fill-current" />}
     </button>
   );
-  const arabic = (v: VerseObj) => (
-    <span lang="ar" dir="rtl">
-      {textOf(v)}
-    </span>
-  );
-  const coptic = (v: VerseObj) =>
-    v.text_plain ? (
+  const text = (lang: BibleLang, v: VerseObj) =>
+    lang === "cop" && v.text_plain ? (
       <span lang="cop" dir="ltr" className="font-coptic">
+        {v.last && <span className="me-1 font-sans text-[0.6em] font-bold text-muted-foreground">{`${v.verse}-${v.last}`}</span>}
+        {textOf(v)}
+      </span>
+    ) : lang === "en" ? (
+      <span lang="en" dir="ltr">
+        {v.title && <em className="me-2 text-[0.85em] text-muted-foreground">{v.title}</em>}
         {textOf(v)}
       </span>
     ) : (
-      <span lang="ar" dir="rtl" className="text-[0.75em] text-muted-foreground">
+      <span lang="ar" dir="rtl" className={lang === "cop" ? "text-[0.75em] text-muted-foreground" : undefined}>
         {textOf(v)}
       </span>
     );
 
   if (parallel) {
+    const [first, ...others] = present;
     return (
       <div className="divide-y divide-border">
         {verses.map((v) => (
-          <div key={v.n} id={`verse-${v.n}`} onClick={() => click(v.n)} className={cn("grid scroll-mt-40 gap-x-6 gap-y-1 px-1 py-3 md:grid-cols-2", tone(v.n))}>
-            <p dir="rtl" className="text-start">
+          <div
+            key={v.n}
+            id={`verse-${v.n}`}
+            dir={first === "ar" ? "rtl" : "ltr"}
+            onClick={() => click(v.n)}
+            className={cn("grid scroll-mt-40 gap-x-6 gap-y-2 px-1 py-3", present.length === 2 ? "md:grid-cols-2" : "lg:grid-cols-3", tone(v.n))}
+          >
+            <p className="min-w-0 text-start">
               {number(v.n, "me-1")}
-              {v.ar && arabic(v.ar)}
+              {v[first] && text(first, v[first])}
             </p>
-            <p dir="ltr" className="text-start text-[0.92em] text-muted-foreground">
-              {v.cop && coptic(v.cop)}
-            </p>
+            {others.map((lang) => (
+              <p key={lang} dir="ltr" className="min-w-0 break-words text-start text-[0.88em] leading-loose text-muted-foreground">
+                {v[lang] && text(lang, v[lang])}
+              </p>
+            ))}
           </div>
         ))}
       </div>
     );
   }
 
-  const dir = verses.some((v) => v.ar) ? "rtl" : "ltr";
-  const body = (v: Verse) => (v.ar ? arabic(v.ar) : v.cop ? coptic(v.cop) : null);
+  const only = present[0];
+  const dir = only === "ar" ? "rtl" : "ltr";
+  const body = (v: Verse) => {
+    const one = v[only];
+    return one ? text(only, one) : null;
+  };
   if (layout === "verses") {
     return (
       <div dir={dir} className="space-y-1">
@@ -115,7 +130,7 @@ export default function ChapterText({
     );
   }
   return (
-    <p dir={dir} className="text-justify">
+    <p dir={dir} className={dir === "rtl" ? "text-justify" : "text-start"}>
       {verses.map((v) => (
         <span key={v.n} id={`verse-${v.n}`} onClick={() => click(v.n)} className={cn("scroll-mt-40 box-decoration-clone px-0.5 py-0.5", tone(v.n))}>
           {number(v.n)} {body(v)}{" "}

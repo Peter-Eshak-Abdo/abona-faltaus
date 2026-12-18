@@ -10,7 +10,7 @@ import { ErrorState } from "@/components/shell/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isOldTestament } from "@/lib/bible-reader";
-import { loadBible, loadCopticBible, type BookObj } from "@/lib/bible-utils";
+import { loadBible, loadCopticBible, loadEnglishBible, type BibleLang, type BookObj } from "@/lib/bible-utils";
 
 const MAX_HITS = 100;
 type Filter = "all" | "old" | "new";
@@ -27,12 +27,13 @@ const normalize = (text?: string | null) =>
 
 /** Full-text search. The reader loads one book at a time; the rest is fetched only when this opens. */
 export default function BibleSearch({
-  script,
+  text,
   loading,
   onClose,
   onGoTo,
 }: {
-  script: "ar" | "cop";
+  /** The text that is searched. */
+  text: BibleLang;
   loading: ReactNode;
   onClose: () => void;
   onGoTo: (abbrev: string, chapter: number, verse: number) => void;
@@ -48,7 +49,7 @@ export default function BibleSearch({
 
   useEffect(() => {
     let cancelled = false;
-    (script === "cop" ? loadCopticBible() : loadBible()).then(
+    ({ ar: loadBible, en: loadEnglishBible, cop: loadCopticBible })[text]().then(
       (all) => {
         if (cancelled) return;
         if (all.length) setBooks(all);
@@ -61,7 +62,7 @@ export default function BibleSearch({
     return () => {
       cancelled = true;
     };
-  }, [script, attempt]);
+  }, [text, attempt]);
 
   useEffect(() => {
     if (books) input.current?.focus();
@@ -141,7 +142,7 @@ export default function BibleSearch({
                     <span className="block text-sm font-bold text-primary-readable">
                       <ArLabel>{hit.book}</ArLabel> {hit.chapter + 1} : {hit.verse}
                     </span>
-                    <span lang={script} dir={script === "cop" ? "ltr" : "rtl"} className="mt-1 block leading-loose">
+                    <span lang={text} dir={text === "ar" ? "rtl" : "ltr"} className="mt-1 block leading-loose">
                       {hit.text}
                     </span>
                   </button>

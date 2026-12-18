@@ -822,7 +822,12 @@
     "retry": "Retry",
     "more": "More",
     "dayOf": "Verse for {date}",
-    "poolInfo": "{count} verses, a new one every day (Cairo time)"
+    "poolInfo": "{count} verses, a new one every day (Cairo time)",
+    "languages": "Languages of the verse",
+    "langAr": "Arabic",
+    "langEn": "English",
+    "langCop": "Coptic",
+    "langAll": "All"
   },
   "Push": {
     "title": "Turn on notifications",
@@ -1273,17 +1278,16 @@
     "layout": "Layout",
     "layoutParagraph": "Paragraph",
     "layoutVerses": "Verse by verse",
-    "script": "Text",
+    "script": "Texts",
     "scriptArabic": "Arabic",
     "scriptCoptic": "Coptic",
-    "scriptBoth": "Parallel",
     "chapters": "Chapters",
     "previousChapter": "Previous chapter",
     "nextChapter": "Next chapter",
-    "noCopticText": "This book is not available in Coptic, so the Arabic text is shown.",
-    "noArabicText": "This book is available here in Coptic only.",
+    "noCopticText": "The Coptic text of this book did not survive in the manuscripts we have.",
     "tabTexts": "Texts",
-    "tabWords": "Words"
+    "tabWords": "Words",
+    "scriptEnglish": "English"
   },
   "Tour": {
     "welcomeServantOfChristToAbouna": "Welcome, servant of Christ, to Abouna Faltaous!",

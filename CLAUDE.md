@@ -66,13 +66,13 @@ node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow,
   (`PageSkeleton`); waits with no known shape use `<CopticLoader />`. No fixed Tailwind palette classes (a test fails).
 - Preferences: `lib/preferences.ts` (keys, boot script before paint) + `usePreferences()`; `lib/preference-sync.ts` carries
   them in the account's auth metadata (no table). Sections and info links: `lib/site-sections.ts`.
-- Bible page: `lib/bible-reader.ts` (Arabic order, Coptic-only books appended). `/chat` and `/icon-generator` share
+- Bible page: `lib/bible-reader.ts` (Arabic order; texts ar/en/cop in any combination, paired by verse number; sources in `docs/BIBLE_TEXTS.md`). `/chat` and `/icon-generator` share
   `components/chat/AssistantPage.tsx`. Offline status/download per section: `lib/offline-library.ts`.
 - Info pages: texts in `lib/legal-docs.json` and `lib/info-docs.json` (ar + en, same structure; tested).
 - AI: every Gemini call goes through `lib/ai/model-router.ts` (model lists per task, failover, circuit breaker; see
   `docs/AI_MODEL_ROUTER.md`). Never name a model in a route. Read-aloud: `/api/tts` uses Azure Speech when
   `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` are set, else the unofficial Edge service (answers 403 since 2026).
-- Verse of the Day: `assets/random.xls` → `public/data/daily-verses.json`. Notifications: `docs/NOTIFICATIONS.md`.
+- Verse of the Day: `assets/random.xls` → `public/data/daily-verses.json` (each verse in ar + en + coptic, `scripts/bible/sync-daily-verses.mts`). Notifications: `docs/NOTIFICATIONS.md`.
 - Shared types: `types/quiz.ts` (Quiz/Group/GameState/PublicQuestion), `types/forms.ts`, `types/global.d.ts`
   (feature-detected browser APIs). `lib/error-message.ts` turns a caught `unknown` into text.
 - `supabase/migrations/*.sql` idempotent SQL. **Never assume it was applied** — it's run by hand in the dashboard.
@@ -134,4 +134,4 @@ node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow,
 - Home commit widget reads `/api/github/latest-commit` (server-cached 10 min; optional server-only `GITHUB_TOKEN`). Never call api.github.com from the browser: its anonymous limit is 60/h per IP.
 - Vercel Analytics / Speed Insights render only when `process.env.VERCEL` is set (their scripts 404 elsewhere).
 - `/exam/quiz/test` is a dev harness: `notFound()` in production.
-- Bundled `bible_fixed.json` has 67 books (66 canonical in Protestant order + 2 Maccabees at index 65, Revelation at 66 — indices are stored by favorites, never reorder); Supabase has 76.
+- Bundled `bible_fixed.json` has 67 books (66 canonical in Protestant order + 2 Maccabees at index 65, Revelation at 66 — indices are stored by favorites, never reorder); `arabic_deuterocanon.json` adds the other 9, so the reader and Supabase both have 76.

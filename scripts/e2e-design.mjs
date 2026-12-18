@@ -238,7 +238,7 @@ const FLOWS = {
     const first = await title();
     await page.locator("main").getByRole("button", { name: /التكوين 2/ }).last().click();
     await page.waitForFunction((t) => document.querySelector("h1").innerText !== t, first, { timeout: 10000 });
-    await page.getByRole("button", { name: ar.BibleUi.scriptBoth, exact: true }).click();
+    await page.getByRole("button", { name: ar.BibleUi.scriptCoptic, exact: true }).click();
     await page.locator('[id^="verse-"] [lang="cop"], [id^="verse-"][lang="cop"]').first().waitFor({ timeout: 20000 });
     await page.locator('[id^="verse-"] button, [id^="verse-"]').first().click();
     await page.getByTestId("verse-actions").waitFor({ timeout: 5000 });

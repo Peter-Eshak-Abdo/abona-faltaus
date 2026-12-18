@@ -9,7 +9,7 @@ import PillTabs from "@/components/shell/PillTabs";
 import { EmptyState } from "@/components/shell/States";
 import { Button } from "@/components/ui/button";
 import type { ReaderBook } from "@/lib/bible-reader";
-import { loadBibleBook, type VerseObj } from "@/lib/bible-utils";
+import { loadBibleBook, type BibleLang, type VerseObj } from "@/lib/bible-utils";
 import { explainCopticWords, type CopticWordDetail } from "@/lib/coptic-transliterate";
 import { copyWithToast } from "@/lib/share";
 
@@ -31,10 +31,10 @@ export default function VerseTranslationModal({ book, chapter, verses, citation,
   useEffect(() => {
     let cancelled = false;
     // One text may be missing (the book does not exist in it, or it was never opened offline): show the other.
-    const one = (lang: "ar" | "cop", has: number) => (has ? loadBibleBook(lang, book.abbrev).catch(() => null) : null);
-    void Promise.all([one("ar", book.ar), one("cop", book.cop)]).then(([ar, cop]) => {
+    const one = (lang: BibleLang, has: number) => (has ? loadBibleBook(lang, book.abbrev).catch(() => null) : null);
+    void Promise.all([one("ar", book.ar), one("en", book.en), one("cop", book.cop)]).then(([ar, en, cop]) => {
       if (cancelled) return;
-      const at = (list: VerseObj[] | undefined, n: number) => list?.find((v) => v.verse === n);
+      const at = (list: VerseObj[] | undefined, n: number) => list?.find((v) => v.verse <= n && (v.last ?? v.verse) >= n);
       setRows(
         [...verses]
           .sort((a, b) => a - b)
@@ -47,7 +47,7 @@ export default function VerseTranslationModal({ book, chapter, verses, citation,
               coptic,
               translit: c?.text_coptic_arabic ?? "",
               arabic: a?.text_vocalized || a?.text_plain || "",
-              english: c?.translation ?? "",
+              english: at(en?.chapters[chapter], n)?.text_plain ?? "",
               words: coptic ? explainCopticWords(coptic) : [],
             };
           }),
