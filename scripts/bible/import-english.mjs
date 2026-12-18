@@ -39,6 +39,9 @@ const kjv = parseVpl("eng-kjv_vpl.txt");
 const dra = parseVpl("engDRA_vpl.txt");
 const web = parseVpl("eng-web_vpl.txt");
 
+/** The text outside the tags: what follows each "<" counts from its ">" on, so no piece of a tag can remain. */
+const textOf = (xml) => xml.split("<").map((part, i) => (i ? part.slice(part.indexOf(">") + 1) : part)).join("");
+
 // The titles of the Psalms are the start of verse 1 in the plain text; they are kept apart (the Verse of the Day
 // quotes the verse, not "A Psalm of David").
 const titles = {};
@@ -49,7 +52,7 @@ for (const part of psalter.split(/<c id="/).slice(1)) {
   const beforeVerse = part.slice(0, part.indexOf("<v id="));
   const d = /<d [^>]*>([\s\S]*?)<\/d>/.exec(beforeVerse);
   if (!d) continue;
-  const title = clean(d[1].replace(/<f [\s\S]*?<\/f>/g, "").replace(/<[^>]+>/g, ""));
+  const title = clean(textOf(d[1].split(/<f [\s\S]*?<\/f>/).join("")));
   const first = kjv.PSA[chapter][1];
   if (!title || !first.startsWith(title)) continue;
   titles[chapter] = title;
