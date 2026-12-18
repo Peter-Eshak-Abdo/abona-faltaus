@@ -1,0 +1,160 @@
+{
+  "inRotation": 595,
+  "retired": [
+    {
+      "id": "17-tobit__deu:4:13",
+      "ref": "Tobit 4:13",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:21:23",
+      "ref": "Sirach 21:23",
+      "reason": "gaps in the manuscript"
+    },
+    {
+      "id": "26-sirach__deu:6:7",
+      "ref": "Sirach 6:7-12",
+      "reason": "gaps in the manuscript"
+    },
+    {
+      "id": "22-Proverbs:15:31",
+      "ref": "Proverbs 15:31",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:3:20",
+      "ref": "Sirach 3:20",
+      "reason": "second half missing"
+    },
+    {
+      "id": "18-judith__deu:13:21",
+      "ref": "Judith 13:21",
+      "reason": "the Vulgate, which the Arabic follows, has another verse here"
+    },
+    {
+      "id": "18-judith__deu:4:12",
+      "ref": "Judith 4:12",
+      "reason": "the Vulgate, which the Arabic follows, has another verse here"
+    },
+    {
+      "id": "26-sirach__deu:28:2",
+      "ref": "Sirach 28:2",
+      "reason": "one word survives"
+    },
+    {
+      "id": "22-Proverbs:23:23",
+      "ref": "Proverbs 23:23",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:3:9",
+      "ref": "Sirach 3:9",
+      "reason": "beginning missing"
+    },
+    {
+      "id": "26-sirach__deu:2:21",
+      "ref": "Sirach 2:21",
+      "reason": "the Vulgate, which the Arabic follows, has another verse here"
+    },
+    {
+      "id": "16-Nehmiah:2:20",
+      "ref": "Nehemiah 2:20",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:6:13",
+      "ref": "Sirach 6:13",
+      "reason": "first half missing"
+    },
+    {
+      "id": "17-tobit__deu:4:7",
+      "ref": "Tobit 4:7",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:27:7",
+      "ref": "Sirach 27:7",
+      "reason": "gaps in the manuscript"
+    },
+    {
+      "id": "26-sirach__deu:1:16",
+      "ref": "Sirach 1:16",
+      "reason": "gaps in the manuscript"
+    },
+    {
+      "id": "15-Ezra:10:1",
+      "ref": "Ezra 10:1",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:1:29",
+      "ref": "Sirach 1:29",
+      "reason": "gaps in the manuscript"
+    },
+    {
+      "id": "17-tobit__deu:3:2",
+      "ref": "Tobit 3:2",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:20:1",
+      "ref": "Sirach 20:1",
+      "reason": "second half missing"
+    },
+    {
+      "id": "62-2-Timothy:2:24",
+      "ref": "2 Timothy 2:24-26",
+      "reason": "gaps in the manuscript"
+    },
+    {
+      "id": "22-Proverbs:19:1",
+      "ref": "Proverbs 19:1",
+      "reason": "not in the Septuagint"
+    },
+    {
+      "id": "22-Proverbs:16:9",
+      "ref": "Proverbs 16:9",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "15-Ezra:7:23",
+      "ref": "Ezra 7:23",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "16-Nehmiah:1:6",
+      "ref": "Nehemiah 1:6",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:20:4",
+      "ref": "Sirach 20:4",
+      "reason": "the Vulgate, which the Arabic follows, has another verse here"
+    },
+    {
+      "id": "26-sirach__deu:10:21",
+      "ref": "Sirach 10:21",
+      "reason": "only the first half is in the Greek and Coptic text"
+    },
+    {
+      "id": "17-tobit__deu:10:11",
+      "ref": "Tobit 10:11",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "22-Proverbs:17:5",
+      "ref": "Proverbs 17:5",
+      "reason": "the Coptic text did not survive"
+    },
+    {
+      "id": "26-sirach__deu:38:9",
+      "ref": "Sirach 38:9",
+      "reason": "gaps in the manuscript"
+    },
+    {
+      "id": "16-Nehmiah:1:11",
+      "ref": "Nehemiah 1:11",
+      "reason": "the Coptic text did not survive"
+    }
+  ]
+}

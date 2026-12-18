@@ -6,6 +6,7 @@ import { BookHeart, Sun } from "lucide-react";
 import { SurfaceCard } from "@/components/shell/PageShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
+import VerseText, { useVerseView, VerseLangTabs } from "@/components/daily-verse/VerseText";
 import { pickDailyVerse } from "@/lib/daily-verse";
 import { useCairoDay, useDailyVersePool } from "@/lib/use-daily-verse";
 import { cn } from "@/lib/utils";
@@ -104,6 +105,7 @@ export function DailyVerseCard() {
   const t = useTranslations("Home");
   const today = useCairoDay();
   const { pool } = useDailyVersePool();
+  const [view, setView] = useVerseView();
   const verse = pool ? pickDailyVerse(pool, today) : null;
   return (
     <SurfaceCard className="min-w-0 p-3 sm:p-4">
@@ -113,10 +115,10 @@ export function DailyVerseCard() {
       {/* Three lines are reserved, so the card keeps its height when the verse arrives. */}
       <div className="mt-2 min-h-32">
         {verse ? (
-          <blockquote lang="ar" dir="rtl">
-            <p className="font-heading line-clamp-5 text-lg font-bold leading-loose">«{verse.text}»</p>
-            <footer className="mt-1 text-sm text-muted-foreground">{verse.ref}</footer>
-          </blockquote>
+          <>
+            <VerseText verse={verse} view={view} textClassName="line-clamp-5 text-lg font-bold" />
+            <VerseLangTabs value={view} onChange={setView} all={false} className="mt-3" />
+          </>
         ) : (
           <div aria-hidden className="grid gap-3 pt-2">
             <Skeleton className="h-5 w-full" />

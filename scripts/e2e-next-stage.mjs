@@ -237,7 +237,7 @@ await story("US-28", "Verse of the Day comes from random.xls, moves by day, and 
   await quote.waitFor();
   const text = async () => (await quote.innerText()).replace(/[«»"\s]/g, "");
   const today = await text();
-  expect(verses.some((v) => today.includes(v.text.replace(/[«»"\s]/g, ""))), "the verse is not in the imported pool");
+  expect(verses.some((v) => today.includes(v.ar.replace(/[«»"\s]/g, ""))), "the verse is not in the imported pool");
   await button(ar.DailyVerse.previousDay).click();
   await until(async () => (await text()) !== today, "previous day shows the same verse");
   await button(ar.DailyVerse.nextDay).click();

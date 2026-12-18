@@ -5,8 +5,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, RotateCcw, Share2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import VerseText, { useVerseView, VerseLangTabs } from "@/components/daily-verse/VerseText";
 import TtsControls from "@/components/audio/TtsControls";
-import { dayNumberToIso, pickDailyVerse, verseShareText } from "@/lib/daily-verse";
+import { dayNumberToIso, pickDailyVerse, verseShareText, verseSpeech } from "@/lib/daily-verse";
 import { useCairoDay, useDailyVersePool } from "@/lib/use-daily-verse";
 import { useStoredState } from "@/lib/use-stored-state";
 import { shareOrCopy } from "@/lib/share";
@@ -32,6 +33,7 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
   const { pool, failed, retry } = useDailyVersePool();
   const [offset, setOffset] = useState(Math.max(-MAX_BACK, Math.min(0, initialOffset)));
   const [saved, setSaved] = useStoredState<string[]>(BOOKMARKS_KEY, NO_IDS);
+  const [view, setView] = useVerseView();
   const day = today + offset;
   const verse = pool ? pickDailyVerse(pool, day) : null;
   const isSaved = !!verse && Array.isArray(saved) && saved.includes(verse.id);
@@ -39,7 +41,7 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
   const onShare = async () => {
     if (!verse) return;
     const url = `${window.location.origin}${locale === "ar" ? "" : `/${locale}`}/daily-verse?d=${dayNumberToIso(day)}`;
-    const outcome = await shareOrCopy({ title: t("title"), text: verseShareText(verse), url });
+    const outcome = await shareOrCopy({ title: t("title"), text: verseShareText(verse, view), url });
     if (outcome === "copied") toast.success(t("copied"));
     else if (outcome === "failed") toast.error(t("copyFailed"));
   };
@@ -74,6 +76,8 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
         </button>
       </div>
 
+      <VerseLangTabs value={view} onChange={setView} className="mx-auto mt-4" />
+
       <div className="mt-4 min-h-32" aria-live="polite" aria-busy={!verse && !failed}>
         {failed ? (
           <div className="flex flex-col items-center gap-2 py-6 text-center">
@@ -89,14 +93,7 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
             <Skeleton className="h-4 w-1/3" />
           </div>
         ) : (
-          <figure>
-            <blockquote lang="ar" dir="rtl" className="break-words text-start font-naskh text-xl leading-loose sm:text-2xl">
-              «{verse.text}»
-            </blockquote>
-            <figcaption lang="ar" dir="rtl" className="mt-2 text-start text-sm font-bold text-primary">
-              ({verse.ref})
-            </figcaption>
-          </figure>
+          <VerseText verse={verse} view={view} textClassName="text-xl sm:text-2xl" />
         )}
       </div>
 
@@ -115,7 +112,7 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
               </button>
             )}
           </div>
-          <TtsControls text={`${verse.text}. ${verse.ref}`} id={`verse:${verse.id}`} />
+          <TtsControls {...verseSpeech(verse, view)} id={`verse:${verse.id}`} />
         </div>
       )}
     </section>
@@ -127,7 +124,9 @@ export function SavedVerses() {
   const t = useTranslations("DailyVerse");
   const { pool } = useDailyVersePool();
   const [saved] = useStoredState<string[]>(BOOKMARKS_KEY, NO_IDS);
-  const list = pool && Array.isArray(saved) ? saved.map((id) => pool.find((v) => v.id === id)).filter((v) => v !== undefined) : [];
+  const [view] = useVerseView();
+  const all = pool ? [...pool, ...(pool.retired ?? [])] : [];
+  const list = Array.isArray(saved) ? saved.map((id) => all.find((v) => v.id === id)).filter((v) => v !== undefined) : [];
   return (
     <section aria-labelledby="saved-verses-title" className="rounded-3xl border border-border bg-card/80 p-4 sm:p-6">
       <h2 id="saved-verses-title" className="text-base font-black">
@@ -138,9 +137,8 @@ export function SavedVerses() {
       ) : (
         <ul className="mt-3 space-y-3">
           {list.map((v) => (
-            <li key={v.id} lang="ar" dir="rtl" className="rounded-2xl bg-muted/60 p-3 text-start">
-              <p className="font-naskh leading-loose">«{v.text}»</p>
-              <p className="mt-1 text-xs font-bold text-primary">({v.ref})</p>
+            <li key={v.id} className="rounded-2xl bg-muted/60 p-3">
+              <VerseText verse={v} view={view} />
             </li>
           ))}
         </ul>

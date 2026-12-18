@@ -6,9 +6,35 @@
 // once per cycle (no premature repeats) and the order differs from cycle to cycle. If a new cycle would
 // start with the verse that ended the previous one, its first two entries are swapped.
 import { egyptDateParts } from "./egypt-date";
-import type { DailyVerseEntry } from "./daily-verse-import";
+import type { VerseRef } from "./daily-verse-import";
 
-export type { DailyVerseEntry };
+/** One verse of public/data/daily-verses.json (scripts/bible/sync-daily-verses.mts): the same verses in each language. */
+export interface DailyVerse {
+  id: string;
+  ref: string;
+  refEn: string;
+  refs: VerseRef[];
+  ar: string;
+  en: string;
+  /** Only verses out of the rotation may lack it. */
+  refCoptic?: string;
+  coptic?: string;
+}
+export interface DailyVerseFile {
+  count: number;
+  verses: DailyVerse[];
+  /** Out of the rotation (their Coptic did not survive whole), kept for the people who saved them. */
+  retired: DailyVerse[];
+}
+export const VERSE_LANGS = ["ar", "en", "cop"] as const;
+export type VerseLang = (typeof VERSE_LANGS)[number];
+
+/** The verse in one language, ready to show; null when there is none. */
+export function verseIn(v: DailyVerse, lang: VerseLang) {
+  if (lang === "ar") return { lang, dir: "rtl" as const, text: v.ar, ref: v.ref, quoted: `«${v.ar}»` };
+  if (lang === "en") return { lang, dir: "ltr" as const, text: v.en, ref: v.refEn, quoted: `“${v.en}”` };
+  return v.coptic && v.refCoptic ? { lang, dir: "ltr" as const, text: v.coptic, ref: v.refCoptic, quoted: v.coptic } : null;
+}
 
 const DAY_MS = 86_400_000;
 export const DAILY_VERSES_URL = "/data/daily-verses.json";
@@ -63,7 +89,13 @@ export function pickDailyVerse<T>(pool: readonly T[], day: number = cairoDayNumb
   return i >= 0 ? pool[i] : null;
 }
 
-/** Plain text for sharing / copying / reading aloud. */
-export function verseShareText(v: Pick<DailyVerseEntry, "text" | "ref">): string {
-  return `«${v.text}» (${v.ref})`;
+/** Plain text for sharing / copying, in one language or in all. */
+export function verseShareText(v: DailyVerse, view: VerseLang | "all" = "ar"): string {
+  const parts = (view === "all" ? VERSE_LANGS : [view]).map((l) => verseIn(v, l)).filter((x) => x !== null);
+  return (parts.length ? parts : [verseIn(v, "ar")!]).map((x) => `${x.quoted} (${x.ref})`).join("\n\n");
+}
+
+/** What is read aloud: there is no Coptic voice, so Coptic and "all" are heard in Arabic. */
+export function verseSpeech(v: DailyVerse, view: VerseLang | "all"): { text: string; lang: "ar" | "en" } {
+  return view === "en" ? { text: `${v.en} ${v.refEn}.`, lang: "en" } : { text: `${v.ar}. ${v.ref}`, lang: "ar" };
 }

@@ -6,7 +6,7 @@
  */
 import fs from "fs";
 import path from "path";
-import { ARABIC_BOOKS, BOOK_BY_KEY, findArabicBook } from "@/lib/bible-books-ar";
+import { ARABIC_BOOKS, BOOK_BY_KEY, DB_NAME_TO_ABBREV, findArabicBook } from "@/lib/bible-books-ar";
 import {
   cleanVerseText,
   dedupeVerses,
@@ -17,14 +17,13 @@ import {
   toAsciiDigits,
   type VerseRef,
 } from "@/lib/daily-verse-import";
-import { cairoDayNumber, cycleOrder, dailyVerseIndex, dayNumberToIso, pickDailyVerse, type DailyVerseEntry } from "@/lib/daily-verse";
+import { cairoDayNumber, cycleOrder, dailyVerseIndex, dayNumberToIso, pickDailyVerse, verseIn, verseShareText, verseSpeech, type DailyVerseFile } from "@/lib/daily-verse";
+import { ENGLISH_BOOK_NAMES } from "@/lib/bible-books-en";
 import { shareOrCopy } from "@/lib/share";
 
 const ROOT = path.resolve(__dirname, "../..");
-const pool = JSON.parse(fs.readFileSync(path.join(ROOT, "public/data/daily-verses.json"), "utf8")) as {
-  count: number;
-  verses: DailyVerseEntry[];
-};
+const pool = JSON.parse(fs.readFileSync(path.join(ROOT, "public/data/daily-verses.json"), "utf8")) as DailyVerseFile;
+const coptic = JSON.parse(fs.readFileSync(path.join(ROOT, "data/daily-verses-coptic.json"), "utf8")) as { inRotation: number; retired: Array<{ id: string; reason: string }> };
 const report = JSON.parse(fs.readFileSync(path.join(ROOT, "data/daily-verses-report.json"), "utf8"));
 
 describe("daily verse pool (public/data/daily-verses.json)", () => {
@@ -32,22 +31,24 @@ describe("daily verse pool (public/data/daily-verses.json)", () => {
 
   it("has every verse of the spreadsheet that survived validation and de-duplication", () => {
     expect(pool.count).toBe(verses.length);
-    expect(verses.length).toBe(report.final);
+    // 31 left the rotation (no whole Coptic text) and one wrong reference was corrected, its old id kept for saved verses.
+    expect(verses.length + coptic.retired.length).toBe(report.final);
+    expect(coptic.inRotation).toBe(verses.length);
     expect(report.rows).toBe(658);
-    expect(verses.length).toBeGreaterThan(600);
+    expect(verses.length).toBeGreaterThan(590);
   });
 
   it("has zero empty or dirty verses", () => {
     for (const v of verses) {
-      expect(normalizeForDedupe(v.text).length).toBeGreaterThan(5);
-      expect(v.text).toBe(v.text.trim());
-      expect(v.text).not.toMatch(/[​-‏‪-‮﻿ـ]|\s{2,}|^["«»“”]|["«»“”]$/);
+      expect(normalizeForDedupe(v.ar).length).toBeGreaterThan(5);
+      expect(v.ar).toBe(v.ar.trim());
+      expect(v.ar).not.toMatch(/[​-‏‪-‮﻿ـ]|\s{2,}|^["«»“”]|["«»“”]$/);
     }
   });
 
   it("has zero duplicates (exact text, normalized text or the same verse)", () => {
     const ids = new Set(verses.map((v) => v.id));
-    const texts = new Set(verses.map((v) => normalizeForDedupe(v.text)));
+    const texts = new Set(verses.map((v) => normalizeForDedupe(v.ar)));
     const first = new Set(verses.map((v) => `${v.refs[0].book}:${v.refs[0].chapter}:${v.refs[0].verses[0]}`));
     expect(ids.size).toBe(verses.length);
     expect(texts.size).toBe(verses.length);
@@ -76,6 +77,71 @@ describe("daily verse pool (public/data/daily-verses.json)", () => {
     expect(report.duplicates.length).toBeGreaterThanOrEqual(report.exactDuplicates + report.nearDuplicates);
     for (const d of report.duplicates) expect(d.kept).toBeTruthy();
     for (const c of report.corrected) expect(c.overlap).toBeGreaterThanOrEqual(0.8);
+  });
+});
+
+describe("the same verse in Arabic, English and Coptic", () => {
+  const bible = JSON.parse(fs.readFileSync(path.join(ROOT, "public/bible-json/english_bible.json"), "utf8")) as { books: Array<{ abbrev: string; chapters: string[][] }> };
+  const english = Object.fromEntries(bible.books.map((b) => [b.abbrev, b.chapters]));
+  /** "18:20,21-23" → [20, 21, 22, 23] */
+  const listOf = (ref: string) => ref.split(",").flatMap((p) => { const [a, b = a] = p.split("-").map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
+
+  it("has ref, Arabic, English and Coptic for every verse in the rotation", () => {
+    for (const v of pool.verses) for (const k of ["ref", "refEn", "refCoptic", "ar", "en", "coptic"] as const) expect([v.id, k, !!v[k]?.trim()]).toEqual([v.id, k, true]);
+  });
+
+  it("names the same chapter and verses in the three references", () => {
+    for (const v of pool.verses) {
+      const en = v.refEn.split("; ");
+      const cop = v.refCoptic!.split("; ");
+      expect([v.id, en.length, cop.length]).toEqual([v.id, v.refs.length, v.refs.length]);
+      v.refs.forEach((r, i) => {
+        expect(en[i]).toMatch(new RegExp(`^${ENGLISH_BOOK_NAMES[DB_NAME_TO_ABBREV[r.book]]} ${r.chapter}:`));
+        for (const ref of [en[i], cop[i]]) {
+          const [, chapter, verses] = /(\d+):([\d,-]+)$/.exec(ref)!;
+          expect([v.id, Number(chapter), listOf(verses)]).toEqual([v.id, r.chapter, r.verses]);
+        }
+      });
+    }
+  });
+
+  it("quotes exactly the English verses of the reference", () => {
+    for (const v of [...pool.verses, ...pool.retired])
+      expect(v.en).toBe(v.refs.map((r) => r.verses.map((n) => english[DB_NAME_TO_ABBREV[r.book]][r.chapter - 1][n - 1]).join(" ")).join(" "));
+  });
+
+  it("writes Coptic in Unicode Coptic letters only: no font-encoded text, no gaps", () => {
+    for (const v of pool.verses) {
+      expect(v.coptic).toMatch(/^[\u2c80-\u2cff\u03e2-\u03ef\u0300-\u036f\s.,:;·’-]+$/);
+      expect(v.coptic).not.toMatch(/\.\.|[A-Za-z0-9\u0400-\u04ff]/);
+    }
+  });
+
+  it("quotes New Testament Coptic by verse number from the Coptic Bible", () => {
+    const john = pool.verses.find((v) => v.refEn === "John 14:6");
+    if (john) expect(john.coptic).toContain("ⲁ̀ⲛⲟⲕ ⲡⲉ ⲡⲓⲙⲱⲓⲧ");
+    // Psalm 22 of the Coptic Bible is Psalm 23 here: the verse is found by what it says, not by its number.
+    expect(pool.verses.find((v) => v.refEn === "Psalm 23:1")!.coptic).toMatch(/^ⲡϭⲟⲓⲥ ⲡⲉⲑⲛⲁ/);
+    expect(pool.verses.find((v) => v.refEn === "Psalm 118:14")!.coptic).toMatch(/^ⲧⲁϫⲟⲙ/);
+  });
+
+  it("keeps the verses without a whole Coptic text for the people who saved them, with the reason", () => {
+    const rotating = new Set(pool.verses.map((v) => v.id));
+    for (const r of coptic.retired) {
+      expect(r.reason).toBeTruthy();
+      expect(rotating.has(r.id)).toBe(false);
+      expect(pool.retired.some((v) => v.id === r.id && v.ar && v.en)).toBe(true);
+    }
+  });
+
+  it("shows, shares and reads each language with its own reference", () => {
+    const v = pool.verses[0];
+    expect(verseIn(v, "en")).toMatchObject({ dir: "ltr", ref: v.refEn });
+    expect(verseIn({ ...v, coptic: undefined }, "cop")).toBeNull();
+    expect(verseShareText(v)).toBe(`«${v.ar}» (${v.ref})`);
+    expect(verseShareText(v, "all").split("\n\n")).toHaveLength(3);
+    expect(verseSpeech(v, "en").lang).toBe("en");
+    expect(verseSpeech(v, "cop").lang).toBe("ar");
   });
 });
 
