@@ -5,6 +5,7 @@
 // compact table of theme *transitions* (start date → theme) for the next two years, computed with
 // the real liturgical engine at build time, and picks the entry for today's date in Cairo. The
 // client provider then recomputes with the engine, so the site stays correct even past the table.
+import { scriptJson } from "./inline-script";
 import { getLiturgicalDay } from "./coptic-liturgical-engine";
 import { themeKeyForDay, type LiturgicalThemeKey } from "./liturgical-themes";
 
@@ -34,10 +35,10 @@ export function themeTransitions(from: Date, days: number): Array<[string, Litur
 /** Inline, dependency-free, wrapped in try/catch: a storage error must never break the page. */
 export function liturgicalBootScript(now: Date = new Date()): string {
   const start = new Date(now.getTime() - 7 * 86_400_000);
-  const table = JSON.stringify(themeTransitions(start, 760));
-  return `(function(){try{var d=document.documentElement,s=window.localStorage,m=s.getItem(${JSON.stringify(
+  const table = scriptJson(themeTransitions(start, 760));
+  return `(function(){try{var d=document.documentElement,s=window.localStorage,m=s.getItem(${scriptJson(
     THEME_MODE_KEY,
-  )})||"auto";if(m==="off")return;var k=null;if(m!=="auto"&&/^[a-z_]+$/.test(m)){k=m}else{var t=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo"}).format(new Date());var c=JSON.parse(s.getItem(${JSON.stringify(
+  )})||"auto";if(m==="off")return;var k=null;if(m!=="auto"&&/^[a-z_]+$/.test(m)){k=m}else{var t=new Intl.DateTimeFormat("en-CA",{timeZone:"Africa/Cairo"}).format(new Date());var c=JSON.parse(s.getItem(${scriptJson(
     THEME_CACHE_KEY,
   )})||"null");if(c&&c.date===t){k=c.key}else{var T=${table};for(var i=0;i<T.length&&T[i][0]<=t;i++)k=T[i][1]}}if(k)d.setAttribute("data-liturgical",k)}catch(e){}})();`;
 }
