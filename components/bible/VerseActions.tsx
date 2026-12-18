@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { BookOpenText, CalendarPlus, Copy, Headphones, Heart, Languages, MessageCircleQuestion, Share2, X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useRouter } from "@/i18n/navigation";
 import { copyWithToast, shareOrCopy } from "@/lib/share";
 

@@ -4,7 +4,7 @@ import PageHeader from "@/components/shell/PageHeader";
 import PillTabs from "@/components/shell/PillTabs";
 import { Input } from "@/components/ui/input";
 import { Music } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share";
 import { findCachedAudioUrl } from "@/lib/audio-cache";
 import { useState, useMemo, useRef, useEffect, TouchEvent } from "react";

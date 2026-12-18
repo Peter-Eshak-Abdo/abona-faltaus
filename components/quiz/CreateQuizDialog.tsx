@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Button } from "../ui/button"
 import { savePendingQuiz } from "@/lib/offline-quiz-store"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 import { errorMessage, serverMessage } from "@/lib/error-message";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 

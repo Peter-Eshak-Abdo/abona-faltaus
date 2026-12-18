@@ -2,7 +2,7 @@
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useEffect, useEffectEvent } from 'react';
-import { toast } from 'sonner';
+import { toast } from "@/lib/toast";
 
 interface AdminReview {
   id: string;

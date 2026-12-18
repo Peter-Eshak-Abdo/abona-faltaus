@@ -1,6 +1,6 @@
 "use client";
 
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { localeFromPath } from "@/lib/url-locale";
 
 export type ShareOutcome = "shared" | "copied" | "cancelled" | "failed";

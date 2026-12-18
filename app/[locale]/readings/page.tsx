@@ -45,7 +45,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { getCopticDate, CopticDate, COPTIC_MONTHS, copticToGregorian } from "@/lib/coptic-date";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { egyptToday } from "@/lib/egypt-date";

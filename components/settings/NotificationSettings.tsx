@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import OneSignal from "react-onesignal";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import PushGuidance, { type PushHint } from "@/components/push/PushGuidance";
 import { SwitchRow } from "@/components/settings/rows";
 import { currentPlatform, detectPlatform, pushRequirement } from "@/lib/platform";

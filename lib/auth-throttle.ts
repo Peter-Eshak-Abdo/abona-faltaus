@@ -53,7 +53,8 @@ export function clearAuthFailures(action: string): void {
   }
 }
 
-export function cooldownMessage(seconds: number): string {
+export function cooldownMessage(seconds: number, locale = "ar"): string {
+  if (locale !== "ar") return `Too many attempts. Try again in ${seconds >= 60 ? `${Math.ceil(seconds / 60)} min` : `${seconds} s`}.`;
   if (seconds >= 60) return `محاولات كثيرة. حاول مرة أخرى بعد ${Math.ceil(seconds / 60)} دقيقة.`;
   return `محاولات كثيرة. حاول مرة أخرى بعد ${seconds} ثانية.`;
 }

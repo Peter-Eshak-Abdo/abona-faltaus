@@ -3,7 +3,7 @@
 import { memo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BookOpen, Check, Copy, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import TtsControls from "@/components/audio/TtsControls";
 import { PersonaIcon } from "@/components/chat/PersonaSelector";
 import type { SubBotPersona } from "@/lib/orthodox-subbots";

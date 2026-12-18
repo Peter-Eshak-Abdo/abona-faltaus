@@ -4,7 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Heart, Images, Palette, RotateCcw, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import CopticLoader from "@/components/loading/CopticLoader";
 import IconActions from "@/components/icon-generator/IconActions";
 import IconDetails, { Meditation } from "@/components/icon-generator/IconDetails";

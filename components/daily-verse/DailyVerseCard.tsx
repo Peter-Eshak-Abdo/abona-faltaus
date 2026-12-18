@@ -2,7 +2,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, RotateCcw, Share2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import VerseText, { useVerseView, VerseLangTabs } from "@/components/daily-verse/VerseText";

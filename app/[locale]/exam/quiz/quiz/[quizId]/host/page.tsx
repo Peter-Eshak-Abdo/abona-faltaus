@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { Play, Loader2, RefreshCcw, KeyRound, ShieldAlert } from "lucide-react"
 import QuizHostGame from "@/components/quiz/QuizHostGame"
 import type { Quiz, Group, GameState } from "@/types/quiz"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 export default function HostPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
   const tx = useTranslations("ExamUi");

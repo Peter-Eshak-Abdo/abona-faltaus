@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 
 import React, { useState, useRef } from "react";
 import { Mic, MicOff, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 
 interface VoiceRecorderButtonProps {
   onTranscript: (text: string) => void;

@@ -1,9 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
-import { CloudOff, Inbox } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Inbox } from "lucide-react";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
 import { cn } from "@/lib/utils";
 
 const BOX = "grid justify-items-center gap-3 rounded-2xl border border-border bg-card px-4 py-10 text-center text-card-foreground";
@@ -22,22 +21,7 @@ export function EmptyState({ icon, title, hint, action, className }: { icon?: Re
   );
 }
 
-/** The request failed: what happened and a way to try again. */
+/** The request failed: what happened, what to do about it, a way to try again and to report it. */
 export function ErrorState({ title, hint, onRetry, action, className }: { title?: ReactNode; hint?: ReactNode; onRetry?: () => void; action?: ReactNode; className?: string }) {
-  const t = useTranslations("Resilience");
-  return (
-    <div role="alert" className={cn(BOX, className)}>
-      <span aria-hidden className="grid size-14 place-items-center rounded-full bg-danger/10 text-danger [&_svg]:size-7">
-        <CloudOff />
-      </span>
-      {title && <p className="font-heading text-lg font-bold">{title}</p>}
-      <p className="max-w-md text-sm leading-relaxed">{hint ?? t("offlineBody")}</p>
-      {onRetry && (
-        <Button type="button" onClick={onRetry}>
-          {t("retry")}
-        </Button>
-      )}
-      {action}
-    </div>
-  );
+  return <ActionableErrorCard error="Failed to fetch" title={title} hint={hint} onRetry={onRetry} action={action} className={className} component="ErrorState" />;
 }

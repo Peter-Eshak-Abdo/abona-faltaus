@@ -5,7 +5,7 @@ import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useState, useEffect } from 'react';
-import { toast } from 'sonner';
+import { toast } from "@/lib/toast";
 
 /** Public feedback as returned by /api/feedback (see lib/feedback-privacy.ts allow-list). */
 type PublicReview = {

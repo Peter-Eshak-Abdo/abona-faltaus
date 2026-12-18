@@ -24,7 +24,9 @@ import { Analytics } from "@vercel/analytics/next";
 import OneSignal from "@/components/OneSignal";
 import { Providers } from "../providers";
 import { routing, htmlLang, isRtlLocale } from "@/i18n/routing";
+import AuthReturn from "@/components/auth/AuthReturn";
 import { LocaleSync } from "@/components/LocaleSync";
+import { ReportIssueHost } from "@/components/errors/ReportIssue";
 
 const vazirmatn = Vazirmatn({
   subsets: ["arabic", "latin"],
@@ -268,6 +270,7 @@ export default async function LocaleLayout({ children, params }: Props) {
               <Providers>
                 <LiturgicalThemeProvider>
                   <LocaleSync />
+                  <AuthReturn />
                   {/* <UnifiedGlobalHeader /> */}
                   <ClientLayoutAnimation>{children}</ClientLayoutAnimation>
                 </LiturgicalThemeProvider>
@@ -282,6 +285,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             </>
           )}
           <Toaster />
+          <ReportIssueHost locale={locale} />
           <GlobalSearchShortcut />
           <AudioCoordinatorBoot />
           <PwaLifecycle />

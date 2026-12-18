@@ -1,52 +1,20 @@
 "use client";
-import { useTranslations } from "next-intl";
 
-// Route-level error boundary for every localized page. A crash in one feature (a failed fetch,
-// a broken data chunk, an external service being down — or being offline) shows this themed
-// fallback instead of a white screen.
+// Route-level error boundary for every localized page. A crash in one feature (a failed fetch, a broken data chunk, an
+// external service being down, or being offline) shows what to do next instead of a white screen.
 import { useEffect } from "react";
-import { RefreshCw, Home, WifiOff } from "lucide-react";
-import { Link } from "@/i18n/navigation";
-import { useOnlineStatus } from "@/lib/use-stored-state";
+import { useLocale } from "next-intl";
+import { ErrorCardView } from "@/components/errors/ActionableErrorCard";
 
 export default function LocaleError({ error, retry }: { error: unknown; retry: () => void }) {
-  const tx = useTranslations("Misc");
-  const online = useOnlineStatus();
-
+  const locale = useLocale();
   useEffect(() => {
     console.error("Route error boundary:", error);
   }, [error]);
 
   return (
-    <div data-page-main className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center gap-6 px-6 py-16 text-center">
-      <div className="grid size-16 place-items-center rounded-full bg-primary/10 text-primary-readable" aria-hidden="true">
-        {online ? <RefreshCw className="size-8" /> : <WifiOff className="size-8" />}
-      </div>
-      <h1 className="text-2xl font-bold text-foreground">
-        {online ? tx("thisPageCanTBeShown") : tx("youAreOffline")}
-      </h1>
-      <p className="leading-relaxed text-muted-foreground">
-        {online
-          ? tx("somethingWentWrongWhileLoadingTry")
-          : tx("thisPageNeedsTheInternetThe")}
-      </p>
-      <div className="flex flex-wrap items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => retry()}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground shadow-sm transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <RefreshCw className="size-4" aria-hidden="true" />
-          {tx("tryAgain")}
-        </button>
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-5 font-semibold text-foreground transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          <Home className="size-4" aria-hidden="true" />
-          {tx("home")}
-        </Link>
-      </div>
+    <div data-page-main className="mx-auto flex min-h-[60vh] max-w-lg flex-col justify-center px-4 py-16">
+      <ErrorCardView as="h1" locale={locale} error={error} onRetry={retry} component="app/[locale]/error" doing="open page" />
     </div>
   );
 }

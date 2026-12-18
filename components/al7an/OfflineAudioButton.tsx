@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { Download, Check, Trash2, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 import { errorMessage, serverMessage } from "@/lib/error-message";
 import { deleteAudio, downloadAudio, findCachedAudioUrl } from "@/lib/audio-cache";

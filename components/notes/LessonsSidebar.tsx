@@ -7,7 +7,7 @@ import React, { useState, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
 import { motion, AnimatePresence } from "framer-motion";
 import { BookOpen, Plus, Trash2, X, PanelRight, Calendar } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
 export interface LessonRequirements {

@@ -17,7 +17,9 @@ export async function createClient() {
             cookiesToSet.forEach(({ name, value, options }) =>
               cookieStore.set(name, value, {
                 ...options,
-                httpOnly: true,
+                // Not httpOnly: the browser client (lib/supabase.ts) reads this cookie. With httpOnly a visitor
+                // coming back from Google had a session on the server and looked signed out on every page.
+                httpOnly: false,
                 secure: process.env.NODE_ENV === 'production',
                 sameSite: 'lax',
                 path: '/',

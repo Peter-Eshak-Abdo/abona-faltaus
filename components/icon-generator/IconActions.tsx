@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Download, Heart, Share2, Trash2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import type { GeneratedIcon } from "@/lib/icon-gallery";
 import { dataUrlFile, downloadUrl, shareFileOrText } from "@/lib/share";

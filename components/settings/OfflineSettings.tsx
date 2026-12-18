@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BookOpen, Check, Church, CloudDownload, Hand, Headphones, Music, RotateCcw, type LucideIcon } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import InstallApp from "@/components/settings/InstallApp";
 import { SettingRow } from "@/components/settings/rows";
 import { Badge } from "@/components/ui/badge";

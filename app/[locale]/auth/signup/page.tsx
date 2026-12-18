@@ -1,224 +1,121 @@
-// app/auth/signup/page.tsx
 "use client";
-import { toast } from "sonner";
-import { normalizeEmail } from "@/lib/normalize-input";
-import { useTranslations } from "next-intl";
-export const dynamic = 'force-dynamic';
-import { useEffect, useState } from "react";
-import { Link, useRouter } from "@/i18n/navigation";
-import { supabase } from "@/lib/supabase";
-import { User, Mail, Lock, CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
+
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Loader2, MailCheck, User } from "lucide-react";
 import AuthShell from "@/components/auth/AuthShell";
+import EmailField from "@/components/auth/EmailField";
+import PasswordField from "@/components/auth/PasswordField";
+import PasswordRules from "@/components/auth/PasswordRules";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { errorMessage } from "@/lib/error-message";
+import { Link, useRouter } from "@/i18n/navigation";
+import { emailValid, passwordValid } from "@/lib/auth/password-policy";
+import { signUp } from "@/lib/auth/sign-up";
 import { authCooldownSeconds, cooldownMessage, recordAuthFailure } from "@/lib/auth-throttle";
+import type { ErrorCode } from "@/lib/errors/error-catalog";
+import { normalizeEmail } from "@/lib/normalize-input";
+import { supabase } from "@/lib/supabase";
 
 export default function SignUpPage() {
   const t = useTranslations("Auth");
+  const locale = useLocale();
   const router = useRouter();
+  const nameId = useId();
+  const rulesId = useId();
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [name, setName] = useState("");
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<{ code: ErrorCode; hint?: string } | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-
-  // قواعد التحقق من كلمة المرور
-  const isMinLength = password.length >= 6;
-  const hasLetter = /[a-zA-Z\u0621-\u064A]/.test(password);
-  const hasNumber = /[0-9]/.test(password);
-  const isPasswordValid = isMinLength && hasLetter && hasNumber;
+  const [confirmSent, setConfirmSent] = useState(false);
 
   useEffect(() => {
-    const { data: authListener } = supabase.auth.onAuthStateChange(async (event: string, session) => {
-      if (event === "SIGNED_IN" && session) {
-        router.push("/auth/profile");
-      }
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_IN" && session) router.push("/auth/profile");
     });
-    return () => authListener.subscription.unsubscribe();
+    return () => data.subscription.unsubscribe();
   }, [router]);
 
-  const translateError = (errMessage: string): string => {
-    const msg = errMessage.toLowerCase();
-    if (msg.includes("password should be at least")) {
-      return t("errors.min6");
-    }
-    if (msg.includes("user already registered") || msg.includes("already registered")) {
-      return t("errors.alreadyRegistered");
-    }
-    if (msg.includes("invalid email") || msg.includes("email address is invalid")) {
-      return t("errors.badEmailFormat");
-    }
-    if (msg.includes("signup rate limit")) {
-      return t("errors.tooMany");
-    }
-    // Unknown provider errors are not shown verbatim (English, technical, sometimes internal).
-    return t("errors.signUpFailed");
-  };
-
-  const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-
-    if (!isMinLength) {
-      setError(t("errors.tooShort"));
-      return;
-    }
-    if (!hasLetter) {
-      setError(t("errors.needLetters"));
-      return;
-    }
-    if (!hasNumber) {
-      setError(t("errors.needNumbers"));
-      return;
-    }
-
+  async function submit() {
+    if (!emailValid(normalizeEmail(email))) return setFailure({ code: "auth.invalid_email" });
+    if (!passwordValid(password)) return setFailure({ code: "auth.weak_password" });
     const wait = authCooldownSeconds("signup");
-    if (wait > 0) {
-      setError(cooldownMessage(wait));
-      return;
-    }
+    if (wait > 0) return setFailure({ code: "auth.rate_limited", hint: cooldownMessage(wait, locale) });
+
     setLoading(true);
-
-    try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: normalizeEmail(email),
-        password,
-        options: { data: { full_name: name.trim() } },
-      });
-
-      if (signUpError) throw signUpError;
-      if (data.user) {
-        if (data.session === null) {
-          toast.success(t("accountCreated"), { duration: 10_000 });
-        }
-      }
-    } catch (err) {
-      const locked = recordAuthFailure("signup");
-      setError(locked ? cooldownMessage(locked) : translateError(errorMessage(err)));
-    } finally {
-      setLoading(false);
+    setFailure(null);
+    const result = await signUp(supabase.auth, { name, email, password });
+    setLoading(false);
+    if (result.status === "confirm") return setConfirmSent(true);
+    if (result.status === "error") {
+      // Correcting the form is not an attack: only refusals that cost the server something count.
+      if (result.code === "auth.signup_failed" || result.code === "auth.rate_limited") recordAuthFailure("signup");
+      setFailure({ code: result.code });
     }
-  };
+    // "signed_in": the listener above opens the profile.
+  }
+
+  if (confirmSent)
+    return (
+      <AuthShell title={t("signUpTitle")} backHref="/auth/signin">
+        <div role="status" data-testid="confirm-email" className="grid justify-items-center gap-3 py-4 text-center">
+          <MailCheck aria-hidden className="size-12 text-success" />
+          <h2 className="text-lg font-bold">{t("confirmTitle")}</h2>
+          <p className="text-sm leading-relaxed text-muted-foreground">{t("confirmBody", { email: normalizeEmail(email) })}</p>
+          <Button asChild>
+            <Link href="/auth/signin">{t("signInLink")}</Link>
+          </Button>
+        </div>
+      </AuthShell>
+    );
 
   return (
     <AuthShell title={t("signUpTitle")}>
-            {error && (
-              <div className="bg-danger/10 text-danger p-4 rounded-xl text-xs sm:text-sm border border-danger/30 flex items-start gap-1">
-                <span className="shrink-0 text-base">⚠️</span>
-                <span>{error}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSignUp} className="space-y-2">
-              <div className="space-y-2">
-                <Label className="text-foreground font-semibold text-xs sm:text-sm">{t("name")}</Label>
-                <div className="relative">
-                  <User className="absolute start-2 top-1/2 transform -translate-y-1/2 text-muted-foreground size-5" />
-                  <Input
-                    type="text"
-                    placeholder={t("namePlaceholder")}
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                    className="ps-12 bg-muted text-foreground border-border focus:border-primary focus:ring-ring rounded-xl text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-foreground font-semibold text-xs sm:text-sm">{t("email")}</Label>
-                <div className="relative">
-                  <Mail className="absolute start-2 top-1/2 transform -translate-y-1/2 text-muted-foreground size-5" />
-                  <Input
-                    type="email"
-                    placeholder="name@example.com"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="ps-12 bg-muted text-foreground border-border focus:border-primary focus:ring-ring rounded-xl text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label className="text-foreground font-semibold text-xs sm:text-sm">{t("password")}</Label>
-                <div className="relative">
-                  <Lock className="absolute start-2 top-1/2 transform -translate-y-1/2 text-muted-foreground size-5" />
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    className="ps-12 pe-12 bg-muted text-foreground border-border focus:border-primary focus:ring-ring rounded-xl text-sm"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-                    aria-pressed={showPassword}
-                    className="absolute end-2 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    {showPassword ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                  </button>
-                </div>
-
-                {/* مؤشرات شروط كلمة المرور */}
-                {password.length > 0 && (
-                  <div className="bg-muted p-2 rounded-xl border border-border space-y-2 text-xs mt-2">
-                    <p className="font-semibold text-muted-foreground mb-2">{t("requirements")}</p>
-                    <div className="flex items-center gap-2">
-                      {isMinLength ? (
-                        <CheckCircle2 className="size-6 text-success shrink-0" />
-                      ) : (
-                        <Circle className="size-6 text-muted-foreground shrink-0" />
-                      )}
-                      <span className={isMinLength ? "text-success font-medium" : "text-muted-foreground"}>
-                        {t("req.min6")}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {hasLetter ? (
-                        <CheckCircle2 className="size-6 text-success shrink-0" />
-                      ) : (
-                        <Circle className="size-6 text-muted-foreground shrink-0" />
-                      )}
-                      <span className={hasLetter ? "text-success font-medium" : "text-muted-foreground"}>
-                        {t("req.letters")}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {hasNumber ? (
-                        <CheckCircle2 className="size-6 text-success shrink-0" />
-                      ) : (
-                        <Circle className="size-6 text-muted-foreground shrink-0" />
-                      )}
-                      <span className={hasNumber ? "text-success font-medium" : "text-muted-foreground"}>
-                        {t("req.numbers")}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <Button
-                type="submit"
-                disabled={loading || (password.length > 0 && !isPasswordValid)}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl font-bold py-2 h-8 text-xl shadow-sm transition disabled:opacity-50"
-              >
-                {loading ? t("creating") : t("createAccount")}
-              </Button>
-            </form>
-
-            <p className="text-center text-base text-muted-foreground font-medium pt-4 border-t border-border">
-              {t("haveAccount")}{" "}
-              <Link href="/auth/signin" className="text-primary-readable hover:underline font-bold">
-                {t("signInLink")}
-              </Link>
-            </p>
+      {failure && (
+        <ActionableErrorCard compact key={failure.code} code={failure.code} hint={failure.hint} onRetry={() => void submit()} component="auth/signup" doing="create account" />
+      )}
+      <form
+        noValidate
+        className="space-y-4"
+        onSubmit={(e: FormEvent) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <div className="space-y-2">
+          <Label htmlFor={nameId} className="text-sm font-semibold text-foreground">
+            {t("name")}
+          </Label>
+          <div className="relative">
+            <User aria-hidden className="absolute start-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              id={nameId}
+              autoComplete="name"
+              maxLength={120}
+              placeholder={t("namePlaceholder")}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="rounded-xl border-border bg-muted ps-12 text-base text-foreground"
+            />
+          </div>
+        </div>
+        <EmailField value={email} onChange={setEmail} />
+        <PasswordField label={t("password")} value={password} onChange={setPassword} autoComplete="new-password" describedBy={rulesId} />
+        <PasswordRules id={rulesId} password={password} />
+        <Button type="submit" size="lg" className="w-full" disabled={loading || !email || !password}>
+          {loading && <Loader2 aria-hidden className="size-5 animate-spin" />}
+          {loading ? t("creating") : t("createAccount")}
+        </Button>
+      </form>
+      <p className="border-t border-border pt-4 text-center text-base font-medium text-muted-foreground">
+        {t("haveAccount")}{" "}
+        <Link href="/auth/signin" className="font-bold text-primary-readable hover:underline">
+          {t("signInLink")}
+        </Link>
+      </p>
     </AuthShell>
   );
 }

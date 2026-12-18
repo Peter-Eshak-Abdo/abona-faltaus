@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.redirect(new URL("/auth/login", request.url));
+    return NextResponse.redirect(new URL("/auth/signin", request.url));
   }
 
   const { error } = await supabase.from("bible_favorites").upsert(

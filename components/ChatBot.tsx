@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageSquarePlus, PanelRight, Send, Square } from "lucide-react";
 import TextareaAutosize from "react-textarea-autosize";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import ChatMessage, { TypingDots, type ChatMessageData, type ChatSource } from "@/components/chat/ChatMessage";
 import ChatWelcome from "@/components/chat/ChatWelcome";
 import PersonaSelector from "@/components/chat/PersonaSelector";

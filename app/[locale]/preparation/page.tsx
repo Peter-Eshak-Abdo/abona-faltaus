@@ -18,7 +18,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { exportToPowerPoint, exportToWord, exportToPDF } from "@/lib/prep-export";
 import VoiceRecorderButton from "@/components/notes/VoiceRecorderButton";
 import LessonsSidebar, { SavedLesson } from "@/components/notes/LessonsSidebar";
