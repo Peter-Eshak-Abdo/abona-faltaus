@@ -1,9 +1,12 @@
 "use client";
 
-import React from "react";
-import { useRouter } from "@/i18n/navigation";
-import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
+import { goingBack } from "@/lib/navigation/back-transition";
+import { siteHistory, stepsBack } from "@/lib/navigation/history";
+import { cn } from "@/lib/utils";
 
 interface BackButtonProps {
   className?: string;
@@ -12,44 +15,46 @@ interface BackButtonProps {
   fallbackUrl?: string;
   /** Always go to `fallbackUrl` instead of the previous page (pages whose previous page would send you back here). */
   toParent?: boolean;
-  children?: React.ReactNode;
+  children?: ReactNode;
 }
 
-export default function BackButton({
-  className = "grid size-11 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-  iconSize = 20,
-  title: titleProp,
-  fallbackUrl = "/",
-  toParent = false,
-  children,
-}: BackButtonProps) {
+/**
+ * Back. The arrow points to where the earlier page comes from: right in Arabic, left in English and Coptic; it leans
+ * that way under the pointer and the button gives way under the finger.
+ */
+export default function BackButton({ className, iconSize = 20, title: titleProp, fallbackUrl = "/", toParent = false, children }: BackButtonProps) {
   const router = useRouter();
-  const locale = useLocale();
+  const isRtl = useLocale() === "ar";
   const t = useTranslations("Navigation");
   const title = titleProp ?? t("back");
-  const isRtl = locale === "ar";
+  const Arrow = isRtl ? ArrowRight : ArrowLeft;
 
-  const handleBack = (e: React.MouseEvent) => {
-    e.preventDefault();
-    if (!toParent && typeof window !== "undefined" && window.history.length > 1) {
-      router.back();
-    } else {
-      router.push(fallbackUrl);
-    }
+  const handleBack = () => {
+    const history = siteHistory();
+    const steps = history ? stepsBack(history.entries, history.current, toParent ? fallbackUrl : undefined) : !toParent && window.history.length > 1 ? 1 : 0;
+    if (steps) window.history.go(-steps);
+    else goingBack(() => router.replace(fallbackUrl));
   };
 
   return (
     <button
       type="button"
       onClick={handleBack}
-      className={className}
+      data-back
+      className={cn(
+        "group grid size-11 shrink-0 place-items-center rounded-full border border-border bg-card text-foreground shadow-sm transition duration-150 hover:border-primary/40 hover:bg-muted hover:text-primary-readable active:scale-90 active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        className,
+      )}
       title={title}
       aria-label={title}
     >
-      {children ? (
-        children
-      ) : (
-        <ArrowRight aria-hidden size={iconSize} className={isRtl ? "" : "rotate-180"} />
+      {children ?? (
+        <Arrow
+          aria-hidden
+          size={iconSize}
+          strokeWidth={2.4}
+          className={cn("transition-transform duration-200 ease-out", isRtl ? "group-hover:translate-x-0.5 group-active:translate-x-1" : "group-hover:-translate-x-0.5 group-active:-translate-x-1")}
+        />
       )}
     </button>
   );
