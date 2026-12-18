@@ -1,13 +1,14 @@
 "use client";
-import CopticLoader from "@/components/loading/CopticLoader";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
+import type { ErrorCode } from "@/lib/errors/error-catalog";
 import PageHeader from "@/components/shell/PageHeader";
 import PillTabs from "@/components/shell/PillTabs";
 import { Input } from "@/components/ui/input";
-import { Music } from "lucide-react";
+import { Loader2, Music } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { shareOrCopy } from "@/lib/share";
 import { findCachedAudioUrl } from "@/lib/audio-cache";
-import { useState, useMemo, useRef, useEffect, TouchEvent } from "react";
+import { useState, useMemo, useRef, TouchEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import al7anData from "@/public/al7an-all.json";
@@ -42,8 +43,15 @@ const allHymnsFlat = Object.values(merged).flat();
 
 const WAVEFORM_BARS = 120;
 const waveHeights = Array.from({ length: WAVEFORM_BARS }, (_, i) =>
-  Math.max(15, Math.sin(i * 0.5) * 40 + Math.random() * 50 + 10)
+  Math.max(15, Math.round(Math.sin(i * 0.5) * 30 + Math.sin(i * 1.7) * 20 + 50))
 );
+
+const remote = (base: string, src: string) => `${base}${encodeURIComponent(`${src.trim()}.mp3`)}`;
+/** Where a recording can be had, in order. The second host is tried when the first does not answer. */
+const sourcesOf = (hymn: Hymn): string[] => [
+  remote("https://pub-08244638454a477bbf9f9548b1fdb3b5.r2.dev/al7an/", hymn.src),
+  remote("https://archive.org/download/abona-faltaus-audio/", hymn.src),
+];
 
 export default function UnifiedAl7anClient() {
   const tx = useTranslations("HymnPlayer");
@@ -62,9 +70,11 @@ export default function UnifiedAl7anClient() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  /** Play was asked for and no sound has come yet. */
   const [isLoading, setIsLoading] = useState(false);
-  const [hasError, setHasError] = useState(false);
-  const [useFallback, setUseFallback] = useState(false);
+  const [failure, setFailure] = useState<ErrorCode | null>(null);
+  /** The address being played and the ones still to try. */
+  const source = useRef<{ queue: string[]; wanted: boolean }>({ queue: [], wanted: false });
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -81,38 +91,72 @@ export default function UnifiedAl7anClient() {
   const touchStartDist = useRef<number | null>(null);
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [audioErrorDetails, setAudioErrorDetails] = useState<string>("");
-  const [audioSrc, setAudioSrc] = useState<string>("");
-  const [audioData, setAudioData] = useState<number[]>([]);
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
 
-  // حساب الروابط
-  const getArchiveSrc = (src: string) =>
-    `https://archive.org/download/abona-faltaus-audio/${encodeURIComponent(src.trim() + ".mp3")}`;
-  const getR2Src = (src: string) =>
-    `https://pub-08244638454a477bbf9f9548b1fdb3b5.r2.dev/al7an/${encodeURIComponent(src.trim() + ".mp3")}`;
-
-  // تحديد رابط الصوت: نسخة أوفلاين محفوظة (يخدمها الـ Service Worker مع دعم Range) أو السيرفر.
-  // لا نستخدم blob: — كانت النسخ المحفوظة القديمة فارغة (opaque) فتسبب ERR_REQUEST_RANGE_NOT_SATISFIABLE.
-  useEffect(() => {
-    let isMounted = true;
-    const resolveAudioSrc = async () => {
-      if (!selectedHymn?.src) {
-        if (isMounted) setAudioSrc("");
-        return;
+  // The sound goes straight from the <audio> element to the speakers. It used to pass through Web Audio for the moving
+  // bars, and browsers replace a cross-site recording without CORS headers (the first host) by silence there.
+  const playNow = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    source.current.wanted = true;
+    setFailure(null);
+    setIsLoading(true);
+    el.play().catch((err: unknown) => {
+      if (err instanceof DOMException && err.name === "NotAllowedError") {
+        source.current.wanted = false;
+        setIsLoading(false);
+        setFailure("audio.blocked");
       }
-      const r2 = getR2Src(selectedHymn.src);
-      const archive = getArchiveSrc(selectedHymn.src);
-      const cached = await findCachedAudioUrl([archive, r2]);
-      if (!isMounted) return;
-      setAudioSrc(cached ?? (useFallback ? archive : r2));
-    };
-    resolveAudioSrc();
-    return () => {
-      isMounted = false;
-    };
-  }, [selectedHymn?.src, useFallback]);
+      // Anything else also fires `error` on the element (next source) or is our own pause / change of hymn.
+    });
+  };
+
+  const openHymn = (hymn: Hymn) => {
+    const el = audioRef.current;
+    setSelectedHymn(hymn);
+    setIsPlaying(false);
+    setIsLoading(false);
+    setFailure(null);
+    setCurrentTime(0);
+    setDuration(0);
+    if (!el) return;
+    const urls = sourcesOf(hymn);
+    source.current = { queue: urls.slice(1), wanted: false };
+    // Set inside the tap, so that the Play button works at once; an offline copy replaces it when there is one.
+    el.src = urls[0];
+    void findCachedAudioUrl(urls).then((cached) => {
+      const now = source.current;
+      if (!cached || el.src !== urls[0] || cached === urls[0] || !el.paused) return;
+      now.queue = urls.filter((u) => u !== cached);
+      el.src = cached;
+      if (now.wanted) playNow();
+    });
+  };
+
+  const onAudioError = () => {
+    const el = audioRef.current;
+    if (!el?.getAttribute("src")) return; // emptied on purpose
+    const next = source.current.queue.shift();
+    if (next) {
+      el.src = next;
+      if (source.current.wanted) playNow();
+      return;
+    }
+    setIsLoading(false);
+    setIsPlaying(false);
+    setFailure(navigator.onLine ? "audio.file" : "network.offline");
+  };
+
+  const closeHymn = () => {
+    audioRef.current?.pause();
+    audioRef.current?.removeAttribute("src");
+    setSelectedHymn(null);
+  };
+
+  const retryHymn = () => {
+    if (!selectedHymn) return;
+    openHymn(selectedHymn);
+    playNow();
+  };
 
   const displayedHymns = useMemo(() => {
     if (searchQuery.trim()) {
@@ -125,8 +169,12 @@ export default function UnifiedAl7anClient() {
 
   const togglePlay = () => {
     if (!audioRef.current) return;
-    if (isPlaying) audioRef.current.pause();
-    else audioRef.current.play();
+    if (isPlaying || isLoading) {
+      source.current.wanted = false;
+      setIsLoading(false);
+      audioRef.current.pause();
+    } else if (audioRef.current.error) retryHymn(); // the hosts failed before Play was pressed: ask them again
+    else playNow();
   };
 
   const skipTime = (amount: number) => {
@@ -201,39 +249,31 @@ export default function UnifiedAl7anClient() {
     selectedHymn.lyrics_ar_copt
   );
 
-  const setupAudioAnalyser = () => {
-    if (!audioRef.current || audioCtxRef.current) return;
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 64;
-      const source = ctx.createMediaElementSource(audioRef.current);
-      source.connect(analyser);
-      analyser.connect(ctx.destination);
-
-      audioCtxRef.current = ctx;
-      analyserRef.current = analyser;
-
-      const updateWaveform = () => {
-        if (analyserRef.current) {
-          const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
-          analyserRef.current.getByteFrequencyData(dataArray);
-          const normalized = Array.from(dataArray).map(val => Math.max(15, (val / 255) * 100));
-          setAudioData(normalized);
-        }
-        requestAnimationFrame(updateWaveform);
-      };
-      updateWaveform();
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
   return (
     <div className="flex h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col">
       <CopticFontPreload />
       <PageHeader title={t("title")} width="xl" />
+      {/* Always mounted: an element that was started by a tap may start again later without one (iOS). */}
+      <audio
+        ref={audioRef}
+        playsInline
+        preload="metadata"
+        className="hidden"
+        onLoadedMetadata={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onDurationChange={(e) => setDuration(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onWaiting={() => source.current.wanted && setIsLoading(true)}
+        onPlaying={() => {
+          setIsLoading(false);
+          setIsPlaying(true);
+        }}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => {
+          source.current.wanted = false;
+          setIsPlaying(false);
+        }}
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onError={onAudioError}
+      />
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 lg:gap-4 lg:p-4">
       <div className={`${selectedHymn ? "hidden lg:flex" : "flex"} min-h-0 w-full flex-col lg:w-2/5 xl:w-1/3`}>
         <div className="grid shrink-0 gap-2 p-3 lg:px-0 lg:pt-0">
@@ -255,16 +295,8 @@ export default function UnifiedAl7anClient() {
               <motion.button
                 type="button"
                 key={idx}
-                                aria-pressed={selectedHymn === h}
-                onClick={() => {
-                  setSelectedHymn(h);
-                  setIsPlaying(false);
-                  setIsLoading(true);
-                  setHasError(false);
-                  setCurrentTime(0);
-                  setDuration(0);
-                  setUseFallback(false);
-                }}
+                aria-pressed={selectedHymn === h}
+                onClick={() => openHymn(h)}
                 className="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border border-border bg-card px-3 py-2 text-start text-card-foreground transition-colors hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary/10"
               >
                 <div>
@@ -299,7 +331,7 @@ export default function UnifiedAl7anClient() {
               <button type="button" onClick={handleShare} aria-label={tx("shareHymn")} className="size-11 bg-muted hover:bg-secondary rounded-full flex items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" /><polyline points="16 6 12 2 8 6" /><line x1="12" y1="2" x2="12" y2="15" /></svg>
               </button>
-              <button type="button" onClick={() => setSelectedHymn(null)} aria-label={tx("closeHymn")} className="lg:hidden size-11 bg-muted hover:bg-secondary rounded-full flex items-center justify-center">
+              <button type="button" onClick={closeHymn} aria-label={tx("closeHymn")} className="lg:hidden size-11 bg-muted hover:bg-secondary rounded-full flex items-center justify-center">
                 <span aria-hidden>✕</span>
               </button>
             </div>
@@ -323,34 +355,19 @@ export default function UnifiedAl7anClient() {
                 )}
               </div>
 
+              {failure && (
+                <ActionableErrorCard
+                  compact
+                  className="mb-2 shrink-0"
+                  key={failure}
+                  code={failure}
+                  hint={failure === "network.offline" ? tx("youAreOfflineAndThisHymn") : undefined}
+                  onRetry={retryHymn}
+                  component="al7an"
+                  doing={`play ${selectedHymn.name}`}
+                />
+              )}
               <div className="w-full mb-2 rounded-2xl border border-border bg-muted p-3 relative shrink-0">
-
-                {isLoading && (
-                  <div className="absolute inset-0 bg-card backdrop-blur-sm z-20 flex flex-col items-center justify-center rounded-xl">
-                    <CopticLoader size="sm" label={t("loadingHymn")} />
-                  </div>
-                )}
-                {hasError && (
-                  <div className="absolute inset-0 bg-card backdrop-blur-sm z-20 flex flex-col items-center justify-center p-2 rounded-xl text-center">
-                    <span role="alert" className="text-danger text-lg mb-1 font-bold">⚠️ {t('audioError')}</span>
-                    <p className="text-sm text-danger mb-2 max-w-xs bg-muted p-2 rounded border border-danger/30">
-                      {audioErrorDetails || t('unknownError')}
-                    </p>
-                    <button
-                      onClick={() => {
-                        setHasError(false);
-                        setIsLoading(true);
-                        if (audioRef.current) {
-                          audioRef.current.load();
-                          audioRef.current.play().catch(() => { });
-                        }
-                      }}
-                      className="min-h-10 px-4 py-1 bg-primary hover:bg-primary/90 text-primary-foreground rounded-full text-sm font-semibold transition"
-                    >
-                      {t('retry')}
-                    </button>
-                  </div>
-                )}
 
                 <div className="flex justify-between text-xs font-mono text-foreground mb-1" dir="ltr">
                   <span>{formatTime(currentTime)}</span>
@@ -375,9 +392,8 @@ export default function UnifiedAl7anClient() {
                   aria-valuetext={tx("timeOf", { now: formatTime(currentTime), total: formatTime(duration) })}
                   dir="ltr"
                 >
-                  {(audioData.length > 0 ? audioData : waveHeights).map((h, i) => {
-                    const totalBars = audioData.length > 0 ? audioData.length : WAVEFORM_BARS;
-                    const isActive = (i / totalBars) <= (currentTime / (duration || 1));
+                  {waveHeights.map((h, i) => {
+                    const isActive = (i / WAVEFORM_BARS) <= (currentTime / (duration || 1));
                     return (
                       <div
                         key={i}
@@ -396,11 +412,14 @@ export default function UnifiedAl7anClient() {
                   <button
                     type="button"
                     onClick={togglePlay}
-                    aria-label={isPlaying ? tx("pause") : tx("play")}
-                    disabled={isLoading || hasError}
+                    aria-label={isPlaying || isLoading ? tx("pause") : tx("play")}
+                    aria-busy={isLoading}
+                    data-testid="hymn-play"
                     className="w-12 h-12 rounded-full bg-primary flex items-center justify-center shadow-sm hover:scale-105 active:scale-95 transition-all text-primary-foreground disabled:opacity-50"
                   >
-                    {isPlaying ? (
+                    {isLoading ? (
+                      <Loader2 aria-hidden className="size-6 animate-spin" />
+                    ) : isPlaying ? (
                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
                     ) : (
                       <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3" /></svg>
@@ -410,55 +429,6 @@ export default function UnifiedAl7anClient() {
                     <svg aria-hidden xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18L13 12 3 3z" /><path d="M13 3v18l10-9-10-9z" /></svg>
                   </button>
                 </div>
-
-                <audio
-                  ref={audioRef}
-                  src={audioSrc || undefined}
-                  playsInline
-                  preload="metadata"
-                  onPlay={() => {
-                    if (audioCtxRef.current?.state === 'suspended') {
-                      audioCtxRef.current.resume().catch(() => { });
-                    }
-                    try {
-                      setupAudioAnalyser();
-                    } catch (e) {
-                      console.warn("Audio analyser ignored on mobile:", e);
-                    }
-                  }}
-                  onLoadStart={() => { setIsLoading(true); setHasError(false); setAudioErrorDetails(""); }}
-                  onLoadedMetadata={(e) => {
-                    setDuration(e.currentTarget.duration);
-                    setIsLoading(false);
-                  }}
-                  onCanPlay={() => setIsLoading(false)}
-                  onWaiting={() => setIsLoading(true)}
-                  onPlaying={() => { setIsLoading(false); setIsPlaying(true); }}
-                  onPause={() => setIsPlaying(false)}
-                  onError={(e) => {
-                    if (!useFallback && !audioSrc.startsWith("blob:")) {
-                      setUseFallback(true);
-                      setIsLoading(true);
-                      setHasError(false);
-                      return;
-                    }
-                    setIsLoading(false);
-                    setHasError(true);
-                    setIsPlaying(false);
-                    const err = e.currentTarget.error;
-                    if (err?.code === 1) setAudioErrorDetails(tx("loadingTheAudioWasCancelled"));
-                    else if (err?.code === 2) setAudioErrorDetails(tx("aNetworkErrorInterruptedTheAudio"));
-                    else if (err?.code === 3) setAudioErrorDetails(tx("thisAudioFileCouldNotBe"));
-                    else if (typeof navigator !== "undefined" && !navigator.onLine) setAudioErrorDetails(tx("youAreOfflineAndThisHymn"));
-                    else if (err?.code === 4) setAudioErrorDetails(tx("thisHymnSFileCouldNot"));
-                    else setAudioErrorDetails(tx("theAudioFileCouldNotBe"));
-                  }}
-                  onTimeUpdate={() => {
-                    if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
-                  }}
-                  onEnded={() => setIsPlaying(false)}
-                  className="hidden"
-                />
               </div>
 
               <div className="flex flex-wrap justify-center gap-2 mb-2 bg-muted py-1 px-2 rounded-lg shrink-0">

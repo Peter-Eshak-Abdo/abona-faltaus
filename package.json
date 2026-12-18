@@ -20,6 +20,7 @@
   "dependencies": {
     "@ai-sdk/google": "^4.0.18",
     "@ai-sdk/react": "^3.0.148",
+    "@breezystack/lamejs": "^1.2.7",
     "@ducanh2912/next-pwa": "^10.2.9",
     "@google/genai": "^2.19.0",
     "@google/generative-ai": "^0.24.1",
@@ -93,6 +94,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/canvas-confetti": "^1.9.0",

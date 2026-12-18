@@ -70,8 +70,12 @@ node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow,
   `components/chat/AssistantPage.tsx`. Offline status/download per section: `lib/offline-library.ts`.
 - Info pages: texts in `lib/legal-docs.json` and `lib/info-docs.json` (ar + en, same structure; tested).
 - AI: every Gemini call goes through `lib/ai/model-router.ts` (model lists per task, failover, circuit breaker; see
-  `docs/AI_MODEL_ROUTER.md`). Never name a model in a route. Read-aloud: `/api/tts` uses Azure Speech when
-  `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` are set, else the unofficial Edge service (answers 403 since 2026).
+  `docs/AI_MODEL_ROUTER.md`). Never name a model in a route. Read-aloud: `lib/tts/providers.ts` tries Azure Speech
+  (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`), Edge (403 since 2026), Gemini speech, Google Translate; then
+  `lib/audio/tts-player.ts` uses the device's voice. Never route cross-site audio through Web Audio: without CORS
+  headers (the R2 hymns) browsers play silence. `node scripts/e2e-audio.mjs` checks that every player sounds.
+- Reviews: table `reviews` (one per account, RLS tested on PGlite in `scripts/db/`), `/api/reviews`, `lib/reviews.ts`;
+  owner e-mails through `lib/mailer.ts`. The older `feedback` table (out of 10) is read by the admin page only.
 - Verse of the Day: `assets/random.xls` → `public/data/daily-verses.json` (each verse in ar + en + coptic, `scripts/bible/sync-daily-verses.mts`). Notifications: `docs/NOTIFICATIONS.md`.
 - Shared types: `types/quiz.ts` (Quiz/Group/GameState/PublicQuestion), `types/forms.ts`, `types/global.d.ts`
   (feature-detected browser APIs). `lib/error-message.ts` turns a caught `unknown` into text.

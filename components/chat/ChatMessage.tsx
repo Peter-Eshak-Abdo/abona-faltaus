@@ -101,7 +101,7 @@ function ChatMessage({ message, persona, streaming, onRegenerate }: { message: C
                 <span className="hidden sm:inline">{t("regenerate")}</span>
               </button>
             )}
-            <TtsControls compact id={`chat:${message.id}`} text={htmlToText(message.content)} />
+            <TtsControls compact personal id={`chat:${message.id}`} text={htmlToText(message.content)} />
           </div>
         )}
       </div>

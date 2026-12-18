@@ -111,10 +111,6 @@ function Katamaros() {
   const ttsActive = tts.key?.startsWith("readings:") ? tts.key.slice(9) : null;
   const playingKey = ttsActive && (tts.status === "playing" || tts.status === "paused") ? ttsActive : null;
   const audioLoading = ttsActive && tts.status === "loading" ? ttsActive : null;
-  const ttsFailed = ttsActive !== null && tts.status === "error";
-  useEffect(() => {
-    if (ttsFailed) toast.error(t('audioError'));
-  }, [ttsFailed, t]);
 
   // Coptic Date selector states
   const [showCopticPicker, setShowCopticPicker] = useState(false);

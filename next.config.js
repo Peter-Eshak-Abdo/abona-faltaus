@@ -251,6 +251,7 @@ const vercelLive = allowVercelLive ? " https://vercel.live" : "";
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  transpilePackages: ["@breezystack/lamejs"], // its CommonJS build exports nothing
   logging: {
     fetches: {
       fullUrl: true,

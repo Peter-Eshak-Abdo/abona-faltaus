@@ -100,10 +100,6 @@ function Synaxarium() {
   const ttsActive = tts.key?.startsWith("synax:") ? tts.key.slice(6) : null;
   const playingId = ttsActive && (tts.status === "playing" || tts.status === "paused") ? ttsActive : null;
   const audioLoadingId = ttsActive && tts.status === "loading" ? ttsActive : null;
-  const ttsFailed = ttsActive !== null && tts.status === "error";
-  useEffect(() => {
-    if (ttsFailed) toast.error(tx("audioIsNotAvailableRightNow"));
-  }, [ttsFailed, tx]);
 
   // Selected story for expanded reading modal / detail view
   const [activeModalStory, setActiveModalStory] = useState<SynaxariumStory | null>(null);

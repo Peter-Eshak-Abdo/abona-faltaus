@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { errorCopy } from "@/lib/errors/error-catalog";
 import { Square, Volume2 } from "lucide-react";
 import { SettingRow, SwitchRow } from "@/components/settings/rows";
 import PillTabs from "@/components/shell/PillTabs";
@@ -18,6 +19,7 @@ const raw = { parse: (v: string) => (TTS_VOICES.find((x) => x === v) ?? TTS_VOIC
 export default function AudioSettings() {
   const t = useTranslations("Prefs");
   const tAudio = useTranslations("Audio");
+  const locale = useLocale();
   const tts = useTts();
   const { autoNext, setAutoNext } = usePreferences();
   const [voice, setVoice] = useStoredState<TtsVoice>("tts_voice", TTS_VOICES[0], raw);
@@ -26,11 +28,7 @@ export default function AudioSettings() {
   const message = !mine
     ? ""
     : tts.status === "error"
-      ? tts.error === "offline"
-        ? tAudio("errorOffline")
-        : tts.error === "blocked"
-          ? tAudio("errorBlocked")
-          : tAudio("errorServer")
+      ? errorCopy(tts.error === "offline" ? "network.offline" : tts.error === "blocked" ? "audio.blocked" : "audio.tts", locale).title
       : tts.status === "loading"
         ? tAudio("loading")
         : tts.status === "playing" && tts.deviceVoice

@@ -249,14 +249,13 @@ await story("US-28", "Verse of the Day comes from random.xls, moves by day, and 
 
 async function readAloud() {
   await go("/daily-verse");
-  const answered = page.waitForResponse((r) => r.url().endsWith("/api/tts"), { timeout: 40000 });
+  const answered = page.waitForResponse((r) => r.url().includes("/api/tts"), { timeout: 40000 });
   await button(ar.Audio.listen, tts()).click();
   const res = await answered;
   expect(res.status() === 200 && /audio\/mpeg/.test(res.headers()["content-type"] || ""), `/api/tts answered ${res.status()}`);
   if (!canPlayBlobs) {
     console.log("     (no blob: audio in WebKit for Windows: checking the request and the error state, not the sound)");
-    await tts().getByText(ar.Audio.errorServer).waitFor();
-    return button(ar.Audio.retry, tts()).waitFor();
+    return page.locator('[data-testid="error-card"]').first().waitFor();
   }
   await until(async () => (await button(ar.Audio.pause, tts()).getAttribute("aria-pressed", { timeout: 500 })) === "true", "audio did not start", 20000);
   expect((await tts().getByRole("progressbar").count()) === 1, "no progress bar");

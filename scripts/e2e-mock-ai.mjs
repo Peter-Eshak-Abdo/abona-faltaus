@@ -21,6 +21,8 @@ const USER = {
 };
 const clip = readFileSync(new URL("../public/exam/success.mp3", import.meta.url));
 const MP3 = Buffer.concat(Array(40).fill(clip)); // MP3 frames can be repeated: long enough to pause and resume
+// Three seconds of a quiet 440 Hz tone, the raw samples a Gemini speech model answers with.
+const TONE = Buffer.from(Int16Array.from({ length: 72_000 }, (_, i) => Math.sin((i * 2 * Math.PI * 440) / 24_000) * 3000).buffer).toString("base64");
 const IMAGE = Buffer.from("not a real picture: only the route's handling is under test").toString("base64");
 
 const answer = (text) => ({
@@ -38,6 +40,7 @@ globalThis.fetch = async (input, init) => {
     console.log(`[mock-ai] ${model}:${action} → ${status ?? 200}`);
     if (status) return json({ error: { code: status, status: status === 429 ? "RESOURCE_EXHAUSTED" : "UNAVAILABLE", message: "mock outage" } }, status);
     if (/embed/i.test(action)) return json({ embedding: { values: Array(768).fill(0.01) }, embeddings: [{ values: Array(768).fill(0.01) }] });
+    if (body.includes('"AUDIO"')) return json({ candidates: [{ content: { role: "model", parts: [{ inlineData: { mimeType: "audio/l16; rate=24000; channels=1", data: TONE } }] } }] });
     if (body.includes("imageConfig") || body.includes("responseModalities")) return json({ candidates: [{ finishReason: "STOP", content: { role: "model", parts: [{ inlineData: { mimeType: "image/jpeg", data: IMAGE } }] } }] });
     if (action === "streamGenerateContent") {
       const sse = ["سلام ونعمة. ", `الإجابة من ${model}.`].map((t) => `data: ${JSON.stringify(answer(t))}\r\n\r\n`).join("");

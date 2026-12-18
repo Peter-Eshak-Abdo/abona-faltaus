@@ -30,8 +30,8 @@ describe("layout", () => {
     expect(wrapper).toMatch(/<motion\.main\b/);
     const others = [...tsxFiles("app"), ...tsxFiles("components")]
       .filter((f) => !f.endsWith("ClientLayoutAnimation.tsx"))
-      // The global 404 is a whole document of its own, outside that wrapper.
-      .filter((f) => f.replace(/\\/g, "/") !== "app/not-found.tsx")
+      // The global 404 and error pages are outside the locale layout and its wrapper.
+      .filter((f) => !["app/not-found.tsx", "app/error.tsx", "app/global-error.tsx"].includes(f.replace(/\\/g, "/")))
       .filter((f) => /<main\b/.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
     expect(others).toEqual([]);
   });

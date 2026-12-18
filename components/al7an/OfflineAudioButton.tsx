@@ -55,12 +55,11 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
 
     try {
       setIsDownloading(true);
-      setDownloadProgress(10);
+      setDownloadProgress(0);
       toast.info(t('downloading', { title }));
 
       // archive.org sends CORS headers (a readable, complete copy); R2 is tried second.
-      setDownloadProgress(40);
-      await downloadAudio([audioUrl, r2Url]);
+      await downloadAudio([audioUrl, r2Url], undefined, (done, total) => setDownloadProgress(Math.round((done / total) * 100)));
       setIsOfflineReady(true);
       toast.success(t('saved'));
     } catch (err) {
