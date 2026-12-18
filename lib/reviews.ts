@@ -1,5 +1,5 @@
 // lib/reviews.ts — community reviews: what may be stored and what others may see.
-import { sanitizeInput } from "@/lib/security-validation";
+import { sanitizeInput } from "@/lib/strip-tags";
 
 export const REVIEW_STARS = 5;
 export const REVIEW_MIN = 3;

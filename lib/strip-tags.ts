@@ -99,3 +99,13 @@ export function isPlausibleEmail(value: string): boolean {
   const dot = domain.indexOf(".");
   return dot > 0 && !domain.endsWith(".") && !domain.includes("..");
 }
+
+/**
+ * Normalise untrusted plain-text input before storing it: drops every HTML tag (and script/style
+ * contents) with a linear scanner, then removes javascript:/vbscript:/data: prefixes until none is
+ * left. React escapes text on output anyway; this keeps stored data free of markup.
+ */
+export function sanitizeInput(input: unknown): string {
+  if (typeof input !== "string") return "";
+  return stripDangerousProtocols(stripTags(input)).trim();
+}
