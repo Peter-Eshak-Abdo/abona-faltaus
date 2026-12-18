@@ -2,12 +2,16 @@
 //
 // The project's tsconfig uses the DOM lib (the "webworker" lib conflicts with it), so the few
 // service-worker APIs used here are declared locally.
+import { flushOutbox, SYNC_TAG } from "../lib/offline/background-sync";
+import { answerNavigation, isPageAddress, keepCorePages, keepOpened, preferredPrefix } from "../lib/offline/pages";
 import { buildNotification, clickTarget, parsePush, shouldShowPush } from "../lib/push/payload";
 
 type ExtendableEvt = Event & { waitUntil(promise: Promise<unknown>): void };
 type PushEvt = ExtendableEvt & { data: { json(): unknown; text(): string } | null };
 type NotificationClickEvt = ExtendableEvt & { action: string; notification: Notification };
-type MessageEvt = Event & { data: unknown };
+type MessageEvt = Event & { data: unknown; waitUntil?(promise: Promise<unknown>): void };
+type FetchEvt = ExtendableEvt & { request: Request; respondWith(response: Promise<Response>): void };
+type SyncEvt = ExtendableEvt & { tag: string; lastChance: boolean };
 type WindowClientLike = { url: string; focus?: () => Promise<unknown> };
 
 interface ServiceWorkerScope {
@@ -23,6 +27,8 @@ interface ServiceWorkerScope {
   addEventListener(type: "notificationclick", listener: (event: NotificationClickEvt) => void): void;
   addEventListener(type: "install", listener: (event: ExtendableEvt) => void): void;
   addEventListener(type: "activate", listener: (event: ExtendableEvt) => void): void;
+  addEventListener(type: "fetch", listener: (event: FetchEvt) => void): void;
+  addEventListener(type: "sync", listener: (event: SyncEvt) => void): void;
   addEventListener(type: "message", listener: (event: MessageEvt) => void): void;
 }
 
@@ -64,75 +70,59 @@ ctx.addEventListener("notificationclick", (event) => {
   );
 });
 
-// 4. Install: activate at once, and keep the core pages ready for offline use. Without this, a page
-// worked offline only if it had been opened online before (a Bible opened first offline was blank).
-// Same cache as the navigation NetworkFirst rule in next.config.js, keyed by URL like a navigation.
-// Failures are ignored: install must never fail because one page could not be fetched.
-const CORE_PAGES = [
-  "/",
-  "/prayers",
-  "/agpeya",
-  "/bible",
-  "/liturgies",
-  "/tasbeha",
-  "/readings",
-  "/synaxarium",
-  "/al7an",
-  "/calendar",
-  "/daily-verse",
-  "/exam/individual-questions",
-];
-const PAGES_CACHE = "pages-cache";
+// 4. Pages. This listener is registered before Workbox's own (this file is imported at the top of sw.js), and it is
+// the only one that answers navigations: next-pwa's built-in "start-url" rule kept its own, never filled, copy of "/",
+// so the installed app opened on the offline page although the home page was saved.
+ctx.addEventListener("fetch", (event) => {
+  const { request } = event;
+  if (request.mode !== "navigate" || request.method !== "GET") return;
+  if (!isPageAddress(new URL(request.url), self.location.origin)) return;
+  event.stopImmediatePropagation();
+  const tasks: Promise<unknown>[] = [];
+  const answer = answerNavigation(request, { online: navigator.onLine !== false, keep: (task) => tasks.push(task) });
+  event.respondWith(answer);
+  event.waitUntil(answer.then(() => Promise.all(tasks), () => undefined));
+});
 
-async function precacheCorePages(): Promise<void> {
-  const cache = await caches.open(PAGES_CACHE);
-  await Promise.all(
-    CORE_PAGES.map(async (path) => {
-      try {
-        // The request carries the visitor's language and NEXT_LOCALE cookie, so the server answers with (or
-        // redirects to) the page in their locale: store it under that final URL (/x or /en/x), with the
-        // `redirected` flag cleared — a redirected response can't answer a navigation.
-        const res = await fetch(path, { credentials: "same-origin" });
-        if (!res.ok || !res.headers.get("content-type")?.includes("text/html")) return;
-        const key = res.url || path;
-        if (await cache.match(key)) return; // a fresher copy from a real visit wins
-        const clean = res.redirected
-          ? new Response(await res.blob(), { status: res.status, statusText: res.statusText, headers: res.headers })
-          : res;
-        await cache.put(key, clean);
-      } catch {
-        // offline during install, or the page failed: it is cached on the next visit instead
-      }
+// 5. Changes made without a connection (lib/offline/background-sync.ts). The browser wakes the worker when it is back
+// online, also with the site closed. Rejecting tells it to wake us again later.
+ctx.addEventListener("sync", (event) => {
+  if (event.tag !== SYNC_TAG) return;
+  event.waitUntil(
+    flushOutbox({ force: true }).then(({ pending }) => {
+      if (pending && !event.lastChance) throw new Error(`${pending} changes still waiting`);
     }),
   );
-}
+});
 
-// The Bible reader loads a small index and then one file per book. Keep the index and the books most
-// opened first (Genesis, Psalms, Matthew, John) so /bible opened for the first time offline still
-// reads; other books are cached as they are opened. Same caches and URLs as the runtime rules.
-const BIBLE_INDEX = "/bible-json/chunks/ar/index.json";
+// The Bible reader loads a small index per language and then one file per book. Keep the indexes and the books most
+// opened first (Genesis, Psalms, Matthew, John) in Arabic and in the reader's language, so /bible opened for the first
+// time offline still reads; other books are cached as they are opened. Same caches and URLs as the runtime rules.
 const BIBLE_FIRST_BOOKS = ["gn", "ps", "mt", "jn"];
 
 async function precacheBibleStart(): Promise<void> {
-  try {
-    const res = await fetch(BIBLE_INDEX);
-    if (!res.ok) return;
-    const index = (await res.clone().json()) as { books: { abbrev: string; file: number; v: string }[] };
-    await (await caches.open("static-json-cache")).put(BIBLE_INDEX, res);
-    const chunks = await caches.open("bible-chunks");
-    await Promise.all(
-      index.books
-        .filter((b) => BIBLE_FIRST_BOOKS.includes(b.abbrev))
-        .map(async (b) => {
-          const url = `/bible-json/chunks/ar/${b.file}.json?v=${b.v}`;
-          if (await chunks.match(url)) return;
-          const chunk = await fetch(url);
-          if (chunk.ok) await chunks.put(url, chunk);
-        }),
-    );
-  } catch {
-    // offline during install: the reader caches what it opens
-  }
+  const own = (await preferredPrefix()).slice(1);
+  await Promise.allSettled(
+    ["ar", "en", "cop"].map(async (lang) => {
+      const indexUrl = `/bible-json/chunks/${lang}/index.json`;
+      const res = await fetch(indexUrl, { cache: "no-cache" });
+      if (!res.ok) return;
+      const index = (await res.clone().json()) as { books: { abbrev: string; file: number; v: string }[] };
+      await (await caches.open("static-json-cache")).put(indexUrl, res);
+      if (lang !== "ar" && lang !== own) return;
+      const chunks = await caches.open("bible-chunks");
+      await Promise.all(
+        index.books
+          .filter((b) => BIBLE_FIRST_BOOKS.includes(b.abbrev))
+          .map(async (b) => {
+            const url = `/bible-json/chunks/${lang}/${b.file}.json?v=${b.v}`;
+            if (await chunks.match(url)) return;
+            const chunk = await fetch(url);
+            if (chunk.ok) await chunks.put(url, chunk);
+          }),
+      );
+    }),
+  );
 }
 
 // Verse of the Day pool (same cache and URL as the runtime .json rule): today's verse opens offline.
@@ -140,36 +130,42 @@ const DAILY_VERSES = "/data/daily-verses.json";
 async function precacheDailyVerses(): Promise<void> {
   try {
     const cache = await caches.open("static-json-cache");
-    if (await cache.match(DAILY_VERSES)) return;
-    const res = await fetch(DAILY_VERSES);
+    // Always asked again (a small conditional request): an old copy has no English and Coptic texts.
+    const res = await fetch(DAILY_VERSES, { cache: "no-cache" });
     if (res.ok) await cache.put(DAILY_VERSES, res);
   } catch {
     // offline during install
   }
 }
 
+// The pages first: their answer says which language the reader uses.
+const keepStart = (refresh: boolean) =>
+  Promise.allSettled([
+    keepCorePages({ refresh })
+      .catch(() => undefined)
+      .then(precacheBibleStart),
+    precacheDailyVerses(),
+  ]);
+
+// 6. Install: at once, with the main pages ready for a start without a connection. Failures are ignored: a page that
+// could not be fetched now must not stop the new version.
 ctx.addEventListener("install", (event) => {
-  ctx.skipWaiting();
-  event.waitUntil(Promise.all([precacheCorePages(), precacheBibleStart(), precacheDailyVerses()]));
+  void ctx.skipWaiting();
+  event.waitUntil(keepStart(true));
 });
-
-// 5. استلام التحكم بجميع الصفحات فوراً
 ctx.addEventListener("activate", (event) => {
-  event.waitUntil(ctx.clients.claim());
+  event.waitUntil(Promise.all([ctx.clients.claim(), caches.delete("start-url")]));
 });
 
-// 6. استقبال أوامر الرسائل (مثل تخطي الانتظار)
+// 7. Messages from the pages.
 ctx.addEventListener("message", (event) => {
-  const msg = event.data as { type?: string } | null;
-  if (msg && msg.type === "SKIP_WAITING") {
-    ctx.skipWaiting();
-  }
-  // Sent by the app when it opens online (at most daily). iOS WebKit may evict a site's caches after
-  // weeks without use while the worker stays installed, so install-time precaching alone is not enough
-  // for a cold start in Airplane Mode. Each step skips what is still cached.
-  if (msg && msg.type === "WARM_OFFLINE") {
-    (event as MessageEvt & ExtendableEvt).waitUntil?.(Promise.all([precacheCorePages(), precacheBibleStart(), precacheDailyVerses()]));
-  }
+  const msg = event.data as { type?: string; address?: string } | null;
+  if (msg?.type === "SKIP_WAITING") void ctx.skipWaiting();
+  // Sent when the app opens online (at most daily, and after "clear saved content"): iOS may remove a site's caches after
+  // weeks without use while the worker stays. What is still there is not fetched again.
+  if (msg?.type === "WARM_OFFLINE") event.waitUntil?.(keepStart(false));
+  // A page reached inside the app never went through a navigation: keep it too.
+  if (msg?.type === "KEEP_PAGE" && typeof msg.address === "string") event.waitUntil?.(keepOpened(msg.address).catch(() => undefined));
 });
 
 export {};

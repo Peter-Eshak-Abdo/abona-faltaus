@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/shell/States";
 import { useDraft } from "@/lib/use-draft";
 import { serverMessage } from "@/lib/error-message";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { sendOrQueue } from "@/lib/offline/background-sync";
 import UnavailableCard from "@/components/UnavailableCard";
 import { copyWithToast } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
@@ -70,6 +71,7 @@ const SARAHA_THEMES = (tx: (key: string) => string) => ([
 export default function SarahaPage() {
   const tx = useTranslations("Saraha");
   const tr = useTranslations("Resilience");
+  const tOutbox = useTranslations("Outbox");
   const locale = useLocale();
   const params = useParams();
   const slug = params?.slug as string | undefined;
@@ -169,19 +171,15 @@ export default function SarahaPage() {
 
     setIsSending(true);
     try {
-      const res = await fetchWithTimeout("/api/saraha", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "send_message",
-          linkId: linkData.id,
-          content: questionText.trim(),
-          website: honeypot,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const result = await sendOrQueue({ kind: "saraha", url: "/api/saraha", body: { action: "send_message", linkId: linkData.id, content: questionText.trim(), website: honeypot } });
+      if (result.status === "queued") {
+        setIsSentSuccess(true);
+        clearQuestion();
+        toast.success(tOutbox("queued"));
+        return;
+      }
+      const data = await result.response.json();
+      if (result.status === "sent" && data.success) {
         setIsSentSuccess(true);
         clearQuestion();
         toast.success(tx("yourQuestionWasSentAnonymously"));

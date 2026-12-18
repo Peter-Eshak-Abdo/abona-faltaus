@@ -43,6 +43,7 @@ import { shortBookNames } from "@/lib/books";
 import localforage from "@/lib/kv-store";
 import { labelFor } from "@/lib/labels";
 import { saveLastReading } from "@/lib/last-reading";
+import { sendOrQueue } from "@/lib/offline/background-sync";
 import { supabase } from "@/lib/supabase";
 import { usePreferences } from "@/lib/use-preferences";
 import { useOnlineStatus, useStoredState } from "@/lib/use-stored-state";
@@ -246,15 +247,9 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
     setFavourites(list);
     await localforage.setItem("bible_favorites", list).catch(() => undefined);
     const { data } = await supabase.auth.getSession();
-    const user_id = data.session?.user.id;
-    if (!user_id) return;
-    if (added.length) {
-      await supabase
-        .from("bible_favorites")
-        .upsert(added.map((verse_num) => ({ book_idx: place.book, chapter_idx: chapter, verse_num, user_id })), { onConflict: "user_id, book_idx, chapter_idx, verse_num" });
-    } else {
-      await supabase.from("bible_favorites").delete().match({ book_idx: place.book, chapter_idx: chapter, user_id }).in("verse_num", selected);
-    }
+    if (!data.session) return;
+    const versesOf = (numbers: number[]) => numbers.map((verse) => ({ book: place.book, chapter, verse }));
+    await sendOrQueue({ kind: "bookmark", url: "/api/account", body: { action: "favorites", add: versesOf(added), remove: added.length ? [] : versesOf(selected) } });
   };
 
   const bookShort = locale === "ar" || !book.ar ? shortBookNames[book.abbrev as keyof typeof shortBookNames] || book.name : name;

@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { quotePostgrestValue } from "@/lib/arabic-search";
 import { guardRateLimit, guardKeyRateLimit, guardBodySize, guardSameOrigin, UUID_RE } from "@/lib/api-guard";
 import type { ChurchForm, ChurchFormResponse, FormAnswer, FormField, FormFieldType } from "@/types/forms";
+import { idempotencyKey } from "@/lib/idempotency";
 import { isPlausibleEmail, stripTags } from "@/lib/strip-tags";
 
 export const runtime = "nodejs";
@@ -216,8 +217,11 @@ export async function POST(request: Request) {
       const target = await loadPublicForm(supabase, formId);
       if (!target || target.is_active === false) return json({ error: "الاستبيان غير موجود أو مغلق" }, 404);
 
+      const key = idempotencyKey(request);
       // No `.select()` back: visitors may insert but not read responses (RLS).
-      const { error } = await supabase.from("church_form_responses").insert({ form_id: formId, responses: clean });
+      const { error } = await supabase.from("church_form_responses").insert({ ...(key && { id: key }), form_id: formId, responses: clean });
+      // The same answer again (sent from the offline queue after a lost reply): it is stored already.
+      if (error?.code === "23505" && key) return json({ success: true });
       if (error) {
         if (error.message?.includes("rate_limited")) return json({ error: "ضغط كبير على هذا الاستبيان، حاول بعد دقيقة" }, 429);
         return serverError("submit", error);

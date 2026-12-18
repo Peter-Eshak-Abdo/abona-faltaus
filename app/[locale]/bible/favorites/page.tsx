@@ -12,6 +12,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { useState, useEffect } from "react";
 import localforage from "@/lib/kv-store";
 import { FaTrash, FaBookOpen } from "react-icons/fa";
+import { flushOutbox, pendingEntries, sendOrQueue } from "@/lib/offline/background-sync";
 import { supabase } from "@/lib/supabase";
 import { loadBibleSkeleton, loadBibleBook, type BookObj } from "@/lib/bible-utils";
 
@@ -44,7 +45,10 @@ export default function FavoritesPage() {
 
         // 2. مزامنة مع Supabase لو المستخدم مسجل دخول
         const { data: session } = await supabase.auth.getSession();
-        if (session?.session) {
+        // While a change waits to be sent, this device's list is the newer one.
+        if (navigator.onLine) await flushOutbox({ force: true }).catch(() => undefined);
+        const waiting = (await pendingEntries().catch(() => [])).some((e) => e.kind === "bookmark");
+        if (session?.session && !waiting) {
           const { data: onlineFavs } = await supabase.from("bible_favorites").select("book_idx, chapter_idx, verse_num").limit(5000);
           if (onlineFavs) {
             favs = (onlineFavs as FavRow[]).map((f) => ({ bIdx: f.book_idx, cIdx: f.chapter_idx, vNum: f.verse_num }));
@@ -76,9 +80,7 @@ export default function FavoritesPage() {
     // 3. مسح من Supabase
     const { data: session } = await supabase.auth.getSession();
     if (session?.session) {
-      await supabase.from("bible_favorites")
-        .delete()
-        .match({ book_idx: bIdx, chapter_idx: cIdx, verse_num: vNum, user_id: session.session.user.id });
+      await sendOrQueue({ kind: "bookmark", url: "/api/account", body: { action: "favorites", remove: [{ book: bIdx, chapter: cIdx, verse: vNum }] } });
     }
   };
 

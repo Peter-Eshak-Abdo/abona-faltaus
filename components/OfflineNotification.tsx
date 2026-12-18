@@ -1,39 +1,80 @@
 "use client";
-import { useTranslations } from "next-intl";
 
-import { useEffect, useState } from "react";
-import { FaCheck, FaWifi } from "react-icons/fa";
+import { useEffect, useEffectEvent, useState } from "react";
+import { useTranslations } from "next-intl";
+import { FaCheck, FaCloudUploadAlt, FaWifi } from "react-icons/fa";
+import { flushOutbox, onOutboxChange, pendingEntries, registerSync, type SyncChange } from "@/lib/offline/background-sync";
+import { settleUngraded } from "@/lib/quiz-results";
+import { toast } from "@/lib/toast";
 import { useOnlineStatus } from "@/lib/use-stored-state";
 
 const READY_KEY = "offline_ready_notice_shown";
-const PAGES_CACHE = "pages-cache"; // the navigation cache in next.config.js
+/** How often an open page looks for changes whose waiting time (backoff) is over. */
+const RETRY_EVERY_MS = 30_000;
 
-async function keepLandingPage() {
-  if (!("caches" in window)) return;
-  const url = window.location.href.split("#")[0];
-  const cache = await caches.open(PAGES_CACHE);
-  if (await cache.match(url)) return;
-  const res = await fetch(url, { credentials: "same-origin" });
-  if (res.ok && res.headers.get("content-type")?.includes("text/html")) await cache.put(url, res);
+/**
+ * Sends the changes made without a connection. Where the browser has Background Sync the worker does it, also with the
+ * site closed; everywhere (iOS has none) the open page does: on opening, when the connection is back, on returning to
+ * the tab, and now and then while something waits. Two senders never overlap (Web Locks in flushOutbox).
+ */
+function useOutbox(): { pending: number; sendNow: () => void } {
+  const t = useTranslations("Outbox");
+  const [pending, setPending] = useState(0);
+
+  const onChange = useEffectEvent((change: SyncChange) => {
+    setPending(change.pending);
+    // One message for a whole batch.
+    if (change.sent.length) toast.success(t("sent"), { id: "outbox" });
+    if (change.rejected.length) toast.error(t("rejected"), { id: "outbox-rejected", report: { code: "sync.rejected", component: "Outbox", action: change.rejected.join(", ") } });
+  });
+  const send = useEffectEvent(async (force: boolean) => {
+    if (!navigator.onLine) return;
+    await settleUngraded().catch(() => undefined);
+    const { pending: left } = await flushOutbox({ force });
+    setPending(left);
+    if (left) void registerSync();
+  });
+
+  useEffect(() => {
+    const unsubscribe = onOutboxChange((change) => onChange(change));
+    const now = () => void send(true).catch(() => undefined);
+    const back = () => {
+      if (document.visibilityState === "visible") void send(false).catch(() => undefined);
+    };
+    pendingEntries().then((entries) => setPending(entries.length), () => undefined);
+    const first = setTimeout(back, 1_500);
+    const timer = setInterval(back, RETRY_EVERY_MS);
+    window.addEventListener("online", now);
+    document.addEventListener("visibilitychange", back);
+    return () => {
+      unsubscribe();
+      clearTimeout(first);
+      clearInterval(timer);
+      window.removeEventListener("online", now);
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, []);
+
+  return { pending, sendNow: () => void flushOutbox({ force: true }).then((c) => setPending(c.pending), () => undefined) };
 }
 
 /**
  * The site's only connectivity notices:
  *  - once per device, when the service worker first controls the page: the site now works offline;
- *  - while the connection is lost: what still works (saved pages and books) and what does not (AI, search).
- * It also keeps the page the visitor landed on: the service worker takes control during that first load, so
- * that navigation never went through its page cache and would otherwise be missing offline.
+ *  - while the connection is lost: what still works (saved pages and books) and what does not (AI, search);
+ *  - while changes wait to be sent: how many.
  */
 export default function OfflineNotification() {
   const tx = useTranslations("Misc");
+  const t = useTranslations("Outbox");
   const online = useOnlineStatus();
   const [ready, setReady] = useState(false);
+  const { pending, sendNow } = useOutbox();
 
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     navigator.serviceWorker.ready.then(() => {
-      keepLandingPage().catch(() => undefined);
       try {
         if (localStorage.getItem(READY_KEY)) return;
         localStorage.setItem(READY_KEY, "1");
@@ -56,7 +97,28 @@ export default function OfflineNotification() {
         <p className="text-sm leading-relaxed">
           <span className="block font-bold">{tx("youAreOffline")}</span>
           {tx("pagesAndBooksYouHaveOpened")}
+          {pending > 0 && (
+            <span data-testid="outbox-pending" className="mt-1 block font-bold text-primary-readable">
+              {t("waitingOffline", { count: pending })}
+            </span>
+          )}
         </p>
+      </div>
+    );
+  }
+
+  if (pending > 0) {
+    return (
+      <div role="status" className="fixed bottom-24 start-3 z-50">
+        <button
+          type="button"
+          data-testid="outbox-pending"
+          onClick={sendNow}
+          className="flex min-h-11 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-bold text-card-foreground shadow-lg hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <FaCloudUploadAlt aria-hidden className="text-primary-readable motion-safe:animate-pulse" />
+          {t("waiting", { count: pending })}
+        </button>
       </div>
     );
   }

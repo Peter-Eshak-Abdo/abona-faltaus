@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 import { cleanSnapshot, SYNC_BASE_KEY, SYNCED_KEYS, syncDirection, takeSnapshot, type Snapshot } from "@/lib/preference-sync";
+import { enqueue } from "@/lib/offline/background-sync";
+import { adoptTotals } from "@/lib/quiz-results";
 import { supabase } from "@/lib/supabase";
 import { subscribeStored } from "@/lib/use-stored-state";
 
@@ -42,10 +44,15 @@ export default function PreferencesSync() {
     let signedIn = false;
 
     const sync = async () => {
-      if (!signedIn || !navigator.onLine) return;
+      if (!signedIn) return;
       const local = takeSnapshot(read);
       const direction = syncDirection(local, remote, parse(read(SYNC_BASE_KEY)));
       try {
+        if (!navigator.onLine) {
+          // Sent later by the worker, also with the site closed; the next sync here then agrees with the account.
+          if (direction === "push") await enqueue({ kind: "settings", url: "/api/account", body: { action: "preferences", preferences: local }, replaceKey: "preferences" });
+          return;
+        }
         if (direction === "pull" && remote) applyHere(remote);
         if (direction === "push") {
           const { error } = await supabase.auth.updateUser({ data: { preferences: local } });
@@ -65,13 +72,16 @@ export default function PreferencesSync() {
       signedIn = !!session;
       if (event === "SIGNED_IN" || event === "INITIAL_SESSION") {
         remote = cleanSnapshot(session?.user.user_metadata?.preferences);
+        if (session) adoptTotals(session.user.user_metadata?.quiz);
         later();
       }
     });
     const unsubscribe = subscribeStored(later);
+    window.addEventListener("online", later);
     return () => {
       clearTimeout(timer);
       unsubscribe();
+      window.removeEventListener("online", later);
       data.subscription.unsubscribe();
     };
   }, []);

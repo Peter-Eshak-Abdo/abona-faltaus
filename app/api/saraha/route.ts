@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { guardRateLimit, guardKeyRateLimit, guardBodySize, guardSameOrigin, UUID_RE } from "@/lib/api-guard";
 import { sanitizeInput } from "@/lib/security-validation";
+import { idempotencyKey } from "@/lib/idempotency";
 import { stripTags } from "@/lib/strip-tags";
 
 export const runtime = "nodejs";
@@ -171,7 +172,12 @@ export async function POST(request: Request) {
       // The recipient is derived inside the database (SECURITY DEFINER RPC), never from the client,
       // and the RPC also enforces a per-link flood limit. No IP / user agent is stored.
       const safeContent = sanitizeInput(text);
-      const rpc = await supabase.rpc("send_saraha_message", { p_link_id: linkId, p_content: safeContent });
+      // The key makes a message from the offline queue, sent again after a lost reply, the same message.
+      const key = idempotencyKey(request);
+      const params = { p_link_id: linkId, p_content: safeContent };
+      let rpc = await supabase.rpc("send_saraha_message", key ? { ...params, p_id: key } : params);
+      // PGRST202: the function without `p_id` (migration 20261218030000 is not applied yet).
+      if (key && rpc.error?.code === "PGRST202") rpc = await supabase.rpc("send_saraha_message", params);
       if (!rpc.error) {
         if (rpc.data === false) return json({ error: "الرابط غير موجود أو تم إيقافه" }, 404);
         return json({ success: true, message: "تم إرسال سؤالك للخادم بنجاح وبسرية تامة." });

@@ -2313,7 +2313,11 @@
       "hint": "The Mass and Tasbeha are saved for today. Hymns are saved one by one from their page.",
       "clear": "Clear and refresh",
       "clearConfirm": "Delete everything saved for offline use and load the latest version? Your settings stay.",
-      "cleared": "Cleared"
+      "cleared": "Cleared",
+      "mainPages": "Main pages",
+      "progress": "{done} of {total} files · {size} MB",
+      "verified": "Checked {count} files on your device: everything opens without a connection. ({size} MB downloaded now)",
+      "incomplete": "{count} files were not saved. The rest are kept; press Save again to finish."
     },
     "install": {
       "title": "The app on your device",
@@ -2413,5 +2417,22 @@
     "pageOf": "Page {page} of {pages}",
     "newer": "Newer",
     "older": "Older"
+  },
+  "Outbox": {
+    "queued": "Saved on your device. It will be sent by itself when the connection is back.",
+    "waiting": "Waiting to be sent: {count}",
+    "waitingOffline": "Saved, sent when the connection is back: {count}",
+    "sent": "What was waiting on your device has been sent",
+    "rejected": "A saved change was refused by the server and was not sent."
+  },
+  "Eagle": {
+    "title": "Verse of the Day",
+    "copy": "Copy",
+    "copied": "Verse copied",
+    "copyFailed": "Could not copy. Press and hold the verse to copy it.",
+    "close": "Close",
+    "setting": "The eagle brings the Verse of the Day",
+    "settingHint": "Once a day while the app is open",
+    "preview": "Preview the eagle"
   }
 }

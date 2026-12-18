@@ -9,7 +9,10 @@ const withPWA = withPWAInit({
   skipWaiting: true,
   disable: process.env.NODE_ENV === "development",
 
-  cacheOnFrontEndNav: true,
+  // Off: the "start-url" rule this adds answers "/" from a cache nothing fills, so the installed app started on the
+  // offline page. Pages reached inside the app are kept by PwaLifecycle → worker/index.ts.
+  cacheStartUrl: false,
+  cacheOnFrontEndNav: false,
   // Off: the plugin's worker scrapes asset URLs out of the HTML with /<link.*?href=...>/, which on
   // minified one-line HTML spans tags and fetches entity-escaped image URLs ("&amp;w=3840" -> 400).
   // Runtime caching already stores CSS/JS on first use.
@@ -93,32 +96,7 @@ const withPWA = withPWAInit({
           cacheName: "supabase-api",
         },
       },
-      // ===== صفحات التطبيق: NetworkFirst مع fallback من الكاش =====
-      {
-        urlPattern: ({ request }) => request.mode === "navigate",
-        handler: "NetworkFirst",
-        options: {
-          cacheName: "pages-cache",
-          networkTimeoutSeconds: 3, // إذا لم يرد السيرفر في 3 ثواني، يستخدم الكاش
-          expiration: { maxEntries: 100, maxAgeSeconds: 365 * 24 * 60 * 60 },
-          cacheableResponse: { statuses: [0, 200] },
-          // A page reached through a redirect (next-intl sends a non-Arabic browser from /x to /en/x) is stored
-          // with `redirected: true`, and the browser refuses such a response for a navigation (ERR_FAILED
-          // offline). Store, and serve, a clean copy. Serialized into sw.js: keep these self-contained.
-          plugins: [
-            {
-              cacheWillUpdate: async ({ response }) =>
-                response && response.redirected
-                  ? new Response(await response.blob(), { status: response.status, statusText: response.statusText, headers: response.headers })
-                  : response,
-              cachedResponseWillBeUsed: async ({ cachedResponse }) =>
-                cachedResponse && cachedResponse.redirected
-                  ? new Response(await cachedResponse.blob(), { status: cachedResponse.status, statusText: cachedResponse.statusText, headers: cachedResponse.headers })
-                  : cachedResponse,
-            },
-          ],
-        },
-      },
+      // Pages (navigations) are answered by worker/index.ts + lib/offline/pages.ts, before any rule here.
       // ===== صوتيات محلية: كاش لنسخ كاملة فقط + دعم Range للتقديم والتأخير =====
       {
         urlPattern: ({ url, sameOrigin }) => sameOrigin && /\.(?:mp3|wav|ogg|m4a)$/i.test(url.pathname),
@@ -178,7 +156,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "next-static-cache",
-          expiration: { maxEntries: 200, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { maxEntries: 600, maxAgeSeconds: 365 * 24 * 60 * 60 },
         },
       },
       // ===== Next.js Image Optimization =====
@@ -273,6 +251,17 @@ const nextConfig = {
         pathname: "/storage/v1/object/public/**",
       },
     ],
+  },
+  async redirects() {
+    // Names people type for a section; the same list works offline (PAGE_ALIASES in lib/offline/pages.ts).
+    return [
+      ["mass", "liturgies"],
+      ["katamaros", "readings"],
+      ["hymns", "al7an"],
+    ].flatMap(([from, to]) => [
+      { source: `/${from}`, destination: `/${to}`, permanent: false },
+      { source: `/:locale(en|cop)/${from}`, destination: `/:locale/${to}`, permanent: false },
+    ]);
   },
   async headers() {
     return [
