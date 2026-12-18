@@ -1,4 +1,5 @@
 /** Where Back goes: never into a finished exam or a sign-in page, never in a circle. */
+import { pictures } from "@/lib/navigation/back-transition";
 import { stepsBack } from "@/lib/navigation/history";
 
 const at = (...entries: string[]) => [entries, entries.length - 1] as const;
@@ -28,4 +29,15 @@ it("says 0 when there is nothing to go back to: the page is replaced by its pare
   expect(stepsBack(...at("/bible"))).toBe(0);
   expect(stepsBack(...at("/", "/exam/individual-questions"), "/exam")).toBe(0);
   expect(stepsBack(...at("/auth/signin", "/"))).toBe(0);
+});
+
+it("never asks Safari's engine for a view transition: it crashes the tab there", () => {
+  const g = globalThis as unknown as Record<string, unknown>;
+  const old = { window: g.window, document: g.document };
+  g.document = { startViewTransition() {} };
+  g.window = {};
+  expect(pictures()).toBe(true);
+  g.window = { GestureEvent: class {} };
+  expect(pictures()).toBe(false);
+  Object.assign(g, old);
 });

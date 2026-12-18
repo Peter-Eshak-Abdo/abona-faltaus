@@ -5,7 +5,7 @@
 //
 // With the View Transitions API the browser animates two pictures of the page (compositor only; fixed bars stay in
 // place). The popstate is held for one frame, until the picture of the old page is taken, and then given to Next.
-// Elsewhere the new page gets a CSS animation (data-enter="back" in components/ClientLayoutAnimation.tsx).
+// Elsewhere, and in Safari's engine (see `pictures`), the new page gets a CSS animation (data-enter="back" in components/ClientLayoutAnimation.tsx).
 import { useEffect, useEffectEvent, useLayoutEffect } from "react";
 
 /** Longest time the old picture waits for the new page; it is usually in the router's cache. */
@@ -24,10 +24,16 @@ export const isPictured = () => pictured;
 
 const still = () => document.documentElement.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+/**
+ * Can the browser take the two pictures? Not asked of Safari's engine (the only one with GestureEvent): WebKit 27.2
+ * crashes the tab when the transition leaves the running exam, whatever the styles (E2E story EC-22, webkit).
+ */
+export const pictures = () => "startViewTransition" in document && !("GestureEvent" in window);
+
 /** Runs a change of page as a step back. */
 export function goingBack(change: () => void): void {
   direction = "back";
-  if (still() || !("startViewTransition" in document) || document.visibilityState !== "visible") return change();
+  if (still() || !pictures() || document.visibilityState !== "visible") return change();
   const root = document.documentElement;
   root.dataset.nav = "back";
   pictured = true;
