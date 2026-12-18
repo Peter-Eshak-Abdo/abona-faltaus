@@ -11,6 +11,7 @@ import ContinueReading from "@/components/home/ContinueReading";
 import { DailyVerseCard, PrayerHoursCard } from "@/components/home/Widgets";
 import UserGreeting from "@/components/home/UserGreeting";
 import LiturgicalSeasonBadge from "@/components/liturgical/LiturgicalSeasonBadge";
+import ReviewsShowcase from "@/components/reviews/ReviewsShowcase";
 import { SurfaceCard } from "@/components/shell/PageShell";
 import SiteMenu from "@/components/shell/SiteMenu";
 import { INFO_LINKS, SETTINGS_SECTION, SITE_SECTIONS } from "@/lib/site-sections";
@@ -146,6 +147,8 @@ export default function HomeClient() {
           </div>
         </nav>
       </div>
+
+      <ReviewsShowcase />
 
       <div className="flex flex-wrap items-center justify-center gap-2" role="group" aria-label={t("cell")}>
         <QuietCorner />

@@ -1,6 +1,7 @@
 import { guardMutation } from "@/lib/api-guard";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { sendPushNotification } from "@/lib/onesignal";
 import { requireAdmin, withErrorHandling } from "@/lib/api-helpers";
 import { AdminReplySchema } from "@/lib/security-validation";
@@ -26,15 +27,19 @@ export async function POST(request: Request) {
       );
     }
 
-    const { id, reply, userId } = validation.data;
+    const { id, reply, userId, source } = validation.data;
 
-    const { error } = await supabase
-      .from("feedback")
-      .update({
-        admin_reply: reply,
-        replied_at: new Date().toISOString(),
-      })
-      .eq("id", id);
+    // Authors cannot write `admin_reply` themselves (column grants), so the reply goes through the service role.
+    const { error } =
+      source === "reviews"
+        ? await supabaseAdmin.from("reviews").update({ admin_reply: reply }).eq("id", id)
+        : await supabase
+            .from("feedback")
+            .update({
+              admin_reply: reply,
+              replied_at: new Date().toISOString(),
+            })
+            .eq("id", id);
 
     if (error) {
       throw new Error(error.message);

@@ -37,6 +37,7 @@ export const AdminReplySchema = z.object({
   id: z.string().uuid("معرف الرسالة غير صالح"),
   reply: z.string().min(1, "الرد لا يمكن أن يكون فارغاً").max(2000).transform(sanitizeInput),
   userId: z.string().optional().nullable(),
+  source: z.enum(["reviews", "feedback"]).default("feedback"),
 });
 
 // Zod schema for Quiz Answer Submission (Server-side validation)
