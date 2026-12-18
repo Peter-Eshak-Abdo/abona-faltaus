@@ -36,11 +36,15 @@ export function dataBucket(url: string): string | null {
   return url.endsWith(".json") ? "static-json-cache" : null;
 }
 
-/** Keeps today's data, quietly; what is there already is not fetched again. */
+/**
+ * Keeps today's data, quietly; what is there already is not fetched again. The quiz only for those who play it: twelve
+ * requests from every new visitor would use up the limit of a church hall behind one address.
+ */
 export async function keepToday(): Promise<void> {
+  const plays = await caches.has("quiz-stages");
   for (const url of todayFiles()) {
     const name = dataBucket(url);
-    if (!name) continue;
+    if (!name || (name === "quiz-stages" && !plays)) continue;
     const cache = await caches.open(name);
     if (await cache.match(url)) continue;
     const res = await fetch(url);
