@@ -42,6 +42,10 @@ const sounding = () => {
 async function story(device, name, body, { allow = /$^/, before } = {}) {
   const context = await browser.newContext({ ...VIEWPORTS[device], locale: "ar-EG", serviceWorkers: "block" });
   await context.addInitScript(spy);
+  // The daily eagle has its own suite (e2e-motion.mjs).
+  await context.addInitScript(() => {
+    if (location.protocol !== "about:") localStorage.setItem("eagle_verse", "false");
+  });
   await context.route(/onesignal\.com/, (r) => r.abort());
   const problems = [];
   const page = await context.newPage();

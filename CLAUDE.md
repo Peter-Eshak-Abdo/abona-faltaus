@@ -37,6 +37,9 @@ Next-stage stories (US-26…US-50, EC-22; Chromium + the Safari engine, AI answe
 NODE_OPTIONS="--import ./scripts/e2e-mock-ai.mjs" GOOGLE_GENERATIVE_AI_API_KEY=test AZURE_SPEECH_KEY=test AZURE_SPEECH_REGION=test npx next start -p 3100
 E2E_ENGINE=desktop|mobile|webkit node scripts/e2e-next-stage.mjs   # webkit: npx playwright-core install webkit
 node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow, covered text, axe in 3 seasons, main flows
+node scripts/e2e-motion.mjs             # back transition, scroll, eagle (E2E_VIEWPORT=laptop|android)
+node scripts/e2e-offline-download.mjs   # Settings → Save all → offline cold start of every core page (E2E_LOCALE=en-US)
+node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs the test doubles; see its header)
 ```
 
 ## Layout
@@ -74,6 +77,16 @@ node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow,
   (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`), Edge (403 since 2026), Gemini speech, Google Translate; then
   `lib/audio/tts-player.ts` uses the device's voice. Never route cross-site audio through Web Audio: without CORS
   headers (the R2 hymns) browsers play silence. `node scripts/e2e-audio.mjs` checks that every player sounds.
+- Offline: `worker/index.ts` owns every navigation (next-pwa has no page rule) and `lib/offline/pages.ts` decides which saved
+  page answers an address; a new core page goes in `CORE_PAGES`. Changes made without a connection go through `sendOrQueue`
+  (`lib/offline/background-sync.ts`, IndexedDB outbox, sync tag `abona-faltaus-sync`); the route must accept a repeated
+  `Idempotency-Key`. Account changes from the outbox: `/api/account`.
+- Back: `lib/navigation/history.ts` (where Back goes) + `lib/navigation/back-transition.ts` (View Transition for the button and
+  for `popstate`; Safari gets the CSS version: its engine crashed on the API); CSS under "Page changes" in `globals.css`.
+- Eagle (verse of the day / push in the foreground): `lib/eagle.ts` + `components/eagle/`; one flight per event, setting `eagle_verse`.
+- Errors: every message comes from `lib/errors/error-catalog.ts` (`classifyError`) and is shown with `<ActionableErrorCard />` or
+  `toast` from `@/lib/toast` (never `sonner` directly), both with "Report issue" → `/api/report-issue`; reports are cleaned in
+  `lib/errors/report.ts`. JSON inside an inline script goes through `scriptJson` (`lib/inline-script.ts`).
 - Reviews: table `reviews` (one per account, RLS tested on PGlite in `scripts/db/`), `/api/reviews`, `lib/reviews.ts`;
   owner e-mails through `lib/mailer.ts`. The older `feedback` table (out of 10) is read by the admin page only.
 - Verse of the Day: `assets/random.xls` → `public/data/daily-verses.json` (each verse in ar + en + coptic, `scripts/bible/sync-daily-verses.mts`). Notifications: `docs/NOTIFICATIONS.md`.

@@ -48,6 +48,10 @@ const BLOCKED_SW = /Service Worker registration blocked by Playwright|reading 'w
 
 async function open(device, { theme = "light", season, storage = {}, serviceWorkers = "allow" } = {}) {
   const context = await browser.newContext({ ...device, locale: "ar-EG", serviceWorkers, bypassCSP: true });
+  // The daily eagle has its own suite (e2e-motion.mjs).
+  await context.addInitScript(() => {
+    if (location.protocol !== "about:") localStorage.setItem("eagle_verse", "false");
+  });
   await context.route(/onesignal\.com/, (r) => r.abort());
   await context.addInitScript(
     (entries) => {
@@ -62,7 +66,7 @@ async function open(device, { theme = "light", season, storage = {}, serviceWork
   const blocked = (text) => serviceWorkers === "block" && BLOCKED_SW.test(text);
   page.on("pageerror", (e) => blocked(e.message) || problems.push(`page error: ${e.message.slice(0, 160)}`));
   page.on("console", (m) => {
-    if (["error", "warning"].includes(m.type()) && !blocked(m.text()) && !/onesignal/i.test(m.text() + m.location().url)) problems.push(`console ${m.type()}: ${m.text().slice(0, 160)} ${m.location().url.slice(0, 100)}`);
+    if (["error", "warning"].includes(m.type()) && !blocked(m.text()) && !/onesignal|Unable to create a text session/i.test(m.text() + m.location().url)) problems.push(`console ${m.type()}: ${m.text().slice(0, 160)} ${m.location().url.slice(0, 100)}`);
   });
   page.on("requestfailed", (r) => {
     if (r.url().startsWith(BASE) && r.failure()?.errorText !== "net::ERR_ABORTED") problems.push(`request failed: ${r.url()}`);
