@@ -3,12 +3,13 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { LogIn, UserCog } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { SettingRow } from "@/components/settings/rows";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
+import { sendOrQueue } from "@/lib/offline/background-sync";
 import { supabase } from "@/lib/supabase";
 
 interface Account {
@@ -21,6 +22,7 @@ export default function AccountSettings() {
   const t = useTranslations("Settings");
   const tCommon = useTranslations("Common");
   const tChat = useTranslations("Chat");
+  const tOutbox = useTranslations("Outbox");
   /** undefined: not known yet; null: signed out. */
   const [account, setAccount] = useState<Account | null | undefined>(undefined);
   const [name, setName] = useState("");
@@ -49,12 +51,12 @@ export default function AccountSettings() {
   const save = async () => {
     if (!account) return;
     setSaving(true);
-    const { error } = await supabase.from("profiles").update({ full_name: name.trim() }).eq("id", account.id);
+    const { status } = await sendOrQueue({ kind: "settings", url: "/api/account", body: { action: "name", name: name.trim() }, replaceKey: "name" });
     setSaving(false);
-    if (error) toast.error(t("saveError"));
+    if (status === "refused") toast.error(t("saveError"));
     else {
       setAccount({ ...account, name: name.trim() });
-      toast.success(t("saved"));
+      toast.success(status === "queued" ? tOutbox("queued") : t("saved"));
     }
   };
 

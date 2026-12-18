@@ -23,15 +23,16 @@ describe("layout", () => {
   const wrapper = read("components", "ClientLayoutAnimation.tsx");
 
   it("does not fade in the first page (server HTML paints without waiting for JS)", () => {
-    expect(wrapper).toMatch(/<AnimatePresence[^>]*initial=\{false\}/);
+    // The state of the first page has no `enter`, so the server HTML carries no animation.
+    expect(wrapper).toMatch(/useState<\{[^>]*\}>\(\{ path: pathname \}\)/);
   });
 
   it("is the page's single <main> landmark", () => {
-    expect(wrapper).toMatch(/<motion\.main\b/);
+    expect(wrapper).toMatch(/<main\b/);
     const others = [...tsxFiles("app"), ...tsxFiles("components")]
       .filter((f) => !f.endsWith("ClientLayoutAnimation.tsx"))
-      // The global 404 is a whole document of its own, outside that wrapper.
-      .filter((f) => f.replace(/\\/g, "/") !== "app/not-found.tsx")
+      // The global 404 and error pages are outside the locale layout and its wrapper.
+      .filter((f) => !["app/not-found.tsx", "app/error.tsx", "app/global-error.tsx"].includes(f.replace(/\\/g, "/")))
       .filter((f) => /<main\b/.test(fs.readFileSync(path.join(ROOT, f), "utf8")));
     expect(others).toEqual([]);
   });

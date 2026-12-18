@@ -4,6 +4,7 @@ import {
   newTestament,
   shortBookNames,
 } from "@/lib/books";
+import { DB_NAME_TO_ABBREV } from "@/lib/bible-books-ar";
 import { supabase } from "@/lib/supabase";
 import { transliterateCopticToArabized } from "@/lib/coptic-transliterate";
 
@@ -15,9 +16,11 @@ export type VerseObj = {
   verse: number;
   text_vocalized: string;
   text_plain: string;
-  translation?: string;
   text_coptic_arabic?: string;
-  coptic_meaning?: string;
+  /** This verse also holds the following ones, up to this number (the Coptic Bible divides some verses differently). */
+  last?: number;
+  /** English psalms: the heading that stands before verse 1. */
+  title?: string;
 };
 
 export type BookObj = {
@@ -136,94 +139,18 @@ function lookupAbbrevByName(name?: string) {
   return null;
 }
 
-const DB_NAME_TO_ABBREV: Record<string, string> = {
-  "01-Genesis": "gn",
-  "02-Exodus": "ex",
-  "03-Leviticus": "lv",
-  "04-Numbers": "nm",
-  "05-Deuteronomy": "dt",
-  "06-Joshua": "js",
-  "07-Judges": "jd",
-  "08-Ruth": "rt",
-  "09-1-Samuel": "1sm",
-  "10-2-Samuel": "2sm",
-  "11-1-Kings": "1ki",
-  "12-2-Kings": "2ki",
-  "13-1-Chronicles": "1ch",
-  "14-2-Chronicles": "2ch",
-  "15-Ezra": "ezr",
-  "16-Nehmiah": "ne",
-  "17-tobit__deu": "to",
-  "18-judith__deu": "jdt",
-  "19-1-Esther": "es",
-  "19-2-esther-the-rest__deu": "2es",
-  "20-Job": "job",
-  "21-1-Psalms": "ps",
-  "21-2-Psalm-151__Deu": "2ps",
-  "22-Proverbs": "pr",
-  "23-Ecclesiastes": "ec",
-  "24-Song-of-Songs": "so",
-  "25-wisdom__deu": "wi",
-  "26-sirach__deu": "sir",
-  "27-Isiah": "is",
-  "28-Jeremiah": "jr",
-  "29-Lamentations": "la",
-  "31-Ezekiel": "ez",
-  "30-baruch__deu": "bar",
-  "32-1-Daniel": "dn",
-  "32-2-daniel-the-rest__deu": "2dn",
-  "33-Hosea": "ho",
-  "34-Joel": "jl",
-  "35-Amos": "am",
-  "36-Obadiah": "ob",
-  "37-Jonah": "jon",
-  "38-Micah": "mic",
-  "39-Nahum": "na",
-  "40-Habakuk": "hab",
-  "41-Zephaniah": "zep",
-  "42-Haggai": "hg",
-  "43-Zechariah": "zec",
-  "44-Malachi": "mal",
-  "45-first-maccabees__deu": "1mac",
-  "46-second-maccabees__deu": "2mac",
-  "47-Matthew": "mt",
-  "48-Mark": "mk",
-  "49-Luke": "lk",
-  "50-John": "jn",
-  "51-Acts": "ac",
-  "52-Romans": "ro",
-  "53-1-Corinthians": "1co",
-  "54-2-Corinthians": "2co",
-  "55-Galatians": "ga",
-  "56-Ephesians": "ep",
-  "57-Philipians": "php",
-  "58-Colossians": "col",
-  "59-1-thessalonians": "1th",
-  "60-2-thessalonians": "2th",
-  "61-1-Timothy": "1ti",
-  "62-2-Timothy": "2ti",
-  "63-Titus": "ti",
-  "64-Phillemon": "phm",
-  "65-Hebrews": "hb",
-  "66-James": "ja",
-  "67-1-Peter": "1pe",
-  "68-2-Peter": "2pe",
-  "69-1-John": "1jn",
-  "70-2-John": "2jn",
-  "71-3-John": "3jn",
-  "72-Jude": "jude",
-  "73-Revelation": "re"
-};
-
 // ---------------------------------------------------------------------------------------------
 // Chunked loading (scripts/build-bible-chunks.mjs): index.json (~1 KB gz) + one file per book.
 // The reader renders a "skeleton" (every book with the right number of EMPTY chapters, so all
 // navigation works) and fills in only the books that are actually opened.
 // ---------------------------------------------------------------------------------------------
-export type BibleLang = "ar" | "cop";
+export type BibleLang = "ar" | "en" | "cop";
 
-/** Raw Coptic chunk: chapter number -> verse number -> texts. */
-type CopticChapterMap = Record<string, Record<string, { coptic?: string; translation?: string }>>;
+/** Raw Coptic chunk: chapter number -> verse number (of the Arabic Bible) -> text. */
+type CopticChapterMap = Record<string, Record<string, { coptic?: string; last?: number }>>;
+
+/** Raw English chunk: verse n of a chapter is at n - 1; psalm headings by chapter number. */
+type EnglishChunk = { abbrev: string; titles?: Record<string, string>; chapters: string[][] };
 
 /** bible_verses row (Supabase fallback). */
 type BibleVerseRow = {
@@ -256,7 +183,7 @@ async function fetchJson<T>(url: string): Promise<T> {
 }
 
 function resolveEntry(lang: BibleLang, e: ChunkIndexEntry): ResolvedEntry {
-  if (lang === "ar") {
+  if (lang !== "cop") {
     const abbrev = e.abbrev || "";
     return { ...e, abbrev, name: bookNames[abbrev as keyof typeof bookNames] || abbrev };
   }
@@ -276,7 +203,7 @@ function getChunkIndex(lang: BibleLang) {
         // positions in this list, and 2 Maccabees / Revelation were appended at the end so that
         // correcting the labels of the source never shifted a stored index.
         entries:
-          lang === "ar"
+          lang !== "cop"
             ? books.map((b) => resolveEntry(lang, b))
             : books.map((b) => resolveEntry(lang, b)).sort((a, b) => canonicalRank(a.abbrev) - canonicalRank(b.abbrev)),
       }))
@@ -323,6 +250,7 @@ export function loadBibleBook(lang: BibleLang, abbrev: string): Promise<BookObj>
       const chunk = await fetchJson<{ abbrev: string; chapters: VerseObj[][] }>(url);
       return { abbrev: entry.abbrev, name: entry.name, chapters: chunk.chapters || [] };
     }
+    if (lang === "en") return processEnglishBook(entry, await fetchJson<EnglishChunk>(url));
     const chunk = await fetchJson<{ key: string; chMap: CopticChapterMap }>(url);
     return processCopticBook(chunk.key, chunk.chMap);
   })();
@@ -447,6 +375,10 @@ export const COPTIC_BOOK_NAMES: Record<string, { coptic: string; arabic: string;
   Ruth: { coptic: "Ⲣⲟⲩⲑ", arabic: "راعوث", abbrev: "rt" },
   Job: { coptic: "Ⲓⲱⲃ", arabic: "أيوب", abbrev: "job" },
   Iob: { coptic: "Ⲓⲱⲃ", arabic: "أيوب", abbrev: "job" },
+  "1Samuel": { coptic: "Ⲥⲁⲙⲟⲩⲏⲗ Ⲁ̅", arabic: "صموئيل الأول", abbrev: "1sm" },
+  "2Samuel": { coptic: "Ⲥⲁⲙⲟⲩⲏⲗ Ⲃ̅", arabic: "صموئيل الثاني", abbrev: "2sm" },
+  Psalm151: { coptic: "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲣ̅ⲛ̅ⲁ̅", arabic: "المزمور 151", abbrev: "2ps" },
+  DanielAdditions: { coptic: "Ⲇⲁⲛⲓⲏⲗ", arabic: "تتمة دانيال", abbrev: "2dn" },
   Psalmi: { coptic: "Ⲛⲓⲯⲁⲗⲙⲟⲥ", arabic: "المزامير", abbrev: "ps" },
   Proverbs: { coptic: "Ⲛⲓⲡⲁⲣⲟⲓⲙⲓⲁ", arabic: "الأمثال", abbrev: "pr" },
   Ecclesiastes: { coptic: "Ⲡⲓⲉⲕⲕⲗⲏⲥⲓⲁⲥⲧⲏⲥ", arabic: "الجامعة", abbrev: "ec" },
@@ -507,60 +439,39 @@ export const COPTIC_BOOK_NAMES: Record<string, { coptic: string; arabic: string;
 const COPTIC_LACUNA = /^\[?\s*(?:\.\.\.|…)\s*\]?$/;
 export const COPTIC_LACUNA_NOTE = "(هذه الآية غير موجودة في المخطوطات القبطية البحيرية)";
 
-/** Turns one raw Coptic book (chapter -> verse -> {coptic, translation}) into a BookObj. */
+/** Turns one raw Coptic book into a BookObj; the build step already gave its verses the numbers of the Arabic Bible. */
 function processCopticBook(bookKey: string, chMap: CopticChapterMap): BookObj {
-  const mapping = COPTIC_BOOK_NAMES[bookKey] || {
-    coptic: bookKey,
-    arabic: bookKey,
-    abbrev: bookKey.toLowerCase(),
-  };
+  const mapping = COPTIC_BOOK_NAMES[bookKey] || { coptic: bookKey, arabic: bookKey, abbrev: bookKey.toLowerCase() };
+  const count = Math.max(0, ...Object.keys(chMap || {}).map(Number));
+  // A chapter that did not survive stays in its place, empty: chapter n is always at n - 1.
+  const chapters = Array.from({ length: count }, (_, i) =>
+    Object.entries(chMap[String(i + 1)] ?? {})
+      .map(([n, v]): VerseObj => {
+        const text = (v.coptic || "").trim();
+        if (!text || COPTIC_LACUNA.test(text)) return { verse: Number(n), text_vocalized: COPTIC_LACUNA_NOTE, text_plain: "", text_coptic_arabic: "" };
+        return { verse: Number(n), text_vocalized: text, text_plain: text, text_coptic_arabic: transliterateCopticToArabized(text), ...(v.last ? { last: v.last } : {}) };
+      })
+      .sort((a, b) => a.verse - b.verse),
+  );
+  return { abbrev: mapping.abbrev, name: `${mapping.coptic} (${mapping.arabic})`, chapters };
+}
 
-  const chaptersList: VerseObj[][] = [];
-  const chNums = Object.keys(chMap || {}).map(Number).sort((a, b) => a - b);
-
-  for (const chNum of chNums) {
-    const versesObj = chMap[String(chNum)] || {};
-    const vNums = Object.keys(versesObj).map(Number).sort((a, b) => a - b);
-
-    const vList: VerseObj[] = [];
-    for (const vNum of vNums) {
-      const vData = versesObj[String(vNum)] || {};
-      const copticText = (vData.coptic || "").trim();
-
-      // If verse 0 in Psalms/Lamentations is placeholder '[...]' or empty, skip it
-      if (vNum === 0 && (!copticText || copticText === "[...]")) {
-        continue;
-      }
-
-      // If Psalmi has verse 0 with non-empty text, shift numbering so it starts at 1
-      let displayVerseNum = vNum;
-      if (mapping.abbrev === "ps" && vNums.includes(0)) {
-        displayVerseNum = vNum + 1;
-      } else if (vNum === 0) {
-        displayVerseNum = 1;
-      }
-
-      if (COPTIC_LACUNA.test(copticText)) {
-        vList.push({ verse: displayVerseNum, text_vocalized: COPTIC_LACUNA_NOTE, text_plain: "", translation: "", text_coptic_arabic: "" });
-        continue;
-      }
-
-      vList.push({
-        verse: displayVerseNum,
-        text_vocalized: copticText,
-        text_plain: copticText,
-        translation: vData.translation || "",
-        text_coptic_arabic: transliterateCopticToArabized(copticText),
-      });
-    }
-    chaptersList.push(vList);
-  }
-
+function processEnglishBook(entry: ResolvedEntry, { chapters, titles = {} }: EnglishChunk): BookObj {
   return {
-    abbrev: mapping.abbrev,
-    name: `${mapping.coptic} (${mapping.arabic})`,
-    chapters: chaptersList,
+    abbrev: entry.abbrev,
+    name: entry.name,
+    chapters: chapters.map((texts, c) =>
+      texts
+        .map((text, i): VerseObj => ({ verse: i + 1, text_vocalized: text, text_plain: text, ...(i === 0 && titles[c + 1] ? { title: titles[c + 1] } : {}) }))
+        .filter((v) => v.text_plain),
+    ),
   };
+}
+
+let cachedEnglishBible: BookObj[] | null = null;
+export async function loadEnglishBible(onProgress?: (percent: number) => void): Promise<BookObj[]> {
+  cachedEnglishBible ??= await loadAllBooks("en", onProgress);
+  return cachedEnglishBible;
 }
 
 export async function loadCopticBible(onProgress?: (percent: number) => void): Promise<BookObj[]> {

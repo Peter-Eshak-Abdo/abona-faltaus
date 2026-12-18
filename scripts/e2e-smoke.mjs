@@ -183,6 +183,8 @@ for (const vp of VIEWPORTS) {
       locale: "ar-EG",
     });
     await ctx.addInitScript(() => {
+      // The daily eagle has its own suite (e2e-motion.mjs).
+      if (location.protocol !== "about:") localStorage.setItem("eagle_verse", "false");
       document.addEventListener("securitypolicyviolation", (e) =>
         console.error(`CSP violation: ${e.violatedDirective} blocked ${e.blockedURI} (from ${e.sourceFile || "?"}:${e.lineNumber})`),
       );
@@ -198,6 +200,7 @@ for (const vp of VIEWPORTS) {
       if (type !== "error" && type !== "warning") return;
       const t = m.text();
       const src = m.location()?.url || "";
+      if (/Unable to create a text session/.test(t)) return; // Chrome's own on-device model service, not the site
       if (THIRD_PARTY.test(src) || THIRD_PARTY.test(t)) return;
       if (probe && /status of (404|406)/.test(t)) return;
       // Emitted now and then by headless Chrome itself (its on-device text service), not by any page script.

@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Info } from "lucide-react";
 import type { PlatformInfo } from "@/lib/platform";
 import { copyText } from "@/lib/share";

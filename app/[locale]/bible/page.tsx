@@ -24,30 +24,36 @@ import { speak, stop as stopTts } from "@/lib/audio/tts-player";
 import { useTts } from "@/lib/audio/use-tts";
 import {
   BIBLE_LAYOUT_KEY,
-  BIBLE_SCRIPT_KEY,
+  BIBLE_TEXTS,
+  BIBLE_TEXTS_KEY,
+  defaultTexts,
   loadReaderBooks,
   parseLayout,
-  parseScript,
+  parseTexts,
   safePlace,
   stepChapter,
+  toggleText,
   verseRanges,
   type BibleLayout,
-  type BibleScript,
   type Place,
   type ReaderBook,
 } from "@/lib/bible-reader";
-import { COPTIC_BOOK_NAMES, loadBibleBook, type BookObj } from "@/lib/bible-utils";
+import { COPTIC_BOOK_NAMES, loadBibleBook, type BibleLang, type BookObj } from "@/lib/bible-utils";
 import { shortBookNames } from "@/lib/books";
 import localforage from "@/lib/kv-store";
 import { labelFor } from "@/lib/labels";
 import { saveLastReading } from "@/lib/last-reading";
+import { sendOrQueue } from "@/lib/offline/background-sync";
 import { supabase } from "@/lib/supabase";
 import { usePreferences } from "@/lib/use-preferences";
 import { useOnlineStatus, useStoredState } from "@/lib/use-stored-state";
 
 const LAST_READ_KEY = "bible_last_read";
 type Favourite = { bIdx: number; cIdx: number; vNum: number };
-type Texts = { key: string; ar: BookObj | null; cop: BookObj | null } | { key: string; failed: true };
+type Loaded = Partial<Record<BibleLang, BookObj>>;
+type Texts = { key: string; books: Loaded } | { key: string; failed: true };
+const TEXT_LABEL = { ar: "scriptArabic", en: "scriptEnglish", cop: "scriptCoptic" } as const;
+const list = { parse: parseTexts, serialize: (v: readonly BibleLang[]) => v.join(",") };
 
 const copticName = new Map(Object.values(COPTIC_BOOK_NAMES).map((b) => [b.abbrev, b.coptic]));
 const raw = { serialize: (v: string) => v };
@@ -115,7 +121,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
   const tx = useTranslations("BibleUi");
   const locale = useLocale();
   const [place, setPlace] = useState(start);
-  const [script, setScript] = useStoredState<BibleScript>(BIBLE_SCRIPT_KEY, "ar", { parse: parseScript, ...raw });
+  const [chosen, setChosen] = useStoredState<readonly BibleLang[]>(BIBLE_TEXTS_KEY, defaultTexts(locale), list);
   const [layout, setLayout] = useStoredState<BibleLayout>(BIBLE_LAYOUT_KEY, "paragraph", { parse: parseLayout, ...raw });
   const { autoNext } = usePreferences();
   const [texts, setTexts] = useState<Texts | null>(null);
@@ -127,16 +133,17 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
   const tts = useTts();
 
   const book = books[place.book];
-  // A book that exists in one of the texts only is shown in that text, with a note.
-  const shown: BibleScript = script === "ar" && !book.ar ? "cop" : script !== "ar" && !book.cop ? "ar" : script === "both" && !book.ar ? "cop" : script;
-  const key = `${book.abbrev}:${shown}`;
+  // A text that does not have this book (some books did not survive in Coptic) is left out, with a note.
+  const available = chosen.filter((text) => book[text]);
+  const shown = available.length ? available : BIBLE_TEXTS.filter((text) => book[text]).slice(0, 1);
+  const key = `${book.abbrev}:${shown.join(",")}`;
 
   useEffect(() => {
     let cancelled = false;
     const [abbrev, want] = key.split(":");
-    Promise.all([want === "cop" ? null : loadBibleBook("ar", abbrev), want === "ar" ? null : loadBibleBook("cop", abbrev)]).then(
-      ([ar, cop]) => {
-        if (!cancelled) setTexts({ key, ar, cop });
+    Promise.all(parseTexts(want).map(async (text) => [text, await loadBibleBook(text, abbrev)] as const)).then(
+      (loadedBooks) => {
+        if (!cancelled) setTexts({ key, books: Object.fromEntries(loadedBooks) });
       },
       () => {
         if (!cancelled) setTexts({ key, failed: true });
@@ -148,9 +155,9 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
   }, [key, attempt]);
 
   const loaded = texts && texts.key === key ? texts : null;
-  const ready = loaded && !("failed" in loaded) ? loaded : null;
+  const ready = loaded && !("failed" in loaded) ? loaded.books : null;
   const chapter = place.chapter;
-  const verses = useMemo(() => pairVerses(ready?.ar?.chapters[chapter] ?? [], ready?.cop?.chapters[chapter] ?? []), [ready, chapter]);
+  const verses = useMemo(() => pairVerses({ ar: ready?.ar?.chapters[chapter], en: ready?.en?.chapters[chapter], cop: ready?.cop?.chapters[chapter] }), [ready, chapter]);
 
   const name = labelFor(book.name, locale);
   const title = `${name} ${chapter + 1}`;
@@ -189,27 +196,33 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
     if (verse === null) window.scrollTo({ top: 0 });
   };
 
-  const spoken = (b: ReaderBook, c: number, ar: BookObj | null, cop: BookObj | null, from = 0) => {
-    const list = ar?.chapters[c] ?? cop?.chapters[c] ?? [];
-    const intro = from ? "" : `${b.name}، ${t("chapter")} ${c + 1}. `;
-    return intro + list.filter((v) => v.verse >= from).map((v) => (ar ? v.text_vocalized || v.text_plain : v.text_coptic_arabic)).filter(Boolean).join(". ");
+  /** The text that is read aloud: the first one on the page that has a voice. */
+  const voiceOf = (b: Loaded): BibleLang => (b.ar ? "ar" : b.en ? "en" : "cop");
+  const spoken = (b: ReaderBook, c: number, texts: Loaded, from = 0) => {
+    const lang = voiceOf(texts);
+    const verseList = texts[lang]?.chapters[c] ?? [];
+    const intro = from ? "" : lang === "en" ? `${labelFor(b.name, "en")}, chapter ${c + 1}. ` : `${b.name}، ${locale === "ar" ? t("chapter") : ""} ${c + 1}. `;
+    return intro + verseList.filter((v) => v.verse >= from).map((v) => (lang === "cop" ? v.text_coptic_arabic : v.text_vocalized || v.text_plain)).filter(Boolean).join(lang === "en" ? " " : ". ");
   };
   /** Reads a chapter; with "go on by itself" chosen in Settings, the next one follows. */
-  const listen = (at: Place, ar: BookObj | null, cop: BookObj | null, from = 0) => {
+  const listen = (at: Place, texts: Loaded, from = 0) => {
     const b = books[at.book];
-    speak(spoken(b, at.chapter, ar, cop, from), {
+    const lang = voiceOf(texts);
+    speak(spoken(b, at.chapter, texts, from), {
       key: `bible:${b.abbrev}:${at.chapter}`,
+      lang: lang === "en" ? "en" : "ar",
       onEnd: autoNext
         ? () => {
             const next = stepChapter(books, at, 1);
             if (!next) return;
             const nb = books[next.book];
-            loadBibleBook(nb.ar ? "ar" : "cop", nb.abbrev).then(
+            const nextText = nb[lang] ? lang : "ar";
+            loadBibleBook(nextText, nb.abbrev).then(
               (full) => {
                 setSelected([]);
                 setPlace(next);
                 window.scrollTo({ top: 0 });
-                listen(next, nb.ar ? full : null, nb.ar ? null : full);
+                listen(next, { [nextText]: full });
               },
               () => undefined, // offline and not saved: the reading simply ends here
             );
@@ -234,32 +247,27 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
     setFavourites(list);
     await localforage.setItem("bible_favorites", list).catch(() => undefined);
     const { data } = await supabase.auth.getSession();
-    const user_id = data.session?.user.id;
-    if (!user_id) return;
-    if (added.length) {
-      await supabase
-        .from("bible_favorites")
-        .upsert(added.map((verse_num) => ({ book_idx: place.book, chapter_idx: chapter, verse_num, user_id })), { onConflict: "user_id, book_idx, chapter_idx, verse_num" });
-    } else {
-      await supabase.from("bible_favorites").delete().match({ book_idx: place.book, chapter_idx: chapter, user_id }).in("verse_num", selected);
-    }
+    if (!data.session) return;
+    const versesOf = (numbers: number[]) => numbers.map((verse) => ({ book: place.book, chapter, verse }));
+    await sendOrQueue({ kind: "bookmark", url: "/api/account", body: { action: "favorites", add: versesOf(added), remove: added.length ? [] : versesOf(selected) } });
   };
 
-  const citation = `${shortBookNames[book.abbrev as keyof typeof shortBookNames] || book.name} ${chapter + 1}: ${verseRanges(selected)}`;
+  const bookShort = locale === "ar" || !book.ar ? shortBookNames[book.abbrev as keyof typeof shortBookNames] || book.name : name;
+  const citation = `${bookShort} ${chapter + 1}:${locale === "ar" ? " " : ""}${verseRanges(selected, locale === "ar" ? "، " : ", ")}`;
   const selectedText = verses
     .filter((v) => selected.includes(v.n))
-    .map((v) => `(${v.n}) ${[v.ar, v.cop].filter((x) => x !== undefined).map((x) => x.text_vocalized || x.text_plain).join("\n")}`)
+    .map((v) => `(${v.n}) ${BIBLE_TEXTS.map((text) => v[text]).filter((x) => x !== undefined).map((x) => x.text_vocalized || x.text_plain).join("\n")}`)
     .join(" ");
-  const selectedBook = ready ? (ready.ar ?? ready.cop) : null;
+  const selectedBook = ready ? (ready.ar ?? ready.en ?? ready.cop) : null;
 
-  // A book is read from right to left: dragging the page to the right turns to the next chapter.
+  // The Arabic Bible is read from right to left: dragging the page to the right turns to the next chapter.
   const touch = useRef({ x: 0, y: 0 });
   const onTouchEnd = (e: React.TouchEvent) => {
     const dx = e.changedTouches[0].clientX - touch.current.x;
     const dy = Math.abs(e.changedTouches[0].clientY - touch.current.y);
     const fromEdge = touch.current.x < 24 || touch.current.x > window.innerWidth - 24; // the system's own back gesture
     if (fromEdge || Math.abs(dx) < 80 || dy > 50) return;
-    const to = dx > 0 === (shown !== "cop") ? next : previous;
+    const to = dx > 0 === (shown[0] === "ar") ? next : previous;
     if (to) goTo(to);
   };
 
@@ -288,7 +296,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
               title={listening ? t("stop") : t("listen")}
               aria-label={listening ? t("stop") : t("listen")}
               disabled={!verses.length}
-              onClick={() => (listening ? stopTts() : listen(place, ready?.ar ?? null, ready?.cop ?? null))}
+              onClick={() => (listening ? stopTts() : ready && listen(place, ready))}
               className={ICON}
             >
               {listening ? <Square aria-hidden className="size-4" /> : <Headphones aria-hidden className="size-5" />}
@@ -310,17 +318,20 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
         }
       >
         <div className="flex items-center justify-between gap-2">
-          <PillTabs
-            size="sm"
-            label={tx("script")}
-            value={script}
-            onChange={setScript}
-            options={[
-              { value: "ar", label: tx("scriptArabic") },
-              { value: "cop", label: tx("scriptCoptic") },
-              { value: "both", label: tx("scriptBoth") },
-            ]}
-          />
+          <div role="group" aria-label={tx("script")} className="scrollbar-none flex max-w-full gap-1 overflow-x-auto rounded-full bg-muted p-1">
+            {BIBLE_TEXTS.map((text) => (
+              <button
+                key={text}
+                type="button"
+                data-text={text}
+                aria-pressed={chosen.includes(text)}
+                onClick={() => setChosen((now) => toggleText(now, text))}
+                className="min-h-9 shrink-0 whitespace-nowrap rounded-full px-3 text-xs font-bold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground sm:text-sm"
+              >
+                {tx(TEXT_LABEL[text])}
+              </button>
+            ))}
+          </div>
           <div className="flex">
             <Link href="/bible/favorites" title={t("favoritesTitle")} aria-label={t("favoritesTitle")} className={ICON}>
               <Heart aria-hidden className="size-5" />
@@ -330,7 +341,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
             </Link>
           </div>
         </div>
-        {listening && <TtsControls id={ttsKey} text={spoken(book, chapter, ready?.ar ?? null, ready?.cop ?? null)} className="pt-2" />}
+        {listening && <TtsControls id={ttsKey} text={spoken(book, chapter, ready ?? {})} lang={ready && voiceOf(ready) === "en" ? "en" : "ar"} className="pt-2" />}
       </PageHeader>
 
       <PageShell width="md">
@@ -338,13 +349,13 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
           <p className="font-heading text-3xl font-bold leading-snug sm:text-4xl">
             <ArLabel>{book.name}</ArLabel> {chapter + 1}
           </p>
-          {shown !== "ar" && copticName.get(book.abbrev) && (
+          {shown.includes("cop") && copticName.get(book.abbrev) && (
             <p lang="cop" dir="ltr" className="font-coptic text-xl text-muted-foreground">
               {copticName.get(book.abbrev)}
             </p>
           )}
           <Ornament />
-          {shown !== script && <p className="text-sm text-muted-foreground">{shown === "ar" ? tx("noCopticText") : tx("noArabicText")}</p>}
+          {chosen.includes("cop") && !book.cop && <p className="text-sm text-muted-foreground">{tx("noCopticText")}</p>}
         </div>
 
         <article
@@ -411,7 +422,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
           isFavourite={allFavourite}
           onClose={() => setSelected([])}
           onFavourite={() => void toggleFavourite()}
-          onListen={() => listen(place, ready?.ar ?? null, ready?.cop ?? null, Math.min(...selected))}
+          onListen={() => ready && listen(place, ready, Math.min(...selected))}
           onMeeting={() => setOpen("meeting")}
           onTranslate={() => setOpen("translate")}
         />
@@ -420,7 +431,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
       {open === "picker" && <ChapterPicker books={books} place={place} onPick={(p) => goTo(p)} onClose={() => setOpen(null)} />}
       {open === "search" && (
         <BibleSearch
-          script={script === "cop" ? "cop" : "ar"}
+          text={shown[0]}
           loading={<CopticLoader label={tx("preparingBibleSearch")} />}
           onClose={() => setOpen(null)}
           onGoTo={(abbrev, c, verse) => {

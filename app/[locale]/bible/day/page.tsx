@@ -2,6 +2,7 @@
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
 import PillTabs from "@/components/shell/PillTabs";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
 import { copyWithToast } from "@/lib/share";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -115,7 +116,7 @@ export default function DayPortalPage() {
           ]}
         />
 
-        {error && <p className="text-danger text-sm text-center font-bold mb-4">{error}</p>}
+        {error && <ActionableErrorCard compact className="mb-4" code="server.not_found" title={error} component="bible/day" doing="open day" />}
 
         {mode === "enter" ? (
           <div className="space-y-4">

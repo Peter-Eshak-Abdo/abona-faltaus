@@ -1,20 +1,21 @@
 "use client";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { cairoDayNumber, DAILY_VERSES_URL, type DailyVerseEntry } from "./daily-verse";
+import { cairoDayNumber, DAILY_VERSES_URL, type DailyVerse, type DailyVerseFile } from "./daily-verse";
 
-let poolPromise: Promise<DailyVerseEntry[]> | null = null;
+export type DailyVersePool = DailyVerse[] & { retired?: DailyVerse[] };
+let poolPromise: Promise<DailyVersePool> | null = null;
 
 /** The pool is a static file (precached by the service worker), fetched once per page load. */
-export function loadDailyVersePool(): Promise<DailyVerseEntry[]> {
+export function loadDailyVersePool(): Promise<DailyVersePool> {
   poolPromise ??= fetch(DAILY_VERSES_URL)
     .then((r) => {
       if (!r.ok) throw new Error(`daily verses ${r.status}`);
-      return r.json() as Promise<{ verses: DailyVerseEntry[] }>;
+      return r.json() as Promise<DailyVerseFile>;
     })
     .then((j) => {
-      const verses = (j.verses ?? []).filter((v) => v && typeof v.text === "string" && v.text.trim());
+      const verses = (j.verses ?? []).filter((v) => v && typeof v.ar === "string" && v.ar.trim());
       if (!verses.length) throw new Error("daily verses empty");
-      return verses;
+      return Object.assign(verses, { retired: j.retired ?? [] });
     })
     .catch((err) => {
       poolPromise = null; // let the next attempt try again
@@ -23,8 +24,8 @@ export function loadDailyVersePool(): Promise<DailyVerseEntry[]> {
   return poolPromise;
 }
 
-export function useDailyVersePool(): { pool: DailyVerseEntry[] | null; failed: boolean; retry: () => void } {
-  const [pool, setPool] = useState<DailyVerseEntry[] | null>(null);
+export function useDailyVersePool(): { pool: DailyVersePool | null; failed: boolean; retry: () => void } {
+  const [pool, setPool] = useState<DailyVersePool | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {

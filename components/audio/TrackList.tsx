@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
 
 export interface Track {
   name: string;
@@ -10,7 +12,6 @@ export interface Track {
 
 /** Recordings with the browser's own player, so the keyboard and screen readers work with them. */
 export default function TrackList({ tracks }: { tracks: readonly Track[] }) {
-  const t = useTranslations("Tranim");
   return (
     <ul className="grid gap-3 sm:grid-cols-2">
       {tracks.map((track) => (
@@ -21,12 +22,34 @@ export default function TrackList({ tracks }: { tracks: readonly Track[] }) {
             </span>
             <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{track.duration}</span>
           </p>
-          <audio controls preload="none" aria-label={track.name} className="h-11 w-full">
-            <source src={track.src} type="audio/mpeg" />
-            {t("audioNotSupported")}
-          </audio>
+          <Player track={track} />
         </li>
       ))}
     </ul>
+  );
+}
+
+function Player({ track }: { track: Track }) {
+  const t = useTranslations("Tranim");
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  if (failed)
+    return (
+      <ActionableErrorCard
+        compact
+        code={navigator.onLine ? "audio.file" : "network.offline"}
+        onRetry={() => {
+          setFailed(false);
+          setAttempt((n) => n + 1);
+        }}
+        component="TrackList"
+        doing={`play ${track.name}`}
+      />
+    );
+  return (
+    // `src` on the element, not a <source>: only then does a missing file fire `error` here.
+    <audio key={attempt} controls preload="none" src={track.src} aria-label={track.name} className="h-11 w-full" onError={() => setFailed(true)}>
+      {t("audioNotSupported")}
+    </audio>
   );
 }

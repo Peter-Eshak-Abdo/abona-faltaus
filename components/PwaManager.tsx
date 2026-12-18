@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Download, CheckCircle, Share2, Plus, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { usePathname } from "@/i18n/navigation";
 import { currentPlatform, type PlatformInfo } from "@/lib/platform";
 import { askToInstall, setInstallPrompt, useInstallPrompt } from "@/lib/install-prompt";

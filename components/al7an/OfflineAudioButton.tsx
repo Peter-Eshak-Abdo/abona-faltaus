@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { Download, Check, Trash2, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 import { errorMessage, serverMessage } from "@/lib/error-message";
 import { deleteAudio, downloadAudio, findCachedAudioUrl } from "@/lib/audio-cache";
@@ -55,12 +55,11 @@ export default function OfflineAudioButton({ src, title }: OfflineAudioButtonPro
 
     try {
       setIsDownloading(true);
-      setDownloadProgress(10);
+      setDownloadProgress(0);
       toast.info(t('downloading', { title }));
 
       // archive.org sends CORS headers (a readable, complete copy); R2 is tried second.
-      setDownloadProgress(40);
-      await downloadAudio([audioUrl, r2Url]);
+      await downloadAudio([audioUrl, r2Url], undefined, (done, total) => setDownloadProgress(Math.round((done / total) * 100)));
       setIsOfflineReady(true);
       toast.success(t('saved'));
     } catch (err) {

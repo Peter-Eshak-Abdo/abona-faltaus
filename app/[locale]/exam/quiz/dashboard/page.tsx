@@ -26,8 +26,9 @@ import {
   syncPendingQuizzes,
   getPendingQuizzes,
 } from "@/lib/offline-quiz-store";
-import { toast } from "sonner";
-import { useTranslations } from "next-intl";
+import { toast } from "@/lib/toast";
+import { useLocale, useTranslations } from "next-intl";
+import { ReportIssueButton } from "@/components/errors/ReportIssue";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -48,6 +49,7 @@ export default function Dashboard() {
   // حالة الدخول بالكود (10 أرقام)
   const [codeInput, setCodeInput] = useState("");
   const [isEnteringCode, setIsEnteringCode] = useState(false);
+  const locale = useLocale();
   const [codeError, setCodeError] = useState("");
   const [history, setHistory] = useState<QuizHistoryItem[]>([]);
 
@@ -347,7 +349,10 @@ export default function Dashboard() {
           </form>
 
           {codeError && (
-            <p role="alert" className="text-danger text-xs font-bold text-center mt-4">{codeError}</p>
+            <div role="alert" className="mt-4 flex flex-wrap items-center justify-center gap-x-2 text-sm font-bold text-danger">
+              {codeError}
+              <ReportIssueButton locale={locale} context={{ code: "server.not_found", summary: codeError, component: "quiz/dashboard", action: "join with code" }} />
+            </div>
           )}
         </div>
       </div>

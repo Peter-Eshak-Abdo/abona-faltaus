@@ -1,9 +1,10 @@
 "use client";
 import { useTranslations } from "next-intl";
-import { Loader2, Pause, Play, RotateCcw, Square, Volume2 } from "lucide-react";
+import { Loader2, Pause, Play, Square, Volume2 } from "lucide-react";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
 import { useTts } from "@/lib/audio/use-tts";
 import { pause, resume, retry, setSpeed, speak, stop } from "@/lib/audio/tts-player";
-import { TTS_SPEEDS } from "@/lib/tts/text";
+import { TTS_SPEEDS, type TtsLang } from "@/lib/tts/text";
 import { cn } from "@/lib/utils";
 
 const IS_IOS = () =>
@@ -15,7 +16,7 @@ const IS_IOS = () =>
  * with a live status line for screen readers. Several instances can share the page: only the one
  * whose `id` is loaded shows itself as active.
  */
-export default function TtsControls({ text, id, compact = false, className }: { text: string; id: string; compact?: boolean; className?: string }) {
+export default function TtsControls({ text, id, lang, personal, compact = false, className }: { text: string; id: string; lang?: TtsLang; personal?: boolean; compact?: boolean; className?: string }) {
   const t = useTranslations("Audio");
   const s = useTts();
   const mine = s.key === id;
@@ -24,7 +25,7 @@ export default function TtsControls({ text, id, compact = false, className }: { 
   const onPlay = () => {
     if (status === "playing" || status === "loading") pause();
     else if (status === "paused") resume();
-    else speak(text, { key: id });
+    else speak(text, { key: id, lang, personal });
   };
 
   const label = status === "playing" || status === "loading" ? t("pause") : status === "paused" ? t("resume") : t("listen");
@@ -33,7 +34,6 @@ export default function TtsControls({ text, id, compact = false, className }: { 
     s.status === "loading" ? t("loading") :
     s.status === "playing" ? (s.deviceVoice ? t("deviceVoice") : t("playing")) :
     s.status === "paused" ? t("paused") :
-    s.status === "error" ? (s.error === "offline" ? t("errorOffline") : s.error === "blocked" ? t("errorBlocked") : t("errorServer")) :
     s.progress >= 1 ? t("finished") : "";
 
   const btn = "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-bold text-card-foreground hover:bg-muted disabled:opacity-50";
@@ -48,11 +48,6 @@ export default function TtsControls({ text, id, compact = false, className }: { 
         {mine && status !== "idle" && status !== "error" && (
           <button type="button" className={btn} onClick={stop} aria-label={t("stop")}>
             <Square size={14} aria-hidden />
-          </button>
-        )}
-        {mine && status === "error" && s.error !== "offline" && (
-          <button type="button" className={btn} onClick={retry}>
-            <RotateCcw size={14} aria-hidden /> {t("retry")}
           </button>
         )}
         {!compact && (
@@ -84,6 +79,9 @@ export default function TtsControls({ text, id, compact = false, className }: { 
         >
           <div className="h-full bg-primary transition-[width] duration-300" style={{ width: `${Math.round(s.progress * 100)}%` }} />
         </div>
+      )}
+      {mine && status === "error" && (
+        <ActionableErrorCard compact code={s.error === "offline" ? "network.offline" : s.error === "blocked" ? "audio.blocked" : "audio.tts"} onRetry={retry} component="TtsControls" doing={`listen ${id}`} />
       )}
       <p className="text-xs text-muted-foreground empty:hidden" role="status" aria-live="polite">
         {live}

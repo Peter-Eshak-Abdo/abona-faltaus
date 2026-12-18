@@ -4,7 +4,8 @@ import PageHeader from "@/components/shell/PageHeader";
 import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { copyWithToast } from "@/lib/share";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { ReportIssueButton } from "@/components/errors/ReportIssue";
 import { useEffect, useEffectEvent, useState, use } from "react"
 import { supabase } from "@/lib/supabase"
 import { GroupsSection } from "@/components/quiz/GroupsSection"
@@ -14,10 +15,11 @@ import { Button } from "@/components/ui/button"
 import { Play, Loader2, RefreshCcw, KeyRound, ShieldAlert } from "lucide-react"
 import QuizHostGame from "@/components/quiz/QuizHostGame"
 import type { Quiz, Group, GameState } from "@/types/quiz"
-import { toast } from "sonner"
+import { toast } from "@/lib/toast"
 
 export default function HostPage({ params: paramsPromise }: { params: Promise<{ quizId: string }> }) {
   const tx = useTranslations("ExamUi");
+  const locale = useLocale();
   const params = use(paramsPromise);
   const quizId = params.quizId;
 
@@ -202,10 +204,11 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
                 autoFocus
               />
               {verifyError && (
-                <p className="text-xs text-danger font-bold mt-2 flex items-center justify-center gap-2">
-                  <ShieldAlert className="size-5" />
+                <div role="alert" className="mt-2 flex flex-wrap items-center justify-center gap-x-2 text-sm font-bold text-danger">
+                  <ShieldAlert aria-hidden className="size-5" />
                   {verifyError}
-                </p>
+                  <ReportIssueButton locale={locale} context={{ code: "server.forbidden", summary: verifyError, component: "quiz/host", action: "enter the host code" }} />
+                </div>
               )}
             </div>
 

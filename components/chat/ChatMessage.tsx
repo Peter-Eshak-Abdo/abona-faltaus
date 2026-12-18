@@ -3,7 +3,7 @@
 import { memo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { BookOpen, Check, Copy, RotateCcw } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import TtsControls from "@/components/audio/TtsControls";
 import { PersonaIcon } from "@/components/chat/PersonaSelector";
 import type { SubBotPersona } from "@/lib/orthodox-subbots";
@@ -101,7 +101,7 @@ function ChatMessage({ message, persona, streaming, onRegenerate }: { message: C
                 <span className="hidden sm:inline">{t("regenerate")}</span>
               </button>
             )}
-            <TtsControls compact id={`chat:${message.id}`} text={htmlToText(message.content)} />
+            <TtsControls compact personal id={`chat:${message.id}`} text={htmlToText(message.content)} />
           </div>
         )}
       </div>

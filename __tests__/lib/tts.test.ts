@@ -11,6 +11,7 @@ import {
   capTtsText,
   chunkTtsText,
   escapeSsml,
+  listeningChunks,
   prepareTtsText,
   stripMarkup,
   toReverentSsml,
@@ -19,6 +20,7 @@ import {
   ttsHash,
 } from "@/lib/tts/text";
 import { claimAudio, currentAudioOwner, releaseAudio, stopAllAudio } from "@/lib/audio/coordinator";
+import { __resetModelRouterForTests, setAiTelemetrySink } from "@/lib/ai/model-router";
 import { __resetRateLimitsForTests } from "@/lib/rate-limit";
 
 const ssmlSeen: string[] = [];
@@ -46,7 +48,9 @@ jest.mock("msedge-tts", () => {
 
 // Imported after the mock is registered.
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { POST } = require("@/app/api/tts/route") as typeof import("@/app/api/tts/route");
+const { GET, POST } = require("@/app/api/tts/route") as typeof import("@/app/api/tts/route");
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { __resetSpeechForTests, pcmOf, toMp3 } = require("@/lib/tts/providers") as typeof import("@/lib/tts/providers");
 
 const post = (body: unknown) =>
   new NextRequest("http://localhost/api/tts", {
@@ -73,6 +77,23 @@ describe("prepareTtsText", () => {
 
   it("strips Markdown links, headings and code", () => {
     expect(stripMarkup("# عنوان\n- [المزيد](https://x.y) `code`")).not.toMatch(/[#[\]()`]|https/);
+  });
+});
+
+describe("entities and English", () => {
+  it("decodes entities once only", () => {
+    expect(stripMarkup("a &amp;lt;b&amp;gt; &lt; &amp;quot;")).toBe("a &lt;b&gt; < &quot;");
+  });
+  it("reads an English reference in English", () => {
+    expect(prepareTtsText("<b>God is love</b> (1 John 4:8-9)", "en")).toBe("God is love 1 John, chapter 4, verses 8 to 9");
+  });
+  it("starts with a short piece, then long ones, and loses nothing", () => {
+    const text = "الرب راعي فلا يعوزني شيء، في مراع خضر يربضني. ".repeat(40).trim();
+    const chunks = listeningChunks(text);
+    expect(chunks[0].length).toBeLessThanOrEqual(170);
+    expect(Math.max(...chunks.slice(1).map((c) => c.length))).toBeGreaterThan(250);
+    expect(chunks.join(" ")).toBe(text);
+    expect(listeningChunks("")).toEqual([]);
   });
 });
 
@@ -118,11 +139,42 @@ describe("chunking (EC-18)", () => {
   });
 });
 
+describe("speech samples", () => {
+  it("reads raw samples and WAV files, and refuses other formats", () => {
+    const samples = Int16Array.from([1, -2, 300, 4]);
+    const raw = Buffer.from(samples.buffer);
+    expect(pcmOf(raw, "audio/L16;codec=pcm;rate=16000")).toEqual({ samples, rate: 16000 });
+    const wav = (channels: number) => {
+      const h = Buffer.alloc(44);
+      h.write("RIFF", 0); h.write("WAVEfmt ", 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(channels, 22);
+      h.writeUInt32LE(24000, 24); h.writeUInt16LE(16, 34); h.write("data", 36); h.writeUInt32LE(0xffffffff, 40);
+      return Buffer.concat([h, raw]);
+    };
+    expect(pcmOf(wav(1), "audio/wav")).toEqual({ samples, rate: 24000 });
+    expect(() => pcmOf(wav(2), "audio/wav")).toThrow();
+  });
+  it("encodes one second into about 6 kB", () => {
+    const mp3 = toMp3({ samples: new Int16Array(24000).map((_, i) => Math.sin(i / 8) * 9000), rate: 24000 });
+    expect(mp3.length).toBeGreaterThan(5000);
+    expect(mp3.length).toBeLessThan(8000);
+  });
+});
+
 describe("POST /api/tts", () => {
+  const realFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
   beforeEach(() => {
     ssmlSeen.length = 0;
     failVoices = new Set();
     __resetRateLimitsForTests();
+    __resetSpeechForTests();
+    __resetModelRouterForTests();
+    setAiTelemetrySink(() => {});
+    delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    jest.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   it("returns audio/mpeg with Content-Length, an Egyptian voice and escaped SSML", async () => {
@@ -136,15 +188,72 @@ describe("POST /api/tts", () => {
     expect(ssmlSeen[0]).not.toContain("<b>");
   });
 
-  it("falls back to the next voice when one fails", async () => {
+  // ---- Provider chain: Edge (refused) → Gemini → Google Translate → 503
+  const pcm = Buffer.from(Int16Array.from({ length: 24_000 }, (_, i) => Math.sin(i / 10) * 8000).buffer).toString("base64");
+  const gemini = () => Response.json({ candidates: [{ content: { parts: [{ inlineData: { mimeType: "audio/l16; rate=24000", data: pcm } }] } }] });
+  const net = (answers: Record<string, () => Response>) => {
+    const seen: string[] = [];
+    global.fetch = jest.fn(async (input: unknown) => {
+      const host = new URL(String(input)).hostname;
+      seen.push(host);
+      const reply = answers[host];
+      if (!reply) throw new TypeError("fetch failed");
+      return reply();
+    }) as never;
+    return seen;
+  };
+  const GEMINI = "generativelanguage.googleapis.com";
+  const PUBLIC = "translate.google.com";
+  const isMp3 = (b: Uint8Array) => b[0] === 0xff && (b[1] & 0xe0) === 0xe0;
+
+  it("uses the Gemini speech model when Microsoft refuses, as a real MP3", async () => {
     failVoices = new Set(["ar-EG-ShakirNeural"]);
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test";
+    const seen = net({ [GEMINI]: gemini });
     const res = await POST(post({ text: "نص مختلف للتجربة الثانية" }));
     expect(res.status).toBe(200);
-    expect(ssmlSeen.length).toBe(2);
+    expect(res.headers.get("content-type")).toBe("audio/mpeg");
+    expect(isMp3(new Uint8Array(await res.arrayBuffer()))).toBe(true);
+    expect(seen).toEqual([GEMINI]);
+    // Refused once: not asked again for a while, so the next text does not wait for it.
+    await POST(post({ text: "نص آخر بعد الرفض" }));
+    expect(ssmlSeen).toHaveLength(1);
+  });
+
+  it("then the public voice, in pieces of at most 200 characters", async () => {
+    failVoices = new Set(["ar-EG-ShakirNeural"]);
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY = "test";
+    const seen = net({ [GEMINI]: () => new Response("{}", { status: 429 }), [PUBLIC]: () => new Response(new Uint8Array(1000).fill(255), { headers: { "content-type": "audio/mpeg" } }) });
+    const res = await POST(post({ text: "كلمة طيبة. ".repeat(40) }));
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-length")).toBe("3000");
+    expect(seen.filter((h) => h === PUBLIC)).toHaveLength(3);
+  });
+
+  it("reads English with an English voice", async () => {
+    expect((await POST(post({ text: "In the beginning was the Word (1) — John 1:1", lang: "en" }))).status).toBe(200);
+    expect(ssmlSeen[0]).toContain("John,<break");
+    expect(ssmlSeen[0]).toContain("chapter 1");
+    expect(ssmlSeen[0]).not.toMatch(/[ء-ي]/);
+  });
+
+  it("GET: the same clip for everyone, with byte ranges for Safari", async () => {
+    const get = (range?: string) => GET(new Request(`http://localhost/api/tts?${new URLSearchParams({ text: "الله محبة" })}`, { headers: range ? { range } : {} }));
+    const whole = await get();
+    const size = Number(whole.headers.get("content-length"));
+    expect([whole.status, whole.headers.get("accept-ranges"), size]).toEqual([200, "bytes", 2048]);
+    expect(whole.headers.get("cache-control")).toMatch(/^public/);
+    const first = await get("bytes=0-1");
+    expect([first.status, first.headers.get("content-range"), (await first.arrayBuffer()).byteLength]).toEqual([206, "bytes 0-1/2048", 2]);
+    const tail = await get("bytes=-100");
+    expect([tail.status, tail.headers.get("content-range")]).toEqual([206, "bytes 1948-2047/2048"]);
+    expect((await get("bytes=2048-")).status).toBe(416);
+    expect((await get("lines=1")).status).toBe(200);
   });
 
   it("answers 503 with a generic message when every voice fails", async () => {
-    failVoices = new Set(["ar-EG-ShakirNeural", "ar-EG-SalmaNeural", "ar-SA-HamedNeural"]);
+    failVoices = new Set(["ar-EG-ShakirNeural"]);
+    net({});
     const res = await POST(post({ text: "نص ثالث لن يُنطق" }));
     expect(res.status).toBe(503);
     expect(JSON.stringify(await res.json())).not.toMatch(/ws closed|Error/);

@@ -2,12 +2,12 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/api-guard";
-import { cairoDayNumber, dailyVerseIndex, dayNumberToIso, type DailyVerseEntry } from "@/lib/daily-verse";
+import { cairoDayNumber, dailyVerseIndex, dayNumberToIso, type DailyVerseFile } from "@/lib/daily-verse";
 import { cairoSlot, sendKey } from "@/lib/notifications/schedule";
 import { outcomeResponse, sendBroadcastOnce } from "@/lib/notifications/send";
 import poolFile from "@/public/data/daily-verses.json";
 
-const pool = (poolFile as { verses: DailyVerseEntry[] }).verses;
+const pool = (poolFile as DailyVerseFile).verses;
 // Other slots of the day read further along other cycles, so they differ from the morning verse.
 const SLOT_SHIFT = { morning: 0, afternoon: 100_003, evening: 200_017 } as const;
 
@@ -25,12 +25,12 @@ export async function GET(request: Request) {
   const verse = pool[dailyVerseIndex(pool.length, day + SLOT_SHIFT[slot])];
   if (!verse) return NextResponse.json({ error: "No verses" }, { status: 500 });
 
-  const prompt = `ما هو التفسير الآبائي والروحي للآية: "${verse.text}" (${verse.ref})؟`;
+  const prompt = `ما هو التفسير الآبائي والروحي للآية: "${verse.ar}" (${verse.ref})؟`;
   const outcome = await sendBroadcastOnce({
     kind: "verse",
     key: sendKey("verse", now),
     title: slot === "morning" ? "آية اليوم" : "آية للتأمل",
-    body: `${verse.text}\n(${verse.ref})`,
+    body: `${verse.ar}\n(${verse.ref})`,
     path: slot === "morning" ? `/daily-verse?d=${dayNumberToIso(day)}` : "/daily-verse",
     buttons: [
       { id: "interpret-verse", text: "📖 تفسير الآية", path: `/chat?bot=bible-interpreter&prompt=${encodeURIComponent(prompt)}` },

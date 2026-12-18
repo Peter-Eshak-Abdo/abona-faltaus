@@ -2,7 +2,7 @@
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useEffect, useEffectEvent } from 'react';
-import { toast } from 'sonner';
+import { toast } from "@/lib/toast";
 
 interface AdminReview {
   id: string;
@@ -14,6 +14,9 @@ interface AdminReview {
   admin_reply: string | null;
   is_public: boolean | null;
   created_at: string;
+  /** Community reviews (1 to 5 stars); the older messages have neither and are out of 10. */
+  source?: "reviews";
+  out_of?: number;
 }
 
 export default function AdminReviews() {
@@ -33,10 +36,10 @@ export default function AdminReviews() {
     fetchAllEvent();
   }, []);
 
-  const sendReply = async (id: string, userId: string | null) => {
+  const sendReply = async ({ id, user_id: userId, source }: AdminReview) => {
     await fetch('/api/admin/reply', {
       method: 'POST',
-      body: JSON.stringify({ id, reply: replyText[id], userId })
+      body: JSON.stringify({ id, reply: replyText[id], userId, source })
     });
     toast.success(tx("replySentAndTheUserWas"));
     fetchAll();
@@ -65,7 +68,7 @@ export default function AdminReviews() {
                 {rev.is_public ? `🌍 ${tx("publicReview")}` : `🔒 ${tx("privateReview")}`}
               </span>
               <div className="flex items-center gap-1">
-                <span className="font-bold text-primary-readable">{rev.rating}/10 ⭐</span>
+                <span className="font-bold text-primary-readable">{rev.rating}/{rev.out_of ?? 10} ⭐</span>
                 <span className="text-muted-foreground">{new Date(rev.created_at).toLocaleDateString(dateLocale(locale))}</span>
               </div>
             </div>
@@ -86,7 +89,7 @@ export default function AdminReviews() {
                   onChange={(e) => setReplyText({ ...replyText, [rev.id]: e.target.value })}
                 />
                 <button
-                  onClick={() => sendReply(rev.id, rev.user_id)}
+                  onClick={() => sendReply(rev)}
                   disabled={!replyText[rev.id]?.trim()}
                   className="bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground px-2 py-1 rounded-xl text-xs font-bold transition shadow-sm"
                 >

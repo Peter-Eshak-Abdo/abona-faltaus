@@ -90,7 +90,8 @@
         "ثبّت الموقع كتطبيق من المتصفح على أندرويد وآيفون والكمبيوتر، من غير متجر. كل ما تفتحه يتحفظ على جهازك، وتقدر تحفظ الكتاب المقدس كله والأجبية وقداس اليوم وتسبحته من الإعدادات."
       ],
       "open": [
-        "نص الكتاب المقدس العربي (76 سفراً و35,797 آية) منظم في قاعدة بيانات Supabase مفتوحة للقراءة، بالتشكيل وبدونه، وتقدر تستخدمه في تطبيقك الخدمي. الشرح والأمثلة في المستودع."
+        "نص الكتاب المقدس العربي (76 سفراً و35,797 آية) منظم في قاعدة بيانات Supabase مفتوحة للقراءة، بالتشكيل وبدونه، وتقدر تستخدمه في تطبيقك الخدمي. الشرح والأمثلة في المستودع.",
+        "مصادر النصوص: الإنجليزي من ترجمة الملك جيمس، والأسفار القانونية الثانية من ترجمة دواي ريمز (ملكية عامة). القبطي: البحيري، والأسفار اللي ما وصلتناش بالبحيري من النص الصعيدي لمشروعات CoptOT وCoptic SCRIPTORIUM وKELLIA برخصة CC BY-SA 4.0."
       ],
       "craft": [
         "مبني بتقنيات Next.js وReact وTypeScript وSupabase، ومستضاف على Vercel. ألوانه تتغير مع المناسبات الكنسية حسب التقويم القبطي: 21 لوناً للأعياد والأصوام وأسبوع الآلام.",
@@ -193,7 +194,8 @@
         "Install the site as an app from the browser on Android, iPhone or a computer, with no store. Whatever you open is kept on your device, and Settings can save the whole Bible, the Agpeya and the Liturgy and Tasbeha of the day."
       ],
       "open": [
-        "The Arabic Bible text (76 books and 35,797 verses) is organised in a Supabase database that is open for reading, with and without vowel marks, and you can use it in your own ministry app. The guide and examples are in the repository."
+        "The Arabic Bible text (76 books and 35,797 verses) is organised in a Supabase database that is open for reading, with and without vowel marks, and you can use it in your own ministry app. The guide and examples are in the repository.",
+        "Where the texts come from: the English is the King James Version, with the deuterocanonical books from the Douay-Rheims (public domain). The Coptic is Bohairic; books that did not survive in Bohairic are Sahidic, from CoptOT, Coptic SCRIPTORIUM and KELLIA, licensed CC BY-SA 4.0."
       ],
       "craft": [
         "Built with Next.js, React, TypeScript and Supabase, and hosted on Vercel. Its colours change with the Church year according to the Coptic calendar: 21 themes for the feasts, the fasts and Holy Week.",

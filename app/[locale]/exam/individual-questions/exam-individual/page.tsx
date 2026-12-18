@@ -27,17 +27,14 @@ import {
   Flame
 } from "lucide-react";
 import {
-  EMPTY_STAGE_PROGRESS,
   LEVEL_BADGES,
   QUIZ_CATEGORIES,
   QUIZ_STAGE_COUNT,
   STAGE_PASS_RATIO,
-  STAGE_PROGRESS_KEY,
-  recordStageResult,
   tierOfStage,
   type PublicQuizLevelQuestion,
-  type StageProgress,
 } from "@/lib/church-quiz-levels";
+import { recordExam } from "@/lib/quiz-results";
 
 type Verdict = { isCorrect: boolean; correctAnswer: string; explanation: string; pending?: boolean };
 
@@ -243,53 +240,12 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
     setIsFinished(true);
     setTimerRunning(false);
 
-    if (stage) {
-      const graded = Object.values(verifiedAnswers).filter((v) => !v.pending);
-      const correct = graded.filter((v) => v.isCorrect).length;
-      const ratio = questions.length ? correct / questions.length : 0;
-      setStageResult({ correct, total: questions.length, passed: ratio >= STAGE_PASS_RATIO });
-      try {
-        const raw = localStorage.getItem(STAGE_PROGRESS_KEY);
-        const current: StageProgress = raw ? { ...EMPTY_STAGE_PROGRESS, ...JSON.parse(raw) } : EMPTY_STAGE_PROGRESS;
-        localStorage.setItem(STAGE_PROGRESS_KEY, JSON.stringify(recordStageResult(current, stage, ratio)));
-        window.dispatchEvent(new StorageEvent("storage", { key: STAGE_PROGRESS_KEY }));
-      } catch {
-        // storage unavailable: the result is still shown
-      }
-    }
-
-    // Save Score & Progression to LocalStorage
-    try {
-      const existing = localStorage.getItem("church_quiz_user_profile");
-      const stats = existing
-        ? JSON.parse(existing)
-        : {
-            totalScore: 0,
-            currentLevel: 1,
-            solvedCount: 0,
-            completedBadges: ["1"],
-            highestStreak: 0,
-            userName: userName || tx("orthodoxKnight"),
-          };
-
-      stats.totalScore = (stats.totalScore || 0) + score;
-      stats.solvedCount = (stats.solvedCount || 0) + questions.length;
-      if (maxStreak > (stats.highestStreak || 0)) stats.highestStreak = maxStreak;
-
-      // Check level upgrades
-      LEVEL_BADGES.forEach((b) => {
-        if (stats.totalScore >= b.minScore && !stats.completedBadges.includes(String(b.level))) {
-          stats.completedBadges.push(String(b.level));
-          stats.currentLevel = Math.max(stats.currentLevel, b.level);
-        }
-      });
-
-      if (userName) stats.userName = userName;
-
-      localStorage.setItem("church_quiz_user_profile", JSON.stringify(stats));
-    } catch {
-      // storage unavailable or corrupted profile: the result is still shown
-    }
+    const answers = Object.values(verifiedAnswers);
+    const correct = answers.filter((v) => v.isCorrect).length;
+    if (stage) setStageResult({ correct, total: questions.length, passed: correct / (questions.length || 1) >= STAGE_PASS_RATIO });
+    // Answers the server has not graded yet are graded when the connection is back, also if this page is closed by then.
+    const ungraded = Object.fromEntries(Object.entries(selectedAnswers).filter(([id]) => verifiedAnswers[id]?.pending));
+    recordExam({ stage, total: questions.length, correct, answers: ungraded, points: score, streak: maxStreak, userName: userName || tx("orthodoxKnight") });
 
     confetti({
       particleCount: 120,
@@ -302,14 +258,19 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
   const gradePending = useEffectEvent(async () => {
     const pending = Object.entries(verifiedAnswers).filter(([, v]) => v.pending);
     if (pending.length === 0 || !navigator.onLine) return;
+    const graded = { ...verifiedAnswers };
     for (const [id] of pending) {
       const option = selectedAnswers[id];
       const verdict = option ? await gradeOnServer(id, option) : null;
       if (!verdict) return; // still offline
+      graded[id] = verdict;
       setVerifiedAnswers((prev) => ({ ...prev, [id]: verdict }));
       const q = questions.find((x) => x.id === id);
       if (verdict.isCorrect && q) setScore((prev) => prev + q.points);
     }
+    // Only what this screen shows; lib/quiz-results.ts records the same answers.
+    const correct = Object.values(graded).filter((v) => v.isCorrect).length;
+    if (isFinished && stage) setStageResult({ correct, total: questions.length, passed: correct / (questions.length || 1) >= STAGE_PASS_RATIO });
   });
   useEffect(() => {
     const onOnline = () => void gradePending();

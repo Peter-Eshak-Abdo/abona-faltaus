@@ -1,6 +1,7 @@
 // lib/preferences.ts — reading and accessibility preferences that shape the whole document (pure, no
 // React). They live in localStorage and are put on <html> twice: by a small inline script before the
 // first paint (no jump in size) and by <PreferencesEffect> whenever one changes.
+import { scriptJson } from "./inline-script";
 import { clampScaleIndex, FONT_SCALES, safeLeading } from "./reading-comfort";
 
 export const PREF_KEYS = {
@@ -44,8 +45,8 @@ export function applyPreferences(root: Root, p: DocumentPreferences): void {
 
 /** Inline, dependency-free, wrapped in try/catch: a storage error must never break the page. */
 export function preferencesBootScript(): string {
-  const k = JSON.stringify(PREF_KEYS);
-  return `(function(){try{var d=document.documentElement,s=window.localStorage,K=${k},F=${JSON.stringify(FONT_SCALES)},g=function(n){try{return JSON.parse(s.getItem(K[n]))}catch(e){return null}};var i=g("scale");if(typeof i==="number"&&F[i]&&F[i]!==1)d.style.fontSize=Math.round(F[i]*100)+"%";var l=g("leading");if(l==="relaxed"||l==="loose")d.setAttribute("data-reading-leading",l);if(g("motion")===true)d.setAttribute("data-motion","reduced");if(g("contrast")===true)d.setAttribute("data-contrast","high");if(g("readingMode")===true)d.setAttribute("data-reading-mode","on");var c=g("copticScale");if(${JSON.stringify(
+  const k = scriptJson(PREF_KEYS);
+  return `(function(){try{var d=document.documentElement,s=window.localStorage,K=${k},F=${scriptJson(FONT_SCALES)},g=function(n){try{return JSON.parse(s.getItem(K[n]))}catch(e){return null}};var i=g("scale");if(typeof i==="number"&&F[i]&&F[i]!==1)d.style.fontSize=Math.round(F[i]*100)+"%";var l=g("leading");if(l==="relaxed"||l==="loose")d.setAttribute("data-reading-leading",l);if(g("motion")===true)d.setAttribute("data-motion","reduced");if(g("contrast")===true)d.setAttribute("data-contrast","high");if(g("readingMode")===true)d.setAttribute("data-reading-mode","on");var c=g("copticScale");if(${scriptJson(
     COPTIC_SCALES.filter((c) => c !== 1),
   )}.indexOf(c)>-1)d.style.setProperty("--coptic-scale",c)}catch(e){}})();`;
 }

@@ -1,6 +1,6 @@
 "use client"
 import CopticLoader from "@/components/loading/CopticLoader";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { useTranslations } from "next-intl";
 import { useState, useEffect, use } from "react"

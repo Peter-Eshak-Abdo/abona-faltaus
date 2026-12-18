@@ -67,6 +67,7 @@ function watch(p) {
     const where = m.location().url || "";
     if (/onesignal/i.test(where + m.text())) return; // blocked below: the SDK cannot run on localhost
     if (/registration blocked by Playwright/.test(m.text())) return; // this suite's own setting
+    if (/Unable to create a text session/.test(m.text())) return; // Chrome's own on-device model service, not the site
     if (/"interactive-widget" not recognized/.test(m.text())) return; // Safari names a viewport key only Chrome uses
     problems.push(`console.${m.type()}: ${m.text()} ${where}`);
   });
@@ -90,6 +91,10 @@ async function newContext(extra = {}) {
   swAllowed = extra.serviceWorkers === "allow";
   signedIn = false;
   context = await browser.newContext({ ...DEVICE, locale: "ar-EG", serviceWorkers: "block", ...extra });
+  // The daily eagle has its own suite (e2e-motion.mjs).
+  await context.addInitScript(() => {
+    if (location.protocol !== "about:") localStorage.setItem("eagle_verse", "false");
+  });
   await context.route(/supabase\.co\/(rest|auth)\//, (route) => {
     const req = route.request();
     if (/\/auth\/v1\/user/.test(req.url())) return route.fulfill({ json: USER });
@@ -237,7 +242,7 @@ await story("US-28", "Verse of the Day comes from random.xls, moves by day, and 
   await quote.waitFor();
   const text = async () => (await quote.innerText()).replace(/[«»"\s]/g, "");
   const today = await text();
-  expect(verses.some((v) => today.includes(v.text.replace(/[«»"\s]/g, ""))), "the verse is not in the imported pool");
+  expect(verses.some((v) => today.includes(v.ar.replace(/[«»"\s]/g, ""))), "the verse is not in the imported pool");
   await button(ar.DailyVerse.previousDay).click();
   await until(async () => (await text()) !== today, "previous day shows the same verse");
   await button(ar.DailyVerse.nextDay).click();
@@ -249,14 +254,13 @@ await story("US-28", "Verse of the Day comes from random.xls, moves by day, and 
 
 async function readAloud() {
   await go("/daily-verse");
-  const answered = page.waitForResponse((r) => r.url().endsWith("/api/tts"), { timeout: 40000 });
+  const answered = page.waitForResponse((r) => r.url().includes("/api/tts"), { timeout: 40000 });
   await button(ar.Audio.listen, tts()).click();
   const res = await answered;
   expect(res.status() === 200 && /audio\/mpeg/.test(res.headers()["content-type"] || ""), `/api/tts answered ${res.status()}`);
   if (!canPlayBlobs) {
     console.log("     (no blob: audio in WebKit for Windows: checking the request and the error state, not the sound)");
-    await tts().getByText(ar.Audio.errorServer).waitFor();
-    return button(ar.Audio.retry, tts()).waitFor();
+    return page.locator('[data-testid="error-card"]').first().waitFor();
   }
   await until(async () => (await button(ar.Audio.pause, tts()).getAttribute("aria-pressed", { timeout: 500 })) === "true", "audio did not start", 20000);
   expect((await tts().getByRole("progressbar").count()) === 1, "no progress bar");
@@ -467,6 +471,7 @@ await story("US-41", "Quiz code typed as \" ٤٨٥٨-٣٦٨١ \" is read as 4858
 });
 
 await story("US-42", "Pasted text loses hidden characters and odd spaces", async () => {
+  await signIn();
   await go("/review");
   const box = page.locator("#review-text");
   await box.click();
@@ -480,15 +485,16 @@ await story("US-42", "Pasted text loses hidden characters and odd spaces", async
   expect(got === "سلام ونعمة لكم", `got ${JSON.stringify(got)}`);
 });
 
-await story("US-43", "Connection drops on submit: the text stays, survives a reload, and Retry sends it", async () => {
+await story("US-43", "Connection drops on submit: the text survives a reload, waits in the outbox and is sent by itself", async () => {
   const words = "كلام طويل كتبته";
   let online = false;
   let sent = null;
-  await page.route("**/api/feedback", (route) => {
-    if (route.request().method() !== "POST") return route.fulfill({ json: [] });
+  await signIn();
+  await page.route("**/api/reviews", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
     if (!online) return route.abort("internetdisconnected");
     sent = route.request().postDataJSON();
-    return route.fulfill({ json: { success: true } });
+    return route.fulfill({ status: 201, json: { state: "new", review: { id: "1", rating: 5, comment: words, name: "E2E", avatar: null, at: new Date().toISOString(), edited: false, reply: null, mine: true } } });
   });
   expected = /Failed to load resource|access control|ERR_INTERNET|Could not connect/;
   page.on("dialog", (d) => void d.accept().catch(() => {})); // the browser's "leave site?" prompt
@@ -497,15 +503,14 @@ await story("US-43", "Connection drops on submit: the text stays, survives a rel
   await box.fill(words);
   await page.reload({ waitUntil: "load" });
   await until(async () => (await box.inputValue()) === words, "draft not restored");
-  await page.locator('button[title="9 / 10"]').click();
-  await button(/إرسال التقييم/).click();
-  const retry = button(ar.Resilience.retry);
-  await retry.waitFor();
-  expect((await box.inputValue()) === words, "text lost after the failure");
+  await page.getByRole("radio").nth(4).check({ force: true });
+  await button(ar.Reviews.publish).click();
+  await page.getByText(ar.Reviews.queued).first().waitFor();
+  await page.getByTestId("outbox-pending").waitFor();
   online = true;
-  await retry.click();
-  await until(async () => sent?.feedback === words, "Retry did not send the text");
-  await until(async () => (await box.inputValue()) === "", "draft not cleared after sending");
+  await run(() => window.dispatchEvent(new Event("online")));
+  await until(async () => sent?.comment === words && sent?.rating === 5, "the waiting review was not sent");
+  await page.getByTestId("outbox-pending").waitFor({ state: "detached" });
 });
 
 await story("US-44", "A setting changed in one tab applies in the other", async () => {
@@ -598,7 +603,7 @@ await story("US-47", "Slow 3G shows a skeleton; a dead connection ends in Retry 
   mode = "dead";
   await run(() => localStorage.clear());
   await page.goto(`${BASE}/readings`, { waitUntil: "domcontentloaded" });
-  const retry = page.getByRole("alert").getByRole("button", { name: ar.Resilience.retry });
+  const retry = page.getByTestId("error-card").getByRole("button", { name: "حاول مرة أخرى" });
   await retry.waitFor({ timeout: 30000 });
   mode = "ok";
   await retry.click();
@@ -659,6 +664,7 @@ await story("EC-22", "Back and Forward inside an exam: same choices, same questi
   const second = await shown();
   await page.goBack();
   await button(ar.ExamUi.startPractice).waitFor({ timeout: 15000 });
+  if (isWebkit) expect((await run(() => document.querySelector("main")?.dataset.enter)) === "back", "Safari: the page does not come in as Back");
   expect((await run(() => localStorage.getItem("practice_level"))) === "3", "the chosen level was not kept");
   await page.goForward();
   await option.waitFor({ timeout: 20000 });

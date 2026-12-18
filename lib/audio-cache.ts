@@ -63,7 +63,7 @@ export async function findCachedAudioUrl(urls: string[]): Promise<string | null>
  * Downloads `urls` in order (CORS mode) and stores the first complete copy. Hosts without CORS
  * headers (the R2 bucket) fail fast here instead of storing an unreadable opaque body.
  */
-export async function downloadAudio(urls: string[], signal?: AbortSignal): Promise<string> {
+export async function downloadAudio(urls: string[], signal?: AbortSignal, onProgress?: (done: number, total: number) => void): Promise<string> {
   const cache = await openAudioCache();
   let lastError: unknown = null;
   for (const url of urls) {
@@ -71,9 +71,26 @@ export async function downloadAudio(urls: string[], signal?: AbortSignal): Promi
       const res: Response = await fetch(url, { mode: "cors", signal });
       const status = res.status;
       if (!isPlayableCopy(res)) throw new Error(`HTTP ${status}`);
-      const blob = await res.clone().blob();
-      if (blob.size === 0) throw new Error("empty audio");
-      await cache.put(url, res);
+      const total = Number(res.headers.get("content-length")) || 0;
+      const type = res.headers.get("content-type")?.startsWith("audio/") ? (res.headers.get("content-type") as string) : "audio/mpeg";
+      const chunks: BlobPart[] = [];
+      let size = 0;
+      const reader = res.body?.getReader();
+      if (reader) {
+        for (let part = await reader.read(); !part.done; part = await reader.read()) {
+          chunks.push(part.value as Uint8Array<ArrayBuffer>);
+          size += part.value.byteLength;
+          if (total) onProgress?.(Math.min(size, total), total);
+        }
+      } else {
+        const whole = await res.arrayBuffer();
+        chunks.push(whole);
+        size = whole.byteLength;
+      }
+      if (size === 0) throw new Error("empty audio");
+      if (total && !res.headers.get("content-encoding") && size < total) throw new Error("incomplete audio");
+      const headers = { "Content-Type": type, "Content-Length": String(size), "Accept-Ranges": "bytes" };
+      await cache.put(url, new Response(new Blob(chunks, { type }), { headers }));
       return url;
     } catch (err) {
       if (signal?.aborted) throw err;

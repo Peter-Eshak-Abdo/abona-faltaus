@@ -11,6 +11,7 @@
 // 4. Removes exact and near duplicates, then writes:
 //      public/data/daily-verses.json                         (offline pool, read by app + cron)
 //      supabase/migrations/20261215010000_daily_verses_seed.sql (idempotent seed of daily_verses_pool)
+//    (run scripts/bible/sync-daily-verses.mts afterwards: it adds the English and Coptic texts)
 //      data/daily-verses-report.json                         (what was dropped and why)
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";

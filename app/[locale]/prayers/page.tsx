@@ -5,6 +5,7 @@ import ArLabel from "@/components/ArLabel";
 import { Link, redirect } from "@/i18n/navigation";
 import { explorePath } from '@/lib/coptic-service';
 import { getLocale, getTranslations } from 'next-intl/server';
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
 import CopticFontPreload from "@/components/CopticFontPreload";
 import PrayerViewer from '@/components/PrayerViewer';
 import { getDisplayName } from '@/lib/mappings';
@@ -96,9 +97,7 @@ export default async function PrayersPage({ searchParams }: Props) {
 
       {/* Error View */}
       {result.type === 'error' && (
-        <div className="p-4 text-center text-danger bg-danger/10 m-4 rounded">
-          ⚠️ {result.message}
-        </div>
+        <ActionableErrorCard className="m-4" code="server.not_found" title={result.message} component="prayers" doing="open prayer" />
       )}
 
       {/* Directory View (عرض المجلدات) */}

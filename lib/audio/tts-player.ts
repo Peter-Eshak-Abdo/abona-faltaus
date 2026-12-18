@@ -1,14 +1,14 @@
 "use client";
 // The app's single read-aloud player.
 //
-// speak(text) → prepared text → chunks of ~450 characters. Each chunk is fetched from /api/tts (neural
-// Egyptian voice) once and kept in Cache Storage, so the same verse plays offline next time; the next
-// chunk is prefetched while the current one plays. One reusable <audio> element is "unlocked" during
-// the user's tap (iOS Safari only plays media started from a gesture). Playback speed is remembered.
-// The device's speechSynthesis voice is used only when the network is unavailable (offline, or a
-// request that hangs on a bad connection); a server error while online shows a Retry instead.
+// speak(text) → prepared text → chunks (a short one first, then ~450 characters). Each chunk is fetched from /api/tts
+// once and kept in Cache Storage, so the same verse plays offline next time; the next chunk is prefetched while the
+// current one plays. One reusable <audio> element is "unlocked" during the user's tap (iOS Safari only plays media
+// started from a gesture). Speed and voice are remembered.
+// When the site's voices cannot be had (offline, or every provider failed) the device's own voice reads instead; an
+// error is shown only when the device has no voice for the language either.
 import { claimAudio, releaseAudio } from "./coordinator";
-import { capTtsText, chunkTtsText, hasSpeakableText, prepareTtsText, ttsHash, TTS_DEFAULT_SPEED, TTS_SPEEDS, TTS_VOICES, type TtsVoice } from "@/lib/tts/text";
+import { capTtsText, chunkTtsText, hasSpeakableText, listeningChunks, prepareTtsText, ttsHash, TTS_DEFAULT_SPEED, TTS_SPEEDS, TTS_VOICES, type TtsLang, type TtsVoice } from "@/lib/tts/text";
 
 export type TtsStatus = "idle" | "loading" | "playing" | "paused" | "error";
 export type TtsError = "server" | "offline" | "unsupported" | "blocked" | null;
@@ -20,15 +20,17 @@ export interface TtsState {
   progress: number;
   error: TtsError;
   speed: number;
-  /** True while the device voice is used because the network is unavailable. */
+  /** True while the device voice reads because the site's voice is not available. */
   deviceVoice: boolean;
 }
 
 const OWNER = "tts";
-const CACHE = "tts-audio-v1";
+const CACHE = "tts-audio-v2";
+const OLD_CACHES = ["tts-audio-v1"]; // its keys did not know the chosen voice
 const SPEED_KEY = "tts_speed";
 const VOICE_KEY = "tts_voice";
-const FETCH_TIMEOUT_MS = 15_000;
+const FETCH_TIMEOUT_MS = 30_000;
+const MAX_GET_URL = 6_000;
 // 0.1 s of silence (8 kHz, 8-bit PCM WAV), played inside the tap to unlock the element on iOS.
 let silentUri: string | null = null;
 function silentWav(): string {
@@ -90,6 +92,7 @@ export function subscribeTts(cb: () => void): () => void {
 export function getTtsState(): TtsState {
   if (!speedLoaded && typeof window !== "undefined") {
     speedLoaded = true;
+    if ("caches" in window) for (const old of OLD_CACHES) caches.delete(old).catch(() => undefined);
     state = { ...state, speed: readSpeed() };
   }
   return state;
@@ -105,6 +108,10 @@ let objectUrl: string | null = null;
 interface SpeakOptions {
   key: string;
   voice?: TtsVoice;
+  /** Language of the text; Arabic when left out. */
+  lang?: TtsLang;
+  /** Someone's own words (notes, chat): never in an address or a shared cache. */
+  personal?: boolean;
   /** Called when the whole text has been read (not when it is stopped). */
   onEnd?: () => void;
 }
@@ -124,23 +131,41 @@ function element(): HTMLAudioElement {
 function unlock() {
   const el = element();
   const silent = silentWav();
-  el.muted = true;
   el.src = silent;
   const done = () => {
     // The first real chunk may already be playing: only stop the silent clip.
     if (el.src === silent) el.pause();
-    el.muted = false;
   };
   void el.play().then(done, done);
+  // The device voice may be needed later, when the gesture is over: iOS wants its first use inside one too.
+  try {
+    if (window.speechSynthesis && typeof SpeechSynthesisUtterance !== "undefined") {
+      const warmUp = new SpeechSynthesisUtterance("");
+      warmUp.volume = 0;
+      window.speechSynthesis.speak(warmUp);
+    }
+  } catch {
+    // no device voice
+  }
 }
 
 function isNetworkFailure(err: unknown): boolean {
-  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (navigator.onLine === false) return true;
   return err instanceof TypeError || (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "NetworkError"));
 }
 
-async function clip(text: string, voice: TtsVoice | undefined, signal: AbortSignal): Promise<Blob> {
-  const cacheKey = `/__tts/${voice ?? "default"}/${ttsHash(text)}-${text.length}.mp3`;
+const cacheKeyOf = (text: string, o: SpeakOptions) => `/__tts/${o.lang ?? "ar"}/${o.voice ?? "default"}/${ttsHash(text)}-${text.length}.mp3`;
+
+function request(text: string, o: SpeakOptions, signal: AbortSignal): Promise<Response> {
+  const body = { text, lang: o.lang ?? "ar", ...(o.voice && { voice: o.voice }) };
+  const url = `/api/tts?${new URLSearchParams(body)}`;
+  // Scripture and prayers are the same for everyone: a GET lets the CDN keep the clip.
+  if (!o.personal && url.length <= MAX_GET_URL) return fetch(url, { signal });
+  return fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
+}
+
+async function clip(text: string, o: SpeakOptions, signal: AbortSignal): Promise<Blob> {
+  const cacheKey = cacheKeyOf(text, o);
   let store: Cache | null = null;
   try {
     store = "caches" in window ? await caches.open(CACHE) : null;
@@ -153,15 +178,10 @@ async function clip(text: string, voice: TtsVoice | undefined, signal: AbortSign
     store = null; // Cache Storage blocked (private mode, storage disabled)
   }
   const timeout = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-  const res = await fetch("/api/tts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, voice }),
-    signal: AbortSignal.any ? AbortSignal.any([signal, timeout]) : signal,
-  });
+  const res = await request(text, o, AbortSignal.any ? AbortSignal.any([signal, timeout]) : signal);
   if (!res.ok) throw Object.assign(new Error(`tts ${res.status}`), { status: res.status });
   const buf = await res.arrayBuffer();
-  if (buf.byteLength < 512) throw new Error("tts empty");
+  if (buf.byteLength < 512 || !res.headers.get("content-type")?.startsWith("audio/")) throw new Error("tts empty");
   const blob = new Blob([buf], { type: "audio/mpeg" });
   try {
     await store?.put(cacheKey, new Response(blob, { headers: { "Content-Type": "audio/mpeg", "Content-Length": String(buf.byteLength) } }));
@@ -171,30 +191,62 @@ async function clip(text: string, voice: TtsVoice | undefined, signal: AbortSign
   return blob;
 }
 
-function speakWithDevice(chunks: string[], from: number, my: number) {
-  const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-  if (!synth) {
-    set({ status: "error", error: "offline" });
-    return;
-  }
+/** The device's voices; some browsers fill the list only after a moment. */
+async function deviceVoices(synth: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
+  const now = synth.getVoices();
+  if (now.length) return now;
+  return new Promise((resolve) => {
+    const done = () => resolve(synth.getVoices());
+    synth.addEventListener?.("voiceschanged", done, { once: true });
+    setTimeout(done, 1_000);
+  });
+}
+
+const DEVICE_START_MS = 4_000;
+
+async function speakWithDevice(rest: string, o: SpeakOptions, my: number, from: number, reason: "server" | "offline") {
+  const lang = o.lang ?? "ar";
+  const fail = () => {
+    if (my !== session) return;
+    window.speechSynthesis?.cancel();
+    releaseAudio(OWNER);
+    set({ status: "error", error: reason, deviceVoice: false });
+  };
+  const synth = window.speechSynthesis;
+  if (!synth || typeof SpeechSynthesisUtterance === "undefined") return fail();
+  const voices = await deviceVoices(synth);
+  if (my !== session) return;
+  const matching = voices.filter((v) => v.lang.toLowerCase().startsWith(lang));
+  // A list without the language means silence or gibberish. An empty list (Android WebView) says nothing: try.
+  if (voices.length && !matching.length) return fail();
+  const voice = matching.find((v) => v.lang.replace("_", "-") === "ar-EG") ?? matching[0];
   synth.cancel();
-  set({ status: "playing", deviceVoice: true, error: null });
-  const voices = synth.getVoices();
-  const voice = voices.find((v) => v.lang === "ar-EG") ?? voices.find((v) => v.lang.startsWith("ar"));
-  const rest = chunks.slice(from);
-  rest.forEach((chunk, i) => {
-    const u = new SpeechSynthesisUtterance(chunk);
-    u.lang = "ar-EG";
+  // Short pieces: desktop Chrome goes silent after about 15 seconds of one utterance.
+  const parts = chunkTtsText(rest, 180);
+  let started = false;
+  parts.forEach((part, i) => {
+    const u = new SpeechSynthesisUtterance(part);
+    u.lang = voice?.lang ?? (lang === "en" ? "en-US" : "ar-EG");
     if (voice) u.voice = voice;
     u.rate = Math.max(0.6, state.speed * 0.95);
+    u.onstart = () => {
+      if (my !== session || started) return;
+      started = true;
+      set({ status: "playing", deviceVoice: true, error: null });
+    };
+    u.onerror = (e) => {
+      if (e.error !== "interrupted" && e.error !== "canceled") fail();
+    };
     u.onend = () => {
       if (my !== session) return;
-      const done = from + i + 1;
-      set({ progress: done / chunks.length });
-      if (done === chunks.length) finish(my);
+      set({ progress: from + ((1 - from) * (i + 1)) / parts.length });
+      if (i + 1 === parts.length) finish(my);
     };
     synth.speak(u);
   });
+  setTimeout(() => {
+    if (!started) fail();
+  }, DEVICE_START_MS);
 }
 
 function finish(my: number) {
@@ -206,36 +258,42 @@ function finish(my: number) {
 
 /** Reads `text` aloud. Must be called from a user gesture (click / key press). */
 export function speak(text: string, opts: SpeakOptions): void {
-  const prepared = capTtsText(prepareTtsText(text));
+  const prepared = capTtsText(prepareTtsText(text, opts.lang));
   stopInternal();
   if (!hasSpeakableText(prepared)) return;
   const my = ++session;
-  lastRequest = { text, ...opts, voice: opts.voice ?? readVoice() };
+  const o: SpeakOptions = { ...opts, voice: opts.voice ?? readVoice() };
+  lastRequest = { ...o, text };
   unlock();
   claimAudio(OWNER, () => pause());
   abort = new AbortController();
   const signal = abort.signal;
-  const chunks = chunkTtsText(prepared);
+  const chunks = listeningChunks(prepared);
   set({ status: "loading", key: opts.key, progress: 0, error: null, deviceVoice: false });
 
   const el = element();
-  let next: Promise<Blob> | null = clip(chunks[0], opts.voice, signal);
+  let next: Promise<Blob> | null = clip(chunks[0], o, signal);
+
+  const onDevice = (i: number, reason: "server" | "offline") => {
+    next = null;
+    el.onerror = el.onended = el.ontimeupdate = null;
+    return speakWithDevice(chunks.slice(i).join(" "), o, my, i / chunks.length, reason);
+  };
 
   const playChunk = async (i: number): Promise<void> => {
     if (my !== session) return;
+    if (objectUrl) URL.revokeObjectURL(objectUrl); // the previous chunk is over
+    objectUrl = null;
     let blob: Blob;
     try {
       blob = await next!;
     } catch (err) {
       if (my !== session || signal.aborted) return;
-      if (isNetworkFailure(err)) speakWithDevice(chunks, i, my);
-      else set({ status: "error", error: "server" });
-      return;
+      return onDevice(i, isNetworkFailure(err) ? "offline" : "server");
     }
     if (my !== session) return;
-    next = i + 1 < chunks.length ? clip(chunks[i + 1], opts.voice, signal) : null;
+    next = i + 1 < chunks.length ? clip(chunks[i + 1], o, signal) : null;
     next?.catch(() => undefined); // handled when awaited
-    if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = URL.createObjectURL(blob);
     el.src = objectUrl;
     el.playbackRate = state.speed;
@@ -248,12 +306,21 @@ export function speak(text: string, opts: SpeakOptions): void {
       if (i + 1 < chunks.length) void playChunk(i + 1);
       else finish(my);
     };
+    el.onerror = () => {
+      if (my !== session) return;
+      // A clip that cannot be decoded must not be found again next time.
+      if ("caches" in window) void caches.open(CACHE).then((store) => store.delete(cacheKeyOf(chunks[i], o)));
+      void onDevice(i, "server");
+    };
+    if (state.status === "paused") return; // paused while it was being prepared: resume() plays it
     try {
       await el.play();
       if (my === session) set({ status: "playing" });
     } catch (err) {
-      if (my !== session) return;
-      set({ status: "error", error: err instanceof DOMException && err.name === "NotAllowedError" ? "blocked" : "server" });
+      if (my !== session || el.error) return; // a broken clip is handled by onerror
+      const name = err instanceof DOMException ? err.name : "";
+      if (name === "NotAllowedError") set({ status: "error", error: "blocked" });
+      else if (name !== "AbortError") void onDevice(i, "server");
     }
   };
   void playChunk(0);
@@ -274,6 +341,7 @@ export function resume(): void {
     set({ status: "playing" });
     return;
   }
+  if (!objectUrl) return set({ status: "loading" }); // still being prepared: it starts by itself
   void audio?.play().then(
     () => set({ status: "playing" }),
     () => set({ status: "error", error: "blocked" }),
@@ -287,6 +355,7 @@ function stopInternal() {
   if (audio) {
     audio.onended = null;
     audio.ontimeupdate = null;
+    audio.onerror = null;
     audio.pause();
     audio.removeAttribute("src");
     audio.load();

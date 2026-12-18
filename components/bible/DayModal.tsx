@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import type { BookObj } from "@/lib/bible-utils";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { ReportIssueButton } from "@/components/errors/ReportIssue";
 import { Link } from "@/i18n/navigation";
 import { supabase } from "@/lib/supabase";
 import { useState } from "react"
@@ -24,6 +25,7 @@ export default function DayModal({
   onClose,
 }: DayModalProps) {
   const tx = useTranslations("BibleUi");
+  const locale = useLocale();
   const [dayCodeInput, setDayCodeInput] = useState("");
   const [dayMessage, setDayMessage] = useState("");
   const [isAddingToDay, setIsAddingToDay] = useState(false);
@@ -101,9 +103,10 @@ export default function DayModal({
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">{tx("enterTheDayS12Digit")}</p>
         {dayMessage && (
-          <p role="status" className={`rounded-xl p-3 text-center text-sm font-bold ${dayMessage.startsWith("✅") ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>
+          <div role="status" className={`rounded-xl p-3 text-center text-sm font-bold ${dayMessage.startsWith("✅") ? "bg-success/10 text-success" : "bg-danger/10 text-danger"}`}>
             {dayMessage}
-          </p>
+            {!dayMessage.startsWith("✅") && <ReportIssueButton locale={locale} context={{ code: "server.error", summary: dayMessage, component: "DayModal", action: "add verses to a meeting" }} />}
+          </div>
         )}
         <Input
           inputMode="numeric"

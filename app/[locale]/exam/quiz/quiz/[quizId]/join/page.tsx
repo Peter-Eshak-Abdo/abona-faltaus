@@ -2,7 +2,7 @@
 import PageSkeleton from "@/components/loading/PageSkeleton";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import UnavailableCard from "@/components/UnavailableCard";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";

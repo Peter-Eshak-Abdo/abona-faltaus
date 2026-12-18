@@ -30,9 +30,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import { speak, stop as stopTts } from "@/lib/audio/tts-player";
+import { useTts } from "@/lib/audio/use-tts";
+import { toast } from "@/lib/toast";
 import { AGPEYA_HOURS, AgpeyaPrayerHour } from "@/lib/agpeya-data";
 import { useLocale, useTranslations } from "next-intl";
+
+const TTS_KEY = "agpeya:text";
 
 export default function AgpeyaPage() {
   const tx = useTranslations("AgpeyaUi");
@@ -44,7 +48,6 @@ export default function AgpeyaPage() {
   const [scrollSpeed, setScrollSpeed] = useState<number>(30); // pixels per interval
   const [completedSections, setCompletedSections] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [isReadingSpeech, setIsReadingSpeech] = useState<boolean>(false);
   const [currentSectionTab, setCurrentSectionTab] = useState<string>("all");
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
 
@@ -103,28 +106,10 @@ export default function AgpeyaPage() {
     };
   }, [autoScroll, scrollSpeed]);
 
-  // Handle TTS text to speech
-  const toggleSpeech = (text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      toast.error(t('audioNotSupported'));
-      return;
-    }
-
-    if (isReadingSpeech) {
-      window.speechSynthesis.cancel();
-      setIsReadingSpeech(false);
-      return;
-    }
-
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "ar-EG";
-    utterance.rate = 0.9;
-    utterance.onend = () => setIsReadingSpeech(false);
-    utterance.onerror = () => setIsReadingSpeech(false);
-    window.speechSynthesis.speak(utterance);
-    setIsReadingSpeech(true);
-  };
+  // Read-aloud: the shared player (site voice, offline copies, one sound at a time).
+  const tts = useTts();
+  const isReadingSpeech = tts.key === TTS_KEY && tts.status !== "idle" && tts.status !== "error";
+  const toggleSpeech = (text: string) => (isReadingSpeech ? stopTts() : speak(text, { key: TTS_KEY }));
 
   const handleCopy = async (id: string, text: string) => {
     if (!(await copyWithToast(text, t('copied')))) return;

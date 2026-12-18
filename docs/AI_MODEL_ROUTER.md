@@ -11,6 +11,7 @@ non-streaming generation on top of it. Routes never pick models themselves any m
 | `icon-prompt` | icon generator prompt prep (Google Search grounding) | 3.6-flash → 3.5-flash-lite → 2.5-flash-lite |
 | `icon-image` | the icon itself (then Replicate, if configured) | 3.1-flash-image → nano-banana-3 → 3.1-flash-lite-image → 2.5-flash-image |
 | `embedding` | RAG query embeddings (768-d) | gemini-embedding-001 only (other models use another vector space) |
+| `speech` | `/api/tts`, after Azure and Edge (`lib/tts/providers.ts`) | 3.8-flash-lite-tts → 3.8-flash-tts → 3.1-flash-tts-preview → 2.5-flash-preview-tts |
 
 Ids were checked against Google's deprecations page on 2026-12-15. When one is retired the router skips
 it by itself; update `DEFAULT_CHAINS` (or the env variable) to save the failed first attempt.

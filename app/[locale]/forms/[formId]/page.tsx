@@ -5,6 +5,7 @@ import { PageShell } from "@/components/shell/PageShell";
 import { useDraft } from "@/lib/use-draft";
 import { serverMessage } from "@/lib/error-message";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
+import { sendOrQueue } from "@/lib/offline/background-sync";
 import UnavailableCard from "@/components/UnavailableCard";
 import { useTranslations } from "next-intl";
 
@@ -19,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import type { ChurchForm, FormAnswer } from "@/types/forms";
 
@@ -38,6 +39,7 @@ export default function SubmitFormPage({
 }) {
   const tx = useTranslations("Forms");
   const tr = useTranslations("Resilience");
+  const tOutbox = useTranslations("Outbox");
   const params = use(paramsPromise);
   const formId = params.formId;
 
@@ -89,18 +91,15 @@ export default function SubmitFormPage({
 
     setSubmitting(true);
     try {
-      const res = await fetchWithTimeout("/api/forms", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "submit_response",
-          formId,
-          responses: answers,
-        }),
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success) {
+      const result = await sendOrQueue({ kind: "form", url: "/api/forms", body: { action: "submit_response", formId, responses: answers } });
+      if (result.status === "queued") {
+        setSubmitted(true);
+        clearAnswers();
+        toast.success(tOutbox("queued"));
+        return;
+      }
+      const data = await result.response.json();
+      if (result.status === "sent" && data.success) {
         setSubmitted(true);
         clearAnswers();
         toast.success(tx("yourResponseWasSent"));

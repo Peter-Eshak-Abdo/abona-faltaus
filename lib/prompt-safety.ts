@@ -7,12 +7,13 @@
 
 const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f​-‏‪-‮⁦-⁩]/g;
 // Delimiters our prompts use, and chat-template / role markers models react to.
-const FENCES = /("""|```|<\/?user_data[^>]*>|<\|[^|>]{0,40}\|>|\[\/?(?:INST|SYS)\]|<\/?(?:system|assistant|instructions?)>)/gi;
+const FENCES = /("""|```|<\/?user_data\b[^<>]{0,200}>?|<\|[^|>]{0,40}\|>|\[\/?(?:INST|SYS)\]|<\/?(?:system|assistant|instructions?)>)/gi;
 
 /** Plain string, no control/bidi-override chars, no fake fences, at most `max` chars. */
 export function cleanField(value: unknown, max: number): string {
   if (typeof value !== "string") return "";
-  return value.replace(CONTROL, "").replace(FENCES, " ").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, max);
+  // Cut first: the patterns then never see more than a bounded text (no megabyte of "<user_data" to search through).
+  return value.slice(0, max * 2).replace(CONTROL, "").replace(FENCES, " ").replace(/\n{4,}/g, "\n\n\n").trim().slice(0, max);
 }
 
 /** Same loose type `request.json()` returns, so existing destructuring keeps working. */

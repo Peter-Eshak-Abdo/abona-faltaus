@@ -72,13 +72,13 @@ describe("GET /api/callback — open redirect", () => {
     mockExchange.mockResolvedValue({ error: { message: "<script>alert(1)</script>" } });
     const res = await callbackGET(new Request(`${ORIGIN}/api/callback?code=bad`));
     const loc = res.headers.get("location")!;
-    expect(loc).toContain("/auth/login?error=auth-code-error");
+    expect(loc).toBe(`${ORIGIN}/auth/signin?error=oauth_failed`);
     expect(loc).not.toContain("script");
   });
 
   it("redirects to login when no code is supplied", async () => {
     const res = await callbackGET(new Request(`${ORIGIN}/api/callback`));
-    expect(res.headers.get("location")).toBe(`${ORIGIN}/auth/login?error=no-code`);
+    expect(res.headers.get("location")).toBe(`${ORIGIN}/auth/signin?error=oauth_failed`);
   });
 });
 

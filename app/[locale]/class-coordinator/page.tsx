@@ -29,7 +29,7 @@ import {
   ScheduledMeeting,
   generateClassSchedule,
 } from "@/lib/class-coordinator-scheduler";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 const INITIAL_SERVANTS = (tx: (key: string) => string): Servant[] => ([

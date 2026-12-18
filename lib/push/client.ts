@@ -2,6 +2,7 @@
 // Browser side of push: one OneSignal initialisation, permission only from a tap, and registration of
 // this device's subscription with the server (one row per device, see /api/push/subscription).
 import OneSignal from "react-onesignal";
+import { flightOfPush, flyOnce } from "@/lib/eagle";
 import { currentPlatform, pushRequirement } from "@/lib/platform";
 
 let initPromise: Promise<boolean> | null = null;
@@ -24,6 +25,12 @@ export function initPush(): Promise<boolean> {
   }).then(
     () => {
       OneSignal.User.PushSubscription.addEventListener("change", () => void registerSubscription());
+      // A verse that arrives while the app is open: the eagle brings it instead of a system notification, never both.
+      OneSignal.Notifications.addEventListener("foregroundWillDisplay", (event) => {
+        const { notificationId, launchURL, body } = event.notification;
+        const flight = flightOfPush({ id: notificationId, url: launchURL, body });
+        if (flight && flyOnce(flight)) event.preventDefault();
+      });
       void registerSubscription();
       return true;
     },

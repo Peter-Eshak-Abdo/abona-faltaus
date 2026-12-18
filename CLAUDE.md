@@ -37,6 +37,9 @@ Next-stage stories (US-26…US-50, EC-22; Chromium + the Safari engine, AI answe
 NODE_OPTIONS="--import ./scripts/e2e-mock-ai.mjs" GOOGLE_GENERATIVE_AI_API_KEY=test AZURE_SPEECH_KEY=test AZURE_SPEECH_REGION=test npx next start -p 3100
 E2E_ENGINE=desktop|mobile|webkit node scripts/e2e-next-stage.mjs   # webkit: npx playwright-core install webkit
 node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow, covered text, axe in 3 seasons, main flows
+node scripts/e2e-motion.mjs             # back transition, scroll, eagle (E2E_VIEWPORT=laptop|android)
+node scripts/e2e-offline-download.mjs   # Settings → Save all → offline cold start of every core page (E2E_LOCALE=en-US)
+node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs the test doubles; see its header)
 ```
 
 ## Layout
@@ -66,13 +69,27 @@ node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow,
   (`PageSkeleton`); waits with no known shape use `<CopticLoader />`. No fixed Tailwind palette classes (a test fails).
 - Preferences: `lib/preferences.ts` (keys, boot script before paint) + `usePreferences()`; `lib/preference-sync.ts` carries
   them in the account's auth metadata (no table). Sections and info links: `lib/site-sections.ts`.
-- Bible page: `lib/bible-reader.ts` (Arabic order, Coptic-only books appended). `/chat` and `/icon-generator` share
+- Bible page: `lib/bible-reader.ts` (Arabic order; texts ar/en/cop in any combination, paired by verse number; sources in `docs/BIBLE_TEXTS.md`). `/chat` and `/icon-generator` share
   `components/chat/AssistantPage.tsx`. Offline status/download per section: `lib/offline-library.ts`.
 - Info pages: texts in `lib/legal-docs.json` and `lib/info-docs.json` (ar + en, same structure; tested).
 - AI: every Gemini call goes through `lib/ai/model-router.ts` (model lists per task, failover, circuit breaker; see
-  `docs/AI_MODEL_ROUTER.md`). Never name a model in a route. Read-aloud: `/api/tts` uses Azure Speech when
-  `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` are set, else the unofficial Edge service (answers 403 since 2026).
-- Verse of the Day: `assets/random.xls` → `public/data/daily-verses.json`. Notifications: `docs/NOTIFICATIONS.md`.
+  `docs/AI_MODEL_ROUTER.md`). Never name a model in a route. Read-aloud: `lib/tts/providers.ts` tries Azure Speech
+  (`AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION`), Edge (403 since 2026), Gemini speech, Google Translate; then
+  `lib/audio/tts-player.ts` uses the device's voice. Never route cross-site audio through Web Audio: without CORS
+  headers (the R2 hymns) browsers play silence. `node scripts/e2e-audio.mjs` checks that every player sounds.
+- Offline: `worker/index.ts` owns every navigation (next-pwa has no page rule) and `lib/offline/pages.ts` decides which saved
+  page answers an address; a new core page goes in `CORE_PAGES`. Changes made without a connection go through `sendOrQueue`
+  (`lib/offline/background-sync.ts`, IndexedDB outbox, sync tag `abona-faltaus-sync`); the route must accept a repeated
+  `Idempotency-Key`. Account changes from the outbox: `/api/account`.
+- Back: `lib/navigation/history.ts` (where Back goes) + `lib/navigation/back-transition.ts` (View Transition for the button and
+  for `popstate`; Safari gets the CSS version: its engine crashed on the API); CSS under "Page changes" in `globals.css`.
+- Eagle (verse of the day / push in the foreground): `lib/eagle.ts` + `components/eagle/`; one flight per event, setting `eagle_verse`.
+- Errors: every message comes from `lib/errors/error-catalog.ts` (`classifyError`) and is shown with `<ActionableErrorCard />` or
+  `toast` from `@/lib/toast` (never `sonner` directly), both with "Report issue" → `/api/report-issue`; reports are cleaned in
+  `lib/errors/report.ts`. JSON inside an inline script goes through `scriptJson` (`lib/inline-script.ts`).
+- Reviews: table `reviews` (one per account, RLS tested on PGlite in `scripts/db/`), `/api/reviews`, `lib/reviews.ts`;
+  owner e-mails through `lib/mailer.ts`. The older `feedback` table (out of 10) is read by the admin page only.
+- Verse of the Day: `assets/random.xls` → `public/data/daily-verses.json` (each verse in ar + en + coptic, `scripts/bible/sync-daily-verses.mts`). Notifications: `docs/NOTIFICATIONS.md`.
 - Shared types: `types/quiz.ts` (Quiz/Group/GameState/PublicQuestion), `types/forms.ts`, `types/global.d.ts`
   (feature-detected browser APIs). `lib/error-message.ts` turns a caught `unknown` into text.
 - `supabase/migrations/*.sql` idempotent SQL. **Never assume it was applied** — it's run by hand in the dashboard.
@@ -134,4 +151,4 @@ node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow,
 - Home commit widget reads `/api/github/latest-commit` (server-cached 10 min; optional server-only `GITHUB_TOKEN`). Never call api.github.com from the browser: its anonymous limit is 60/h per IP.
 - Vercel Analytics / Speed Insights render only when `process.env.VERCEL` is set (their scripts 404 elsewhere).
 - `/exam/quiz/test` is a dev harness: `notFound()` in production.
-- Bundled `bible_fixed.json` has 67 books (66 canonical in Protestant order + 2 Maccabees at index 65, Revelation at 66 — indices are stored by favorites, never reorder); Supabase has 76.
+- Bundled `bible_fixed.json` has 67 books (66 canonical in Protestant order + 2 Maccabees at index 65, Revelation at 66 — indices are stored by favorites, never reorder); `arabic_deuterocanon.json` adds the other 9, so the reader and Supabase both have 76.

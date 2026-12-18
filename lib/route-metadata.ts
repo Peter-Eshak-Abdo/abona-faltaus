@@ -237,8 +237,8 @@ export const ROUTE_METADATA = {
     en: { title: "Quizzes & Exams", description: "Solo and group Church quizzes for every season." },
   },
   "/review": {
-    ar: { title: "مراجعة وتقييم", description: "شاركنا رأيك واقتراحاتك لتحسين التطبيق." },
-    en: { title: "Reviews & Feedback", description: "Share your opinion and suggestions to improve the app." },
+    ar: { title: "آراء وتقييمات الزوار", description: "قيّم الموقع بالنجوم واقرأ آراء الزوار." },
+    en: { title: "Community Reviews", description: "Rate the site and read what others say." },
   },
   "/articles": {
     ar: { title: "المقالات الروحية والكنسية", description: "مقالات ودراسات روحية وطقسية وعقائدية في الإيمان المسيحي الأرثوذكسي وتاريخ الكنيسة." },

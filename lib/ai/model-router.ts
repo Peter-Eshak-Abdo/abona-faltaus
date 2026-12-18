@@ -10,7 +10,7 @@
 // - Structured telemetry ({"evt":"ai", task, model, outcome, kind, ms}) — never raw provider errors in
 //   responses: callers get only `{ ok: false, kind }` and map it to their own localized message.
 
-export type AiTask = "chat" | "notes" | "preparation" | "quiz" | "slides" | "icon-prompt" | "icon-image" | "embedding";
+export type AiTask = "chat" | "notes" | "preparation" | "quiz" | "slides" | "icon-prompt" | "icon-image" | "embedding" | "speech";
 
 // Model ids checked against Google's deprecations page on 2026-12-15 (gemini-2.5-flash and 2.5-pro were
 // retired on 2026-12-01 and only redirect; 3-pro-preview, text-embedding-004 and Imagen are gone).
@@ -26,6 +26,8 @@ export const DEFAULT_CHAINS: Record<AiTask, readonly string[]> = {
   // One model only: each embedding model has its own vector space, so another model's vector would match
   // unrelated passages of the stored corpus. Without it the caller falls back to text search.
   embedding: ["gemini-embedding-001"],
+  // Read-aloud. Measured on 2026-12-18 for 35 s of speech: 5.7 s, 12 s, 17.8 s.
+  speech: ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-3.1-flash-tts-preview", "gemini-2.5-flash-preview-tts"],
 };
 
 const MODEL_ID = /^[a-z0-9][a-z0-9.\-]{1,63}$/;
@@ -45,8 +47,8 @@ export function modelChain(task: AiTask, env: Record<string, string | undefined>
   const key = `AI_MODELS_${task.toUpperCase().replace(/-/g, "_")}`;
   const own = parseChain(env[key]);
   if (own.length) return own;
-  // The shared override lists text models: they can neither embed nor draw.
-  const shared = task === "embedding" || task === "icon-image" ? [] : parseChain(env.AI_MODELS_DEFAULT);
+  // The shared override lists text models: they can neither embed, draw nor speak.
+  const shared = task === "embedding" || task === "icon-image" || task === "speech" ? [] : parseChain(env.AI_MODELS_DEFAULT);
   return shared.length ? shared : [...DEFAULT_CHAINS[task]];
 }
 

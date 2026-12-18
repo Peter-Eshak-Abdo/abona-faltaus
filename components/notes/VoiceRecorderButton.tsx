@@ -1,10 +1,11 @@
 "use client";
 import { AI_TIMEOUT_MS, fetchWithTimeout } from "@/lib/fetch-timeout";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import React, { useState, useRef } from "react";
 import { Mic, MicOff, Loader2 } from "lucide-react";
-import { toast } from "sonner";
+import { errorCopy } from "@/lib/errors/error-catalog";
+import { toast } from "@/lib/toast";
 
 interface VoiceRecorderButtonProps {
   onTranscript: (text: string) => void;
@@ -16,6 +17,7 @@ export default function VoiceRecorderButton({
   className = "",
 }: VoiceRecorderButtonProps) {
   const tx = useTranslations("Lesson");
+  const locale = useLocale();
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
@@ -23,6 +25,9 @@ export default function VoiceRecorderButton({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  const failed = (message: string, code: "audio.microphone" | "ai.unavailable" = "audio.microphone") =>
+    toast.error(message, { description: errorCopy(code, locale).steps[0], report: { code, component: "VoiceRecorder" } });
 
   const startRecording = async () => {
     setStatusMessage("");
@@ -93,7 +98,12 @@ export default function VoiceRecorderButton({
         setStatusMessage(tx("recordingSpeakNow"));
         return;
       } catch (err) {
-        console.warn("getUserMedia failed or denied, using Web Speech API fallback:", err);
+        // Refused, or there is no microphone: the browser's own recognition needs it as well.
+        if (err instanceof DOMException && /NotAllowed|NotFound|NotReadable/.test(err.name)) {
+          failed(errorCopy("audio.microphone", locale).title);
+          return;
+        }
+        console.warn("getUserMedia failed, using Web Speech API fallback:", err);
       }
     }
 
@@ -106,7 +116,7 @@ export default function VoiceRecorderButton({
       window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
-      toast.error(tx("thisBrowserCanTRecordAudio"));
+      failed(tx("thisBrowserCanTRecordAudio"));
       return;
     }
 
@@ -129,7 +139,7 @@ export default function VoiceRecorderButton({
 
       recognition.onerror = (e) => {
         console.error("Web Speech API error:", e);
-        toast.error(tx("theAudioCouldNotBeCaptured"));
+        failed(tx("theAudioCouldNotBeCaptured"));
         setIsRecording(false);
         setStatusMessage("");
       };
@@ -145,7 +155,7 @@ export default function VoiceRecorderButton({
       setStatusMessage(tx("listening"));
     } catch (e) {
       console.error("Speech Recognition start failed:", e);
-      toast.error(tx("speechRecognitionCouldNotStart"));
+      failed(tx("speechRecognitionCouldNotStart"));
       setIsRecording(false);
     }
   };

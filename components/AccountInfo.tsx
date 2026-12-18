@@ -8,11 +8,14 @@ import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { useEffect, useState, useRef } from "react";
-import { Copy, LogOut, X, Loader2, Camera, UserCircle, Calendar, Hash, KeyRound, CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
+import { Copy, LogOut, X, Loader2, Camera, UserCircle, Calendar, Hash, KeyRound } from "lucide-react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
+import PasswordField from "@/components/auth/PasswordField";
+import PasswordRules from "@/components/auth/PasswordRules";
+import { passwordValid } from "@/lib/auth/password-policy";
+import { classifyError, type ErrorCode } from "@/lib/errors/error-catalog";
 import { supabase } from "@/lib/supabase";
 
 interface UserProfile {
@@ -32,6 +35,7 @@ export default function AccountInfo() {
   const [copied, setCopied] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<ErrorCode | null>(null);
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -39,14 +43,9 @@ export default function AccountInfo() {
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPasswordText, setShowPasswordText] = useState(false);
   const [updatingPassword, setUpdatingPassword] = useState(false);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<ErrorCode | null>(null);
 
-  const isMinLength = newPassword.length >= 6;
-  const hasLetter = /[a-zA-Z\u0621-\u064A]/.test(newPassword);
-  const hasNumber = /[0-9]/.test(newPassword);
-  const isPasswordValid = isMinLength && hasLetter && hasNumber;
   const passwordsMatch = newPassword.length > 0 && newPassword === confirmPassword;
 
   useEffect(() => {
@@ -64,20 +63,20 @@ export default function AccountInfo() {
     const getProfile = async () => {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !session) {
-        setError(tx("noSession"));
+        setProfileError("auth.session_expired");
         setLoading(false);
         router.push('/auth/signin');
         return;
       }
 
-      const { data: profile, error: profileError } = await supabase
+      const { data: profile, error: readError } = await supabase
         .from('profiles')
         .select('id, full_name, avatar_url, updated_at')
         .eq('id', session.user.id)
         .maybeSingle();
 
-      if (profileError) {
-        setError(tx("somethingWentWrongPleaseTryAgain"));
+      if (readError) {
+        setProfileError(classifyError(readError, "server"));
       } else {
         // A brand-new account may not have a profiles row yet: fall back to auth metadata.
         setUser({
@@ -132,19 +131,11 @@ export default function AccountInfo() {
     }
   };
 
-  const handleChangePassword = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const changePassword = async () => {
     setPasswordError(null);
 
-    if (!isPasswordValid) {
-      setPasswordError(tx("pleaseMeetAllThePasswordRequirements"));
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setPasswordError(tx("thePasswordsDonTMatch"));
-      return;
-    }
+    if (!passwordValid(newPassword)) return setPasswordError("auth.weak_password");
+    if (!passwordsMatch) return; // said beside the second field
 
     setUpdatingPassword(true);
 
@@ -153,17 +144,15 @@ export default function AccountInfo() {
         password: newPassword,
       });
 
-      if (updateError) {
-        setPasswordError(updateError.message || tx("thePasswordCouldNotBeChanged"));
-      } else {
-        setSuccessMsg(tx("passwordChanged"));
-        setShowPasswordModal(false);
-        setNewPassword("");
-        setConfirmPassword("");
-        setTimeout(() => setSuccessMsg(""), 4000);
-      }
-    } catch {
-      setPasswordError(tx("somethingWentWrongPleaseTryAgain"));
+      if (updateError) throw updateError;
+      setSuccessMsg(tx("passwordChanged"));
+      setShowPasswordModal(false);
+      setNewPassword("");
+      setConfirmPassword("");
+      setTimeout(() => setSuccessMsg(""), 4000);
+    } catch (err) {
+      const code = classifyError(err, "auth");
+      setPasswordError(code === "auth.signin_failed" ? "app.unknown" : code);
     } finally {
       setUpdatingPassword(false);
     }
@@ -175,7 +164,7 @@ export default function AccountInfo() {
   };
 
   if (loading) return <SectionSkeleton variant="form" />;
-  if (error && !user) return <div className="p-3 text-center text-danger bg-danger/10 rounded-xl m-4 text-sm">{error}</div>;
+  if (profileError) return <ActionableErrorCard code={profileError} onRetry={() => window.location.reload()} component="AccountInfo" doing="open profile" />;
   if (!user) return null;
 
   return (
@@ -216,7 +205,7 @@ export default function AccountInfo() {
           </div>
         </div>
 
-        {error && <p className="text-sm text-danger text-center bg-danger/10 p-2 rounded-lg">{error}</p>}
+        {error && <ActionableErrorCard compact title={error} code="app.unknown" onRetry={() => { setError(null); fileInputRef.current?.click(); }} component="AccountInfo" doing="change picture" />}
 
         <div className="bg-muted p-3 rounded-xl space-y-1.5 border border-border text-sm">
           <div className="flex items-center justify-between text-foreground">
@@ -232,7 +221,10 @@ export default function AccountInfo() {
         {/* Change Password Collapsible Section / Modal Trigger */}
         <div className="pt-2">
           {showPasswordModal ? (
-            <form onSubmit={handleChangePassword} className="bg-muted p-3 rounded-xl border border-border space-y-2">
+            <form onSubmit={(e) => {
+                e.preventDefault();
+                void changePassword();
+              }} className="bg-muted p-3 rounded-xl border border-border space-y-2">
               <div className="flex items-center justify-between border-b border-border pb-2">
                 <span className="text-sm font-bold text-foreground flex items-center gap-1.5">
                   <KeyRound className="size-4 text-primary-readable" />
@@ -248,64 +240,13 @@ export default function AccountInfo() {
               </div>
 
               {passwordError && (
-                <p className="text-sm text-danger bg-danger/10 p-2 rounded-lg border border-danger/30">
-                  {passwordError}
-                </p>
+                <ActionableErrorCard compact key={passwordError} code={passwordError} onRetry={() => void changePassword()} component="AccountInfo" doing="change password" />
               )}
 
-              <div className="space-y-2">
-                <Label className="text-sm font-semibold text-foreground">{tx("newPassword")}</Label>
-                <div className="relative">
-                  <Input
-                    type={showPasswordText ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    className="h-12 text-sm pe-11 bg-card border-border"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswordText(!showPasswordText)}
-                    className="absolute end-3 top-1/2 transform -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                    tabIndex={-1}
-                  >
-                    {showPasswordText ? <EyeOff className="size-5" /> : <Eye className="size-5" />}
-                  </button>
-                </div>
-
-                {newPassword.length > 0 && (
-                  <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm">
-                    <div className="flex items-center gap-2">
-                      {isMinLength ? <CheckCircle2 className="size-5 text-success shrink-0" /> : <Circle className="size-5 text-muted-foreground shrink-0" />}
-                      <span className={isMinLength ? "text-success font-medium" : "text-muted-foreground"}>{tx("atLeast6Characters")}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {hasLetter ? <CheckCircle2 className="size-5 text-success shrink-0" /> : <Circle className="size-5 text-muted-foreground shrink-0" />}
-                      <span className={hasLetter ? "text-success font-medium" : "text-muted-foreground"}>{tx("containsLetters")}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {hasNumber ? <CheckCircle2 className="size-5 text-success shrink-0" /> : <Circle className="size-5 text-muted-foreground shrink-0" />}
-                      <span className={hasNumber ? "text-success font-medium" : "text-muted-foreground"}>{tx("containsNumbers")}</span>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-4">
-                <Label className="text-sm font-semibold text-foreground">{tx("confirmPassword")}</Label>
-                <Input
-                  type={showPasswordText ? "text" : "password"}
-                  placeholder="••••••••"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  required
-                  className="h-12 text-sm bg-card border-border"
-                />
-                {confirmPassword.length > 0 && !passwordsMatch && (
-                  <p className="text-sm text-danger">{tx("thePasswordsDonTMatchYet")}</p>
-                )}
-              </div>
+              <PasswordField label={tx("newPassword")} value={newPassword} onChange={setNewPassword} autoComplete="new-password" describedBy="password-rules" />
+              <PasswordRules id="password-rules" password={newPassword} />
+              <PasswordField label={tx("confirmPassword")} value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" />
+              {confirmPassword.length > 0 && !passwordsMatch && <p className="text-sm text-danger">{tx("thePasswordsDonTMatchYet")}</p>}
 
               <div className="grid grid-cols-2 gap-2 pt-4">
                 <Button
@@ -318,7 +259,7 @@ export default function AccountInfo() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={updatingPassword || !isPasswordValid || !passwordsMatch}
+                  disabled={updatingPassword || !passwordValid(newPassword) || !passwordsMatch}
                   className="h-12 text-sm bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg font-bold"
                 >
                   {updatingPassword ? <Loader2 className="size-5 animate-spin" /> : tx("saveChanges")}

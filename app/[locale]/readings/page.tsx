@@ -45,7 +45,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { getCopticDate, CopticDate, COPTIC_MONTHS, copticToGregorian } from "@/lib/coptic-date";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { egyptToday } from "@/lib/egypt-date";
@@ -111,10 +111,6 @@ function Katamaros() {
   const ttsActive = tts.key?.startsWith("readings:") ? tts.key.slice(9) : null;
   const playingKey = ttsActive && (tts.status === "playing" || tts.status === "paused") ? ttsActive : null;
   const audioLoading = ttsActive && tts.status === "loading" ? ttsActive : null;
-  const ttsFailed = ttsActive !== null && tts.status === "error";
-  useEffect(() => {
-    if (ttsFailed) toast.error(t('audioError'));
-  }, [ttsFailed, t]);
 
   // Coptic Date selector states
   const [showCopticPicker, setShowCopticPicker] = useState(false);

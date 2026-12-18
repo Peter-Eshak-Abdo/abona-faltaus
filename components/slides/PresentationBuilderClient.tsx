@@ -14,7 +14,7 @@ import {
   Loader2,
   Layers,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { Slide, SlideTheme, SLIDE_THEMES } from "@/lib/slides/types";
 import SlideEditor from "@/components/slides/SlideEditor";
 import OfflineAiNotice from "@/components/OfflineAiNotice";

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Component, Suspense, type ReactNode } from "react";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
 
 interface BoundaryProps {
   /** What failed, for the message (already localized). */
@@ -13,44 +14,38 @@ interface BoundaryProps {
 
 interface BoundaryLabels {
   failed: string;
-  offline: string;
-  online: string;
-  retry: string;
 }
 
 interface BoundaryState {
   failed: boolean;
+  error: unknown;
   attempt: number;
 }
 
 class ErrorBoundary extends Component<BoundaryProps & { labels: BoundaryLabels }, BoundaryState> {
-  state: BoundaryState = { failed: false, attempt: 0 };
+  state: BoundaryState = { failed: false, error: null, attempt: 0 };
 
-  static getDerivedStateFromError(): Partial<BoundaryState> {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): Partial<BoundaryState> {
+    return { failed: true, error };
   }
 
-  retry = () => this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }));
+  retry = () => this.setState((s) => ({ failed: false, error: null, attempt: s.attempt + 1 }));
 
   render() {
     if (!this.state.failed) return <div key={this.state.attempt}>{this.props.children}</div>;
     const offline = typeof navigator !== "undefined" && !navigator.onLine;
     return (
-      <div role="alert" className="my-4 rounded-lg border border-border bg-card px-4 py-3 text-sm">
-        <p className="font-bold">{this.props.labels.failed}</p>
-        <p className="mt-1 text-muted-foreground">
-          {offline
-            ? this.props.offlineHint ?? this.props.labels.offline
-            : this.props.labels.online}
-        </p>
-        <button
-          type="button"
-          onClick={this.retry}
-          className="mt-3 min-h-11 rounded-md bg-primary px-4 text-sm font-bold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-        >
-          {this.props.labels.retry}
-        </button>
-      </div>
+      <ActionableErrorCard
+        compact
+        className="my-4"
+        error={this.state.error}
+        area="server"
+        title={this.props.labels.failed}
+        hint={offline ? this.props.offlineHint : undefined}
+        onRetry={this.retry}
+        component="LoadBoundary"
+        doing={this.props.what}
+      />
     );
   }
 }
@@ -59,7 +54,7 @@ class ErrorBoundary extends Component<BoundaryProps & { labels: BoundaryLabels }
 export default function LoadBoundary({ fallback, ...props }: BoundaryProps & { fallback: ReactNode }) {
   const t = useTranslations("Reader");
   return (
-    <ErrorBoundary {...props} labels={{ failed: t("loadFailed", { what: props.what }), offline: t("loadOffline"), online: t("checkRetry"), retry: t("retry") }}>
+    <ErrorBoundary {...props} labels={{ failed: t("loadFailed", { what: props.what }) }}>
       <Suspense fallback={fallback}>{props.children}</Suspense>
     </ErrorBoundary>
   );

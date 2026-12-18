@@ -4,7 +4,9 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { MessageSquarePlus, PanelRight, Send, Square } from "lucide-react";
 import TextareaAutosize from "react-textarea-autosize";
-import { toast } from "sonner";
+import ActionableErrorCard from "@/components/errors/ActionableErrorCard";
+import { classifyError, type ErrorCode } from "@/lib/errors/error-catalog";
+import { toast } from "@/lib/toast";
 import ChatMessage, { TypingDots, type ChatMessageData, type ChatSource } from "@/components/chat/ChatMessage";
 import ChatWelcome from "@/components/chat/ChatWelcome";
 import PersonaSelector from "@/components/chat/PersonaSelector";
@@ -36,17 +38,10 @@ function decodeSources(header: string | null): ChatSource[] {
   }
 }
 
-/** The API's own error text (Arabic, shown in the Arabic UI), else a localized one by status. */
-async function apiErrorText(response: Response, locale: string, fallback: { tooMany: string; failed: string }): Promise<string> {
-  if (locale === "ar") try {
-    const data: unknown = await response.json();
-    if (data && typeof data === "object" && typeof (data as { error?: unknown }).error === "string") {
-      return (data as { error: string }).error;
-    }
-  } catch {
-    // not JSON
-  }
-  return response.status === 429 ? fallback.tooMany : fallback.failed;
+/** The refusal's code ("daily_limit", "busy") is in the body; the status says the rest (lib/errors/error-catalog.ts). */
+async function refusal(response: Response): Promise<ErrorCode> {
+  const body = (await response.json().catch(() => null)) as { code?: unknown } | null;
+  return classifyError({ status: response.status, code: typeof body?.code === "string" ? body.code : "" }, "ai");
 }
 
 /** Conversation turns sent to the API (the server trims again; this keeps requests small). */
@@ -78,6 +73,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [failure, setFailure] = useState<ErrorCode | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const sendingRef = useRef(false);
   const online = useOnlineStatus();
@@ -161,6 +157,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
   const startNewChat = () => {
     abortRef.current?.abort();
     setMessages([]);
+    setFailure(null);
     setConvId(null);
     setSheetOpen(false);
   };
@@ -177,13 +174,14 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
       .limit(500);
 
     if (msgs) {
+      setFailure(null);
       setMessages(msgs.map((m) => ({ id: String(m.id), dbId: m.id, role: m.role, content: m.content })));
     }
     setIsLoading(false);
   };
 
   // --- الإرسال: يُستخدم من النموذج ومن الاقتراحات ---
-  const sendText = async (raw: string, options: { botId?: string; regenerate?: boolean } = {}) => {
+  const sendText = async (raw: string, options: { botId?: string; regenerate?: boolean; again?: boolean } = {}) => {
     const text = raw.trim();
     if (!text || isLoading || !userId || sendingRef.current) return;
 
@@ -197,14 +195,16 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
 
     sendingRef.current = true;
     setIsLoading(true);
+    setFailure(null);
     const userMsg: ChatMessageData = { id: Date.now().toString(), role: "user", content: text };
     // Answering again: the question stays, only the last answer is replaced.
     const old = options.regenerate ? messages[messages.length - 1] : undefined;
-    const turns = old ? messages.slice(0, -1) : [...messages, userMsg];
+    // After a failure the question is already the last message.
+    const turns = old ? messages.slice(0, -1) : options.again ? messages : [...messages, userMsg];
     const history = turns.slice(-HISTORY_SENT);
     followRef.current = true;
     setMessages(turns);
-    if (!old) setInput("");
+    if (!old && !options.again) setInput("");
 
     const controller = new AbortController();
     abortRef.current = controller;
@@ -228,7 +228,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
       }
 
       // 2. حفظ رسالة المستخدم
-      if (currentCid && !old) await supabase.from("messages").insert([{ conversation_id: currentCid, role: "user", content: text }]);
+      if (currentCid && !old && !options.again) await supabase.from("messages").insert([{ conversation_id: currentCid, role: "user", content: text }]);
 
       // 3. طلب الإجابة (Streaming)
       const response = await fetch("/api/chat", {
@@ -242,7 +242,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
       });
 
       if (!response.ok || !response.body) {
-        toast.error(await apiErrorText(response, locale, { tooMany: t("tooMany"), failed: t("answerFailed") }));
+        setFailure(await refusal(response));
         if (old) setMessages(messages);
         return;
       }
@@ -263,7 +263,8 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
       aiContent += decoder.decode();
     } catch (err) {
       if ((err as { name?: string })?.name !== "AbortError") {
-        toast.error(t("interrupted"));
+        setFailure(classifyError(err, "ai"));
+        if (old && !aiContent) setMessages(messages);
       }
     } finally {
       // 5. حفظ الرد (حتى لو أوقفه المستخدم) — لا نحفظ رداً فارغاً
@@ -294,6 +295,13 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
     const log = logRef.current;
     if (log && messages.length && followRef.current) log.scrollTop = log.scrollHeight;
   }, [messages, isLoading]);
+
+  /** The same question again; an answer that was cut in the middle is replaced. */
+  const tryAgain = () => {
+    const last = messages[messages.length - 1];
+    if (last?.role === "user") void sendText(last.content, { again: true });
+    else regenerate();
+  };
 
   const regenerate = () => {
     const question = messages[messages.length - 2];
@@ -395,6 +403,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
               <TypingDots /> {t("preparing")}
             </div>
           )}
+          {failure && !isLoading && <ActionableErrorCard compact code={failure} onRetry={tryAgain} component="ChatBot" doing={`ask ${selectedBotId}`} />}
         </div>
       </div>
 

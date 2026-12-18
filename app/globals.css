@@ -500,6 +500,110 @@ html[lang="cop"] .font-heading {
   display: none;
 } */
 
+/* ===== Page changes (components/ClientLayoutAnimation.tsx, lib/navigation/back-transition.ts) ===== */
+@keyframes page-fade-in {
+  from { opacity: 0; }
+}
+@keyframes page-back-in {
+  from { opacity: 0.35; transform: translateX(calc(var(--nav-away) * -7%)) scale(0.96); }
+}
+@keyframes page-back-out {
+  to { opacity: 0; transform: translateX(calc(var(--nav-away) * 32%)); }
+}
+/* Where the page that is left goes: right in left-to-right languages, left in Arabic. */
+html { --nav-away: 1; }
+html[dir="rtl"] { --nav-away: -1; }
+main[data-enter="fade"] { animation: page-fade-in 0.25s ease-out; }
+main[data-enter="back"] { animation: page-back-in 0.28s cubic-bezier(0.22, 0.8, 0.3, 1); }
+html[data-nav="back"]::view-transition-image-pair(root) { isolation: auto; }
+html[data-nav="back"]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: page-back-in 0.32s cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+html[data-nav="back"]::view-transition-old(root) {
+  z-index: 1;
+  mix-blend-mode: normal;
+  animation: page-back-out 0.32s cubic-bezier(0.4, 0, 0.7, 0.4) both;
+}
+
+/* ===== Eagle: the Verse of the Day notification (components/eagle) ===== */
+.eagle-scene {
+  position: fixed;
+  inset-inline: 0;
+  top: max(0.5rem, env(safe-area-inset-top));
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-inline: 0.75rem;
+  pointer-events: none;
+}
+.eagle-emblem {
+  position: relative;
+  width: clamp(10.5rem, 22vw, 14rem);
+  aspect-ratio: 340 / 236;
+  margin-top: 1rem;
+  will-change: transform, opacity;
+  animation: eagle-rise 1.5s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+.eagle-emblem > svg { position: absolute; overflow: visible; will-change: transform; }
+/* One scale for the three pictures: 340 units across the whole width. */
+.eagle-body { width: 35.3%; left: 32.35%; top: 0; }
+.eagle-wing { width: 50%; top: -21%; }
+.eagle-wing-right { left: 54%; transform-origin: 4% 58%; animation: eagle-flap-right 1.5s ease-in-out both; }
+.eagle-wing-left { right: 54%; transform-origin: 96% 58%; animation: eagle-flap-left 1.5s ease-in-out both; }
+.eagle-glow {
+  position: absolute;
+  inset: -22% 12%;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgb(250 204 88 / 0.75), rgb(250 204 88 / 0.25) 55%, transparent);
+  opacity: 0;
+  animation: eagle-glow 2.4s 1.35s ease-in-out infinite alternate both;
+}
+.eagle-card { margin-top: 0.25rem; transform-origin: top; animation: eagle-unfurl 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+.eagle-card > * { animation: page-fade-in 0.35s 0.2s ease-out both; }
+.eagle-card > .eagle-countdown {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--primary);
+  transform-origin: left;
+  animation: eagle-countdown 10s linear both;
+}
+[dir="rtl"] .eagle-card > .eagle-countdown { transform-origin: right; }
+.eagle-scene[data-phase="leaving"] .eagle-emblem { animation: eagle-depart 0.65s cubic-bezier(0.5, 0, 0.9, 0.4) both; }
+.eagle-scene[data-phase="leaving"] .eagle-wing-right { animation: eagle-flap-right 0.65s ease-in-out both reverse; }
+.eagle-scene[data-phase="leaving"] .eagle-wing-left { animation: eagle-flap-left 0.65s ease-in-out both reverse; }
+.eagle-scene[data-phase="leaving"] .eagle-card { pointer-events: none; animation: eagle-furl 0.3s ease-in both; }
+@keyframes eagle-rise {
+  from { transform: translate3d(0, 100dvh, 0) scale(0.62); opacity: 0; }
+  12% { opacity: 1; }
+  82% { transform: translate3d(0, -6px, 0) scale(1.04); }
+  to { transform: none; }
+}
+@keyframes eagle-depart { to { transform: translate3d(0, -130%, 0) scale(0.8); opacity: 0; } }
+@keyframes eagle-flap-right {
+  0%, 36%, 70% { transform: rotate(-16deg) scaleY(1.06); }
+  18%, 54% { transform: rotate(30deg) scaleY(0.72); }
+  84% { transform: rotate(12deg); }
+  100% { transform: rotate(6deg); }
+}
+@keyframes eagle-flap-left {
+  0%, 36%, 70% { transform: rotate(16deg) scaleY(1.06); }
+  18%, 54% { transform: rotate(-30deg) scaleY(0.72); }
+  84% { transform: rotate(-12deg); }
+  100% { transform: rotate(-6deg); }
+}
+@keyframes eagle-glow { from { opacity: 0.35; transform: scale(0.92); } to { opacity: 1; transform: scale(1.06); } }
+@keyframes eagle-unfurl { from { opacity: 0; transform: scaleY(0.08); } }
+@keyframes eagle-furl { to { opacity: 0; transform: scaleY(0.08); } }
+@keyframes eagle-countdown { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+/* Reduced motion: it appears where it ends, without a moving bar. */
+.eagle-still .eagle-emblem, .eagle-still .eagle-wing, .eagle-still .eagle-glow, .eagle-still .eagle-card > * { animation: none; }
+.eagle-still .eagle-glow { opacity: 0.7; }
+.eagle-still .eagle-countdown { display: none; }
+
 /* ===== Reduced motion: honour the OS setting everywhere (WCAG 2.3.3). ===== */
 @media (prefers-reduced-motion: reduce) {
   *,

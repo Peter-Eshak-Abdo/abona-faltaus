@@ -1,19 +1,10 @@
 // lib/security-validation.ts
 import { z } from "zod";
 
-import { isPlausibleEmail, stripDangerousProtocols, stripTags } from "./strip-tags";
+// Routes only: client code takes sanitizeInput from ./strip-tags, so Zod stays out of the pages.
+import { isPlausibleEmail, sanitizeInput } from "./strip-tags";
 
-export { isPlausibleEmail };
-
-/**
- * Normalise untrusted plain-text input before storing it: drops every HTML tag (and script/style
- * contents) with a linear scanner, then removes javascript:/vbscript:/data: prefixes until none is
- * left. React escapes text on output anyway; this keeps stored data free of markup.
- */
-export function sanitizeInput(input: unknown): string {
-  if (typeof input !== "string") return "";
-  return stripDangerousProtocols(stripTags(input)).trim();
-}
+export { isPlausibleEmail, sanitizeInput };
 
 // Zod schema for Feedback / Review submissions
 export const FeedbackInputSchema = z.object({
@@ -37,6 +28,7 @@ export const AdminReplySchema = z.object({
   id: z.string().uuid("معرف الرسالة غير صالح"),
   reply: z.string().min(1, "الرد لا يمكن أن يكون فارغاً").max(2000).transform(sanitizeInput),
   userId: z.string().optional().nullable(),
+  source: z.enum(["reviews", "feedback"]).default("feedback"),
 });
 
 // Zod schema for Quiz Answer Submission (Server-side validation)

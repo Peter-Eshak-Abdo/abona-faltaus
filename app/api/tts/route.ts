@@ -1,128 +1,58 @@
-import { NextRequest, NextResponse } from "next/server";
-import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
-import { errorMessage } from "@/lib/error-message";
+import { NextResponse } from "next/server";
 import { guardAiRequest, guardBodySize } from "@/lib/api-guard";
-import { hasSpeakableText, prepareTtsText, toReverentSsml, ttsHash, TTS_MAX_CHARS, TTS_VOICES, type TtsVoice } from "@/lib/tts/text";
+import { audioResponse } from "@/lib/tts/audio-response";
+import { synthesize } from "@/lib/tts/providers";
+import { hasSpeakableText, prepareTtsText, ttsHash, TTS_MAX_CHARS, TTS_VOICES, type TtsLang, type TtsVoice } from "@/lib/tts/text";
 
+// Node: the MP3 encoder and the Edge voice (a WebSocket with headers) do not run on the edge runtime.
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
-// Reverent Egyptian reading: a little slower and lower than conversational speech.
-const PROSODY = { rate: "-12%", pitch: "-3Hz", volume: "+0%" } as const;
-const FALLBACK_VOICE = "ar-SA-HamedNeural";
-const SYNTH_TIMEOUT_MS = 20_000;
-
-// Per-instance cache of recent clips (the client also caches them in Cache Storage).
+// Recent clips of this instance. The browser keeps its own copies (Cache Storage), and the CDN keeps GET answers.
 const CACHE_MAX = 64;
-const cache = new Map<string, Buffer>();
-function remember(key: string, buf: Buffer) {
-  cache.set(key, buf);
-  if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value as string);
+const recent = new Map<string, Buffer>();
+function remember(key: string, audio: Buffer) {
+  recent.set(key, audio);
+  if (recent.size > CACHE_MAX) recent.delete(recent.keys().next().value as string);
 }
 
-/** Azure Speech: the supported way to use the same Egyptian neural voices. Needs a key and a region. */
-function azureConfig(): { key: string; region: string } | null {
-  const key = process.env.AZURE_SPEECH_KEY?.trim();
-  const region = process.env.AZURE_SPEECH_REGION?.trim().toLowerCase();
-  return key && region && /^[a-z0-9]{3,30}$/.test(region) ? { key, region } : null;
-}
+async function answer(request: Request, input: { text?: unknown; voice?: unknown; lang?: unknown }, cacheControl: string): Promise<NextResponse> {
+  const lang: TtsLang = input.lang === "en" ? "en" : "ar";
+  const text = typeof input.text === "string" ? prepareTtsText(input.text, lang) : "";
+  if (!hasSpeakableText(text)) return NextResponse.json({ error: "Text is required" }, { status: 400 });
+  if (text.length > TTS_MAX_CHARS) return NextResponse.json({ error: "Text is too long" }, { status: 413 });
+  const voice: TtsVoice = TTS_VOICES.includes(input.voice as TtsVoice) ? (input.voice as TtsVoice) : TTS_VOICES[0];
 
-async function synthesizeAzure(ssmlBody: string, voice: string, { key, region }: { key: string; region: string }): Promise<Buffer> {
-  const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-    method: "POST",
-    headers: {
-      "Ocp-Apim-Subscription-Key": key,
-      "Content-Type": "application/ssml+xml",
-      "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
-      "User-Agent": "tts",
-    },
-    body:
-      `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${voice.slice(0, 5)}"><voice name="${voice}">` +
-      `<prosody rate="${PROSODY.rate}" pitch="${PROSODY.pitch}">${ssmlBody}</prosody></voice></speak>`,
-    signal: AbortSignal.timeout(SYNTH_TIMEOUT_MS),
-  });
-  if (!res.ok) throw new Error(`Azure Speech answered ${res.status}`);
-  const buf = Buffer.from(await res.arrayBuffer());
-  if (buf.length < 512) throw new Error("Azure Speech returned no audio");
-  return buf;
-}
-
-// Edge's built-in voice is not a public API: Microsoft refuses it (403) from time to time. It is only
-// used when Azure Speech is not configured or does not answer.
-async function synthesize(ssmlBody: string, voice: string): Promise<Buffer> {
-  const tts = new MsEdgeTTS({});
-  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-  const { audioStream } = tts.toStream(ssmlBody, PROSODY);
-  const chunks: Buffer[] = [];
-  const done = (async () => {
-    for await (const chunk of audioStream) chunks.push(Buffer.from(chunk as Uint8Array));
-  })();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error("tts timeout")), SYNTH_TIMEOUT_MS);
-  });
-  try {
-    await Promise.race([done, timeout]);
-  } finally {
-    clearTimeout(timer);
-    tts.close();
+  const key = `${lang}:${voice}:${ttsHash(text)}:${text.length}`;
+  let audio = recent.get(key);
+  if (!audio) {
+    const made = await synthesize({ text, lang, voice });
+    if (!made) return NextResponse.json({ error: "Speech is unavailable right now", code: "tts_unavailable" }, { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "30" } });
+    audio = made.audio;
+    remember(key, audio);
   }
-  const buf = Buffer.concat(chunks);
-  if (buf.length < 512) throw new Error("tts returned no audio");
-  return buf;
+  return audioResponse(request, audio, cacheControl);
 }
 
-export async function POST(req: NextRequest) {
-  const rateLimited = guardAiRequest(req, "tts", { perMinute: 30, perDay: 400 });
-  if (rateLimited) return rateLimited;
-  const tooLarge = guardBodySize(req, 16_384);
-  if (tooLarge) return tooLarge;
+const LIMITS = { perMinute: 30, perDay: 400 };
 
-  let body: { text?: unknown; voice?: unknown };
+/** Scripture and prayers: the same for everyone, so the CDN keeps the clip and the voice service is asked once. */
+export async function GET(request: Request) {
+  const limited = guardAiRequest(request, "tts", LIMITS);
+  if (limited) return limited;
+  const { searchParams } = new URL(request.url);
+  return answer(request, { text: searchParams.get("text"), voice: searchParams.get("voice"), lang: searchParams.get("lang") }, "public, max-age=31536000, s-maxage=31536000, immutable");
+}
+
+/** Personal or long text: not in the address, not in a shared cache. */
+export async function POST(request: Request) {
+  const refused = guardAiRequest(request, "tts", LIMITS) ?? guardBodySize(request, 16_384);
+  if (refused) return refused;
+  let body: unknown;
   try {
-    body = await req.json();
+    body = await request.json();
   } catch {
     return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   }
-  const text = typeof body.text === "string" ? prepareTtsText(body.text) : "";
-  if (!hasSpeakableText(text)) return NextResponse.json({ error: "Text is required" }, { status: 400 });
-  if (text.length > TTS_MAX_CHARS) return NextResponse.json({ error: "Text is too long" }, { status: 413 });
-  const voice: TtsVoice = TTS_VOICES.includes(body.voice as TtsVoice) ? (body.voice as TtsVoice) : "ar-EG-ShakirNeural";
-
-  const key = `${voice}:${ttsHash(text)}:${text.length}`;
-  let audio = cache.get(key);
-  if (!audio) {
-    const ssml = toReverentSsml(text);
-    const chain = [voice, ...TTS_VOICES.filter((v) => v !== voice), FALLBACK_VOICE];
-    const azure = azureConfig();
-    if (azure) {
-      try {
-        audio = await synthesizeAzure(ssml, voice, azure);
-      } catch (err) {
-        console.warn("[tts] Azure Speech failed", err instanceof Error ? err.message : err);
-      }
-    }
-    for (const v of audio ? [] : chain) {
-      try {
-        audio = await synthesize(ssml, v);
-        break;
-      } catch (err) {
-        const reason = errorMessage(err);
-        console.warn("[tts] voice failed:", v, reason);
-        if (/\b403\b/.test(reason)) break; // the service refused the client: another voice gets the same answer
-      }
-    }
-    if (!audio) return NextResponse.json({ error: "Speech is unavailable right now" }, { status: 503 });
-    remember(key, audio);
-  }
-
-  return new NextResponse(new Uint8Array(audio), {
-    status: 200,
-    headers: {
-      "Content-Type": "audio/mpeg",
-      "Content-Length": String(audio.length),
-      "Accept-Ranges": "none",
-      "Cache-Control": "private, max-age=31536000, immutable",
-      "X-Content-Type-Options": "nosniff",
-    },
-  });
+  return answer(request, body && typeof body === "object" ? body : {}, "private, max-age=31536000, immutable");
 }
