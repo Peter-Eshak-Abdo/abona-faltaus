@@ -5,6 +5,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import GlobalSearchShortcut from "@/components/a11y/GlobalSearchShortcut";
 import AudioCoordinatorBoot from "@/components/audio/AudioCoordinatorBoot";
+import EagleHost from "@/components/eagle/EagleHost";
 import PwaLifecycle from "@/components/pwa/PwaLifecycle";
 import { notFound } from "next/navigation";
 import Script from "next/script";
@@ -289,6 +290,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           <GlobalSearchShortcut />
           <AudioCoordinatorBoot />
           <PwaLifecycle />
+          <EagleHost />
         </NextIntlClientProvider>
       </body>
     </html>

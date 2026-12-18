@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Feather } from "lucide-react";
 import OneSignal from "react-onesignal";
 import { toast } from "@/lib/toast";
 import PushGuidance, { type PushHint } from "@/components/push/PushGuidance";
 import { SwitchRow } from "@/components/settings/rows";
+import { Button } from "@/components/ui/button";
 import { currentPlatform, detectPlatform, pushRequirement } from "@/lib/platform";
 import { disablePush, enablePushFromTap, initPush, isPushOptedIn, notificationPermission } from "@/lib/push/client";
 import { KIND_TAG, OPT_IN_KINDS, type PushKind } from "@/lib/notifications/schedule";
-import { useIsClient } from "@/lib/use-stored-state";
+import { EAGLE_PREF_KEY, previewEagle } from "@/lib/eagle";
+import { useIsClient, useStoredState } from "@/lib/use-stored-state";
 
 const KINDS = ["verse", "agpeya", "occasion", "mass", "confession"] as const satisfies readonly PushKind[];
 
@@ -23,6 +26,8 @@ function blockedBy(): PushHint {
 
 export default function NotificationSettings() {
   const t = useTranslations("Settings");
+  const tEagle = useTranslations("Eagle");
+  const [eagle, setEagle] = useStoredState<boolean>(EAGLE_PREF_KEY, true);
   const isClient = useIsClient();
   const platform = useMemo(() => (isClient ? currentPlatform() : detectPlatform("")), [isClient]);
   const [optedIn, setOptedIn] = useState(false);
@@ -109,6 +114,12 @@ export default function NotificationSettings() {
       {KINDS.map((kind) => (
         <SwitchRow key={kind} label={t(`categories.${kind}.name`)} hint={t(`categories.${kind}.desc`)} checked={optedIn && isOn(kind)} disabled={!optedIn} onChange={() => void toggleKind(kind)} />
       ))}
+      <SwitchRow label={tEagle("setting")} hint={tEagle("settingHint")} checked={eagle} onChange={() => setEagle(!eagle)} />
+      <div className="py-3">
+        <Button type="button" variant="outline" onClick={previewEagle} data-testid="eagle-preview">
+          <Feather aria-hidden /> {tEagle("preview")}
+        </Button>
+      </div>
     </>
   );
 }
