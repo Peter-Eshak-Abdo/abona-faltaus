@@ -1745,7 +1745,10 @@
     "startQuiz": "Start quiz",
     "answersLabel": "Answers:",
     "scoreboard": "Scoreboard",
-    "groupExam": "Group quiz"
+    "groupExam": "Group quiz",
+    "hostIsTheCreator": "“{title}” can only be run from its creator’s account. The code you have is the one teams use to join.",
+    "signInAsCreator": "Sign in as the creator",
+    "joinAsTeam": "Join as a team"
   },
   "Saraha": {
     "papyrus": "Papyrus",

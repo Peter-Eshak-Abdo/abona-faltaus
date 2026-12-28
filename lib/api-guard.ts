@@ -1,6 +1,8 @@
 // lib/api-guard.ts — small, dependency-free guards shared by API route handlers.
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+
+export { safeRedirectPath } from "@/lib/safe-redirect";
 import { checkRateLimit, getClientIp, peekRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 
 /**
@@ -189,20 +191,6 @@ export function verifyCronAuth(request: Request): NextResponse | null {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   return null;
-}
-
-/**
- * Accepts only same-site relative paths ("/foo?x=1"). Rejects absolute URLs,
- * protocol-relative ("//evil.com"), backslash tricks ("/\\evil.com") and control chars.
- */
-export function safeRedirectPath(next: string | null | undefined, fallback = "/"): string {
-  if (!next || typeof next !== "string") return fallback;
-  if (next.length > 512) return fallback;
-  if (!next.startsWith("/")) return fallback;
-  if (next.startsWith("//") || next.includes("\\")) return fallback;
-   
-  if (/[\u0000-\u001f\u007f]/.test(next)) return fallback;
-  return next;
 }
 
 /** Parse a bounded non-negative integer query param. */

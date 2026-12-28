@@ -203,7 +203,7 @@ licensing notes: **[`docs/BIBLE_SUPABASE_GUIDE.md`](docs/BIBLE_SUPABASE_GUIDE.md
 | `GET /api/readings`, `/api/synaxarium` | public | Katamaros / synaxarium for a Coptic date |
 | `GET /api/liturgies/[index]` | public, static | One liturgy document (prerendered at build) |
 | `GET /api/exam/individual/questions`, `POST …/verify` | public, rate-limited | Answer-free questions; grading on the server |
-| `POST /api/quizzes/[id]/submit-answer` · `GET …/host-data` | player / owner or quiz code | Server-side grading; answers only for the host |
+| `POST /api/quizzes/[id]/submit-answer` · `GET …/host-data` | player / owner (a guest quiz: its code) | Server-side grading; answers only for the host |
 | `POST /api/chat`, `/api/tts`, `/api/generate*`, `/api/notes/*`, `/api/slides/*` | public, rate-limited + body-capped | AI endpoints |
 | `POST /api/feedback`, `GET /api/feedback` | public | Public reviews never expose e-mail / user id |
 | `GET/POST /api/forms`, `/api/saraha` | user session | Server-side ownership checks (service role) |

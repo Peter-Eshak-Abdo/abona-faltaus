@@ -1745,7 +1745,10 @@
     "startQuiz": "بدء المسابقة",
     "answersLabel": "إجابات:",
     "scoreboard": "لوحة النقاط",
-    "groupExam": "مسابقة الفرق"
+    "groupExam": "مسابقة الفرق",
+    "hostIsTheCreator": "مسابقة «{title}» يديرها صاحبها من حسابه فقط. الكود الذي معك هو كود انضمام الفرق.",
+    "signInAsCreator": "الدخول بحساب صاحب المسابقة",
+    "joinAsTeam": "الانضمام كفريق"
   },
   "Saraha": {
     "papyrus": "ورق بردي وقور",
