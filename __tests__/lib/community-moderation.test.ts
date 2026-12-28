@@ -29,6 +29,7 @@ it.each([
   ["you are stupid", "insult"],
   ["just shut up", "insult"],
   ["هقتلك لو شوفتك", "threat"],
+  ["تعالى وهموتك", "threat"],
   ["المسلمين كفار", "sectarian"],
   ["كل البروتستانت هراطقة", "sectarian"],
   ["Copts are infidels", "sectarian"],
@@ -47,7 +48,7 @@ it("blocks sectarian slurs and advertising", () => {
 });
 
 it("a cry for help always reaches a person, whatever else it says", () => {
-  for (const t of ["أنا عايز أموت ومش قادر أكمل", "بفكر في الانتحار", "I want to die", "هقتل نفسي"]) {
+  for (const t of ["أنا عايز أموت ومش قادر أكمل", "بفكر في الانتحار", "I want to die", "هقتل نفسي", "تعبت وعايز أموت", "وبتمنى الموت كل يوم", "فكرت أنتحر"]) {
     expect(moderate(t).decision).toBe("review");
     expect(flagsOf(t)).toContain("crisis");
   }
