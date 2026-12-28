@@ -193,7 +193,6 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
   let cueColour = false; // the last cue was written in the colour of the one it calls
   let cueSlide = -99;
   let before = null; // the role before an inline cue: such a cue calls for its own words, not for the rest of the book
-  let roleFromColor = false;
   let heading = deckTitle;
   let pendingRubric = [];
   let current = null;
@@ -241,7 +240,6 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
         if (cue) {
           before ??= role;
           role = c.who = cue.who;
-          roleFromColor = false;
           cueSlide = slide.number;
           cueColour = COLOR_ROLE[c.color] === cue.who;
           c.text = cue.words;
@@ -255,7 +253,6 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
           role = marker;
           before = null;
           cueSlide = slide.number;
-          roleFromColor = false;
           cueColour = COLOR_ROLE[c.color] === marker;
           // "ويرشم الكاهن الشعب غرباً قائلاً" carries an action worth keeping as a rubric.
           if (!/^(?:و?ثم\s+)?(?:يقول|يقولون|يرد|يردون|ويقول|يكمل|يجاوبه|يجاوب)\s+\S+(?:\s+\S+)?\s*(?:قائل\S*)?\s*:?$/.test(text)) pendingRubric.push(text);
@@ -276,7 +273,6 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
           before = null;
           // A prayer's heading calls the priest, for the prayer and not for what follows it.
           if (codedByColour && PRAYER_HEADING.test(plain(heading)) && isPrayer(heading, deckTitle) && role !== "priest") { before = role; role = "priest"; cueSlide = slide.number; }
-          roleFromColor = false;
           continue;
         }
         if (((single || cells.length > 2) && RUBRIC_START.test(text)) || (RUBRIC_STRONG.test(text) && text.length > 18)) { pendingRubric.push(text); continue; }
@@ -319,7 +315,7 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
       let speaker = role;
       const called = cells.find((c) => c.who)?.who;
       if (called) speaker = called;
-      else if (colorRole) { speaker = colorRole; roleFromColor = true; }
+      else if (colorRole) { speaker = colorRole; }
       // Uncoloured words after a coloured answer: the turn is back to the priest.
       else if (codedByColour && cueColour && (role === "deacon" || role === "people") && slide.number - cueSlide <= 3 && verse.arabic && priestTurn(heading, verse.arabic, deckTitle)) speaker = "priest";
       if (!called && !colorRole && codedByColour && speaker === "priest" && /^[(\s]*(?:كيري|يا\s*رب\s+[إا]رحم)[^،.]{0,24}$/.test(plain(verse.arabic ?? ""))) speaker = "people";
