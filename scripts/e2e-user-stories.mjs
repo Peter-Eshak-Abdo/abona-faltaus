@@ -84,6 +84,8 @@ await story("US-02", "Choose a liturgical theme in settings; it survives a reloa
   expect((await page.evaluate(() => document.documentElement.dataset.liturgical)) === "good_friday", "theme not applied");
   await page.reload({ waitUntil: "load" });
   expect((await page.evaluate(() => document.documentElement.dataset.liturgical)) === "good_friday", "theme lost after reload (boot script)");
+  // While the page streams in, its hidden copy is still in the document next to the visible one.
+  await page.waitForFunction(() => document.querySelectorAll('input[name="liturgical-theme"][value="auto"]').length === 1);
   await page.locator('input[name="liturgical-theme"][value="auto"]').check({ force: true });
 });
 
