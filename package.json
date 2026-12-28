@@ -8,6 +8,7 @@
     "dev": "next dev --turbopack",
     "prebuild": "node scripts/build-bible-chunks.mjs",
     "build": "next build --webpack",
+    "postbuild": "node scripts/check-function-size.mjs",
     "start": "next start",
     "lint": "eslint . --max-warnings 0",
     "type-check": "tsc --noEmit",

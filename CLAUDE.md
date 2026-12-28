@@ -168,3 +168,5 @@ node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages o
 - Browser suites from one address share the app's own limits and the mocked tables: run `e2e-community` and `e2e-moderation` one at a
   time, with a fresh server for each. A 429 there is the app working.
 - A new home section must fit the ring (`.home-wheel` in `globals.css`); a test measures it.
+- Files read by a route: give `path.join(process.cwd(), …)` the whole literal folder. A variable right after `"public"` or `"data"` packs all of it into the
+  function, and Vercel refuses one above 250 MB only when it deploys. `postbuild` (`scripts/check-function-size.mjs`) stops at 150 MB.
