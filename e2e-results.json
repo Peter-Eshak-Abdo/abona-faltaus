@@ -1,0 +1,35 @@
+[
+  {
+    "vp": "desktop",
+    "route": "/",
+    "status": 200,
+    "issues": [],
+    "notes": [],
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "overflowX": 0,
+      "h1": 1,
+      "title": "أبونا فلتاؤس السرياني",
+      "imgNoAlt": 0
+    }
+  },
+  {
+    "vp": "desktop",
+    "route": "/bible",
+    "status": 200,
+    "issues": [],
+    "notes": [
+      "bible: chapter rendered",
+      "bible: Arabic search returned 100 results"
+    ],
+    "layout": {
+      "dir": "rtl",
+      "lang": "ar",
+      "overflowX": 0,
+      "h1": 1,
+      "title": "الكتاب المقدس — قراءة وبحث | أبونا فلتاؤس السرياني",
+      "imgNoAlt": 0
+    }
+  }
+]

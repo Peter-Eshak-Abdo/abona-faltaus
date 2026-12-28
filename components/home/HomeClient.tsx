@@ -131,7 +131,7 @@ export default function HomeClient() {
         <nav aria-label={t("sectionsNav")} className="min-w-0 md:col-span-2 xl:order-2 xl:col-span-1">
           <div className="home-wheel">
             <div className="home-wheel-centre hidden xl:block">{emblem("size-52")}</div>
-            <ul>
+            <ul style={{ "--n": HOME_SECTIONS.length } as CSSProperties}>
               {HOME_SECTIONS.map(({ key, href, icon: Icon }, i) => (
                 <li key={key} style={{ "--i": i } as CSSProperties}>
                   <Link

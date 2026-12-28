@@ -13,6 +13,7 @@ import { cleanSnapshot, syncDirection, takeSnapshot } from "@/lib/preference-syn
 import { occasionMessage } from "@/lib/notifications/occasion";
 import { audienceFilters } from "@/lib/notifications/schedule";
 import { __resetRateLimitsForTests, checkRateLimit, peekRateLimit } from "@/lib/rate-limit";
+import { SITE_SECTIONS } from "@/lib/site-sections";
 import type { BookObj } from "@/lib/bible-utils";
 
 jest.mock("@/lib/kv-store", () => ({ __esModule: true, default: {} }));
@@ -23,6 +24,15 @@ const read = (f: string) => fs.readFileSync(path.join(ROOT, f), "utf8");
 const walk = (dir: string): string[] =>
   fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]));
 const UI = [...walk("app"), ...walk("components")].filter((f) => f.endsWith(".tsx"));
+
+test("the sections on the home page's ring have room: none lies on another", () => {
+  const css = read("app/globals.css");
+  const wheel = css.slice(css.indexOf("--item:") - 200, css.indexOf("--item:") + 1200);
+  const rem = (name: string) => Number(new RegExp(`--${name}: ([\\d.]+)rem`).exec(wheel)?.[1]);
+  expect(wheel).toContain("var(--i) * 360deg / var(--n)"); // the real number of sections, never a fixed one
+  const sections = SITE_SECTIONS.filter((s) => s.home).length;
+  expect(2 * rem("r") * Math.sin(Math.PI / sections)).toBeGreaterThan(rem("item"));
+});
 
 describe("one palette", () => {
   // Colours people choose as content (slide, form and box themes, quiz answers, QR sheets, the projector and the

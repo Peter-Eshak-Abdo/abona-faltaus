@@ -16,7 +16,7 @@ OneSignal push · `@ducanh2912/next-pwa` (Workbox) · Jest 30 · ESLint 9 (flat 
 ## Commands
 ```bash
 npm run dev            # turbopack dev server
-npm run build          # next build --webpack (+ next-sitemap postbuild)
+npm run build          # next build --webpack; needs NEXT_PUBLIC_SUPABASE_URL and …_ANON_KEY for sign-in to work
 npm start              # serve production build
 npm run type-check     # tsc --noEmit            (must be 0 errors)
 npm run lint           # eslint . --max-warnings 0 (whole repo; ANY warning fails CI)
@@ -40,6 +40,8 @@ node scripts/e2e-design.mjs [pages|themes|flows]   # laptop + Android: overflow,
 node scripts/e2e-motion.mjs             # back transition, scroll, eagle (E2E_VIEWPORT=laptop|android)
 node scripts/e2e-offline-download.mjs   # Settings → Save all → offline cold start of every core page (E2E_LOCALE=en-US)
 node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs the test doubles; see its header)
+node scripts/e2e-moderation.mjs         # community posts, comments, queue, crisis help (same test doubles)
+node scripts/e2e-content.mjs            # Mass, praise book and readings of 26 key days + the verse picture
 ```
 
 ## Layout
@@ -54,10 +56,17 @@ node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs
   splits them into per-book chunks. `lib/bible-utils.ts` loads a skeleton + one book (`loadBibleSkeleton`,
   `loadBibleBook`), the whole Bible only for search, and falls back to Supabase. Book **indices** (favorites,
   last-read) follow the skeleton order.
-- Liturgies: `lib/liturgies/index.ts` is **server-only** (≈40 MB of data); clients import `lib/liturgies/filter.ts`
-  and fetch documents from `/api/liturgies/[index]` (prerendered). A test fails if a "use client" file imports it.
+- Liturgies: `public/liturgy-data` (387 parish decks) + `lib/liturgies/books.ts`, which composes the day's Mass and praise
+  book from the decks' own links. Speakers (priest/deacon/people) are derived by `scripts/liturgy/structure.mjs`: change the
+  rule and extract again (`ELNOZHA_OUT` to compare first), never edit a role in the JSON. Schemas: `docs/ARCHITECTURE.md`.
+- Readings: `public/data/katameros.json` (references) + `lib/katameros/*` (rules, words from our Bibles); `docs/KATAMEROS.md`.
+- Community: `lib/community/*`, `/api/community`, `/admin/community`; posts wait for the admin, `moderate()` blocks or flags,
+  a cry for help is never blocked. The words are tested against the whole Bible.
+- Verse picture: `lib/verse-card.ts` (canvas; three looks, three sizes, logo at the top left) + `components/verse-card/`.
+- `docs/EDGE_CASES_200.md` and `docs/USER_STORIES_200.md` name the test behind each row; rename a test ⇒ update them.
 - Per-route SEO: `lib/route-metadata.ts` (title/description/canonical/noindex/sr-only h1) → generated
-  `app/[locale]/**/layout.tsx`. New page ⇒ add it there and run `npm run routes:layouts`.
+  `app/[locale]/**/layout.tsx`. New page ⇒ add it there and run `npm run routes:layouts`. The same list feeds
+  `app/sitemap.ts` and `app/robots.ts` (next-sitemap is gone); JSON-LD: `lib/structured-data.ts`.
 - Client state helpers: `lib/use-stored-state.ts` (`useStoredState` for localStorage, `useIsClient`,
   `useOnlineStatus`), `lib/kv-store.ts` (lazy localforage — never import `localforage` directly: on Node 25+ its
   SSR probe of `localStorage` prints a warning).
@@ -112,13 +121,14 @@ node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs
    `Bearer ${process.env.X}` inline (that accepts `Bearer undefined`).
 4. **Admin** = confirmed Supabase e-mail equal to `NEXT_PUBLIC_GMAIL` via `isAdminUser`. Don't re-implement.
 5. **Redirect targets** from user input go through `safeRedirectPath`; never build redirects from
-   `x-forwarded-host`.
+   `x-forwarded-host`. Pages that need an account send visitors to `/auth/login?next=<path>`.
 6. **HTML rendering**: only via `sanitizeHtml()` (allow-list). No raw `dangerouslySetInnerHTML`.
 7. **PostgREST filters**: never interpolate user text into `.or()`/`.filter()` strings — validate (`UUID_RE`) or
    `quotePostgrestValue()`. LIKE input goes through `escapeLike()`; Arabic through `normalizeArabicSearch()`.
 8. **Quiz answers** live only in `quiz_answer_keys` (owner-read RLS; a DB trigger strips `correctAnswer` from
    `quizzes.questions`) and in the server-side solo bank (`church-quiz-bank`). Grading is server-side
-   (`/api/quizzes/[id]/submit-answer`, `/api/exam/individual/verify`); never ship `correctAnswer` to players.
+   (`/api/quizzes/[id]/submit-answer`, `/api/exam/individual/verify`); never ship `correctAnswer` to players. The join
+   code opens `/host-data` only for a quiz without an owner.
 9. **Public feedback** never exposes `email`/`user_id` (see `lib/feedback-privacy.ts` allow-list).
 10. The bible table is **public read-only**: no write policy, writes revoked. Don't add one.
 11. In-memory rate limiting is per serverless instance (best effort). Swap `checkRateLimit`'s store for
