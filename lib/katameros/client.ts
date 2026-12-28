@@ -3,6 +3,7 @@
 // The readings of any date built on the device from the table and the Bible books saved for offline use, for when
 // /api/readings cannot be reached. The synaxarium comes with it only when that day was opened before.
 import { loadBibleBook, type BibleLang, type BookObj } from "@/lib/bible-utils";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { getLiturgicalDay } from "@/lib/coptic-liturgical-engine";
 import { resolveKatameros, type KatamerosTable } from "./lectionary";
 import { booksOf, dayTexts, type ChapterOf } from "./text";
@@ -25,7 +26,7 @@ async function chaptersOf(lang: BibleLang, books: string[]): Promise<{ chapterOf
 
 /** Same shape as /api/readings. Throws when the Arabic books of the day are not on the device. */
 export async function readingsOnDevice(date: Date) {
-  const res = await fetch("/data/katameros.json");
+  const res = await fetchWithTimeout("/data/katameros.json");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const table = (await res.json()) as KatamerosTable;
   const day = resolveKatameros(table, date.getFullYear(), date.getMonth() + 1, date.getDate());

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FaCheck, FaDownload } from "react-icons/fa";
 import type { LiturgicalDay } from "@/lib/coptic-liturgical-engine";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { composeMassBook, composeTasbehaBook, type Catalog } from "@/lib/liturgies/books";
 import { useOnlineStatus } from "@/lib/use-stored-state";
 import { whenControlled } from "./data";
@@ -30,7 +31,7 @@ export default function OfflineSave({ day, catalog }: { day: LiturgicalDay; cata
       let done = 0;
       await Promise.all(
         urls.map(async (url) => {
-          const res = await fetch(url);
+          const res = await fetchWithTimeout(url);
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           await res.arrayBuffer();
           setState({ phase: "saving", done: ++done, total: urls.length });

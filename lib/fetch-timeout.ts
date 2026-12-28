@@ -1,5 +1,3 @@
-"use client";
-
 /** Long enough for a slow 3G round trip, short enough that "connected but dead" Wi-Fi ends in a Retry. */
 export const FETCH_TIMEOUT_MS = 20_000;
 /** AI routes stop by themselves after 60 s (maxDuration); the browser waits a little longer than that. */

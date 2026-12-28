@@ -603,11 +603,21 @@ await story("US-47", "Slow 3G shows a skeleton; a dead connection ends in Retry 
   mode = "dead";
   await run(() => localStorage.clear());
   await page.goto(`${BASE}/readings`, { waitUntil: "domcontentloaded" });
-  const retry = page.getByTestId("error-card").getByRole("button", { name: "حاول مرة أخرى" });
-  await retry.waitFor({ timeout: 30000 });
+  // The server is silent: the device composes the day's readings from the table and the Bible.
+  await page.waitForFunction(() => document.querySelector("main").innerText.length > 2500, null, { timeout: 15000 });
+  expect((await page.getByTestId("error-card").count()) === 0, "an error is shown although the readings are there");
+  // Nothing answers at all.
+  const dead = await context.newPage();
+  mode = "dead";
+  await context.route(/\/api\/readings|katameros\.json|bible-json/, (route) => (mode === "dead" ? undefined : route.fallback()));
+  await dead.goto(`${BASE}/readings`, { waitUntil: "domcontentloaded" });
+  const retry = dead.getByTestId("error-card").getByRole("button", { name: "حاول مرة أخرى" });
+  await retry.waitFor({ timeout: 45000 });
   mode = "ok";
   await retry.click();
   await retry.waitFor({ state: "detached", timeout: 15000 });
+  await dead.waitForFunction(() => document.querySelector("main").innerText.length > 2500, null, { timeout: 15000 });
+  await dead.close();
 });
 
 await story("US-48", "Notifications denied: clear steps to turn them on again", async () => {

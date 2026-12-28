@@ -34,7 +34,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
     const fetchData = async () => {
       try {
         const [resPlay, resTeam] = await Promise.all([
-          fetch(`/api/quizzes/${quizId}/play-data`),
+          fetchWithTimeout(`/api/quizzes/${quizId}/play-data`),
           supabase.from("quiz_groups").select("*").eq("id", teamId).single()
         ]);
 

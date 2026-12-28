@@ -4,6 +4,8 @@
 //   * iOS / Firefox (no Background Sync): the page sends them on `online`, on opening and on returning to the tab.
 // Every entry's id is sent as `Idempotency-Key`; the routes use it so that a replay is never stored twice.
 
+import { fetchWithTimeout } from "../fetch-timeout";
+
 export const SYNC_TAG = "abona-faltaus-sync";
 export const SYNC_EVENT = "abona:outbox";
 const CHANNEL = "abona-outbox";
@@ -198,7 +200,7 @@ async function drain(fetcher: Fetch, now: () => number, force: boolean): Promise
 }
 
 /** Sends what is due, oldest first. The worker and the tabs never send at the same time (Web Locks). */
-export function flushOutbox({ fetcher = (u, i) => fetch(u, i), now = Date.now, force = false }: { fetcher?: Fetch; now?: () => number; force?: boolean } = {}): Promise<SyncChange> {
+export function flushOutbox({ fetcher = (u, i) => fetchWithTimeout(u, i), now = Date.now, force = false }: { fetcher?: Fetch; now?: () => number; force?: boolean } = {}): Promise<SyncChange> {
   if (!outboxSupported()) return Promise.resolve({ pending: 0, sent: [], rejected: [] });
   running ??= (async () => {
     const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
@@ -215,7 +217,7 @@ export type SendResult = { status: "sent"; response: Response } | { status: "ref
  * Sends a change now, or keeps it for later when there is no connection. An answer from the server is returned as
  * it is ("refused" = an error the screen must explain); only a missing connection puts the change in the queue.
  */
-export async function sendOrQueue(request: SyncRequest, fetcher: Fetch = (u, i) => fetch(u, i)): Promise<SendResult> {
+export async function sendOrQueue(request: SyncRequest, fetcher: Fetch = (u, i) => fetchWithTimeout(u, i)): Promise<SendResult> {
   const id = request.id ?? crypto.randomUUID();
   if (typeof navigator === "undefined" || navigator.onLine !== false) {
     try {

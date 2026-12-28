@@ -1,3 +1,4 @@
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import {
   bookNames,
   oldTestament,
@@ -178,7 +179,7 @@ const chunkIndexCache: Partial<Record<BibleLang, Promise<{ version: string; entr
 const chunkBookCache = new Map<string, Promise<BookObj>>();
 
 async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
+  const res = await fetchWithTimeout(url);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return (await res.json()) as T;
 }

@@ -85,6 +85,8 @@ const SLOT_TITLES = {
   l_gospel: ["liturgyGospel", "liturgyGospel2"],
 } as const satisfies Record<Slot, readonly [string, string]>;
 
+/** How long the server may keep silent before the device's own copy of the readings is shown. */
+const SERVER_PATIENCE_MS = 4000;
 const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 /** Nasie, the little month, has 6 days in the year before a Coptic leap year and 5 in the others. */
@@ -192,19 +194,32 @@ function Katamaros() {
     setSelectedCopticYear(cDate.year);
     setSelectedCopticMonth(cDate.month);
     setSelectedCopticDay(cDate.day);
+    // A server that keeps silent does not keep the reader waiting: after a moment the device's own copy is shown, and
+    // the server's answer (it adds the synaxarium) takes its place if it still comes.
+    let answered = false;
+    let device: ReturnType<typeof readingsOnDevice> | undefined;
+    const fromDevice = () => (device ??= readingsOnDevice(targetDate)).catch(() => null);
+    const silence = setTimeout(async () => {
+      const saved = await fromDevice();
+      if (!saved || answered || !isLatest()) return;
+      setData(saved);
+      setLoading(false);
+    }, SERVER_PATIENCE_MS);
     try {
       // The server derives the liturgical day from the civil date; the service worker keeps the answer. A date never
       // opened before is built on the device when there is no connection.
       const res = await fetchWithTimeout(`/api/readings?date=${isoOf(targetDate)}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = (await res.json()) as KatamarosResponse;
+      answered = true;
       if (isLatest()) setData(json);
     } catch {
-      const saved = await readingsOnDevice(targetDate).catch(() => null);
+      const saved = await fromDevice();
       if (!isLatest()) return;
       setData(saved);
       setFailed(!saved);
     } finally {
+      clearTimeout(silence);
       if (isLatest()) setLoading(false);
     }
   };

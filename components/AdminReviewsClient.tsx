@@ -1,4 +1,5 @@
 'use client';
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, useEffect, useEffectEvent } from 'react';
@@ -26,7 +27,7 @@ export default function AdminReviews() {
   const [replyText, setReplyText] = useState<{ [key: string]: string }>({});
 
   const fetchAll = async () => {
-    const res = await fetch('/api/admin/feedback'); // سننشئ هذا المسار
+    const res = await fetchWithTimeout('/api/admin/feedback'); // سننشئ هذا المسار
     const data = await res.json();
     setReviews(data);
   };
@@ -37,7 +38,7 @@ export default function AdminReviews() {
   }, []);
 
   const sendReply = async ({ id, user_id: userId, source }: AdminReview) => {
-    await fetch('/api/admin/reply', {
+    await fetchWithTimeout('/api/admin/reply', {
       method: 'POST',
       body: JSON.stringify({ id, reply: replyText[id], userId, source })
     });

@@ -1,6 +1,7 @@
 // Cached loaders for the liturgy reader. Each returns the same promise for the same key, so components can
 // read them with React's use(); a failed load is evicted so the next render (or "retry") fetches again.
 
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import type { LiturgicalDay } from "@/lib/coptic-liturgical-engine";
 import { DATA_BASE, deckUrl, type Catalog, type Deck, type ReadingSlot } from "@/lib/liturgies/books";
 
@@ -41,7 +42,7 @@ function keepForOffline(url: string) {
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   keepForOffline(url);
-  const res = await fetch(url, init);
+  const res = await fetchWithTimeout(url, init);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
 }

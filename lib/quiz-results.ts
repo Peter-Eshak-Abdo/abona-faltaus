@@ -2,6 +2,7 @@
 // signed-in player the totals also go to the account (/api/account), so another device continues from them.
 // An exam finished without a connection has answers nobody graded (grading is on the server only): they are kept here
 // and graded when the connection is back, also if the exam page was closed long ago.
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { EMPTY_STAGE_PROGRESS, LEVEL_BADGES, recordStageResult, STAGE_PROGRESS_KEY, type StageProgress } from "@/lib/church-quiz-levels";
 import { sendOrQueue } from "@/lib/offline/background-sync";
 
@@ -113,7 +114,7 @@ export function adoptTotals(raw: unknown): void {
 }
 
 async function gradeOnServer(questionId: string, selectedAnswer: string): Promise<Grade> {
-  const res = await fetch("/api/exam/individual/verify", {
+  const res = await fetchWithTimeout("/api/exam/individual/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ questionId, selectedAnswer }),
