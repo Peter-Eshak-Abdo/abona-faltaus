@@ -1,5 +1,5 @@
 {
- "version": "99ef170fa45e",
+ "version": "fe0436a92117",
  "generatedFrom": "St. Mary Elnozha (Cairo) liturgy decks",
  "decks": [
   {
@@ -8,12 +8,12 @@
    "folder": "00 القداس السنوى/أبيب مسرى و نسئ",
    "path": "00 القداس السنوى/أبيب مسرى و نسئ/01 رفع بخور عشية سنوى أبيب مسرى نسى.pptx",
    "slides": 132,
-   "sections": 75,
-   "verses": 168,
+   "sections": 79,
+   "verses": 173,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 29,
+    "priest": 30,
+    "people": 31,
     "deacon": 13,
     "reader": 3
    }
@@ -24,12 +24,12 @@
    "folder": "00 القداس السنوى/أبيب مسرى و نسئ",
    "path": "00 القداس السنوى/أبيب مسرى و نسئ/02 رفع بخور باكر سنوى أبيب مسرى نسى.pptx",
    "slides": 153,
-   "sections": 89,
-   "verses": 192,
+   "sections": 93,
+   "verses": 197,
    "roles": {
     "all": 1,
-    "priest": 34,
-    "people": 35,
+    "priest": 36,
+    "people": 37,
     "deacon": 16,
     "reader": 3
    }
@@ -40,13 +40,13 @@
    "folder": "00 القداس السنوى/أبيب مسرى و نسئ",
    "path": "00 القداس السنوى/أبيب مسرى و نسئ/القداس السنوى (أبيب مسرى و نسئ) .pptx",
    "slides": 179,
-   "sections": 92,
-   "verses": 210,
+   "sections": 91,
+   "verses": 209,
    "roles": {
     "all": 6,
     "people": 43,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 7
    }
   },
@@ -59,8 +59,8 @@
    "sections": 7,
    "verses": 81,
    "roles": {
-    "all": 3,
-    "people": 4
+    "all": 1,
+    "people": 6
    }
   },
   {
@@ -101,8 +101,7 @@
    "verses": 205,
    "roles": {
     "people": 58,
-    "all": 1,
-    "reader": 45
+    "reader": 46
    }
   },
   {
@@ -157,8 +156,7 @@
    "verses": 628,
    "roles": {
     "people": 182,
-    "all": 1,
-    "reader": 117
+    "reader": 118
    }
   },
   {
@@ -194,11 +192,11 @@
    "folder": "00 القداس السنوى",
    "path": "00 القداس السنوى/التوزيع السنوى.pptx",
    "slides": 116,
-   "sections": 14,
-   "verses": 126,
+   "sections": 13,
+   "verses": 125,
    "roles": {
-    "all": 6,
-    "people": 7,
+    "all": 1,
+    "people": 11,
     "priest": 1
    }
   },
@@ -208,12 +206,12 @@
    "folder": "00 القداس السنوى/توت،بابه،هاتور",
    "path": "00 القداس السنوى/توت،بابه،هاتور/01 رفع بخور عشية سنوى توت بابه هاتور.pptx",
    "slides": 127,
-   "sections": 77,
-   "verses": 163,
+   "sections": 81,
+   "verses": 168,
    "roles": {
     "all": 2,
-    "priest": 30,
-    "people": 29,
+    "priest": 32,
+    "people": 31,
     "deacon": 13,
     "reader": 3
    }
@@ -224,12 +222,12 @@
    "folder": "00 القداس السنوى/توت،بابه،هاتور",
    "path": "00 القداس السنوى/توت،بابه،هاتور/02 رفع بخور باكر سنوى توت بابه هاتور.pptx",
    "slides": 148,
-   "sections": 91,
-   "verses": 187,
+   "sections": 95,
+   "verses": 192,
    "roles": {
     "all": 1,
-    "priest": 36,
-    "people": 35,
+    "priest": 38,
+    "people": 37,
     "deacon": 16,
     "reader": 3
    }
@@ -240,13 +238,13 @@
    "folder": "00 القداس السنوى/توت،بابه،هاتور",
    "path": "00 القداس السنوى/توت،بابه،هاتور/03 القداس السنوى (توت بابه هاتور).pptx",
    "slides": 176,
-   "sections": 93,
-   "verses": 206,
+   "sections": 91,
+   "verses": 205,
    "roles": {
     "all": 6,
-    "people": 44,
+    "people": 43,
     "priest": 20,
-    "deacon": 17,
+    "deacon": 16,
     "reader": 6
    }
   },
@@ -344,8 +342,7 @@
    "verses": 573,
    "roles": {
     "people": 161,
-    "all": 1,
-    "reader": 106
+    "reader": 107
    }
   },
   {
@@ -381,12 +378,12 @@
    "folder": "00 القداس السنوى/شهرى طوبه و أمشير",
    "path": "00 القداس السنوى/شهرى طوبه و أمشير/01 رفع بخور عشية سنوى طوبه أمشير.pptx",
    "slides": 127,
-   "sections": 77,
-   "verses": 163,
+   "sections": 81,
+   "verses": 168,
    "roles": {
     "all": 2,
-    "priest": 30,
-    "people": 29,
+    "priest": 32,
+    "people": 31,
     "deacon": 13,
     "reader": 3
    }
@@ -397,12 +394,12 @@
    "folder": "00 القداس السنوى/شهرى طوبه و أمشير",
    "path": "00 القداس السنوى/شهرى طوبه و أمشير/02 رفع بخور باكر سنوى طوبه أمشير.pptx",
    "slides": 151,
-   "sections": 91,
-   "verses": 191,
+   "sections": 95,
+   "verses": 196,
    "roles": {
     "all": 1,
-    "priest": 36,
-    "people": 35,
+    "priest": 38,
+    "people": 37,
     "deacon": 16,
     "reader": 3
    }
@@ -413,13 +410,13 @@
    "folder": "00 القداس السنوى/شهرى طوبه و أمشير",
    "path": "00 القداس السنوى/شهرى طوبه و أمشير/03 القداس السنوى (طوبه و أمشير).pptx",
    "slides": 179,
-   "sections": 92,
-   "verses": 210,
+   "sections": 91,
+   "verses": 209,
    "roles": {
     "all": 6,
     "people": 43,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 7
    }
   },
@@ -517,8 +514,7 @@
    "verses": 447,
    "roles": {
     "people": 127,
-    "all": 1,
-    "reader": 82
+    "reader": 83
    }
   },
   {
@@ -554,12 +550,12 @@
    "folder": "01 عيد النيروز إلى 16 توت",
    "path": "01 عيد النيروز إلى 16 توت/01- عشية عيد النيروز.pptx",
    "slides": 177,
-   "sections": 80,
-   "verses": 210,
+   "sections": 84,
+   "verses": 215,
    "roles": {
     "all": 2,
-    "priest": 29,
-    "people": 35,
+    "priest": 31,
+    "people": 37,
     "deacon": 13,
     "reader": 1
    }
@@ -570,12 +566,12 @@
    "folder": "01 عيد النيروز إلى 16 توت",
    "path": "01 عيد النيروز إلى 16 توت/02- باكر عيد النيروز.pptx",
    "slides": 198,
-   "sections": 94,
-   "verses": 234,
+   "sections": 98,
+   "verses": 239,
    "roles": {
     "all": 1,
-    "priest": 35,
-    "people": 41,
+    "priest": 37,
+    "people": 43,
     "deacon": 16,
     "reader": 1
    }
@@ -586,13 +582,13 @@
    "folder": "01 عيد النيروز إلى 16 توت",
    "path": "01 عيد النيروز إلى 16 توت/03- قداس عيد النيروز.pptx",
    "slides": 184,
-   "sections": 87,
-   "verses": 212,
+   "sections": 86,
+   "verses": 211,
    "roles": {
     "all": 6,
     "people": 40,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 4
    }
   },
@@ -648,8 +644,7 @@
    "verses": 326,
    "roles": {
     "people": 89,
-    "all": 1,
-    "reader": 66
+    "reader": 67
    }
   },
   {
@@ -685,12 +680,12 @@
    "folder": "02 عيد الصليب",
    "path": "02 عيد الصليب/01 عشية عيد الصليب.pptx",
    "slides": 186,
-   "sections": 97,
-   "verses": 229,
+   "sections": 99,
+   "verses": 232,
    "roles": {
     "all": 2,
-    "priest": 30,
-    "people": 45,
+    "priest": 31,
+    "people": 46,
     "deacon": 13,
     "reader": 7
    }
@@ -701,12 +696,12 @@
    "folder": "02 عيد الصليب",
    "path": "02 عيد الصليب/02 باكر عيد الصليب.pptx",
    "slides": 191,
-   "sections": 104,
-   "verses": 232,
+   "sections": 106,
+   "verses": 235,
    "roles": {
     "all": 1,
-    "priest": 32,
-    "people": 48,
+    "priest": 33,
+    "people": 49,
     "deacon": 14,
     "reader": 9
    }
@@ -732,14 +727,14 @@
    "folder": "02 عيد الصليب",
    "path": "02 عيد الصليب/03 قداس عيد الصليب.pptx",
    "slides": 294,
-   "sections": 174,
+   "sections": 175,
    "verses": 372,
    "roles": {
     "all": 6,
-    "people": 88,
+    "people": 89,
     "priest": 21,
-    "deacon": 16,
-    "reader": 43
+    "deacon": 15,
+    "reader": 44
    }
   },
   {
@@ -762,12 +757,12 @@
    "folder": "03  شهر كيهك",
    "path": "03  شهر كيهك/01 عشية شهر كيهك.pptx",
    "slides": 191,
-   "sections": 78,
-   "verses": 222,
+   "sections": 82,
+   "verses": 227,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 34,
+    "priest": 30,
+    "people": 36,
     "deacon": 13,
     "reader": 1
    }
@@ -778,12 +773,12 @@
    "folder": "03  شهر كيهك",
    "path": "03  شهر كيهك/02 باكر شهر كيهك.pptx",
    "slides": 209,
-   "sections": 93,
-   "verses": 242,
+   "sections": 97,
+   "verses": 247,
    "roles": {
     "all": 1,
-    "priest": 34,
-    "people": 41,
+    "priest": 36,
+    "people": 43,
     "deacon": 16,
     "reader": 1
    }
@@ -794,13 +789,13 @@
    "folder": "03  شهر كيهك",
    "path": "03  شهر كيهك/03- القداس شهر كيهك.pptx",
    "slides": 195,
-   "sections": 91,
-   "verses": 226,
+   "sections": 90,
+   "verses": 225,
    "roles": {
     "all": 6,
     "people": 45,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 4
    }
   },
@@ -852,11 +847,11 @@
    "folder": "03  شهر كيهك/قراءات",
    "path": "03  شهر كيهك/قراءات/03 بولس، كاثوليكون،إبركسيس .pptx",
    "slides": 313,
-   "sections": 136,
-   "verses": 409,
+   "sections": 164,
+   "verses": 418,
    "roles": {
-    "people": 88,
-    "reader": 48
+    "people": 101,
+    "reader": 63
    }
   },
   {
@@ -892,12 +887,12 @@
    "folder": "04 برمون عيد الميلاد",
    "path": "04 برمون عيد الميلاد/01 رفع بخور عشية برمون عيد الميلاد.pptx",
    "slides": 141,
-   "sections": 77,
-   "verses": 181,
+   "sections": 81,
+   "verses": 186,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 32,
+    "priest": 30,
+    "people": 34,
     "deacon": 13,
     "reader": 2
    }
@@ -908,12 +903,12 @@
    "folder": "04 برمون عيد الميلاد",
    "path": "04 برمون عيد الميلاد/02 رفع بخور باكر برمون عيد الميلاد.pptx",
    "slides": 161,
-   "sections": 91,
-   "verses": 204,
+   "sections": 95,
+   "verses": 209,
    "roles": {
     "all": 1,
-    "priest": 34,
-    "people": 38,
+    "priest": 36,
+    "people": 40,
     "deacon": 16,
     "reader": 2
    }
@@ -924,13 +919,13 @@
    "folder": "04 برمون عيد الميلاد",
    "path": "04 برمون عيد الميلاد/03 قداس برمون عيد الميلاد.pptx",
    "slides": 213,
-   "sections": 110,
-   "verses": 253,
+   "sections": 109,
+   "verses": 252,
    "roles": {
     "all": 6,
     "people": 53,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 15
    }
   },
@@ -967,12 +962,12 @@
    "folder": "05 عيد الميلاد",
    "path": "05 عيد الميلاد/02 عشية عيد الميلاد.pptx",
    "slides": 181,
-   "sections": 84,
-   "verses": 217,
+   "sections": 86,
+   "verses": 220,
    "roles": {
     "all": 2,
-    "priest": 32,
-    "people": 35,
+    "priest": 33,
+    "people": 36,
     "deacon": 13,
     "reader": 2
    }
@@ -997,12 +992,12 @@
    "folder": "05 عيد الميلاد",
    "path": "05 عيد الميلاد/04 باكر عيد الميلاد.pptx",
    "slides": 267,
-   "sections": 111,
-   "verses": 312,
+   "sections": 114,
+   "verses": 315,
    "roles": {
-    "all": 7,
-    "people": 49,
-    "priest": 32,
+    "all": 2,
+    "people": 55,
+    "priest": 34,
     "deacon": 15,
     "reader": 8
    }
@@ -1013,13 +1008,13 @@
    "folder": "05 عيد الميلاد",
    "path": "05 عيد الميلاد/05 قداس عيد الميلاد المجيد.pptx",
    "slides": 227,
-   "sections": 115,
-   "verses": 271,
+   "sections": 114,
+   "verses": 270,
    "roles": {
     "all": 2,
     "people": 55,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 22
    }
   },
@@ -1128,12 +1123,12 @@
    "folder": "06 من عيد الميلاد لعيد الختان",
    "path": "06 من عيد الميلاد لعيد الختان/01 عشية من عيد الميلاد لعيد الختان.pptx",
    "slides": 178,
-   "sections": 81,
-   "verses": 210,
+   "sections": 83,
+   "verses": 213,
    "roles": {
     "all": 2,
-    "priest": 32,
-    "people": 33,
+    "priest": 33,
+    "people": 34,
     "deacon": 13,
     "reader": 1
    }
@@ -1144,12 +1139,12 @@
    "folder": "06 من عيد الميلاد لعيد الختان",
    "path": "06 من عيد الميلاد لعيد الختان/02 باكر من عيد الميلاد لعيد الختان.pptx",
    "slides": 184,
-   "sections": 86,
-   "verses": 214,
+   "sections": 88,
+   "verses": 217,
    "roles": {
     "all": 1,
-    "priest": 34,
-    "people": 36,
+    "priest": 35,
+    "people": 37,
     "deacon": 14,
     "reader": 1
    }
@@ -1160,13 +1155,13 @@
    "folder": "06 من عيد الميلاد لعيد الختان",
    "path": "06 من عيد الميلاد لعيد الختان/03 قداس من عيد الميلاد لعيد الختان.pptx",
    "slides": 200,
-   "sections": 91,
-   "verses": 223,
+   "sections": 90,
+   "verses": 222,
    "roles": {
     "all": 4,
     "people": 41,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 9
    }
   },
@@ -1208,8 +1203,7 @@
    "verses": 168,
    "roles": {
     "people": 46,
-    "all": 1,
-    "reader": 34
+    "reader": 35
    }
   },
   {
@@ -1245,12 +1239,12 @@
    "folder": "07 عيد الختان 6 طوبه",
    "path": "07 عيد الختان 6 طوبه/01 عشية عيد الختان.pptx",
    "slides": 147,
-   "sections": 82,
-   "verses": 183,
+   "sections": 86,
+   "verses": 188,
    "roles": {
     "all": 2,
-    "priest": 29,
-    "people": 36,
+    "priest": 31,
+    "people": 38,
     "deacon": 13,
     "reader": 2
    }
@@ -1261,12 +1255,12 @@
    "folder": "07 عيد الختان 6 طوبه",
    "path": "07 عيد الختان 6 طوبه/02 باكر عيد الختان.pptx",
    "slides": 152,
-   "sections": 86,
-   "verses": 186,
+   "sections": 90,
+   "verses": 191,
    "roles": {
     "all": 1,
-    "priest": 31,
-    "people": 38,
+    "priest": 33,
+    "people": 40,
     "deacon": 14,
     "reader": 2
    }
@@ -1277,13 +1271,13 @@
    "folder": "07 عيد الختان 6 طوبه",
    "path": "07 عيد الختان 6 طوبه/03 قداس عيد الختان.pptx",
    "slides": 247,
-   "sections": 128,
-   "verses": 290,
+   "sections": 127,
+   "verses": 289,
    "roles": {
     "all": 4,
     "people": 60,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 27
    }
   },
@@ -1307,12 +1301,12 @@
    "folder": "08 برمون عيد الغطاس",
    "path": "08 برمون عيد الغطاس/01 عشية برمون عيد الغطاس.pptx",
    "slides": 143,
-   "sections": 81,
-   "verses": 187,
+   "sections": 85,
+   "verses": 192,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 34,
+    "priest": 30,
+    "people": 36,
     "deacon": 13,
     "reader": 4
    }
@@ -1323,12 +1317,12 @@
    "folder": "08 برمون عيد الغطاس",
    "path": "08 برمون عيد الغطاس/02 رفع بخور باكر برمون عيد الغطاس.pptx",
    "slides": 163,
-   "sections": 91,
-   "verses": 206,
+   "sections": 95,
+   "verses": 211,
    "roles": {
     "all": 1,
-    "priest": 34,
-    "people": 38,
+    "priest": 36,
+    "people": 40,
     "deacon": 16,
     "reader": 2
    }
@@ -1339,14 +1333,14 @@
    "folder": "08 برمون عيد الغطاس",
    "path": "08 برمون عيد الغطاس/03 قداس برمون عيد الغطاس.pptx",
    "slides": 209,
-   "sections": 111,
-   "verses": 251,
+   "sections": 112,
+   "verses": 252,
    "roles": {
     "all": 6,
-    "people": 53,
+    "people": 54,
     "priest": 20,
-    "deacon": 16,
-    "reader": 16
+    "deacon": 15,
+    "reader": 17
    }
   },
   {
@@ -1382,12 +1376,12 @@
    "folder": "09 عيد الغطاس",
    "path": "09 عيد الغطاس/02 عشية عيد الغطاس.pptx",
    "slides": 172,
-   "sections": 89,
-   "verses": 213,
+   "sections": 93,
+   "verses": 218,
    "roles": {
     "all": 2,
-    "priest": 32,
-    "people": 37,
+    "priest": 34,
+    "people": 39,
     "deacon": 13,
     "reader": 5
    }
@@ -1412,14 +1406,14 @@
    "folder": "09 عيد الغطاس",
    "path": "09 عيد الغطاس/04 لقان عيد الغطاس.pptx",
    "slides": 234,
-   "sections": 155,
-   "verses": 287,
+   "sections": 181,
+   "verses": 309,
    "roles": {
     "all": 3,
-    "people": 59,
-    "priest": 58,
-    "deacon": 29,
-    "reader": 6
+    "people": 67,
+    "priest": 71,
+    "deacon": 32,
+    "reader": 8
    }
   },
   {
@@ -1428,12 +1422,12 @@
    "folder": "09 عيد الغطاس",
    "path": "09 عيد الغطاس/05 باكر عيد الغطاس المجيد.pptx",
    "slides": 268,
-   "sections": 117,
-   "verses": 318,
+   "sections": 120,
+   "verses": 321,
    "roles": {
-    "all": 7,
-    "people": 50,
-    "priest": 32,
+    "all": 2,
+    "people": 56,
+    "priest": 34,
     "deacon": 15,
     "reader": 13
    }
@@ -1444,13 +1438,13 @@
    "folder": "09 عيد الغطاس",
    "path": "09 عيد الغطاس/06 قداس عيد الغطاس المجيد.pptx",
    "slides": 235,
-   "sections": 128,
-   "verses": 286,
+   "sections": 127,
+   "verses": 285,
    "roles": {
     "all": 2,
     "people": 65,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 25
    }
   },
@@ -1559,12 +1553,12 @@
    "folder": "10 عيد عرس قانا الجليل 13 طوبه",
    "path": "10 عيد عرس قانا الجليل 13 طوبه/01 عشية عيد عرس قانا الجليل.pptx",
    "slides": 145,
-   "sections": 82,
-   "verses": 182,
+   "sections": 86,
+   "verses": 187,
    "roles": {
     "all": 2,
-    "priest": 29,
-    "people": 36,
+    "priest": 31,
+    "people": 38,
     "deacon": 13,
     "reader": 2
    }
@@ -1575,12 +1569,12 @@
    "folder": "10 عيد عرس قانا الجليل 13 طوبه",
    "path": "10 عيد عرس قانا الجليل 13 طوبه/02 باكر عيد عرس قانا الجليل.pptx",
    "slides": 149,
-   "sections": 86,
-   "verses": 184,
+   "sections": 90,
+   "verses": 189,
    "roles": {
     "all": 1,
-    "priest": 31,
-    "people": 38,
+    "priest": 33,
+    "people": 40,
     "deacon": 14,
     "reader": 2
    }
@@ -1591,13 +1585,13 @@
    "folder": "10 عيد عرس قانا الجليل 13 طوبه",
    "path": "10 عيد عرس قانا الجليل 13 طوبه/03-  قداس عيد عرس قانا الجليل.pptx",
    "slides": 223,
-   "sections": 118,
-   "verses": 265,
+   "sections": 117,
+   "verses": 264,
    "roles": {
     "all": 6,
     "people": 56,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 19
    }
   },
@@ -1621,12 +1615,12 @@
    "folder": "11 الصوم الكبير و صوم نينوى/01 صوم نينوى",
    "path": "11 الصوم الكبير و صوم نينوى/01 صوم نينوى/01 رفع بخور عشية يوم الاثنين من صوم نينوى.pptx",
    "slides": 140,
-   "sections": 77,
-   "verses": 180,
+   "sections": 81,
+   "verses": 185,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 32,
+    "priest": 30,
+    "people": 34,
     "deacon": 13,
     "reader": 2
    }
@@ -1637,12 +1631,12 @@
    "folder": "11 الصوم الكبير و صوم نينوى/01 صوم نينوى",
    "path": "11 الصوم الكبير و صوم نينوى/01 صوم نينوى/02 رفع بخور باكر صوم نينوى.pptx",
    "slides": 173,
-   "sections": 128,
-   "verses": 227,
+   "sections": 133,
+   "verses": 242,
    "roles": {
     "all": 1,
-    "priest": 43,
-    "people": 61,
+    "priest": 46,
+    "people": 63,
     "deacon": 15,
     "reader": 8
    }
@@ -1653,13 +1647,13 @@
    "folder": "11 الصوم الكبير و صوم نينوى/01 صوم نينوى",
    "path": "11 الصوم الكبير و صوم نينوى/01 صوم نينوى/03 قداس صوم نينوى.pptx",
    "slides": 245,
-   "sections": 139,
-   "verses": 299,
+   "sections": 138,
+   "verses": 298,
    "roles": {
     "all": 6,
     "people": 69,
     "priest": 24,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 24
    }
   },
@@ -1683,12 +1677,12 @@
    "folder": "11 الصوم الكبير و صوم نينوى/03 أحد الرفاع",
    "path": "11 الصوم الكبير و صوم نينوى/03 أحد الرفاع/01 رفع بخور عشية احد الرفاع.pptx",
    "slides": 128,
-   "sections": 75,
-   "verses": 167,
+   "sections": 79,
+   "verses": 172,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 30,
+    "priest": 30,
+    "people": 32,
     "deacon": 13,
     "reader": 2
    }
@@ -1699,12 +1693,12 @@
    "folder": "11 الصوم الكبير و صوم نينوى/03 أحد الرفاع",
    "path": "11 الصوم الكبير و صوم نينوى/03 أحد الرفاع/02 رفع بخور باكر احد الرفاع.pptx",
    "slides": 132,
-   "sections": 79,
-   "verses": 169,
+   "sections": 83,
+   "verses": 174,
    "roles": {
     "all": 1,
-    "priest": 30,
-    "people": 32,
+    "priest": 32,
+    "people": 34,
     "deacon": 14,
     "reader": 2
    }
@@ -1721,8 +1715,8 @@
     "all": 6,
     "people": 51,
     "priest": 20,
-    "deacon": 16,
-    "reader": 14
+    "deacon": 15,
+    "reader": 15
    }
   },
   {
@@ -1731,12 +1725,12 @@
    "folder": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم",
    "path": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم/01 صلاة عشية و مساء أحاد الصوم .pptx",
    "slides": 274,
-   "sections": 149,
-   "verses": 348,
+   "sections": 153,
+   "verses": 353,
    "roles": {
     "all": 1,
-    "priest": 26,
-    "people": 70,
+    "priest": 28,
+    "people": 72,
     "deacon": 13,
     "reader": 39
    }
@@ -1747,14 +1741,14 @@
    "folder": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم",
    "path": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم/02 رفع بخور باكر الاحاد و جمعة ختام الصوم.pptx",
    "slides": 282,
-   "sections": 121,
-   "verses": 341,
+   "sections": 161,
+   "verses": 369,
    "roles": {
     "all": 1,
-    "priest": 37,
-    "people": 67,
+    "priest": 64,
+    "people": 76,
     "deacon": 15,
-    "reader": 1
+    "reader": 5
    }
   },
   {
@@ -1763,13 +1757,13 @@
    "folder": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم",
    "path": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم/02 قنديل جمعة ختام الصوم.pptx",
    "slides": 341,
-   "sections": 275,
-   "verses": 471,
+   "sections": 289,
+   "verses": 485,
    "roles": {
     "priest": 116,
-    "people": 101,
-    "deacon": 56,
-    "reader": 2
+    "people": 103,
+    "deacon": 58,
+    "reader": 12
    }
   },
   {
@@ -1778,13 +1772,13 @@
    "folder": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم",
    "path": "11 الصوم الكبير و صوم نينوى/04  الأحاد و السبوت و جمعة ختام الصوم/03 قداس الأحاد و جمعة ختام الصوم.pptx",
    "slides": 185,
-   "sections": 97,
-   "verses": 220,
+   "sections": 96,
+   "verses": 219,
    "roles": {
     "all": 6,
     "people": 48,
     "priest": 23,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 4
    }
   },
@@ -1850,12 +1844,12 @@
    "folder": "11 الصوم الكبير و صوم نينوى/05 أيام الصوم الكبير",
    "path": "11 الصوم الكبير و صوم نينوى/05 أيام الصوم الكبير/01 رفع بخور باكر أيام الصوم الكبير.pptx",
    "slides": 221,
-   "sections": 98,
-   "verses": 266,
+   "sections": 119,
+   "verses": 281,
    "roles": {
     "all": 1,
-    "priest": 31,
-    "people": 50,
+    "priest": 46,
+    "people": 56,
     "deacon": 15,
     "reader": 1
    }
@@ -1866,13 +1860,13 @@
    "folder": "11 الصوم الكبير و صوم نينوى/05 أيام الصوم الكبير",
    "path": "11 الصوم الكبير و صوم نينوى/05 أيام الصوم الكبير/02 قداس أيام الصوم الكبير .pptx",
    "slides": 178,
-   "sections": 93,
-   "verses": 211,
+   "sections": 92,
+   "verses": 210,
    "roles": {
     "all": 6,
     "people": 42,
     "priest": 24,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 5
    }
   },
@@ -1949,12 +1943,12 @@
    "folder": "11 الصوم الكبير و صوم نينوى/06 سبت لعازر",
    "path": "11 الصوم الكبير و صوم نينوى/06 سبت لعازر/01 رفع بخور عشية سبت لعازر .pptx",
    "slides": 136,
-   "sections": 80,
-   "verses": 178,
+   "sections": 84,
+   "verses": 183,
    "roles": {
     "all": 2,
-    "priest": 31,
-    "people": 32,
+    "priest": 33,
+    "people": 34,
     "deacon": 13,
     "reader": 2
    }
@@ -1965,13 +1959,13 @@
    "folder": "11 الصوم الكبير و صوم نينوى/06 سبت لعازر",
    "path": "11 الصوم الكبير و صوم نينوى/06 سبت لعازر/03 قداس سبت لعازر .pptx",
    "slides": 215,
-   "sections": 107,
-   "verses": 253,
+   "sections": 106,
+   "verses": 252,
    "roles": {
     "all": 6,
     "people": 51,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 14
    }
   },
@@ -2011,8 +2005,8 @@
    "sections": 10,
    "verses": 83,
    "roles": {
-    "people": 4,
-    "all": 6
+    "people": 9,
+    "all": 1
    }
   },
   {
@@ -2145,12 +2139,12 @@
    "folder": "12 عيد دخول المسيح الهيكل 8 أمشير",
    "path": "12 عيد دخول المسيح الهيكل 8 أمشير/01 عشية عيد دخول المسيح الهيكل.pptx",
    "slides": 154,
-   "sections": 83,
-   "verses": 193,
+   "sections": 86,
+   "verses": 196,
    "roles": {
     "all": 2,
-    "priest": 34,
-    "people": 32,
+    "priest": 32,
+    "people": 37,
     "deacon": 13,
     "reader": 2
    }
@@ -2161,12 +2155,12 @@
    "folder": "12 عيد دخول المسيح الهيكل 8 أمشير",
    "path": "12 عيد دخول المسيح الهيكل 8 أمشير/02 باكر عيد دخول المسيح الهيكل.pptx",
    "slides": 159,
-   "sections": 87,
-   "verses": 196,
+   "sections": 90,
+   "verses": 199,
    "roles": {
     "all": 1,
-    "priest": 36,
-    "people": 34,
+    "priest": 34,
+    "people": 39,
     "deacon": 14,
     "reader": 2
    }
@@ -2177,13 +2171,13 @@
    "folder": "12 عيد دخول المسيح الهيكل 8 أمشير",
    "path": "12 عيد دخول المسيح الهيكل 8 أمشير/03 قداس عيد دخول المسيح الهيكل.pptx",
    "slides": 224,
-   "sections": 115,
-   "verses": 265,
+   "sections": 114,
+   "verses": 264,
    "roles": {
     "all": 6,
     "people": 55,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 17
    }
   },
@@ -2207,12 +2201,12 @@
    "folder": "13 عيد البشارة 29 برمهات",
    "path": "13 عيد البشارة 29 برمهات/01 عشية عيد البشارة.pptx",
    "slides": 151,
-   "sections": 79,
-   "verses": 188,
+   "sections": 83,
+   "verses": 193,
    "roles": {
     "all": 2,
-    "priest": 29,
-    "people": 33,
+    "priest": 31,
+    "people": 35,
     "deacon": 13,
     "reader": 2
    }
@@ -2223,12 +2217,12 @@
    "folder": "13 عيد البشارة 29 برمهات",
    "path": "13 عيد البشارة 29 برمهات/02 باكر عيد البشارة.pptx",
    "slides": 153,
-   "sections": 82,
-   "verses": 188,
+   "sections": 86,
+   "verses": 193,
    "roles": {
     "all": 1,
-    "priest": 31,
-    "people": 34,
+    "priest": 33,
+    "people": 36,
     "deacon": 14,
     "reader": 2
    }
@@ -2239,14 +2233,14 @@
    "folder": "13 عيد البشارة 29 برمهات",
    "path": "13 عيد البشارة 29 برمهات/03 قداس عيد البشارة.pptx",
    "slides": 217,
-   "sections": 114,
-   "verses": 257,
+   "sections": 115,
+   "verses": 258,
    "roles": {
     "all": 6,
-    "people": 54,
+    "people": 55,
     "priest": 21,
-    "deacon": 16,
-    "reader": 17
+    "deacon": 15,
+    "reader": 18
    }
   },
   {
@@ -2282,12 +2276,12 @@
    "folder": "14 البصخة/02 احد الشعانين",
    "path": "14 البصخة/02 احد الشعانين/02 عشية احد الشعانين.pptx",
    "slides": 212,
-   "sections": 90,
-   "verses": 250,
+   "sections": 92,
+   "verses": 253,
    "roles": {
     "all": 2,
-    "priest": 27,
-    "people": 43,
+    "priest": 28,
+    "people": 44,
     "deacon": 13,
     "reader": 5
    }
@@ -2312,12 +2306,12 @@
    "folder": "14 البصخة/02 احد الشعانين",
    "path": "14 البصخة/02 احد الشعانين/04 باكر احد الشعانين.pptx",
    "slides": 214,
-   "sections": 92,
-   "verses": 249,
+   "sections": 94,
+   "verses": 252,
    "roles": {
     "all": 1,
-    "priest": 29,
-    "people": 43,
+    "priest": 30,
+    "people": 44,
     "deacon": 14,
     "reader": 5
    }
@@ -2343,13 +2337,13 @@
    "folder": "14 البصخة/02 احد الشعانين",
    "path": "14 البصخة/02 احد الشعانين/06 قداس احد الشعانين.pptx",
    "slides": 284,
-   "sections": 158,
-   "verses": 345,
+   "sections": 157,
+   "verses": 344,
    "roles": {
     "all": 5,
     "people": 75,
     "priest": 28,
-    "deacon": 23,
+    "deacon": 22,
     "reader": 27
    }
   },
@@ -2372,12 +2366,12 @@
    "folder": "14 البصخة/02 احد الشعانين",
    "path": "14 البصخة/02 احد الشعانين/08 تجنيز احد الشعانين بالطريقة الحزايني.pptx",
    "slides": 155,
-   "sections": 112,
-   "verses": 214,
+   "sections": 117,
+   "verses": 218,
    "roles": {
-    "people": 38,
+    "people": 40,
     "all": 1,
-    "priest": 37,
+    "priest": 40,
     "deacon": 23,
     "reader": 13
    }
@@ -2416,10 +2410,10 @@
    "folder": "14 البصخة/03 خميس العهد",
    "path": "14 البصخة/03 خميس العهد/01-باكر خميس العهد .pptx",
    "slides": 167,
-   "sections": 120,
-   "verses": 220,
+   "sections": 122,
+   "verses": 224,
    "roles": {
-    "people": 50,
+    "people": 52,
     "all": 7,
     "priest": 27,
     "deacon": 13,
@@ -2435,9 +2429,9 @@
    "sections": 104,
    "verses": 158,
    "roles": {
-    "all": 6,
+    "all": 2,
     "people": 46,
-    "reader": 52
+    "reader": 56
    }
   },
   {
@@ -2446,14 +2440,14 @@
    "folder": "14 البصخة/03 خميس العهد",
    "path": "14 البصخة/03 خميس العهد/03-لقان خميس العهد.pptx",
    "slides": 288,
-   "sections": 172,
-   "verses": 395,
+   "sections": 198,
+   "verses": 416,
    "roles": {
     "all": 3,
-    "people": 75,
-    "priest": 55,
-    "deacon": 33,
-    "reader": 6
+    "people": 78,
+    "priest": 63,
+    "deacon": 36,
+    "reader": 18
    }
   },
   {
@@ -2462,14 +2456,14 @@
    "folder": "14 البصخة/03 خميس العهد",
    "path": "14 البصخة/03 خميس العهد/04- قداس خميس العهد.pptx",
    "slides": 422,
-   "sections": 311,
-   "verses": 526,
+   "sections": 450,
+   "verses": 672,
    "roles": {
     "all": 5,
-    "people": 128,
-    "priest": 113,
-    "deacon": 46,
-    "reader": 19
+    "people": 185,
+    "priest": 171,
+    "deacon": 69,
+    "reader": 20
    }
   },
   {
@@ -2481,9 +2475,9 @@
    "sections": 30,
    "verses": 53,
    "roles": {
-    "all": 5,
+    "all": 2,
     "people": 12,
-    "reader": 13
+    "reader": 16
    }
   },
   {
@@ -2574,8 +2568,8 @@
    "verses": 107,
    "roles": {
     "people": 38,
-    "all": 14,
-    "reader": 18
+    "all": 4,
+    "reader": 28
    }
   },
   {
@@ -2587,9 +2581,9 @@
    "sections": 51,
    "verses": 81,
    "roles": {
-    "all": 11,
+    "all": 2,
     "people": 22,
-    "reader": 18
+    "reader": 27
    }
   },
   {
@@ -2601,9 +2595,9 @@
    "sections": 102,
    "verses": 169,
    "roles": {
-    "all": 7,
+    "all": 2,
     "people": 52,
-    "reader": 34,
+    "reader": 39,
     "priest": 9
    }
   },
@@ -2616,9 +2610,9 @@
    "sections": 70,
    "verses": 111,
    "roles": {
-    "all": 6,
+    "all": 3,
     "people": 36,
-    "reader": 22,
+    "reader": 25,
     "priest": 6
    }
   },
@@ -2643,11 +2637,12 @@
    "path": "14 البصخة/04 الجمعة العظيمة/06- الساعة الثانية عشر من الجمعة العظيمة .pptx",
    "slides": 80,
    "sections": 70,
-   "verses": 119,
+   "verses": 120,
    "roles": {
     "all": 6,
     "people": 37,
-    "reader": 27
+    "reader": 26,
+    "priest": 1
    }
   },
   {
@@ -2695,13 +2690,13 @@
    "folder": "14 البصخة/05 سبت الفرح",
    "path": "14 البصخة/05 سبت الفرح/01 تسبحة و باكر سبت النور.pptx",
    "slides": 587,
-   "sections": 172,
-   "verses": 712,
+   "sections": 187,
+   "verses": 722,
    "roles": {
-    "all": 7,
-    "reader": 21,
-    "people": 94,
-    "priest": 35,
+    "all": 3,
+    "reader": 30,
+    "people": 102,
+    "priest": 37,
     "deacon": 15
    }
   },
@@ -2752,13 +2747,13 @@
    "folder": "14 البصخة/05 سبت الفرح",
    "path": "14 البصخة/05 سبت الفرح/05 قداس سبت النور.pptx",
    "slides": 219,
-   "sections": 122,
-   "verses": 267,
+   "sections": 121,
+   "verses": 266,
    "roles": {
     "all": 5,
     "people": 56,
     "priest": 22,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 23
    }
   },
@@ -3067,11 +3062,12 @@
    "folder": "14 البصخة/صلوات كل ساعة",
    "path": "14 البصخة/صلوات كل ساعة/طلبة الصباح.ppt",
    "slides": 47,
-   "sections": 14,
-   "verses": 59,
+   "sections": 15,
+   "verses": 60,
    "roles": {
     "all": 5,
-    "people": 9
+    "people": 9,
+    "priest": 1
    }
   },
   {
@@ -3080,11 +3076,12 @@
    "folder": "14 البصخة/صلوات كل ساعة",
    "path": "14 البصخة/صلوات كل ساعة/طلبة المساء.ppt",
    "slides": 39,
-   "sections": 7,
-   "verses": 47,
+   "sections": 8,
+   "verses": 48,
    "roles": {
     "all": 2,
-    "people": 5
+    "people": 5,
+    "priest": 1
    }
   },
   {
@@ -3093,11 +3090,12 @@
    "folder": "15 عيد القيامة",
    "path": "15 عيد القيامة/01 تسبحة نصف الليل عيد القيامة.pptx",
    "slides": 823,
-   "sections": 110,
-   "verses": 863,
+   "sections": 111,
+   "verses": 864,
    "roles": {
     "people": 81,
-    "all": 28,
+    "all": 20,
+    "reader": 9,
     "priest": 1
    }
   },
@@ -3107,12 +3105,12 @@
    "folder": "15 عيد القيامة",
    "path": "15 عيد القيامة/02-باكر عيد القيامة.pptx",
    "slides": 250,
-   "sections": 113,
-   "verses": 297,
+   "sections": 116,
+   "verses": 300,
    "roles": {
-    "all": 7,
-    "people": 49,
-    "priest": 32,
+    "all": 2,
+    "people": 55,
+    "priest": 34,
     "deacon": 15,
     "reader": 10
    }
@@ -3123,13 +3121,13 @@
    "folder": "15 عيد القيامة",
    "path": "15 عيد القيامة/03- القداس عيد القيامة المجيد.pptx",
    "slides": 272,
-   "sections": 127,
-   "verses": 313,
+   "sections": 131,
+   "verses": 317,
    "roles": {
     "all": 6,
     "people": 69,
-    "priest": 20,
-    "deacon": 16,
+    "priest": 21,
+    "deacon": 19,
     "reader": 16
    }
   },
@@ -3166,12 +3164,12 @@
    "folder": "15 عيد القيامة",
    "path": "15 عيد القيامة/06 صلاة مساء عيد القيامة.pptx",
    "slides": 176,
-   "sections": 89,
-   "verses": 212,
+   "sections": 91,
+   "verses": 215,
    "roles": {
     "all": 1,
-    "priest": 30,
-    "people": 43,
+    "priest": 31,
+    "people": 44,
     "deacon": 13,
     "reader": 2
    }
@@ -3182,12 +3180,12 @@
    "folder": "16 الخماسين حتى عيد الصعود",
    "path": "16 الخماسين حتى عيد الصعود/01 رفع بخور عشية .pptx",
    "slides": 146,
-   "sections": 77,
-   "verses": 179,
+   "sections": 81,
+   "verses": 184,
    "roles": {
     "all": 2,
-    "priest": 29,
-    "people": 32,
+    "priest": 31,
+    "people": 34,
     "deacon": 13,
     "reader": 1
    }
@@ -3198,12 +3196,12 @@
    "folder": "16 الخماسين حتى عيد الصعود",
    "path": "16 الخماسين حتى عيد الصعود/02 رفع بخور باكر .pptx",
    "slides": 157,
-   "sections": 86,
-   "verses": 189,
+   "sections": 88,
+   "verses": 192,
    "roles": {
     "all": 1,
-    "priest": 30,
-    "people": 35,
+    "priest": 31,
+    "people": 36,
     "deacon": 14,
     "reader": 6
    }
@@ -3214,13 +3212,13 @@
    "folder": "16 الخماسين حتى عيد الصعود",
    "path": "16 الخماسين حتى عيد الصعود/03- قداس الخماسين المقدسة حتى عيد الصعود.pptx",
    "slides": 205,
-   "sections": 99,
-   "verses": 233,
+   "sections": 98,
+   "verses": 232,
    "roles": {
     "people": 54,
     "all": 5,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 3
    }
   },
@@ -3297,12 +3295,12 @@
    "folder": "17 عيد الصعود إلى العنصرة",
    "path": "17 عيد الصعود إلى العنصرة/01 عشية عيد الصعود.pptx",
    "slides": 161,
-   "sections": 79,
-   "verses": 193,
+   "sections": 81,
+   "verses": 196,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 35,
+    "priest": 29,
+    "people": 36,
     "deacon": 13,
     "reader": 1
    }
@@ -3313,12 +3311,12 @@
    "folder": "17 عيد الصعود إلى العنصرة",
    "path": "17 عيد الصعود إلى العنصرة/02 باكر عيد الصعود.pptx",
    "slides": 162,
-   "sections": 81,
-   "verses": 192,
+   "sections": 83,
+   "verses": 195,
    "roles": {
     "all": 1,
-    "priest": 29,
-    "people": 36,
+    "priest": 30,
+    "people": 37,
     "deacon": 14,
     "reader": 1
    }
@@ -3329,13 +3327,13 @@
    "folder": "17 عيد الصعود إلى العنصرة",
    "path": "17 عيد الصعود إلى العنصرة/03 قداس عيد الصعود.pptx",
    "slides": 209,
-   "sections": 103,
-   "verses": 240,
+   "sections": 102,
+   "verses": 239,
    "roles": {
     "people": 55,
     "all": 5,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 7
    }
   },
@@ -3359,12 +3357,12 @@
    "folder": "17 عيد الصعود إلى العنصرة/عيد دخول المسيح أرض مصر وقت الخماسين",
    "path": "17 عيد الصعود إلى العنصرة/عيد دخول المسيح أرض مصر وقت الخماسين/01 عشية عيد دخول المسيح ارض مصر فى الخماسين.pptx",
    "slides": 171,
-   "sections": 85,
-   "verses": 207,
+   "sections": 87,
+   "verses": 210,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 39,
+    "priest": 29,
+    "people": 40,
     "deacon": 13,
     "reader": 3
    }
@@ -3375,12 +3373,12 @@
    "folder": "17 عيد الصعود إلى العنصرة/عيد دخول المسيح أرض مصر وقت الخماسين",
    "path": "17 عيد الصعود إلى العنصرة/عيد دخول المسيح أرض مصر وقت الخماسين/02 باكر عيد دخول المسيح ارض مصر فى الخماسين.pptx",
    "slides": 178,
-   "sections": 89,
-   "verses": 212,
+   "sections": 91,
+   "verses": 215,
    "roles": {
     "all": 1,
-    "priest": 29,
-    "people": 43,
+    "priest": 30,
+    "people": 44,
     "deacon": 14,
     "reader": 2
    }
@@ -3391,13 +3389,13 @@
    "folder": "17 عيد الصعود إلى العنصرة/عيد دخول المسيح أرض مصر وقت الخماسين",
    "path": "17 عيد الصعود إلى العنصرة/عيد دخول المسيح أرض مصر وقت الخماسين/03 قداس عيد الصعود.ppt",
    "slides": 262,
-   "sections": 154,
+   "sections": 153,
    "verses": 334,
    "roles": {
-    "people": 88,
+    "people": 87,
     "all": 4,
-    "priest": 19,
-    "deacon": 19,
+    "priest": 20,
+    "deacon": 18,
     "reader": 24
    }
   },
@@ -3435,12 +3433,12 @@
    "folder": "17 عيد الصعود إلى العنصرة/قراءات",
    "path": "17 عيد الصعود إلى العنصرة/قراءات/03 بولس، كاثوليكون،إبركسيس أحاد و جمعات الخماسين.pptx",
    "slides": 131,
-   "sections": 62,
+   "sections": 63,
    "verses": 169,
    "roles": {
     "all": 1,
-    "people": 37,
-    "reader": 24
+    "reader": 25,
+    "people": 37
    }
   },
   {
@@ -3462,12 +3460,12 @@
    "folder": "18 عيد العنصرة و صلاة السجدة",
    "path": "18 عيد العنصرة و صلاة السجدة/01 عشية عيد العنصرة.pptx",
    "slides": 147,
-   "sections": 80,
-   "verses": 183,
+   "sections": 84,
+   "verses": 188,
    "roles": {
     "all": 2,
-    "priest": 27,
-    "people": 36,
+    "priest": 29,
+    "people": 38,
     "deacon": 13,
     "reader": 2
    }
@@ -3478,12 +3476,12 @@
    "folder": "18 عيد العنصرة و صلاة السجدة",
    "path": "18 عيد العنصرة و صلاة السجدة/02 باكر عيد العنصرة.pptx",
    "slides": 159,
-   "sections": 88,
-   "verses": 196,
+   "sections": 92,
+   "verses": 201,
    "roles": {
     "all": 1,
-    "priest": 28,
-    "people": 42,
+    "priest": 30,
+    "people": 44,
     "deacon": 14,
     "reader": 3
    }
@@ -3494,13 +3492,13 @@
    "folder": "18 عيد العنصرة و صلاة السجدة",
    "path": "18 عيد العنصرة و صلاة السجدة/03 قداس عيد العنصرة.pptx",
    "slides": 253,
-   "sections": 133,
-   "verses": 301,
+   "sections": 132,
+   "verses": 300,
    "roles": {
     "all": 6,
     "people": 59,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 32
    }
   },
@@ -3513,8 +3511,8 @@
    "sections": 28,
    "verses": 71,
    "roles": {
-    "all": 2,
-    "people": 25,
+    "all": 1,
+    "people": 26,
     "priest": 1
    }
   },
@@ -3537,14 +3535,14 @@
    "folder": "18 عيد العنصرة و صلاة السجدة",
    "path": "18 عيد العنصرة و صلاة السجدة/06 صلاة السجدة .pptx",
    "slides": 472,
-   "sections": 251,
-   "verses": 570,
+   "sections": 279,
+   "verses": 592,
    "roles": {
     "all": 4,
-    "people": 101,
-    "priest": 86,
-    "deacon": 43,
-    "reader": 17
+    "people": 110,
+    "priest": 97,
+    "deacon": 48,
+    "reader": 20
    }
   },
   {
@@ -3553,12 +3551,12 @@
    "folder": "19 عيد دخول المسيح أرض مصر 24 بشنس",
    "path": "19 عيد دخول المسيح أرض مصر 24 بشنس/01 عشية عيد دخول المسيح أرض مصر.pptx",
    "slides": 151,
-   "sections": 85,
-   "verses": 189,
+   "sections": 87,
+   "verses": 192,
    "roles": {
     "all": 2,
-    "priest": 30,
-    "people": 38,
+    "priest": 31,
+    "people": 39,
     "deacon": 13,
     "reader": 2
    }
@@ -3569,12 +3567,12 @@
    "folder": "19 عيد دخول المسيح أرض مصر 24 بشنس",
    "path": "19 عيد دخول المسيح أرض مصر 24 بشنس/02 باكر عيد دخول المسيح أرض مصر.pptx",
    "slides": 155,
-   "sections": 88,
-   "verses": 190,
+   "sections": 90,
+   "verses": 193,
    "roles": {
     "all": 1,
-    "priest": 32,
-    "people": 39,
+    "priest": 33,
+    "people": 40,
     "deacon": 14,
     "reader": 2
    }
@@ -3585,13 +3583,13 @@
    "folder": "19 عيد دخول المسيح أرض مصر 24 بشنس",
    "path": "19 عيد دخول المسيح أرض مصر 24 بشنس/03 قداس دخول المسيح أرض مصر.pptx",
    "slides": 227,
-   "sections": 114,
-   "verses": 265,
+   "sections": 113,
+   "verses": 264,
    "roles": {
     "all": 6,
     "people": 54,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 17
    }
   },
@@ -3615,12 +3613,12 @@
    "folder": "20 صوم الرسل",
    "path": "20 صوم الرسل/01 رفع بخور عشية .pptx",
    "slides": 127,
-   "sections": 74,
-   "verses": 163,
+   "sections": 78,
+   "verses": 168,
    "roles": {
     "all": 2,
-    "priest": 30,
-    "people": 28,
+    "priest": 32,
+    "people": 30,
     "deacon": 13,
     "reader": 1
    }
@@ -3631,12 +3629,12 @@
    "folder": "20 صوم الرسل",
    "path": "20 صوم الرسل/02 رفع بخور باكر .pptx",
    "slides": 148,
-   "sections": 88,
-   "verses": 187,
+   "sections": 92,
+   "verses": 192,
    "roles": {
     "all": 1,
-    "priest": 36,
-    "people": 34,
+    "priest": 38,
+    "people": 36,
     "deacon": 16,
     "reader": 1
    }
@@ -3647,13 +3645,13 @@
    "folder": "20 صوم الرسل",
    "path": "20 صوم الرسل/03 قداس صوم الرسل.pptx",
    "slides": 188,
-   "sections": 92,
-   "verses": 218,
+   "sections": 91,
+   "verses": 217,
    "roles": {
     "all": 6,
     "people": 46,
     "priest": 20,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 4
    }
   },
@@ -3666,8 +3664,8 @@
    "sections": 33,
    "verses": 122,
    "roles": {
-    "all": 2,
-    "people": 30,
+    "all": 1,
+    "people": 31,
     "priest": 1
    }
   },
@@ -3802,12 +3800,12 @@
    "folder": "21 عيد الرسل",
    "path": "21 عيد الرسل/01 عشية عيد الرسل.pptx",
    "slides": 141,
-   "sections": 84,
-   "verses": 184,
+   "sections": 88,
+   "verses": 189,
    "roles": {
     "all": 2,
-    "priest": 28,
-    "people": 34,
+    "priest": 30,
+    "people": 36,
     "deacon": 13,
     "reader": 7
    }
@@ -3818,12 +3816,12 @@
    "folder": "21 عيد الرسل",
    "path": "21 عيد الرسل/02 باكر عيد الرسل.pptx",
    "slides": 164,
-   "sections": 98,
-   "verses": 210,
+   "sections": 102,
+   "verses": 215,
    "roles": {
     "all": 1,
-    "priest": 34,
-    "people": 40,
+    "priest": 36,
+    "people": 42,
     "deacon": 16,
     "reader": 7
    }
@@ -3834,14 +3832,14 @@
    "folder": "21 عيد الرسل",
    "path": "21 عيد الرسل/03 لقان عيد الرسل.pptx",
    "slides": 238,
-   "sections": 156,
-   "verses": 300,
+   "sections": 181,
+   "verses": 322,
    "roles": {
     "all": 2,
-    "people": 64,
-    "priest": 52,
-    "deacon": 33,
-    "reader": 5
+    "people": 68,
+    "priest": 62,
+    "deacon": 35,
+    "reader": 14
    }
   },
   {
@@ -3850,14 +3848,14 @@
    "folder": "21 عيد الرسل",
    "path": "21 عيد الرسل/04 القداس عيد الرسل .pptx",
    "slides": 251,
-   "sections": 127,
+   "sections": 128,
    "verses": 301,
    "roles": {
     "all": 6,
-    "people": 61,
+    "people": 62,
     "priest": 20,
-    "deacon": 16,
-    "reader": 24
+    "deacon": 15,
+    "reader": 25
    }
   },
   {
@@ -3880,12 +3878,12 @@
    "folder": "22 عيد التجلى",
    "path": "22 عيد التجلى/01 رفع بخور عشية عيد التجلى.pptx",
    "slides": 148,
-   "sections": 80,
-   "verses": 183,
+   "sections": 84,
+   "verses": 188,
    "roles": {
     "all": 2,
-    "priest": 29,
-    "people": 35,
+    "priest": 31,
+    "people": 37,
     "deacon": 13,
     "reader": 1
    }
@@ -3896,12 +3894,12 @@
    "folder": "22 عيد التجلى",
    "path": "22 عيد التجلى/02 رفع بخور باكر عيد التجلى.pptx",
    "slides": 151,
-   "sections": 84,
-   "verses": 184,
+   "sections": 88,
+   "verses": 189,
    "roles": {
     "all": 1,
-    "priest": 31,
-    "people": 37,
+    "priest": 33,
+    "people": 39,
     "deacon": 14,
     "reader": 1
    }
@@ -3912,13 +3910,13 @@
    "folder": "22 عيد التجلى",
    "path": "22 عيد التجلى/03 قداس عيد التجلي.pptx",
    "slides": 218,
-   "sections": 111,
-   "verses": 257,
+   "sections": 110,
+   "verses": 256,
    "roles": {
     "all": 6,
     "people": 52,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 16
    }
   },
@@ -3942,12 +3940,12 @@
    "folder": "23 تذكار البشارة و الميلاد و القيامة 29 من كل شهر قبطي عدا طوبة و أمشير",
    "path": "23 تذكار البشارة و الميلاد و القيامة 29 من كل شهر قبطي عدا طوبة و أمشير/01 عشية 29 من كل شهر قبطي.pptx",
    "slides": 171,
-   "sections": 86,
-   "verses": 204,
+   "sections": 88,
+   "verses": 207,
    "roles": {
     "all": 2,
-    "priest": 30,
-    "people": 40,
+    "priest": 31,
+    "people": 41,
     "deacon": 13,
     "reader": 1
    }
@@ -3958,12 +3956,12 @@
    "folder": "23 تذكار البشارة و الميلاد و القيامة 29 من كل شهر قبطي عدا طوبة و أمشير",
    "path": "23 تذكار البشارة و الميلاد و القيامة 29 من كل شهر قبطي عدا طوبة و أمشير/02 باكر 29 من كل شهر قبطي.pptx",
    "slides": 175,
-   "sections": 90,
-   "verses": 206,
+   "sections": 92,
+   "verses": 209,
    "roles": {
     "all": 1,
-    "priest": 32,
-    "people": 42,
+    "priest": 33,
+    "people": 43,
     "deacon": 14,
     "reader": 1
    }
@@ -3974,13 +3972,13 @@
    "folder": "23 تذكار البشارة و الميلاد و القيامة 29 من كل شهر قبطي عدا طوبة و أمشير",
    "path": "23 تذكار البشارة و الميلاد و القيامة 29 من كل شهر قبطي عدا طوبة و أمشير/03 قداس 29 من كل شهر قبطي.pptx",
    "slides": 184,
-   "sections": 92,
-   "verses": 212,
+   "sections": 91,
+   "verses": 211,
    "roles": {
     "all": 6,
     "people": 45,
     "priest": 21,
-    "deacon": 16,
+    "deacon": 15,
     "reader": 4
    }
   },
@@ -4090,8 +4088,7 @@
    "verses": 168,
    "roles": {
     "people": 56,
-    "all": 1,
-    "reader": 34
+    "reader": 35
    }
   },
   {
@@ -4127,13 +4124,13 @@
    "folder": "24 عشية و تمجيد السيدة العذراء",
    "path": "24 عشية و تمجيد السيدة العذراء/01 العشية و تمجيد السيدة العذراء مريم.pptx",
    "slides": 337,
-   "sections": 101,
-   "verses": 394,
+   "sections": 105,
+   "verses": 399,
    "roles": {
     "all": 5,
-    "priest": 26,
+    "priest": 28,
     "deacon": 13,
-    "people": 56,
+    "people": 58,
     "reader": 1
    }
   },
@@ -4167,9 +4164,10 @@
    "folder": "24 عشية و تمجيد السيدة العذراء",
    "path": "24 عشية و تمجيد السيدة العذراء/دفنار العيد.ppt",
    "slides": 8,
-   "sections": 1,
-   "verses": 7,
+   "sections": 2,
+   "verses": 8,
    "roles": {
+    "priest": 1,
     "reader": 1
    }
   },
@@ -4223,8 +4221,8 @@
    "sections": 10,
    "verses": 83,
    "roles": {
-    "people": 4,
-    "all": 6
+    "people": 9,
+    "all": 1
    }
   },
   {
@@ -4624,10 +4622,10 @@
    "folder": "صلوات متكررة/الأواشى",
    "path": "صلوات متكررة/الأواشى/الاجتماعات الصغيرة.ppt",
    "slides": 5,
-   "sections": 5,
+   "sections": 6,
    "verses": 7,
    "roles": {
-    "priest": 2,
+    "priest": 3,
     "deacon": 1,
     "people": 2
    }
@@ -4652,12 +4650,12 @@
    "folder": "صلوات متكررة/الأواشى",
    "path": "صلوات متكررة/الأواشى/الأواشى بعد إنجيل رفع بخور.pptx",
    "slides": 42,
-   "sections": 34,
+   "sections": 38,
    "verses": 51,
    "roles": {
-    "priest": 15,
+    "priest": 18,
     "deacon": 11,
-    "people": 8
+    "people": 9
    }
   },
   {
@@ -4708,10 +4706,12 @@
    "folder": "صلوات متكررة/الأواشى",
    "path": "صلوات متكررة/الأواشى/أوشية الذين أوصونا أن نذكرهم .ppt",
    "slides": 2,
-   "sections": 1,
-   "verses": 1,
+   "sections": 5,
+   "verses": 5,
    "roles": {
-    "people": 1
+    "priest": 2,
+    "deacon": 1,
+    "people": 2
    }
   },
   {
@@ -4776,12 +4776,12 @@
    "folder": "صلوات متكررة/الأواشى",
    "path": "صلوات متكررة/الأواشى/أوشية الموضع.ppt",
    "slides": 4,
-   "sections": 3,
+   "sections": 5,
    "verses": 5,
    "roles": {
-    "priest": 1,
+    "priest": 2,
     "deacon": 1,
-    "people": 1
+    "people": 2
    }
   },
   {
@@ -4790,9 +4790,10 @@
    "folder": "صلوات متكررة/الأواشى",
    "path": "صلوات متكررة/الأواشى/أوشية الموعوظين .ppt",
    "slides": 2,
-   "sections": 1,
-   "verses": 1,
+   "sections": 2,
+   "verses": 3,
    "roles": {
+    "priest": 1,
     "people": 1
    }
   },
@@ -4830,10 +4831,12 @@
    "folder": "صلوات متكررة/الأواشى",
    "path": "صلوات متكررة/الأواشى/أوشيه رئيس الأرض .ppt",
    "slides": 2,
-   "sections": 1,
-   "verses": 1,
+   "sections": 5,
+   "verses": 5,
    "roles": {
-    "people": 1
+    "priest": 2,
+    "deacon": 1,
+    "people": 2
    }
   },
   {
@@ -5294,7 +5297,7 @@
    "sections": 2,
    "verses": 9,
    "roles": {
-    "all": 2
+    "people": 2
    }
   },
   {
@@ -5306,8 +5309,8 @@
    "sections": 38,
    "verses": 294,
    "roles": {
-    "people": 36,
-    "priest": 2
+    "people": 37,
+    "priest": 1
    }
   },
   {
@@ -5353,12 +5356,12 @@
    "folder": "صلوات متكررة/القداس",
    "path": "صلوات متكررة/القداس/قداس المؤمنيين.pptx",
    "slides": 302,
-   "sections": 247,
-   "verses": 368,
+   "sections": 404,
+   "verses": 528,
    "roles": {
-    "priest": 107,
-    "deacon": 44,
-    "people": 96
+    "priest": 180,
+    "deacon": 76,
+    "people": 148
    }
   },
   {
