@@ -1,6 +1,7 @@
 // lib/bible-reader.ts — what the Bible page needs to know about books, chapters and verse ranges.
 import { bookNames, oldTestament } from "@/lib/books";
-import { COPTIC_BOOK_NAMES, loadBible, loadBibleSkeleton, type BibleLang, type BookObj } from "@/lib/bible-utils";
+import { COPTIC_BOOK_NAMES } from "@/lib/bible-books-cop";
+import { loadBible, loadBibleSkeleton, type BibleLang, type BookObj } from "@/lib/bible-utils";
 
 /** The texts on the page, in the order they are shown. One alone, or several side by side. */
 export const BIBLE_TEXTS = ["ar", "en", "cop"] as const satisfies readonly BibleLang[];

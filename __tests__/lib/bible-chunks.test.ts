@@ -1,10 +1,10 @@
 /**
  * Per-book Bible chunks must be a lossless, much smaller replacement for the monolithic JSON.
  */
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
+import { COPTIC_BOOK_NAMES } from "@/lib/bible-books-cop";
 
 const ROOT = process.cwd();
 const PUB = path.join(ROOT, "public");
@@ -12,7 +12,6 @@ const PUB = path.join(ROOT, "public");
 // Serve /public over a fake fetch so the browser loader runs unmodified in Node.
 const fetched: string[] = [];
 beforeAll(() => {
-  execFileSync(process.execPath, [path.join(ROOT, "scripts", "build-bible-chunks.mjs")], { stdio: "ignore" });
   (globalThis as { fetch: unknown }).fetch = jest.fn(async (url: string) => {
     fetched.push(url);
     const file = path.join(PUB, decodeURIComponent(url.split("?")[0]));
@@ -136,7 +135,7 @@ describe("Bible chunks (cop)", () => {
   const GAP = /^\[?\s*(?:\.\.\.|…)?\s*\]?$/;
 
   it("loses no Coptic letter when the verses take the numbers of the Arabic Bible", async () => {
-    const { loadCopticBible, loadBibleSkeleton, COPTIC_BOOK_NAMES } = load();
+    const { loadCopticBible, loadBibleSkeleton } = load();
     const raw = readJson(PUB, "bible-json", "coptic_bible.json") as Record<string, Raw>;
     const books = await loadCopticBible();
     expect((await loadBibleSkeleton("cop")).map((b) => [b.abbrev, b.chapters.length])).toEqual(books.map((b) => [b.abbrev, b.chapters.length]));

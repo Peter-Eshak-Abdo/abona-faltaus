@@ -38,7 +38,8 @@ import {
   type Place,
   type ReaderBook,
 } from "@/lib/bible-reader";
-import { COPTIC_BOOK_NAMES, loadBibleBook, type BibleLang, type BookObj } from "@/lib/bible-utils";
+import { COPTIC_BOOK_NAMES } from "@/lib/bible-books-cop";
+import { loadBibleBook, type BibleLang, type BookObj } from "@/lib/bible-utils";
 import { shortBookNames } from "@/lib/books";
 import localforage from "@/lib/kv-store";
 import { labelFor } from "@/lib/labels";

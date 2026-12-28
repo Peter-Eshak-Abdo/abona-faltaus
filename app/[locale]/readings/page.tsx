@@ -28,6 +28,7 @@ import {
   Flame,
   Scroll,
   Church,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -49,6 +50,8 @@ import { toast } from "@/lib/toast";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 import { egyptToday } from "@/lib/egypt-date";
+import { readingsOnDevice } from "@/lib/katameros/client";
+import type { DayTexts, HourReadings, Label, Passages, Slot } from "@/lib/katameros/text";
 
 interface SynaxariumEntry {
   titleAr: string;
@@ -57,35 +60,35 @@ interface SynaxariumEntry {
   textEn: string;
 }
 
-interface KatamarosResponse {
+interface KatamarosResponse extends DayTexts {
   title: string;
   season: string;
   titleEn?: string;
   dayTune: string;
-  readings: {
-    v_psalm: string;
-    v_gospel: string;
-    m_psalm: string;
-    m_gospel: string;
-    pauline: string;
-    catholic: string;
-    acts: string;
-    l_psalm: string;
-    l_gospel: string;
-  };
-  coptic_readings?: {
-    v_psalm: string;
-    v_gospel: string;
-    m_psalm: string;
-    m_gospel: string;
-    pauline: string;
-    catholic: string;
-    acts: string;
-    l_psalm: string;
-    l_gospel: string;
-  };
   synaxarium: SynaxariumEntry[];
 }
+
+const LANGS = ["ar", "en", "cop"] as const;
+type ReadingsLang = (typeof LANGS)[number];
+const isLang = (v: string | null): v is ReadingsLang => LANGS.some((l) => l === v);
+
+/** Heading of each reading in ReadingsUi; Coptic has a heading of its own. */
+const SLOT_TITLES = {
+  v_psalm: ["vespersPsalm", "vespersPsalm2"],
+  v_gospel: ["vespersGospel", "vespersGospel2"],
+  m_psalm: ["matinsPsalm", "matinsPsalm2"],
+  m_gospel: ["matinsGospel", "matinsGospel2"],
+  pauline: ["paulineEpistle", "paulineEpistle2"],
+  catholic: ["catholicEpistle", "catholicEpistle2"],
+  acts: ["praxisActs", "praxis"],
+  l_psalm: ["liturgyPsalm", "liturgyPsalm2"],
+  l_gospel: ["liturgyGospel", "liturgyGospel2"],
+} as const satisfies Record<Slot, readonly [string, string]>;
+
+const isoOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** Nasie, the little month, has 6 days in the year before a Coptic leap year and 5 in the others. */
+const daysInMonth = (year: number, month: number) => (month < 13 ? 30 : year % 4 === 3 ? 6 : 5);
 
 function Katamaros() {
   const tx = useTranslations("ReadingsUi");
@@ -99,7 +102,7 @@ function Katamaros() {
   const latestRequest = useRef(0);
   const [failed, setFailed] = useState(false);
   const [data, setData] = useState<KatamarosResponse | null>(null);
-  const [readingsLang, setReadingsLang] = useState<"ar" | "cop">("ar");
+  const [readingsLang, setReadingsLang] = useState<ReadingsLang>(locale === "en" ? "en" : "ar");
 
   // Settings: Font Size & Audio & Bookmarks
   const [activeTab, setActiveTab] = useState<string>("all");
@@ -114,14 +117,17 @@ function Katamaros() {
 
   // Coptic Date selector states
   const [showCopticPicker, setShowCopticPicker] = useState(false);
-  const [selectedCopticYear, setSelectedCopticYear] = useState<number>(1740);
+  const [selectedCopticYear, setSelectedCopticYear] = useState<number>(() => getCopticDate(date).year);
   const [selectedCopticMonth, setSelectedCopticMonth] = useState<number>(1);
   const [selectedCopticDay, setSelectedCopticDay] = useState<number>(1);
 
   // Load saved preferences
   useEffect(() => {
     const savedLang = localStorage.getItem("katamaros-lang");
-    if (savedLang === "ar" || savedLang === "cop") setReadingsLang(savedLang);
+    if (isLang(savedLang)) setReadingsLang(savedLang);
+
+    // Copies kept by earlier versions under the Coptic day alone: in the movable seasons they were another year's readings.
+    for (const key of Object.keys(localStorage)) if (key.startsWith("katamaros_")) localStorage.removeItem(key);
 
     const savedBookmarks = localStorage.getItem("katamaros-bookmarks");
     if (savedBookmarks) {
@@ -181,67 +187,23 @@ function Katamaros() {
     setFailed(false);
     setLoading(true);
     stopAudio();
-
+    const cDate = getCopticDate(targetDate);
+    setCopticInfo(cDate);
+    setSelectedCopticYear(cDate.year);
+    setSelectedCopticMonth(cDate.month);
+    setSelectedCopticDay(cDate.day);
     try {
-      const cDate = getCopticDate(targetDate);
-      setCopticInfo(cDate);
-      setSelectedCopticYear(cDate.year);
-      setSelectedCopticMonth(cDate.month);
-      setSelectedCopticDay(cDate.day);
-
-      const isSunday = targetDate.getDay() === 0;
-      const cacheKey = `katamaros_${cDate.month}_${cDate.day}_${isSunday ? "sun" : "wk"}`;
-
-      // Check offline cache first
-      try {
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed) {
-            setData(parsed);
-            setLoading(false);
-          }
-        }
-      } catch {}
-
-      // GET by local civil date: the server derives the Coptic day, and the service worker keeps the answer
-      // for offline use.
-      const iso = `${targetDate.getFullYear()}-${String(targetDate.getMonth() + 1).padStart(2, "0")}-${String(targetDate.getDate()).padStart(2, "0")}`;
-      const res = await fetchWithTimeout(`/api/readings?date=${iso}`);
-      if (!isLatest()) return;
-
-      if (res.ok) {
-        const json = await res.json();
-        if (!isLatest()) return;
-        setData(json);
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify(json));
-        } catch {}
-      } else {
-        // Only nullify if not already loaded from offline cache
-        const cached = localStorage.getItem(cacheKey);
-        if (!cached) {
-          setData(null);
-          setFailed(true);
-        }
-      }
+      // The server derives the liturgical day from the civil date; the service worker keeps the answer. A date never
+      // opened before is built on the device when there is no connection.
+      const res = await fetchWithTimeout(`/api/readings?date=${isoOf(targetDate)}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = (await res.json()) as KatamarosResponse;
+      if (isLatest()) setData(json);
     } catch {
+      const saved = await readingsOnDevice(targetDate).catch(() => null);
       if (!isLatest()) return;
-      const cDate = getCopticDate(targetDate);
-      const isSunday = targetDate.getDay() === 0;
-      const cacheKey = `katamaros_${cDate.month}_${cDate.day}_${isSunday ? "sun" : "wk"}`;
-      try {
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
-          setData(JSON.parse(cached));
-        } else {
-          setData(null);
-          setFailed(true);
-        }
-      } catch {
-        setData(null);
-        setFailed(true);
-      }
+      setData(saved);
+      setFailed(!saved);
     } finally {
       if (isLatest()) setLoading(false);
     }
@@ -259,8 +221,8 @@ function Katamaros() {
   };
 
   const handleCopticDateSubmit = () => {
-    const cYear = selectedCopticYear || copticInfo?.year || 1740;
-    const gregDate = copticToGregorian(cYear, selectedCopticMonth, selectedCopticDay);
+    const lastDay = daysInMonth(selectedCopticYear, selectedCopticMonth);
+    const gregDate = copticToGregorian(selectedCopticYear, selectedCopticMonth, Math.min(selectedCopticDay, lastDay));
     setDate(gregDate);
     setShowCopticPicker(false);
   };
@@ -276,7 +238,7 @@ function Katamaros() {
         <div className="flex flex-wrap items-center gap-2">
             <PillTabs
               size="sm"
-              label={tx("arabic") + " / " + tx("coptic")}
+              label={tx("textLanguage")}
               value={readingsLang}
               onChange={(v) => {
                 setReadingsLang(v);
@@ -284,6 +246,7 @@ function Katamaros() {
               }}
               options={[
                 { value: "ar", label: tx("arabic") },
+                { value: "en", label: tx("english") },
                 { value: "cop", label: tx("coptic") },
               ]}
             />
@@ -298,7 +261,7 @@ function Katamaros() {
                 <ChevronRight className="ltr:rotate-180 size-6" />
               </button>
               <button
-                onClick={() => setDate(new Date())}
+                onClick={() => setDate(egyptToday())}
                 className="min-h-9 px-2 text-sm font-bold text-primary-readable hover:underline"
               >
                 {t('todayBtn')}
@@ -356,7 +319,7 @@ function Katamaros() {
                       onChange={(e) => setSelectedCopticDay(Number(e.target.value))}
                       className="w-full text-xs p-2 rounded-lg border border-border bg-muted"
                     >
-                      {Array.from({ length: selectedCopticMonth === 13 ? 6 : 30 }, (_, i) => i + 1).map((d) => (
+                      {Array.from({ length: daysInMonth(selectedCopticYear, selectedCopticMonth) }, (_, i) => i + 1).map((d) => (
                         <option key={d} value={d}>
                           {d}
                         </option>
@@ -384,7 +347,7 @@ function Katamaros() {
                       onChange={(e) => setSelectedCopticYear(Number(e.target.value))}
                       className="w-full text-xs p-2 rounded-lg border border-border bg-muted"
                     >
-                      {Array.from({ length: 15 }, (_, i) => (copticInfo?.year || 1742) - 5 + i).map((yr) => (
+                      {Array.from({ length: 15 }, (_, i) => (copticInfo?.year ?? selectedCopticYear) - 5 + i).map((yr) => (
                         <option key={yr} value={yr}>
                           {yr}
                         </option>
@@ -436,307 +399,7 @@ function Katamaros() {
               </CardContent>
             </Card>
 
-            {/* Category Navigation Tabs */}
-            {(() => {
-              const currentReadings = (readingsLang === "cop" && data.coptic_readings) ? data.coptic_readings : data.readings;
-              return (
-            <Tabs value={activeTab} onValueChange={setActiveTab} dir={isRtl ? "rtl" : "ltr"} className="w-full">
-              <TabsList className="w-full flex flex-wrap h-auto gap-2 bg-muted p-2 rounded-xl border border-border">
-                <TabsTrigger value="all" className="flex-1 min-w-[70px] text-xs font-semibold rounded-lg py-2">
-                  {t('tabs.all')}
-                </TabsTrigger>
-                <TabsTrigger value="vespers" className="flex-1 min-w-[70px] text-xs font-semibold rounded-lg py-2">
-                  {t('tabs.vespers')}
-                </TabsTrigger>
-                <TabsTrigger value="matins" className="flex-1 min-w-[70px] text-xs font-semibold rounded-lg py-2">
-                  {t('tabs.matins')}
-                </TabsTrigger>
-                <TabsTrigger value="epistles" className="flex-1 min-w-[70px] text-xs font-semibold rounded-lg py-2">
-                  {t('tabs.epistles')}
-                </TabsTrigger>
-                <TabsTrigger value="synaxarium" className="flex-1 min-w-[70px] text-xs font-semibold rounded-lg py-2">
-                  {t('tabs.synaxarium', { count: data.synaxarium?.length || 0 })}
-                </TabsTrigger>
-                <TabsTrigger value="liturgy" className="flex-1 min-w-[70px] text-xs font-semibold rounded-lg py-2">
-                  {t('tabs.liturgy')}
-                </TabsTrigger>
-              </TabsList>
-
-              {/* All Sections */}
-              <TabsContent value="all" className="space-y-1 mt-2">
-                {/* 1. رفع بخور عشية */}
-                {(currentReadings.v_psalm || currentReadings.v_gospel) && (
-                  <SectionBlock title={tx("vespersRaisingOfIncense")} icon={<Moon className="size-5 text-primary-readable" />}>
-                    <ReadingItem
-                      id="v_psalm"
-                      title={readingsLang === "cop" ? tx("vespersPsalm2") : tx("vespersPsalm")}
-                      content={currentReadings.v_psalm}
-                      isPlaying={playingKey === "v_psalm"}
-                      isLoadingAudio={audioLoading === "v_psalm"}
-                      isBookmarked={!!bookmarkedSections["v_psalm"]}
-                      onPlay={() => playNarration("v_psalm", currentReadings.v_psalm)}
-                      onBookmark={() => toggleBookmark("v_psalm", tx("vespersPsalm"))}
-                    />
-                    <ReadingItem
-                      id="v_gospel"
-                      title={readingsLang === "cop" ? tx("vespersGospel2") : tx("vespersGospel")}
-                      content={currentReadings.v_gospel}
-                      isPlaying={playingKey === "v_gospel"}
-                      isLoadingAudio={audioLoading === "v_gospel"}
-                      isBookmarked={!!bookmarkedSections["v_gospel"]}
-                      onPlay={() => playNarration("v_gospel", currentReadings.v_gospel)}
-                      onBookmark={() => toggleBookmark("v_gospel", tx("vespersGospel"))}
-                      highlight
-                    />
-                  </SectionBlock>
-                )}
-
-                {/* 2. رفع بخور باكر */}
-                {(currentReadings.m_psalm || currentReadings.m_gospel) && (
-                  <SectionBlock title={tx("matinsRaisingOfIncense")} icon={<Sun className="size-5 text-primary-readable" />}>
-                    <ReadingItem
-                      id="m_psalm"
-                      title={readingsLang === "cop" ? tx("matinsPsalm2") : tx("matinsPsalm")}
-                      content={currentReadings.m_psalm}
-                      isPlaying={playingKey === "m_psalm"}
-                      isLoadingAudio={audioLoading === "m_psalm"}
-                      isBookmarked={!!bookmarkedSections["m_psalm"]}
-                      onPlay={() => playNarration("m_psalm", currentReadings.m_psalm)}
-                      onBookmark={() => toggleBookmark("m_psalm", tx("matinsPsalm"))}
-                    />
-                    <ReadingItem
-                      id="m_gospel"
-                      title={readingsLang === "cop" ? tx("matinsGospel2") : tx("matinsGospel")}
-                      content={currentReadings.m_gospel}
-                      isPlaying={playingKey === "m_gospel"}
-                      isLoadingAudio={audioLoading === "m_gospel"}
-                      isBookmarked={!!bookmarkedSections["m_gospel"]}
-                      onPlay={() => playNarration("m_gospel", currentReadings.m_gospel)}
-                      onBookmark={() => toggleBookmark("m_gospel", tx("matinsGospel"))}
-                      highlight
-                    />
-                  </SectionBlock>
-                )}
-
-                {/* 3. الرسائل والإبركسيس */}
-                {(currentReadings.pauline || currentReadings.catholic || currentReadings.acts) && (
-                  <SectionBlock title={tx("epistlesAndActs")} icon={<Scroll className="size-5 text-success" />}>
-                    <ReadingItem
-                      id="pauline"
-                      title={readingsLang === "cop" ? tx("paulineEpistle2") : tx("paulineEpistle")}
-                      content={currentReadings.pauline}
-                      isPlaying={playingKey === "pauline"}
-                      isLoadingAudio={audioLoading === "pauline"}
-                      isBookmarked={!!bookmarkedSections["pauline"]}
-                      onPlay={() => playNarration("pauline", currentReadings.pauline)}
-                      onBookmark={() => toggleBookmark("pauline", tx("thePaulineEpistle"))}
-                    />
-                    <ReadingItem
-                      id="catholic"
-                      title={readingsLang === "cop" ? tx("catholicEpistle2") : tx("catholicEpistle")}
-                      content={currentReadings.catholic}
-                      isPlaying={playingKey === "catholic"}
-                      isLoadingAudio={audioLoading === "catholic"}
-                      isBookmarked={!!bookmarkedSections["catholic"]}
-                      onPlay={() => playNarration("catholic", currentReadings.catholic)}
-                      onBookmark={() => toggleBookmark("catholic", tx("theCatholicEpistle"))}
-                    />
-                    <ReadingItem
-                      id="acts"
-                      title={readingsLang === "cop" ? tx("praxis") : tx("praxisActs")}
-                      content={currentReadings.acts}
-                      isPlaying={playingKey === "acts"}
-                      isLoadingAudio={audioLoading === "acts"}
-                      isBookmarked={!!bookmarkedSections["acts"]}
-                      onPlay={() => playNarration("acts", currentReadings.acts)}
-                      onBookmark={() => toggleBookmark("acts", tx("thePraxis"))}
-                    />
-                  </SectionBlock>
-                )}
-
-                {/* 4. السنكسار اليومي */}
-                {data.synaxarium && data.synaxarium.length > 0 && (
-                  <SectionBlock title={tx("synaxariumSaintsAndMartyrs")} icon={<Flame className="size-5 text-danger" />}>
-                    <div className="space-y-4">
-                      {data.synaxarium.map((item, idx) => (
-                        <SynaxariumCard
-                          key={idx}
-                          item={item}
-                          isPlaying={playingKey === `synax_${idx}`}
-                          isLoadingAudio={audioLoading === `synax_${idx}`}
-                          onPlay={() => playNarration(`synax_${idx}`, item.textAr || item.textEn)}
-                        />
-                      ))}
-                    </div>
-                  </SectionBlock>
-                )}
-
-                {/* 5. مزمور وإنجيل القداس */}
-                {(currentReadings.l_psalm || currentReadings.l_gospel) && (
-                  <SectionBlock title={tx("divineLiturgyReadings")} icon={<Church className="size-5 text-primary-readable" />}>
-                    <ReadingItem
-                      id="l_psalm"
-                      title={readingsLang === "cop" ? tx("liturgyPsalm2") : tx("liturgyPsalm")}
-                      content={currentReadings.l_psalm}
-                      isPlaying={playingKey === "l_psalm"}
-                      isLoadingAudio={audioLoading === "l_psalm"}
-                      isBookmarked={!!bookmarkedSections["l_psalm"]}
-                      onPlay={() => playNarration("l_psalm", currentReadings.l_psalm)}
-                      onBookmark={() => toggleBookmark("l_psalm", tx("liturgyPsalm"))}
-                    />
-                    <ReadingItem
-                      id="l_gospel"
-                      title={readingsLang === "cop" ? tx("liturgyGospel2") : tx("liturgyGospel")}
-                      content={currentReadings.l_gospel}
-                      isPlaying={playingKey === "l_gospel"}
-                      isLoadingAudio={audioLoading === "l_gospel"}
-                      isBookmarked={!!bookmarkedSections["l_gospel"]}
-                      onPlay={() => playNarration("l_gospel", currentReadings.l_gospel)}
-                      onBookmark={() => toggleBookmark("l_gospel", tx("theLiturgyGospel"))}
-                      highlight
-                    />
-                  </SectionBlock>
-                )}
-              </TabsContent>
-
-              {/* Vespers Tab */}
-              <TabsContent value="vespers" className="space-y-4 mt-4">
-                {currentReadings.v_psalm || currentReadings.v_gospel ? (
-                  <>
-                    <ReadingItem
-                      id="v_psalm"
-                      title={readingsLang === "cop" ? tx("vespersPsalm2") : tx("vespersPsalm")}
-                      content={currentReadings.v_psalm}
-                      isPlaying={playingKey === "v_psalm"}
-                      isLoadingAudio={audioLoading === "v_psalm"}
-                      isBookmarked={!!bookmarkedSections["v_psalm"]}
-                      onPlay={() => playNarration("v_psalm", currentReadings.v_psalm)}
-                      onBookmark={() => toggleBookmark("v_psalm", tx("vespersPsalm"))}
-                    />
-                    <ReadingItem
-                      id="v_gospel"
-                      title={readingsLang === "cop" ? tx("vespersGospel2") : tx("vespersGospel")}
-                      content={currentReadings.v_gospel}
-                      isPlaying={playingKey === "v_gospel"}
-                      isLoadingAudio={audioLoading === "v_gospel"}
-                      isBookmarked={!!bookmarkedSections["v_gospel"]}
-                      onPlay={() => playNarration("v_gospel", currentReadings.v_gospel)}
-                      onBookmark={() => toggleBookmark("v_gospel", tx("vespersGospel"))}
-                      highlight
-                    />
-                  </>
-                ) : (
-                  <div className="text-center py-2 bg-card rounded-2xl border border-border text-muted-foreground text-sm">
-                    {tx("thereIsNoVespersOnThis")}
-                  </div>
-                )}
-              </TabsContent>
-
-              {/* Matins Tab */}
-              <TabsContent value="matins" className="space-y-4 mt-4">
-                <ReadingItem
-                  id="m_psalm"
-                  title={readingsLang === "cop" ? tx("matinsPsalm2") : tx("matinsPsalm")}
-                  content={currentReadings.m_psalm}
-                  isPlaying={playingKey === "m_psalm"}
-                  isLoadingAudio={audioLoading === "m_psalm"}
-                  isBookmarked={!!bookmarkedSections["m_psalm"]}
-                  onPlay={() => playNarration("m_psalm", currentReadings.m_psalm)}
-                  onBookmark={() => toggleBookmark("m_psalm", tx("matinsPsalm"))}
-                />
-                <ReadingItem
-                  id="m_gospel"
-                  title={readingsLang === "cop" ? tx("matinsGospel2") : tx("matinsGospel")}
-                  content={currentReadings.m_gospel}
-                  isPlaying={playingKey === "m_gospel"}
-                  isLoadingAudio={audioLoading === "m_gospel"}
-                  isBookmarked={!!bookmarkedSections["m_gospel"]}
-                  onPlay={() => playNarration("m_gospel", currentReadings.m_gospel)}
-                  onBookmark={() => toggleBookmark("m_gospel", tx("matinsGospel"))}
-                  highlight
-                />
-              </TabsContent>
-
-              {/* Epistles Tab */}
-              <TabsContent value="epistles" className="space-y-4 mt-4">
-                <ReadingItem
-                  id="pauline"
-                  title={readingsLang === "cop" ? tx("paulineEpistle2") : tx("paulineEpistle")}
-                  content={currentReadings.pauline}
-                  isPlaying={playingKey === "pauline"}
-                  isLoadingAudio={audioLoading === "pauline"}
-                  isBookmarked={!!bookmarkedSections["pauline"]}
-                  onPlay={() => playNarration("pauline", currentReadings.pauline)}
-                  onBookmark={() => toggleBookmark("pauline", tx("thePaulineEpistle"))}
-                />
-                <ReadingItem
-                  id="catholic"
-                  title={readingsLang === "cop" ? tx("catholicEpistle2") : tx("catholicEpistle")}
-                  content={currentReadings.catholic}
-                  isPlaying={playingKey === "catholic"}
-                  isLoadingAudio={audioLoading === "catholic"}
-                  isBookmarked={!!bookmarkedSections["catholic"]}
-                  onPlay={() => playNarration("catholic", currentReadings.catholic)}
-                  onBookmark={() => toggleBookmark("catholic", tx("theCatholicEpistle"))}
-                />
-                <ReadingItem
-                  id="acts"
-                  title={readingsLang === "cop" ? tx("praxis") : tx("praxisActs")}
-                  content={currentReadings.acts}
-                  isPlaying={playingKey === "acts"}
-                  isLoadingAudio={audioLoading === "acts"}
-                  isBookmarked={!!bookmarkedSections["acts"]}
-                  onPlay={() => playNarration("acts", currentReadings.acts)}
-                  onBookmark={() => toggleBookmark("acts", tx("thePraxis"))}
-                />
-              </TabsContent>
-
-              {/* Synaxarium Tab */}
-              <TabsContent value="synaxarium" className="space-y-4 mt-4">
-                {data.synaxarium && data.synaxarium.length > 0 ? (
-                  <div className="space-y-4">
-                    {data.synaxarium.map((item, idx) => (
-                      <SynaxariumCard
-                        key={idx}
-                        item={item}
-                        isPlaying={playingKey === `synax_${idx}`}
-                        isLoadingAudio={audioLoading === `synax_${idx}`}
-                        onPlay={() => playNarration(`synax_${idx}`, item.textAr || item.textEn)}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="text-center py-6 text-muted-foreground">{tx("noSynaxariumEntriesForThisDay")}</div>
-                )}
-              </TabsContent>
-
-              {/* Liturgy Tab */}
-              <TabsContent value="liturgy" className="space-y-4 mt-4">
-                <ReadingItem
-                  id="l_psalm"
-                  title={readingsLang === "cop" ? tx("liturgyPsalm2") : tx("liturgyPsalm")}
-                  content={currentReadings.l_psalm}
-                  isPlaying={playingKey === "l_psalm"}
-                  isLoadingAudio={audioLoading === "l_psalm"}
-                  isBookmarked={!!bookmarkedSections["l_psalm"]}
-                  onPlay={() => playNarration("l_psalm", currentReadings.l_psalm)}
-                  onBookmark={() => toggleBookmark("l_psalm", tx("liturgyPsalm"))}
-                />
-                <ReadingItem
-                  id="l_gospel"
-                  title={readingsLang === "cop" ? tx("liturgyGospel2") : tx("liturgyGospel")}
-                  content={currentReadings.l_gospel}
-                  isPlaying={playingKey === "l_gospel"}
-                  isLoadingAudio={audioLoading === "l_gospel"}
-                  isBookmarked={!!bookmarkedSections["l_gospel"]}
-                  onPlay={() => playNarration("l_gospel", currentReadings.l_gospel)}
-                  onBookmark={() => toggleBookmark("l_gospel", tx("theLiturgyGospel"))}
-                  highlight
-                />
-              </TabsContent>
-            </Tabs>
-              );
-            })()}
+            <DayReadings data={data} lang={readingsLang} date={date} tab={activeTab} onTab={setActiveTab} bookmarks={bookmarkedSections} onBookmark={toggleBookmark} playingKey={playingKey} loadingKey={audioLoading} onPlay={playNarration} />
           </>
         ) : (
           <div className="text-center py-10 bg-card rounded-2xl border border-border space-y-2">
@@ -749,6 +412,125 @@ function Katamaros() {
         )}
       </PageShell>
     </div>
+  );
+}
+
+const textIn = (p: Passages, lang: ReadingsLang) => p[lang] || p.ar;
+
+function DayReadings({
+  data,
+  lang,
+  date,
+  tab,
+  onTab,
+  bookmarks,
+  onBookmark,
+  playingKey,
+  loadingKey,
+  onPlay,
+}: {
+  data: KatamarosResponse;
+  lang: ReadingsLang;
+  date: Date;
+  tab: string;
+  onTab: (tab: string) => void;
+  bookmarks: Record<string, boolean>;
+  onBookmark: (key: string, title: string) => void;
+  playingKey: string | null;
+  loadingKey: string | null;
+  onPlay: (id: string, text: string) => void;
+}) {
+  const tx = useTranslations("ReadingsUi");
+  const t = useTranslations("Readings");
+  const locale = useLocale();
+  const texts = { ar: data.readings, en: data.english_readings, cop: data.coptic_readings }[lang] ?? data.readings;
+  const refIn = (label: Label | undefined) => label?.[locale === "ar" ? "ar" : "en"];
+  const audio = (id: string, text: string) => ({ isPlaying: playingKey === id, isLoadingAudio: loadingKey === id, onPlay: () => onPlay(id, text) });
+
+  const items = (...slots: Slot[]) =>
+    slots.map((slot) => {
+      const content = texts[slot] || data.readings[slot];
+      const title = tx(SLOT_TITLES[slot][lang === "cop" ? 1 : 0]);
+      return (
+        <ReadingItem
+          key={slot}
+          title={title}
+          reference={refIn(data.refs?.[slot])}
+          content={content}
+          {...audio(slot, content)}
+          isBookmarked={!!bookmarks[slot]}
+          onBookmark={() => onBookmark(slot, title)}
+          highlight={slot.endsWith("gospel")}
+        />
+      );
+    });
+  const passages = (id: string, title: string, list: Passages[] | undefined, highlight = false) =>
+    (list ?? []).map((p, i) => {
+      const content = textIn(p, lang);
+      return <ReadingItem key={`${id}-${i}`} title={title} reference={refIn(p.ref)} content={content} {...audio(`${id}-${i}`, content)} highlight={highlight} />;
+    });
+  const synaxarium = data.synaxarium?.map((item, i) => <SynaxariumCard key={i} item={item} {...audio(`synax_${i}`, item.textAr || item.textEn)} />) ?? [];
+
+  const vespers = data.readings.v_psalm || data.vespers_prophecies?.length ? [...passages("vp", tx("prophecy"), data.vespers_prophecies), ...items("v_psalm", "v_gospel")] : null;
+  const matins = data.readings.m_gospel ? [...passages("p", tx("prophecy"), data.prophecies), ...items("m_psalm", "m_gospel")] : null;
+  const epistles = data.readings.pauline ? items("pauline", "catholic", "acts") : null;
+  const liturgy = data.readings.l_gospel ? items("l_psalm", "l_gospel") : null;
+
+  const weekday = (offset: number) => format(new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset), "EEEE", { locale: locale === "ar" ? arEG : enGB });
+  const hourTitle = (h: HourReadings) => {
+    if (h.service) return tx(h.service === "basin" ? "basinService" : "divineLiturgyReadings");
+    const hour = tx(`hours.${h.hour}`);
+    return h.eve ? tx("hourOfEve", { hour, day: weekday(1) }) : tx("hourOfDay", { hour, day: weekday(0) });
+  };
+  const hours = data.hours?.length ? data.hours.map((h, n) => (
+    <details key={n} className="group rounded-2xl border border-border bg-card" open={n === 0}>
+      <summary className="flex min-h-12 cursor-pointer items-center gap-2 px-4 py-2 text-sm font-bold text-foreground">
+        <ChevronDown className="size-5 shrink-0 text-primary-readable transition-transform group-open:rotate-180 motion-reduce:transition-none" />
+        {hourTitle(h)}
+      </summary>
+      <div className="space-y-2 p-2">
+        {passages(`h${n}-ot`, tx("prophecy"), h.prophecies)}
+        {passages(`h${n}-nt`, tx("epistle"), h.epistles)}
+        {passages(`h${n}-ps`, tx("psalm"), h.psalms)}
+        {passages(`h${n}-go`, tx("gospel"), h.gospels, true)}
+      </div>
+    </details>
+  )) : null;
+
+  const none = (text: string) => <div className="rounded-2xl border border-border bg-card px-2 py-4 text-center text-sm text-muted-foreground">{text}</div>;
+  const tabs = [
+    { value: "all", label: t("tabs.all") },
+    ...(hours ? [{ value: "hours", label: tx("holyWeekHours"), body: hours }] : []),
+    { value: "vespers", label: t("tabs.vespers"), body: vespers ?? none(tx("thereIsNoVespersOnThis")) },
+    { value: "matins", label: t("tabs.matins"), body: matins ?? none(tx("noReadingsAreRecordedForThis")) },
+    { value: "epistles", label: t("tabs.epistles"), body: epistles ?? none(tx("noReadingsAreRecordedForThis")) },
+    { value: "synaxarium", label: t("tabs.synaxarium", { count: synaxarium.length }), body: synaxarium.length ? synaxarium : none(tx("noSynaxariumEntriesForThisDay")) },
+    { value: "liturgy", label: t("tabs.liturgy"), body: liturgy ?? none(tx("noReadingsAreRecordedForThis")) },
+  ].filter(({ value }) => !hours || liturgy || value === "all" || value === "hours" || value === "synaxarium"); // Holy Week has only the hours
+
+  return (
+    <Tabs value={tabs.some((x) => x.value === tab) ? tab : "all"} onValueChange={onTab} dir={isRtlLocale(locale) ? "rtl" : "ltr"} className="w-full">
+      <TabsList className="flex h-auto w-full flex-wrap gap-2 rounded-xl border border-border bg-muted p-2">
+        {tabs.map(({ value, label }) => (
+          <TabsTrigger key={value} value={value} className="min-w-[70px] flex-1 rounded-lg py-2 text-xs font-semibold">
+            {label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      <TabsContent value="all" className="mt-2 space-y-1">
+        {vespers && <SectionBlock title={tx("vespersRaisingOfIncense")} icon={<Moon className="size-5 text-primary-readable" />}>{vespers}</SectionBlock>}
+        {matins && <SectionBlock title={tx("matinsRaisingOfIncense")} icon={<Sun className="size-5 text-primary-readable" />}>{matins}</SectionBlock>}
+        {epistles && <SectionBlock title={tx("epistlesAndActs")} icon={<Scroll className="size-5 text-success" />}>{epistles}</SectionBlock>}
+        {synaxarium.length > 0 && <SectionBlock title={tx("synaxariumSaintsAndMartyrs")} icon={<Flame className="size-5 text-danger" />}>{synaxarium}</SectionBlock>}
+        {liturgy && <SectionBlock title={tx("divineLiturgyReadings")} icon={<Church className="size-5 text-primary-readable" />}>{liturgy}</SectionBlock>}
+        {hours && <SectionBlock title={tx("holyWeekHours")} icon={<BookOpen className="size-5 text-primary-readable" />}>{hours}</SectionBlock>}
+      </TabsContent>
+      {tabs.slice(1).map(({ value, body }) => (
+        <TabsContent key={value} value={value} className="mt-4 space-y-4">
+          {body}
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 }
 
@@ -766,6 +548,7 @@ function SectionBlock({ title, icon, children }: { title: string; icon: React.Re
 
 function ReadingItem({
   title,
+  reference,
   content,
   isPlaying,
   isLoadingAudio,
@@ -774,14 +557,15 @@ function ReadingItem({
   onBookmark,
   highlight = false,
 }: {
-  id: string;
   title: string;
+  /** e.g. "Romans 3:1-31" */
+  reference?: string;
   content: string;
   isPlaying: boolean;
   isLoadingAudio: boolean;
-  isBookmarked: boolean;
+  isBookmarked?: boolean;
   onPlay: () => void;
-  onBookmark: () => void;
+  onBookmark?: () => void;
   highlight?: boolean;
 }) {
   const tx = useTranslations("ReadingsUi");
@@ -790,7 +574,7 @@ function ReadingItem({
   if (!content) return null;
 
   const handleCopy = async () => {
-    if (!(await copyWithToast(`${title}\n\n${content}`, tx("textCopied")))) return;
+    if (!(await copyWithToast(`${reference ? `${title} (${reference})` : title}\n\n${content}`, tx("textCopied")))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -805,9 +589,12 @@ function ReadingItem({
       )}
     >
       <CardHeader className="py-2 px-2 bg-muted border-b border-border flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-bold text-primary-readable flex items-center gap-6">
-          <BookOpen className="size-5 text-primary-readable" />
-          {title}
+        <CardTitle className="text-sm font-bold text-primary-readable flex items-center gap-2">
+          <BookOpen className="size-5 shrink-0 text-primary-readable" />
+          <span>
+            {title}
+            {reference && <span className="block text-xs font-normal text-muted-foreground"><bdi>{reference}</bdi></span>}
+          </span>
         </CardTitle>
         <div className="flex items-center gap-1">
           {/* Audio Narrator */}
@@ -840,7 +627,7 @@ function ReadingItem({
             {copied ? <Check className="size-5 text-success" /> : <Copy className="size-5" />}
           </Button>
 
-          {/* Bookmark */}
+          {onBookmark && (
           <Button
             variant="ghost"
             onClick={onBookmark}
@@ -852,25 +639,21 @@ function ReadingItem({
           >
             {isBookmarked ? <BookmarkCheck className="size-5" /> : <Bookmark className="size-5" />}
           </Button>
+          )}
         </div>
       </CardHeader>
       <CardContent className="p-4">
-        {content ? (
+        {content.split("\n\n").map((text, i) => (
           <p
-            lang={/[\u2C80-\u2CFF]/.test(content) ? "cop" : "ar"}
+            key={i}
+            lang={/[\u2C80-\u2CFF]/.test(text) ? "cop" : /[\u0600-\u06FF]/.test(text) ? "ar" : "en"}
             dir="auto"
-            className="text-foreground leading-relaxed font-serif text-justify"
+            className="mb-4 text-justify font-serif leading-relaxed text-foreground last:mb-0"
             style={{ fontSize: "1.1875rem", lineHeight: 2 }}
           >
-            {content}
+            {text}
           </p>
-        ) : (
-          <div className="p-8 bg-primary/10 border border-dashed border-primary/30 rounded-2xl text-center">
-            <p className="text-xs text-primary-readable font-semibold leading-relaxed">
-              {tx("theConversionFailedPleaseLetThe")}
-            </p>
-          </div>
-        )}
+        ))}
       </CardContent>
     </Card>
   );

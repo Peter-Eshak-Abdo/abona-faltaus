@@ -64,4 +64,13 @@ export interface DayReadings {
 /** GET (not POST) so the service worker can keep the day's readings for offline use. */
 export const readingsUrl = (day: Pick<LiturgicalDay, "date">) => `/api/readings?date=${day.date}`;
 
-export const loadReadings = (day: LiturgicalDay) => cached(`readings:${day.date}`, () => getJson<DayReadings>(readingsUrl(day)));
+export const loadReadings = (day: LiturgicalDay) => cached(`readings:${day.date}`, () =>
+    // Never opened with a connection: build the day from the saved Bible books (loaded only then).
+    getJson<DayReadings>(readingsUrl(day)).catch(async (err: unknown) => {
+      const { readingsOnDevice } = await import("@/lib/katameros/client");
+      const [y, m, d] = day.date.split("-").map(Number);
+      return readingsOnDevice(new Date(y, m - 1, d)).catch(() => {
+        throw err;
+      });
+    }),
+  );
