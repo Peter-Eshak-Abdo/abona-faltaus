@@ -17,6 +17,8 @@ things fit together: `docs/ARCHITECTURE.md`; security findings one by one: `AUDI
 | Search engines | Sitemap, robots, sharing pictures and structured data from one route list. |
 | Dead connections | The readings come from the device after 4 seconds of silence; every request a reader waits for ends in Retry instead of waiting for ever. |
 | Robustness | A deployment without the public Supabase settings still opens. "Liturgies" on the home ring no longer lies under another section. |
+| Speed | About 155 KB less per page, no jumping while the Agpeya and the Bible load. Text on slow phones is still late (#497). |
+| Agpeya | Opens on the hour of the visitor's clock, by the same rule as the home page, and never shows another hour first. |
 | Documents | 200 edge cases and 200 stories, each tied to an existing check by a test. |
 
 ## What the owner must do
@@ -59,6 +61,7 @@ Each has an issue on GitHub:
 | #489 | Rate limits in one shared store |
 | #491 | Quiz writes behind route handlers |
 | #496 | Real phones: push, install, sound, offline |
+| #497 | Text sooner on slow phones (numbers inside) |
 | #493 | English text of the prayers |
 | #495 | More than one moderator; tell the author the decision |
 | #490 | CSP without `'unsafe-inline'` |

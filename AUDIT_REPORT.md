@@ -207,6 +207,9 @@ key rotation → git-history cleanup → `build-structuer` branch). The earlier 
 | A-6 | A deployment without the two public Supabase settings showed an empty page everywhere, the error page included. | ✅ only account features fail. |
 | A-7 | Structured data of a parent page stayed on its child pages; `/en` named the Arabic address; the sitemap was written by hand. | ✅ one route list feeds everything. |
 | A-8 | Every API route was read again: rate limit, body cap, origin check, session, admin check, generic errors, no user text in filters. | ✅ nothing else found. |
-| A-9 | `'unsafe-inline'` for scripts in the CSP (M-5). Nonces would make every page dynamic and break saved pages offline. | 📌 open, see the backlog. |
-| A-10 | Rate limits count per server instance (C-4). | 📌 open: needs a shared store. |
+| A-9 | `'unsafe-inline'` for scripts in the CSP (M-5). Nonces would make every page dynamic and break saved pages offline. | 📌 open, issue #490. |
+| A-10 | Rate limits count per server instance (C-4). | 📌 open: needs a shared store, issue #489. |
 | A-11 | `NEXT_PUBLIC_RECAPTCHA_SECRET_KEY` (M-12) is still in the owner's local settings; no code reads it. | 🛠️ delete it, and rotate it if it is a real secret. |
+| A-12 | When the server answered nothing (a dead connection), some pages waited for ever. | ✅ every request a reader waits for has a time limit; the readings come from the device after 4 seconds. A test refuses a bare `fetch`. |
+| A-13 | The Agpeya opened on Prime for a moment at every hour, and chose Compline from 19:00 while the home page did from 18:00. | ✅ one rule (`lib/agpeya-hours.ts`); the name of the hour waits for the visitor's clock, the prayers that open every hour do not. |
+| A-14 | Every page loaded the motion library and a 159 KB background; Agpeya and the Bible jumped while loading. | ✅ about 155 KB less per page, layout shift 0.014 or less on the eight pages measured (`scripts/perf-phone.mjs`). Text on slow phones is still late: issue #497. |
