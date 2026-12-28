@@ -2,6 +2,8 @@
 // cannot export metadata) and, where the page has none, a visually hidden <h1>.
 import type { Metadata } from "next";
 import { routeHiddenH1, routeMetadata } from "@/lib/route-metadata";
+import { pageData } from "@/lib/structured-data";
+import RouteJsonLd from "@/components/RouteJsonLd";
 import RouteHiddenH1 from "@/components/RouteHiddenH1";
 
 const ROUTE = "/exam" as const;
@@ -17,6 +19,7 @@ export default async function RouteLayout({ children, params }: Props) {
   const h1 = routeHiddenH1(ROUTE, locale);
   return (
     <>
+      <RouteJsonLd route={ROUTE} data={pageData(ROUTE, locale)} />
       {h1 && <RouteHiddenH1 route={ROUTE} text={h1} />}
       {children}
     </>

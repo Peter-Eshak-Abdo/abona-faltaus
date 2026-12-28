@@ -11,10 +11,14 @@ function routeToRegExp(route: string) {
   return new RegExp(`^${pattern}/?$`);
 }
 
-export default function RouteHiddenH1({ route, text }: { route: string; text: string }) {
+/** Whether the open page is `route` itself and not one below it: a layout also wraps the routes under it. */
+export function useIsRoute(route: string): boolean {
   const pathname = usePathname() || "/";
   // Default locale (ar) has no prefix; strip the others.
   const path = pathname.replace(/^\/(en|cop|ar)(?=\/|$)/, "") || "/";
-  if (!routeToRegExp(route).test(path)) return null;
-  return <h1 className="sr-only">{text}</h1>;
+  return routeToRegExp(route).test(path);
+}
+
+export default function RouteHiddenH1({ route, text }: { route: string; text: string }) {
+  return useIsRoute(route) ? <h1 className="sr-only">{text}</h1> : null;
 }
