@@ -518,12 +518,12 @@ function DayReadings({
         ))}
       </TabsList>
       <TabsContent value="all" className="mt-2 space-y-1">
+        {hours && <SectionBlock title={tx("holyWeekHours")} icon={<BookOpen className="size-5 text-primary-readable" />}>{hours}</SectionBlock>}
         {vespers && <SectionBlock title={tx("vespersRaisingOfIncense")} icon={<Moon className="size-5 text-primary-readable" />}>{vespers}</SectionBlock>}
         {matins && <SectionBlock title={tx("matinsRaisingOfIncense")} icon={<Sun className="size-5 text-primary-readable" />}>{matins}</SectionBlock>}
         {epistles && <SectionBlock title={tx("epistlesAndActs")} icon={<Scroll className="size-5 text-success" />}>{epistles}</SectionBlock>}
         {synaxarium.length > 0 && <SectionBlock title={tx("synaxariumSaintsAndMartyrs")} icon={<Flame className="size-5 text-danger" />}>{synaxarium}</SectionBlock>}
         {liturgy && <SectionBlock title={tx("divineLiturgyReadings")} icon={<Church className="size-5 text-primary-readable" />}>{liturgy}</SectionBlock>}
-        {hours && <SectionBlock title={tx("holyWeekHours")} icon={<BookOpen className="size-5 text-primary-readable" />}>{hours}</SectionBlock>}
       </TabsContent>
       {tabs.slice(1).map(({ value, body }) => (
         <TabsContent key={value} value={value} className="mt-4 space-y-4">

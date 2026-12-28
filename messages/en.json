@@ -820,7 +820,8 @@
     "langAr": "Arabic",
     "langEn": "English",
     "langCop": "Coptic",
-    "langAll": "All"
+    "langAll": "All",
+    "picture": "Picture"
   },
   "Push": {
     "title": "Turn on notifications",
@@ -983,8 +984,14 @@
     "sundayKatameros": "Sunday Katameros",
     "dailyKatameros": "Daily Katameros",
     "agpeyaBefore": "Agpeya before the Liturgy",
-    "hours369": "Third, Sixth and Ninth",
-    "hours36": "Third and Sixth",
+    "hours": {
+      "0": "None before the night Mass",
+      "1": "Third",
+      "2": "Third and Sixth",
+      "3": "Third, Sixth and Ninth",
+      "5": "Third to Compline"
+    },
+    "noPraiseInPascha": "From the eve of Monday to Great Friday the hours of the Holy Pascha take the place of the praises. You will find them in the Mass book of the same day.",
     "otherDay": "Prayers of another day",
     "backToToday": "Back to today",
     "roleColours": "Response colours — pick your role to highlight it:",
@@ -1248,7 +1255,8 @@
     "noCopticText": "The Coptic text of this book did not survive in the manuscripts we have.",
     "tabTexts": "Texts",
     "tabWords": "Words",
-    "scriptEnglish": "English"
+    "scriptEnglish": "English",
+    "picture": "Picture"
   },
   "Tour": {
     "welcomeServantOfChristToAbouna": "Welcome, servant of Christ, to Abouna Faltaous!",
@@ -2582,5 +2590,23 @@
     "unban": "Lift the stop",
     "banned": "The member can no longer write.",
     "unbanned": "The member can write again."
+  },
+  "VerseCard": {
+    "title": "Verse picture",
+    "look": "Look",
+    "looks": {
+      "manuscript": "Manuscript",
+      "dome": "Dome",
+      "curtain": "Curtain"
+    },
+    "shape": "Shape",
+    "shapes": {
+      "square": "Square",
+      "portrait": "Portrait",
+      "story": "Story"
+    },
+    "share": "Share picture",
+    "save": "Save picture",
+    "tooLong": "The text is too long for this shape. Choose Story or fewer verses."
   }
 }

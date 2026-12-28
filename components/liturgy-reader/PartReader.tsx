@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Fragment, use, useEffect, useEffectEvent, useMemo, useState } from "react";
 import { FaBookOpen, FaChevronLeft, FaChevronRight, FaListUl, FaUserCheck } from "react-icons/fa";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { resolveLinks, type DeckSection } from "@/lib/liturgies/books";
+import { resolveLinks, sectionsOf, type DeckSection } from "@/lib/liturgies/books";
 import { loadDeck } from "./data";
 import FlipMode from "./FlipMode";
 import { LinkedItems, type LinkContext } from "./Linked";
@@ -37,7 +37,7 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
   const deck = use(loadDeck(deckId));
   const { day, book, catalog, prefs } = ctx;
   const links = useMemo(() => resolveLinks(deck, day, book, catalog), [deck, day, book, catalog]);
-  const sections = deck.sections;
+  const sections = useMemo(() => sectionsOf(deck, book.parts.find((p) => p.deckId === deckId && p.title === title)), [deck, book, deckId, title]);
   const [active, setActive] = useState<string | null>(initialSection ?? sections[0]?.id ?? null);
   const [tocOpen, setTocOpen] = useState(false);
   const [flipIndex, setFlipIndex] = useState<number | null>(null);

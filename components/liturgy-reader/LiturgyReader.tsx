@@ -188,7 +188,7 @@ function DayHeader({ kind, day, date, isToday, onDate, onToday }: { kind: BookKi
             </div>
             <div>
               <dt className="text-muted-foreground">{t("agpeyaBefore")}</dt>
-              <dd className="font-bold">{day.agpeyaHours.includes("ninth") ? t("hours369") : t("hours36")}</dd>
+              <dd className="font-bold">{t(`hours.${day.agpeyaHours.length}`)}</dd>
             </div>
           </>
         )}
@@ -322,7 +322,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
   };
 
   if (!book.parts.length) {
-    return <p className="mx-auto max-w-[1320px] px-4 py-6">{t("noneForDay")}</p>;
+    return <p className="mx-auto max-w-[1320px] px-4 py-6">{t(kind === "tasbeha" && day.occasion === "pascha" ? "noPraiseInPascha" : "noneForDay")}</p>;
   }
 
   const part = book.parts[partIndex] ?? book.parts[0];

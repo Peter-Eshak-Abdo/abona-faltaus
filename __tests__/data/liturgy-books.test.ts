@@ -53,11 +53,15 @@ describe("daily books for every day of 2026–2027", () => {
     const mass = composeMassBook(day, catalog);
     const tasbeha = composeTasbehaBook(day, catalog);
     const kinds = mass.parts.map((p) => p.kind);
+    // The hours of the Pascha replace the praises from Monday to Great Friday; the decks of the Nativity and the
+    // Resurrection have no hours before their night Mass (see liturgy-books.test.ts in __tests__/lib).
+    const pascha = day.daysFromEaster >= -6 && day.daysFromEaster <= -2;
+    const night = day.id === "nativity" || day.id === "easter";
     const ok =
       mass.parts.length > 0 &&
-      tasbeha.parts.some((p) => p.kind === "tasbeha_midnight") &&
+      tasbeha.parts.some((p) => p.kind === "tasbeha_midnight") === !pascha &&
       (day.occasion === "pascha" ||
-        (["matins", "liturgy", "faithful", "distribution", "agpeya"] as const).every((k) => kinds.includes(k)));
+        ((["matins", "liturgy", "faithful", "distribution"] as const).every((k) => kinds.includes(k)) && kinds.includes("agpeya") === !night));
     if (!ok) {
       it(`${day.date} ${day.id}`, () => {
         expect({ date: day.date, occasion: day.occasion, mass: kinds, tasbeha: tasbeha.parts.map((p) => p.kind) }).toBe("complete");

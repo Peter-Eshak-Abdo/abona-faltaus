@@ -141,7 +141,7 @@ and fails gracefully when its key is missing.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server (Turbopack); generates the Bible chunks first |
-| `npm run build` | Production build (webpack, needed by the PWA plugin) + sitemap; `prebuild` generates the Bible chunks |
+| `npm run build` | Production build (webpack, needed by the PWA plugin); `prebuild` generates the Bible chunks |
 | `npm run bible:chunks` | Split `public/bible-json/*.json` into per-book chunks + index (content-hashed) |
 | `npm run routes:layouts` | Regenerate per-route metadata layouts from `lib/route-metadata.ts` |
 | `npm start` | Serve the production build |

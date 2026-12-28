@@ -23,6 +23,8 @@ export type OccasionKey =
 /** Which seasonal annual Mass book applies (the decks differ in the seasonal litany and hymns). */
 export type AnnualVariant = "tout-hator" | "toba-amshir" | "abib-nasie";
 
+export type AgpeyaHour = "third" | "sixth" | "ninth" | "vespers" | "compline";
+
 export interface LiturgicalDay {
   /** Civil date the result is for (yyyy-mm-dd). */
   date: string;
@@ -43,7 +45,7 @@ export interface LiturgicalDay {
   fishAllowed: boolean;
   annualVariant: AnnualVariant;
   /** Agpeya hours prayed before the Liturgy: 3rd & 6th on non-fasting days, + 9th on fast days. */
-  agpeyaHours: Array<"third" | "sixth" | "ninth">;
+  agpeyaHours: AgpeyaHour[];
   /** Katameros track for the Liturgy readings. */
   readings: "sunday" | "weekday";
   daysFromEaster: number;
@@ -187,9 +189,14 @@ function resolveCore(jdn: number, weekday: number, c: CopticDate, gYear: number)
   if (dE >= -69 && dE <= -67) return { id: "jonah_fast", nameAr: "صوم نينوى (يونان)", nameEn: "Fast of Nineveh", occasion: "great_lent", season: "jonah", tune: "lent", isFeast: false, isLordFeast: false, isFastDay: true, fastNameAr: "صوم نينوى" };
   if (dE === -66) return { id: "jonah_passover", nameAr: "فصح يونان", nameEn: "Jonah's Passover", occasion: "annual", season: "jonah", tune: "joyful", isFeast: true, isLordFeast: false, isFastDay: false };
 
+  // The 29th is festive inside the fasts of the Nativity and the Apostles too: the food fast stays, the abstinence is lifted.
+  const monthly29 = (extra: Partial<Core> = {}) =>
+    feast("monthly_29", "تذكار البشارة والميلاد والقيامة (29 من الشهر القبطي)", "Monthly commemoration (29th)", "monthly_29", "monthly_29", { isLordFeast: false, ...extra });
+
   // 4. Apostles' fast (Monday after Pentecost … 4 Abib) and feast (5 Abib).
   if (m === 11 && d === 5) return feast("apostles_feast", "عيد الرسل (استشهاد القديسين بطرس وبولس)", "Feast of the Apostles", "apostles_feast", "apostles", { isLordFeast: false });
   const apostlesEnd = copticJDN(gYear - 284, 11, 4); // the 4 Abib that falls in this Gregorian year
+  if (dE >= 50 && jdn <= apostlesEnd && d === 29) return monthly29({ isFastDay: true, fastNameAr: "صوم الرسل", fishAllowed: true });
   if (dE >= 50 && jdn <= apostlesEnd) return { id: "apostles_fast", nameAr: "صوم الرسل", nameEn: "Fast of the Apostles", occasion: "apostles_fast", season: "apostles", tune: "annual", isFeast: false, isLordFeast: false, isFastDay: true, fastNameAr: "صوم الرسل", fishAllowed: true };
 
   // 5. Nativity cycle. Nativity is Julian 25 Dec (29 Kiahk, or 28 Kiahk in the year before a leap year).
@@ -232,11 +239,14 @@ function resolveCore(jdn: number, weekday: number, c: CopticDate, gYear: number)
 
   // 9. Kiahk and the Nativity fast (16 Hator → paramoun).
   if (m === 4) return { id: "kiahk", nameAr: `شهر كيهك المبارك (${d} كيهك)`, nameEn: `Holy month of Kiahk (${d} Kiahk)`, occasion: "kiahk", season: "kiahk", tune: "kiahk", isFeast: false, isLordFeast: false, isFastDay: true, fastNameAr: "صوم الميلاد", fishAllowed: true };
+  if (m === 3 && d === 29) return monthly29({ isFastDay: true, fastNameAr: "صوم الميلاد", fishAllowed: true });
   if (m === 3 && d >= 16) return { id: "advent", nameAr: "صوم الميلاد المجيد", nameEn: "Nativity Fast", occasion: "annual", season: "advent", tune: "annual", isFeast: false, isLordFeast: false, isFastDay: true, fastNameAr: "صوم الميلاد", fishAllowed: true };
 
   // 10. Monthly commemoration of the Annunciation, Nativity and Resurrection (29th, except Toba & Amshir).
-  if (d === 29 && m !== 5 && m !== 6 && m !== 13)
-    return feast("monthly_29", "تذكار البشارة والميلاد والقيامة (29 من الشهر القبطي)", "Monthly commemoration (29th)", "monthly_29", "monthly_29", { isLordFeast: false });
+  if (d === 29 && m !== 5 && m !== 6 && m !== 13) return monthly29();
+
+  // 11. The Sunday before Great Lent has a service of its own (a fixed feast on that Sunday comes first).
+  if (dE === -56) return { id: "rafaa_sunday", nameAr: "أحد الرفاع", nameEn: "Carnival Sunday (before Great Lent)", occasion: "great_lent", season: "annual", tune: "annual", isFeast: false, isLordFeast: false, isFastDay: false };
 
   return {
     id: weekday === 0 ? "annual_sunday" : "annual_weekday",
@@ -249,6 +259,19 @@ function resolveCore(jdn: number, weekday: number, c: CopticDate, gYear: number)
     isLordFeast: false,
     isFastDay: false,
   };
+}
+
+/**
+ * The Agpeya hours prayed before the Mass, as the parish's own Mass books link them (tested against the decks):
+ * none on the nights of the Nativity and the Resurrection, the Third alone at Pentecost, the Third to Compline on the
+ * weekdays of Great Lent and Nineveh, the Ninth on the other strict-fast weekdays.
+ */
+function hoursBeforeMass(core: Core, weekday: number, strict: boolean): AgpeyaHour[] {
+  if (core.id === "nativity" || core.id === "easter") return [];
+  if (core.id === "pentecost") return ["third"];
+  if (!strict || core.occasion === "nayrouz" || weekday === 0 || weekday === 6) return ["third", "sixth"];
+  if (core.occasion === "great_lent") return ["third", "sixth", "ninth", "vespers", "compline"];
+  return ["third", "sixth", "ninth"];
 }
 
 /** Full liturgical description of a civil date. */
@@ -278,7 +301,7 @@ export function getLiturgicalDay(date: Date = egyptToday()): LiturgicalDay {
     weekday,
     coptic,
     annualVariant: annualVariantFor(coptic.month, coptic.day),
-    agpeyaHours: strict ? ["third", "sixth", "ninth"] : ["third", "sixth"],
+    agpeyaHours: hoursBeforeMass(core, weekday, strict),
     readings: weekday === 0 || core.isLordFeast ? "sunday" : "weekday",
     daysFromEaster: dE,
     easter: iso(easter),
