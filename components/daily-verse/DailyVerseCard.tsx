@@ -3,11 +3,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "@/lib/toast";
-import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, RotateCcw, Share2 } from "lucide-react";
+import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, ImageDown, RotateCcw, Share2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import VerseText, { useVerseView, VerseLangTabs } from "@/components/daily-verse/VerseText";
+import VerseCardDialog from "@/components/verse-card/VerseCardDialog";
 import TtsControls from "@/components/audio/TtsControls";
-import { dayNumberToIso, pickDailyVerse, verseShareText, verseSpeech } from "@/lib/daily-verse";
+import { dayNumberToIso, pickDailyVerse, VERSE_LANGS, verseIn, verseShareText, verseSpeech } from "@/lib/daily-verse";
 import { useCairoDay, useDailyVersePool } from "@/lib/use-daily-verse";
 import { useStoredState } from "@/lib/use-stored-state";
 import { shareOrCopy } from "@/lib/share";
@@ -34,6 +35,7 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
   const [offset, setOffset] = useState(Math.max(-MAX_BACK, Math.min(0, initialOffset)));
   const [saved, setSaved] = useStoredState<string[]>(BOOKMARKS_KEY, NO_IDS);
   const [view, setView] = useVerseView();
+  const [picture, setPicture] = useState(false);
   const day = today + offset;
   const verse = pool ? pickDailyVerse(pool, day) : null;
   const isSaved = !!verse && Array.isArray(saved) && saved.includes(verse.id);
@@ -103,6 +105,9 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
             <button type="button" className={action} onClick={onShare}>
               <Share2 size={16} aria-hidden /> {t("share")}
             </button>
+            <button type="button" className={action} onClick={() => setPicture(true)}>
+              <ImageDown size={16} aria-hidden /> {t("picture")}
+            </button>
             <button type="button" className={action} onClick={toggleSave} aria-pressed={isSaved} aria-label={isSaved ? t("unsave") : t("save")}>
               {isSaved ? <BookmarkCheck size={16} aria-hidden /> : <Bookmark size={16} aria-hidden />} {isSaved ? t("saved") : t("save")}
             </button>
@@ -114,6 +119,15 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
           </div>
           <TtsControls {...verseSpeech(verse, view)} id={`verse:${verse.id}`} />
         </div>
+      )}
+      {picture && verse && (
+        <VerseCardDialog
+          texts={(view === "all" ? VERSE_LANGS : [view]).flatMap((l) => {
+            const v = verseIn(verse, l);
+            return v ? [{ lang: v.lang, text: v.quoted, ref: v.ref }] : [];
+          })}
+          onClose={() => setPicture(false)}
+        />
       )}
     </section>
   );

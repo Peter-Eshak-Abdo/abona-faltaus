@@ -29,13 +29,16 @@ export interface ReaderBook {
   abbrev: string;
   /** Arabic name. */
   name: string;
+  /** The name in the English and in the Coptic Bible, where the book is in them. */
+  nameEn?: string;
+  nameCop?: string;
   /** Number of chapters in each text; 0 when the book is missing from it. */
   ar: number;
   en: number;
   cop: number;
 }
 
-const COPTIC_TO_ARABIC = new Map(Object.values(COPTIC_BOOK_NAMES).map((b) => [b.abbrev, b.arabic]));
+const COPTIC_NAMES = new Map(Object.values(COPTIC_BOOK_NAMES).map((b) => [b.abbrev, b]));
 const OLD = new Set<string>(oldTestament);
 
 export const isOldTestament = (abbrev: string): boolean => OLD.has(abbrev);
@@ -49,9 +52,11 @@ export function mergeBooks(ar: readonly BookObj[], cop: readonly BookObj[], en: 
   const list = new Map<string, ReaderBook>();
   const add = (text: BibleLang, books: readonly BookObj[]) => {
     for (const b of books) {
-      const name = bookNames[b.abbrev as keyof typeof bookNames] ?? COPTIC_TO_ARABIC.get(b.abbrev) ?? b.name;
+      const name = bookNames[b.abbrev as keyof typeof bookNames] ?? COPTIC_NAMES.get(b.abbrev)?.arabic ?? b.name;
       const entry = list.get(b.abbrev) ?? { abbrev: b.abbrev, name: text === "ar" ? b.name : name, ar: 0, en: 0, cop: 0 };
       entry[text] = b.chapters.length;
+      if (text === "en") entry.nameEn = b.name;
+      if (text === "cop") entry.nameCop = COPTIC_NAMES.get(b.abbrev)?.coptic;
       list.set(b.abbrev, entry);
     }
   };

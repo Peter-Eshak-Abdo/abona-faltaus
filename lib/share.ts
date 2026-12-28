@@ -109,9 +109,20 @@ export async function shareFileOrText(file: File | null, data: { title: string; 
   return shareOrCopy(data);
 }
 
+const pngOf = (canvas: HTMLCanvasElement) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+function downloadBlob(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  downloadUrl(url, fileName);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+export async function downloadCanvas(canvas: HTMLCanvasElement, fileName: string): Promise<void> {
+  const blob = await pngOf(canvas);
+  if (blob) downloadBlob(blob, fileName);
+}
+
 /** Shares a picture where the device can; otherwise downloads it. */
 export async function shareOrDownloadImage(canvas: HTMLCanvasElement, fileName: string, data: { title: string; text: string }): Promise<void> {
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+  const blob = await pngOf(canvas);
   if (!blob) return;
   const payload = { ...data, files: [new File([blob], fileName, { type: "image/png" })] };
   if (navigator.canShare?.(payload)) {
@@ -122,7 +133,5 @@ export async function shareOrDownloadImage(canvas: HTMLCanvasElement, fileName: 
       if (err instanceof DOMException && err.name === "AbortError") return;
     }
   }
-  const url = URL.createObjectURL(blob);
-  downloadUrl(url, fileName);
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  downloadBlob(blob, fileName);
 }

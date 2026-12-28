@@ -12,6 +12,8 @@ import ChapterText, { pairVerses } from "@/components/bible/ChapterText";
 import DayModal from "@/components/bible/DayModal";
 import VerseActions from "@/components/bible/VerseActions";
 import VerseTranslationModal from "@/components/bible/VerseTranslationModal";
+import VerseCardDialog from "@/components/verse-card/VerseCardDialog";
+import type { CardText } from "@/lib/verse-card";
 import CopticLoader from "@/components/loading/CopticLoader";
 import PageSkeleton, { SectionSkeleton } from "@/components/loading/PageSkeleton";
 import Ornament from "@/components/shell/Ornament";
@@ -40,7 +42,7 @@ import {
 } from "@/lib/bible-reader";
 import { COPTIC_BOOK_NAMES } from "@/lib/bible-books-cop";
 import { loadBibleBook, type BibleLang, type BookObj } from "@/lib/bible-utils";
-import { shortBookNames } from "@/lib/books";
+import { bookNames, shortBookNames } from "@/lib/books";
 import localforage from "@/lib/kv-store";
 import { labelFor } from "@/lib/labels";
 import { saveLastReading } from "@/lib/last-reading";
@@ -129,7 +131,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [favourites, setFavourites] = useState(startFavourites);
-  const [open, setOpen] = useState<"picker" | "search" | "meeting" | "translate" | null>(null);
+  const [open, setOpen] = useState<"picker" | "search" | "meeting" | "translate" | "picture" | null>(null);
   const pendingVerse = useRef<number | null>(null);
   const tts = useTts();
 
@@ -255,6 +257,17 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
 
   const bookShort = locale === "ar" || !book.ar ? shortBookNames[book.abbrev as keyof typeof shortBookNames] || book.name : name;
   const citation = `${bookShort} ${chapter + 1}:${locale === "ar" ? " " : ""}${verseRanges(selected, locale === "ar" ? "، " : ", ")}`;
+  /** The chosen verses as a picture: each text apart, under its own name of the book. */
+  const pictureTexts = (): CardText[] =>
+    shown.flatMap((lang) => {
+      const picked = verses.filter((v) => selected.includes(v.n) && v[lang]);
+      if (!picked.length) return [];
+      const digits = (n: number) => n.toLocaleString(lang === "ar" ? "ar-EG" : "en", { useGrouping: false });
+      const text = picked.map((v) => `${picked.length > 1 ? `${digits(v.n)} ` : ""}${v[lang]!.text_vocalized || v[lang]!.text_plain}`).join(" ");
+      const names = { ar: bookNames[book.abbrev as keyof typeof bookNames] ?? book.name, en: book.nameEn, cop: book.nameCop };
+      const numbers = `${chapter + 1}:${verseRanges(selected, lang === "ar" ? "، " : ", ")}`;
+      return [{ lang, text, ref: `${names[lang] ?? bookShort} ${lang === "ar" ? numbers.replace(/\d/g, (d) => digits(Number(d))) : numbers}` }];
+    });
   const selectedText = verses
     .filter((v) => selected.includes(v.n))
     .map((v) => `(${v.n}) ${BIBLE_TEXTS.map((text) => v[text]).filter((x) => x !== undefined).map((x) => x.text_vocalized || x.text_plain).join("\n")}`)
@@ -426,6 +439,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
           onListen={() => ready && listen(place, ready, Math.min(...selected))}
           onMeeting={() => setOpen("meeting")}
           onTranslate={() => setOpen("translate")}
+          onPicture={() => setOpen("picture")}
         />
       )}
 
@@ -441,6 +455,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
           }}
         />
       )}
+      {open === "picture" && <VerseCardDialog texts={pictureTexts()} onClose={() => setOpen(null)} />}
       {open === "translate" && <VerseTranslationModal book={book} chapter={chapter} verses={selected} citation={citation} onClose={() => setOpen(null)} />}
       {selectedBook && open === "meeting" && <DayModal book={selectedBook} chapter={chapter} selectedVerses={selected} setSelectedVerses={setSelected} onClose={() => setOpen(null)} />}
     </div>
