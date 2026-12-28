@@ -46,7 +46,20 @@ The sources are silent or disagree. The app does what the second column says.
 
 `npm run type-check`, `npm run lint`, `npm test` and `npm run build` pass. The browser suites, against a production build:
 
-RESULTS
+| Suite | Laptop | Phone |
+| --- | --- | --- |
+| `e2e-smoke` (no console message, failed request or CSP violation) | 60/60 pages | 60/60 pages |
+| `e2e-user-stories` | 25/25 | 25/25 |
+| `e2e-next-stage` | 25/25 | 25/25, Safari's engine 22/22 |
+| `e2e-design` (overflow, covered text, axe; three seasons, light and dark) | 2016/2016 pages, 216/216 themes, 16/16 flows | in the same totals |
+| `e2e-content` (Mass, praise book, readings of key days; verse picture) | 73/73 | 73/73 |
+| `e2e-motion` | 22/22 | 22/22 |
+| `e2e-audio` | 9/9 | 8/8 |
+| `e2e-community`, `e2e-moderation` | 18/18, 23/23 | 18/18, 23/23 |
+| `e2e-offline`, `e2e-offline-core` (ar, en), `e2e-offline-download` (ar, en) | passed, 21/21 twice, 27/27 twice | |
+| `ux-audit` (axe serious and critical, dead links) | 0 on 37 routes | 0 on 37 routes |
+
+Jest: 967 passed, 1 skipped. `npm audit`: 0.
 
 What these runs cannot prove: the real Supabase project (policies are tested on a local Postgres), real e-mails and pushes,
 real AI answers (mocked), a physical iPhone (Safari's engine on Windows was used).
@@ -77,5 +90,5 @@ Each has an issue on GitHub:
 ## Tips
 
 - Browser suites need test doubles for AI, mail and the community tables; the exact lines are in `CLAUDE.md` and at the head of each script.
-- Run at most three or four suites side by side. A build without `NEXT_PUBLIC_SUPABASE_URL` makes them fail everywhere.
+- Run the suites one at a time on a computer with 8 GB of memory (two or three side by side with more). A build without `NEXT_PUBLIC_SUPABASE_URL` makes them fail everywhere.
 - To renew the prayers from new slides: extract with `ELNOZHA_OUT`, compare, read the changes, then replace. Old `.ppt` files need LibreOffice.
