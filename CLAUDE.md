@@ -71,7 +71,7 @@ node scripts/e2e-content.mjs            # Mass, praise book and readings of 26 k
   `useOnlineStatus`), `lib/kv-store.ts` (lazy localforage — never import `localforage` directly: on Node 25+ its
   SSR probe of `localStorage` prints a warning).
 - Resilience helpers: `lib/use-draft.ts` (form text that survives a reload), `lib/exam-run.ts` (exam in progress, per
-  tab), `lib/fetch-timeout.ts`, `lib/share.ts` (share or copy), `components/LoadFailed.tsx` (failure + Retry; never show
+  tab), `lib/fetch-timeout.ts` (every request a reader waits for; a test refuses a bare `fetch` in pages and components), `lib/share.ts` (share or copy), `components/LoadFailed.tsx` (failure + Retry; never show
   "nothing found" for a failed request). Error toasts go through `serverMessage` so no technical text reaches the user.
 - UI shell: `components/shell/*` (`PageHeader` = the page's `<h1>` + back + actions + site menu, `PageShell`, `SurfaceCard`,
   `PillTabs`, `Modal`, `EmptyState`/`ErrorState`); rules in `docs/design-system.md`. Every route needs a `loading.tsx`
@@ -162,3 +162,8 @@ node scripts/e2e-content.mjs            # Mass, praise book and readings of 26 k
 - Vercel Analytics / Speed Insights render only when `process.env.VERCEL` is set (their scripts 404 elsewhere).
 - `/exam/quiz/test` is a dev harness: `notFound()` in production.
 - Bundled `bible_fixed.json` has 67 books (66 canonical in Protestant order + 2 Maccabees at index 65, Revelation at 66 — indices are stored by favorites, never reorder); `arabic_deuterocanon.json` adds the other 9, so the reader and Supabase both have 76.
+- Build with `NEXT_PUBLIC_SUPABASE_URL` and `…_ANON_KEY` set, or sign-in and the browser suites that need it fail (the values are inlined).
+- While React streams a page, its hidden copy (`[hidden][id^="S:"]`) is in the document for a moment: browser tests wait until it is gone.
+- Browser suites from one address share the app's own limits and the mocked tables: run `e2e-community` and `e2e-moderation` one at a
+  time, with a fresh server for each. A 429 there is the app working.
+- A new home section must fit the ring (`.home-wheel` in `globals.css`); a test measures it.

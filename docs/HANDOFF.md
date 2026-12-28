@@ -1,7 +1,7 @@
 # Handoff
 
 For whoever continues, person or AI. Branch `worktree-audit-200` (December 2026). Rules and commands: `CLAUDE.md`; how
-things fit together: `docs/ARCHITECTURE.md`; security findings one by one: `AUDIT_REPORT.md`, §11 for this round.
+things fit together: `docs/ARCHITECTURE.md`; security findings one by one: `AUDIT_REPORT.md`, section 11 for this round.
 
 ## What was done
 
@@ -15,6 +15,7 @@ things fit together: `docs/ARCHITECTURE.md`; security findings one by one: `AUDI
 | Community | Posts, reflections, prayer requests, comments, "I prayed", reports; filter + admin queue; cries for help answered and mailed first. |
 | Verse as a picture | Manuscript, dome and curtain looks; square, portrait and story sizes; one to three languages; logo at the top left. |
 | Search engines | Sitemap, robots, sharing pictures and structured data from one route list. |
+| Dead connections | The readings come from the device after 4 seconds of silence; every request a reader waits for ends in Retry instead of waiting for ever. |
 | Robustness | A deployment without the public Supabase settings still opens. "Liturgies" on the home ring no longer lies under another section. |
 | Documents | 200 edge cases and 200 stories, each tied to an existing check by a test. |
 
@@ -52,7 +53,16 @@ real AI answers (mocked), a physical iPhone (Safari's engine on Windows was used
 
 Each has an issue on GitHub:
 
-BACKLOG
+| Issue | Topic |
+| --- | --- |
+| #492 | Questions for a priest |
+| #489 | Rate limits in one shared store |
+| #491 | Quiz writes behind route handlers |
+| #496 | Real phones: push, install, sound, offline |
+| #493 | English text of the prayers |
+| #495 | More than one moderator; tell the author the decision |
+| #490 | CSP without `'unsafe-inline'` |
+| #494 | Interface in Coptic |
 
 ## Next steps, in order
 
