@@ -42,6 +42,7 @@ node scripts/e2e-offline-download.mjs   # Settings → Save all → offline cold
 node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs the test doubles; see its header)
 node scripts/e2e-moderation.mjs         # community posts, comments, queue, crisis help (same test doubles)
 node scripts/e2e-content.mjs            # Mass, praise book and readings of 26 key days + the verse picture
+node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages on a slow phone
 ```
 
 ## Layout

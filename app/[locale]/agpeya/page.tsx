@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 import { speak, stop as stopTts } from "@/lib/audio/tts-player";
 import { useTts } from "@/lib/audio/use-tts";
 import { toast } from "@/lib/toast";
+import { useIsClient } from "@/lib/use-stored-state";
+import { prayerAt } from "@/lib/agpeya-hours";
 import { AGPEYA_HOURS, AgpeyaPrayerHour } from "@/lib/agpeya-data";
 import { useLocale, useTranslations } from "next-intl";
 
@@ -42,7 +44,12 @@ export default function AgpeyaPage() {
   const tx = useTranslations("AgpeyaUi");
   const locale = useLocale();
   const t = useTranslations('Agpeya');
-  const [selectedHourId, setSelectedHourId] = useState<string>("baker");
+  // The hour of the visitor's own clock, unless they chose another. Until the clock is known (the prerendered page) the
+  // prayers that open every hour are shown, and the place of the hour's name stays empty: never the wrong hour.
+  const clockKnown = useIsClient();
+  const [chosenHourId, setSelectedHourId] = useState<string | null>(null);
+  const [hourNow] = useState(() => prayerAt(new Date().getHours()));
+  const selectedHourId = chosenHourId ?? (clockKnown ? hourNow : "baker");
   const [prayerMode, setPrayerMode] = useState<boolean>(false);
   const [autoScroll, setAutoScroll] = useState<boolean>(false);
   const [scrollSpeed, setScrollSpeed] = useState<number>(30); // pixels per interval
@@ -62,18 +69,6 @@ export default function AgpeyaPage() {
     } catch (e) {
       console.error(e);
     }
-  }, []);
-
-  // Determine current active canonical hour by current time
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour >= 6 && hour < 9) setSelectedHourId("baker");
-    else if (hour >= 9 && hour < 12) setSelectedHourId("third");
-    else if (hour >= 12 && hour < 15) setSelectedHourId("sixth");
-    else if (hour >= 15 && hour < 17) setSelectedHourId("ninth");
-    else if (hour >= 17 && hour < 19) setSelectedHourId("sunset");
-    else if (hour >= 19 && hour < 23) setSelectedHourId("sleep");
-    else setSelectedHourId("midnight");
   }, []);
 
   const currentHour = useMemo(
@@ -153,7 +148,7 @@ export default function AgpeyaPage() {
     <div>
       <PageHeader
         title={t("title")}
-        subtitle={<span lang="cop" dir="ltr">{currentHour.nameCoptic}</span>}
+        subtitle={<span lang="cop" dir="ltr" className={cn(!clockKnown && "invisible")}>{currentHour.nameCoptic}</span>}
         actions={
           <>
             <Button
@@ -191,7 +186,7 @@ export default function AgpeyaPage() {
 
             <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-thin">
               {AGPEYA_HOURS.map((h) => {
-                const isSelected = selectedHourId === h.id;
+                const isSelected = clockKnown && selectedHourId === h.id;
                 const prog = getHourProgress(h);
                 return (
                   <button
@@ -246,15 +241,15 @@ export default function AgpeyaPage() {
 
         {/* Current hour */}
         <div className="space-y-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-sm sm:p-6">
-          <p className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold">
+          <p className={cn("flex flex-wrap items-center justify-between gap-2 text-sm font-bold", !clockKnown && "invisible")}>
             <span>
               {tx("hourN", { n: currentHour.order })} · {labelFor(currentHour.hourTime, locale)}
             </span>
             <span lang="cop" dir="ltr">{currentHour.nameCoptic}</span>
           </p>
-          <div>
+          <div className={cn(!clockKnown && "invisible")}>
             <h2 className="font-heading text-2xl font-bold leading-snug sm:text-3xl">{locale === "ar" ? currentHour.nameAr : currentHour.nameEn}</h2>
-            <p className="mt-1 text-base leading-relaxed">
+            <p className="mt-1 min-h-[3.25rem] text-base leading-relaxed sm:min-h-0">
               <ArLabel>{currentHour.themeAr}</ArLabel>
             </p>
           </div>
@@ -375,15 +370,15 @@ export default function AgpeyaPage() {
         {/* 1. INTRODUCTION (مقدمة الصلاة، صلاة الشكر، المزمور الخمسون) */}
         {(currentSectionTab === "all" || currentSectionTab === "intro") && (
           <section className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-primary/30">
-              <h2 className="text-lg font-bold text-primary-readable flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 border-b pb-2 border-primary/30">
+              <h2 className="min-w-0 text-lg font-bold text-primary-readable flex items-center gap-2 [&_svg]:shrink-0">
                 <Sparkles size={18} />
                 {tx("introductionToEveryHour")}
               </h2>
               <button
                 onClick={() => toggleSectionCompleted(`${currentHour.id}_intro`)}
                 className={cn(
-                  "flex items-center gap-2 text-xs font-bold px-2 py-2 rounded-lg border transition",
+                  "flex min-h-11 shrink-0 items-center gap-2 text-xs font-bold px-3 py-2 rounded-lg border transition",
                   completedSections[`${currentHour.id}_intro`]
                     ? "bg-success text-success-foreground border-transparent"
                     : "border-border text-muted-foreground hover:bg-muted"
@@ -450,9 +445,9 @@ export default function AgpeyaPage() {
         {/* 2. PSALMS (المزامير) */}
         {(currentSectionTab === "all" || currentSectionTab === "intro") && (
           <section className="space-y-4 pt-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-primary/30">
+            <div className="flex items-center justify-between gap-2 border-b pb-2 border-primary/30">
               <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-primary-readable flex items-center gap-2">
+                <h2 className="min-w-0 text-lg font-bold text-primary-readable flex items-center gap-2 [&_svg]:shrink-0">
                   <BookOpen size={18} />
                   {tx("psalmsOfHour", { count: currentHour.psalms.length })}
                 </h2>
@@ -553,15 +548,15 @@ export default function AgpeyaPage() {
         {/* 3. GOSPEL (الإنجيل المقدس) */}
         {(currentSectionTab === "all" || currentSectionTab === "gospel") && (
           <section className="space-y-4 pt-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-primary/30">
-              <h2 className="text-lg font-bold text-primary-readable flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 border-b pb-2 border-primary/30">
+              <h2 className="min-w-0 text-lg font-bold text-primary-readable flex items-center gap-2 [&_svg]:shrink-0">
                 <Flame size={18} />
                 {tx("holyGospelReading")}
               </h2>
               <button
                 onClick={() => toggleSectionCompleted(`${currentHour.id}_gospel`)}
                 className={cn(
-                  "flex items-center gap-2 text-xs font-bold px-2 py-2 rounded-lg border transition",
+                  "flex min-h-11 shrink-0 items-center gap-2 text-xs font-bold px-3 py-2 rounded-lg border transition",
                   completedSections[`${currentHour.id}_gospel`]
                     ? "bg-success text-success-foreground border-transparent"
                     : "border-border text-muted-foreground hover:bg-muted"
@@ -636,8 +631,8 @@ export default function AgpeyaPage() {
         {/* 4. LITANIES & TROPARIA (القطع والطلبات) */}
         {(currentSectionTab === "all" || currentSectionTab === "litanies") && (
           <section className="space-y-4 pt-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-primary/30">
-              <h2 className="text-lg font-bold text-primary-readable flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 border-b pb-2 border-primary/30">
+              <h2 className="min-w-0 text-lg font-bold text-primary-readable flex items-center gap-2 [&_svg]:shrink-0">
                 <Sparkles size={18} />
                 {tx("litaniesAndPraisesOfTheHour")}
               </h2>
@@ -717,15 +712,15 @@ export default function AgpeyaPage() {
         {/* 5. CONCLUSION (كيريياليسون والختام والبركة) */}
         {(currentSectionTab === "all" || currentSectionTab === "conclusion") && (
           <section className="space-y-4 pt-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2 border-primary/30">
-              <h2 className="text-lg font-bold text-primary-readable flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 border-b pb-2 border-primary/30">
+              <h2 className="min-w-0 text-lg font-bold text-primary-readable flex items-center gap-2 [&_svg]:shrink-0">
                 <CheckCircle2 size={18} />
                 {tx("absolutionAndConclusion")}
               </h2>
               <button
                 onClick={() => toggleSectionCompleted(`${currentHour.id}_conclusion`)}
                 className={cn(
-                  "flex items-center gap-2 text-xs font-bold px-2 py-2 rounded-lg border transition",
+                  "flex min-h-11 shrink-0 items-center gap-2 text-xs font-bold px-3 py-2 rounded-lg border transition",
                   completedSections[`${currentHour.id}_conclusion`]
                     ? "bg-success text-success-foreground border-transparent"
                     : "border-border text-muted-foreground hover:bg-muted"

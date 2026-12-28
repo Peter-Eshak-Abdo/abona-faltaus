@@ -664,7 +664,7 @@ function StoryCard({
         <div className="flex items-center justify-between pt-2 border-t border-border">
           <button
             onClick={() => setExpanded(!expanded)}
-            className="text-xs font-bold text-primary-readable hover:underline"
+            className="min-h-11 text-xs font-bold text-primary-readable hover:underline"
           >
             {expanded ? t("collapseInline") : t("expandInline")}
           </button>

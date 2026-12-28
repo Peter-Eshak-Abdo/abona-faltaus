@@ -3,6 +3,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronLeft, ChevronRight, Headphones, Heart, CalendarDays, Search, Square } from "lucide-react";
+import { cn } from "@/lib/utils";
 import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import ArLabel from "@/components/ArLabel";
 import TtsControls from "@/components/audio/TtsControls";
@@ -405,7 +406,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
           )}
         </article>
 
-        <nav aria-label={tx("chapters")} className="mt-10 grid grid-cols-2 gap-3">
+        <nav aria-label={tx("chapters")} className={cn("mt-10 grid grid-cols-2 gap-3", !ready && "hidden")}>
           {previous ? (
             <button type="button" onClick={() => goTo(previous)} className="flex min-h-16 items-center gap-2 rounded-2xl border border-border bg-card p-3 text-start shadow-sm transition-colors hover:bg-muted">
               <ChevronRight aria-hidden className="size-5 shrink-0 text-primary-readable ltr:rotate-180" />

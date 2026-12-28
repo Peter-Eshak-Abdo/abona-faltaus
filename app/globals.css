@@ -468,7 +468,7 @@ html[lang="cop"] .font-heading {
   .background-blur-overlay {
     @apply fixed inset-0 -z-10 pointer-events-none;
     --veil: color-mix(in srgb, var(--background) 93%, transparent);
-    background-image: linear-gradient(var(--veil), var(--veil)), url('/images/bg.webp');
+    background-image: linear-gradient(var(--veil), var(--veil)), url('/images/bg-veiled.webp');
     background-size: cover;
     background-position: center;
   }

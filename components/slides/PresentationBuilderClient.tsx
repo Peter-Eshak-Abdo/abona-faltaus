@@ -362,7 +362,7 @@ export default function PresentationBuilderClient({
               </div>
               <button
                 onClick={handleAddSlide}
-                className="flex items-center gap-1 text-xs font-bold px-2 py-1 bg-primary/10 hover:bg-primary/15 text-primary-readable rounded-xl transition cursor-pointer"
+                className="flex min-h-11 items-center gap-1 text-xs font-bold px-3 py-1 bg-primary/10 hover:bg-primary/15 text-primary-readable rounded-xl transition cursor-pointer"
               >
                 <Plus size={14} />
                 <span>{t('addSlide')}</span>
