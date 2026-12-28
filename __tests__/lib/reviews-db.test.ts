@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 test.each([
   ["reviews: idempotent, one review per account, strict access rules", "scripts/db/reviews.test.mjs", 4],
   ["anonymous questions: one row per idempotency key", "scripts/db/saraha.test.mjs", 2],
+  ["community: closed to the browser, limits, bans, reports, anonymity", "scripts/db/community.test.mjs", 6],
 ])("%s", (_name, file, passed) => {
   const env = { ...process.env };
   delete env.NODE_TEST_CONTEXT;

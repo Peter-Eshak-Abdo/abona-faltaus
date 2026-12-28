@@ -26,7 +26,8 @@
             "الاستمارات: الأسئلة اللي بيكتبها صاحب الاستمارة، والردود اللي بيرسلها الناس عليها.",
             "صراحة: رابط صاحب الحساب ونص الرسائل اللي بتوصله.",
             "المساعد الذكي: عناوين محادثاتك ورسائلها، علشان تقدر ترجع لها.",
-            "التقييمات: الرأي والاسم والبريد إن كتبتهم. البريد لا يظهر للزوار أبداً."
+            "التقييمات: الرأي والاسم والبريد إن كتبتهم. البريد لا يظهر للزوار أبداً.",
+            "مجتمع الموقع: مشاركاتك وتعليقاتك وطلبات الصلاة، والبلاغات، ومين قال إنه صلّى."
           ]
         },
         {
@@ -90,6 +91,7 @@
             "ردود الاستمارة: صاحب الاستمارة والمشرفون الذين أضافهم.",
             "رسائل صراحة: صاحب الرابط يرى النص فقط. لا نحفظ اسم المرسل ولا نعرضه.",
             "المسابقات المباشرة: المشاركون يرون أسماء المجموعات والنتائج.",
+            "مجتمع الموقع: الأعضاء المسجلون يرون النص واسم حسابك بعد المراجعة. طلب الصلاة بدون اسم يراه الأعضاء بلا اسم، والمشرف وحده يستطيع معرفة صاحبه.",
             "القائم على الموقع يقدر فنياً يوصل لقاعدة البيانات للصيانة، ولا يستخدم ذلك لغير تشغيل الخدمة أو تنفيذ طلبك."
           ]
         },
@@ -142,7 +144,7 @@
           "li": []
         }
       ],
-      "updated": "2026-12-15"
+      "updated": "2026-12-28"
     },
     "terms": {
       "title": "الشروط والأحكام",
@@ -283,7 +285,8 @@
             "Forms: the questions written by the form's owner and the answers people send.",
             "Saraha: the owner's link and the text of the messages they receive.",
             "AI assistant: the titles and messages of your chats, so that you can return to them.",
-            "Reviews: your opinion, and your name and e-mail if you give them. Your e-mail is never shown to visitors."
+            "Reviews: your opinion, and your name and e-mail if you give them. Your e-mail is never shown to visitors.",
+            "Community: your posts, comments and prayer requests, reports, and who said they prayed."
           ]
         },
         {
@@ -347,6 +350,7 @@
             "Answers to a form: its owner and the supervisors they added.",
             "Saraha messages: the owner of the link sees the text only. We neither store nor show the sender's name.",
             "Live quizzes: the players see team names and results.",
+            "Community: signed-in members see the text and your account's name after the review. A prayer request without a name is shown to members without it; only the moderator can find out who wrote it.",
             "The site's maintainer can technically reach the database for maintenance, and uses that only to run the service or to carry out your request."
           ]
         },
@@ -399,7 +403,7 @@
           "li": []
         }
       ],
-      "updated": "2026-12-15"
+      "updated": "2026-12-28"
     },
     "terms": {
       "title": "Terms of use",

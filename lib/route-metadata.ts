@@ -34,6 +34,11 @@ export const ROUTE_METADATA = {
     en: { title: "Admin", description: "Site administration." },
     noindex: true,
   },
+  "/admin/community": {
+    ar: { title: "مراجعة المجتمع", description: "المشاركات والتعليقات اللي مستنية قرار، والبلاغات." },
+    en: { title: "Community review", description: "Posts and comments waiting for a decision, and reports." },
+    noindex: true,
+  },
   "/admin/reviews": {
     ar: { title: "إدارة التقييمات", description: "مراجعة تقييمات الزوار والرد عليها." },
     en: { title: "Manage reviews", description: "Review and publish visitor feedback." },
@@ -239,6 +244,14 @@ export const ROUTE_METADATA = {
   "/review": {
     ar: { title: "آراء وتقييمات الزوار", description: "قيّم الموقع بالنجوم واقرأ آراء الزوار." },
     en: { title: "Community Reviews", description: "Rate the site and read what others say." },
+  },
+  "/community": {
+    ar: { title: "مجتمع الموقع", description: "أسئلة وتأملات وطلبات صلاة بين أعضاء الموقع، بمراجعة قبل النشر واحترام لكل واحد." },
+    en: { title: "Community", description: "Questions, reflections and prayer requests among members, reviewed before publishing." },
+  },
+  "/community/guidelines": {
+    ar: { title: "قواعد مجتمع الموقع", description: "اللي نحب نشوفه في مجتمع الموقع، واللي ما بننشروش، وإزاي بنراجع المشاركات والبلاغات." },
+    en: { title: "Community Guidelines", description: "What we welcome in the community, what we do not publish, and how posts and reports are reviewed." },
   },
   "/articles": {
     ar: { title: "المقالات الروحية والكنسية", description: "مقالات ودراسات روحية وطقسية وعقائدية في الإيمان المسيحي الأرثوذكسي وتاريخ الكنيسة." },

@@ -18,6 +18,7 @@ import {
   Sun,
   Trophy,
   Users,
+  UsersRound,
   type LucideIcon,
 } from "lucide-react";
 
@@ -47,6 +48,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
   { key: "exams", href: "/exam/quiz/dashboard", icon: Trophy, group: "service", home: true },
   { key: "coordinator", href: "/class-coordinator", icon: Users, group: "service", home: true },
   { key: "forms", href: "/forms", icon: ClipboardList, group: "service", home: true },
+  { key: "community", href: "/community", icon: UsersRound, group: "service", home: true },
   { key: "saraha", href: "/saraha", icon: MessageCircleHeart, group: "service", home: true },
   { key: "dailyVerse", href: "/daily-verse", icon: BookHeart, group: "word", home: false },
   { key: "articles", href: "/articles", icon: BookMarked, group: "word", home: false },

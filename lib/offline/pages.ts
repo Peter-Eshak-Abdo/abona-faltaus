@@ -25,6 +25,8 @@ export const CORE_PAGES = [
   "/daily-verse",
   "/settings",
   "/review",
+  "/community",
+  "/community/guidelines",
   "/exam/individual-questions",
   "/exam/individual-questions/exam-individual",
 ] as const;

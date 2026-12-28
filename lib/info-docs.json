@@ -101,6 +101,73 @@
         "تطبيق تفاحة خدمة من كنيسة السيدة العذراء مريم القبطية الأرثوذكسية بالإسماعيلية، مصر.",
         "تطوير: Peter Eshak Abdo"
       ]
+    },
+    "guidelines": {
+      "title": "قواعد مجتمع الموقع",
+      "intro": "المجتمع مكان نسأل فيه ونتعزى ونصلي لبعض. القواعد دي علشان كل واحد يدخله وهو مطمن.",
+      "updated": "2026-12-28",
+      "sections": [
+        {
+          "id": "welcome",
+          "title": "اللي نحب نشوفه",
+          "items": [
+            "أسئلة في الكتاب المقدس والطقس والعقيدة والحياة الروحية، من غير خجل من أي سؤال.",
+            "تأملات قصيرة من آية أو قراءة اليوم أو سيرة قديس. لو نقلت كلام أب من الآباء، اكتب اسمه ومصدره.",
+            "طلبات صلاة. تقدر تنشرها من غير اسمك."
+          ]
+        },
+        {
+          "id": "refused",
+          "title": "اللي ما بننشروش",
+          "items": [
+            "الشتيمة والإهانة والتنمر والتهديد، لأي حد ولأي سبب.",
+            "الكلام الطائفي أو التحريض ضد المسلمين أو المسيحيين من أي كنيسة أو أي ناس. نقدر نشرح إيماننا من غير ما نهين حد.",
+            "الإعلانات وجمع التبرعات والروابط التجارية والكلام السياسي.",
+            "أرقام التليفونات والعناوين والصور والمعلومات الخاصة بيك أو بغيرك."
+          ]
+        },
+        {
+          "id": "prayer",
+          "title": "خصوصية طلبات الصلاة",
+          "items": [
+            "ما تكتبش اسم المريض بالكامل ولا تشخيصه ولا مكانه. «صلوا من أجل مريم» كفاية.",
+            "لو اخترت النشر من غير اسمك، الأعضاء ما بيشوفوش اسمك لا على الطلب ولا على تعليقاتك تحته. المشرف بس اللي يقدر يعرف صاحب الطلب."
+          ]
+        },
+        {
+          "id": "review",
+          "title": "إزاي بنراجع",
+          "items": [
+            "فلتر آلي بيفحص كل نص أول ما يتبعت. الألفاظ الواضحة والإعلانات بترجع لك فورًا بالسبب.",
+            "كل مشاركة جديدة بيقراها المشرف قبل النشر. التعليق بيظهر على طول لو الفلتر ما لقاش حاجة، وإلا بيستنى المراجعة.",
+            "لو اترفضت مشاركتك، السبب بيظهر لك جنبها.",
+            "تكرار المخالفة بيوقف الكتابة في المجتمع لمدة، وباقي الموقع بيفضل متاح."
+          ]
+        },
+        {
+          "id": "report",
+          "title": "لو شفت حاجة غلط",
+          "items": [
+            "دوس «إبلاغ» على المشاركة أو التعليق واختار السبب. صاحب الكلام مش هيعرف إنك بلّغت.",
+            "لو ٣ أعضاء بلّغوا عن نفس الكلام، بيختفي لحد ما المشرف يراجعه."
+          ]
+        },
+        {
+          "id": "limits",
+          "title": "المجتمع مش بديل",
+          "items": [
+            "الردود هنا آراء أعضاء، ومش فتوى ولا تعليم رسمي للكنيسة. ارجع لأب اعترافك في اللي يخص حياتك.",
+            "لو إنت أو حد تعرفه في خطر، ما تستناش رد هنا: كلّم خط الصحة النفسية في مصر 16328 أو الإسعاف 123."
+          ]
+        },
+        {
+          "id": "contact",
+          "title": "كلمنا",
+          "items": [
+            "تقدر تحذف مشاركاتك وتعليقاتك في أي وقت. لو عندك اعتراض على قرار، كلمنا."
+          ]
+        }
+      ]
     }
   },
   "en": {
@@ -204,6 +271,73 @@
       "church": [
         "The Tofa7a app is a service of the Coptic Orthodox Church of St. Mary in Ismailia, Egypt.",
         "Development: Peter Eshak Abdo"
+      ]
+    },
+    "guidelines": {
+      "title": "Community Guidelines",
+      "intro": "The community is a place to ask, to encourage and to pray for one another. These rules keep it safe for everyone.",
+      "updated": "2026-12-28",
+      "sections": [
+        {
+          "id": "welcome",
+          "title": "What we welcome",
+          "items": [
+            "Questions about the Bible, the rites, doctrine and spiritual life. No question is too small.",
+            "Short reflections on a verse, the reading of the day or the life of a saint. If you quote a Church father, name him and the source.",
+            "Prayer requests. You can publish them without your name."
+          ]
+        },
+        {
+          "id": "refused",
+          "title": "What we do not publish",
+          "items": [
+            "Swearing, insults, bullying and threats, to anyone and for any reason.",
+            "Sectarian words or incitement against Muslims, Christians of any church, or any people. We can explain our faith without insulting anyone.",
+            "Advertising, fundraising, commercial links and politics.",
+            "Phone numbers, addresses, pictures and private information, yours or anyone else's."
+          ]
+        },
+        {
+          "id": "prayer",
+          "title": "The privacy of prayer requests",
+          "items": [
+            "Do not write a sick person's full name, diagnosis or whereabouts. \"Pray for Mariam\" is enough.",
+            "If you publish without your name, members see it neither on the request nor on your comments under it. Only the moderator can find out who wrote it."
+          ]
+        },
+        {
+          "id": "review",
+          "title": "How we review",
+          "items": [
+            "An automatic filter checks every text when it is sent. Clear obscenity and advertising come back to you at once, with the reason.",
+            "A moderator reads every new post before it is published. A comment appears at once if the filter found nothing; otherwise it waits for the review.",
+            "If your post is refused, the reason is shown next to it.",
+            "Repeated violations stop an account from writing in the community for a time. The rest of the site stays open."
+          ]
+        },
+        {
+          "id": "report",
+          "title": "If you see something wrong",
+          "items": [
+            "Press \"Report\" on the post or comment and choose the reason. The author will not know that you reported it.",
+            "When 3 members report the same text, it is hidden until the moderator has read it."
+          ]
+        },
+        {
+          "id": "limits",
+          "title": "What the community is not",
+          "items": [
+            "Answers here are members' opinions, not the Church's official teaching. Ask your father of confession about your own life.",
+            "If you or someone you know is in danger, do not wait for an answer here: in Egypt call the mental health line 16328 or the ambulance 123."
+          ]
+        },
+        {
+          "id": "contact",
+          "title": "Contact us",
+          "items": [
+            "You can delete your posts and comments at any time. If you disagree with a decision, write to us."
+          ]
+        }
       ]
     }
   }
