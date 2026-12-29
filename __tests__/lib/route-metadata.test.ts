@@ -1,6 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import robots from "@/app/robots";
+import sitemap from "@/app/sitemap";
 import { ROUTE_METADATA, routeMetadata, routeHiddenH1, type RouteKey } from "@/lib/route-metadata";
+import { pageData } from "@/lib/structured-data";
 
 const routes = Object.keys(ROUTE_METADATA) as RouteKey[];
 const dirOf = (r: string) => path.join(process.cwd(), "app", "[locale]", ...r.split("/").filter(Boolean));
@@ -48,5 +51,32 @@ describe("route metadata", () => {
     expect(routeHiddenH1("/bible/day/[code]", "ar")).toBeTruthy();
     expect(routeHiddenH1("/bible", "ar")).toBeNull(); // its header has a visible one
     expect(routeHiddenH1("/about", "ar")).toBeNull();
+  });
+
+  it("a shared link of any page shows a picture and the page's own words", () => {
+    for (const r of routes) {
+      const m = routeMetadata(r, "ar");
+      const title = (m.title as { absolute: string }).absolute;
+      expect(m.openGraph).toMatchObject({ title, images: [{ url: "/images/og-ar.jpg", width: 1200, height: 630 }] });
+      expect(m.twitter).toMatchObject({ title, card: "summary_large_image" });
+    }
+    for (const lang of ["ar", "en"]) expect(fs.existsSync(path.join(process.cwd(), "public", "images", `og-${lang}.jpg`))).toBe(true);
+  });
+
+  it("the sitemap has the public pages in both languages: no redirects, no private pages, each naming the other", () => {
+    const entries = sitemap();
+    const paths = entries.map((e) => new URL(e.url).pathname);
+    expect(paths).toEqual(expect.arrayContaining(["/", "/en", "/bible", "/en/bible", "/community/guidelines"]));
+    expect(new Set(paths).size).toBe(paths.length);
+    expect(paths.filter((p) => /^\/ar(\/|$)|admin|auth|\[|offline|^\/(en\/)?settings/.test(p))).toEqual([]);
+    expect(paths.filter((p) => p !== "/" && p.endsWith("/"))).toEqual([]);
+    for (const e of entries) expect(Object.values(e.alternates?.languages ?? {})).toContain(e.url);
+    expect(robots().sitemap).toMatch(/\/sitemap\.xml$/);
+  });
+
+  it("structured data names the page, its language and its place", () => {
+    const [page, trail] = pageData("/readings", "en")["@graph"] as unknown as [Record<string, unknown>, { itemListElement: { name: string }[] }];
+    expect(page).toMatchObject({ "@type": "WebPage", inLanguage: "en", url: expect.stringMatching(/\/en\/readings$/) });
+    expect(trail.itemListElement.map((i) => i.name)).toEqual(["Home", page.name]);
   });
 });

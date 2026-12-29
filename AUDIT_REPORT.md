@@ -192,3 +192,25 @@ key rotation → git-history cleanup → `build-structuer` branch). The earlier 
 | R-12 | Live site: `eval` blocked by CSP on every page (`docx` polyfills), doubleclick blocked, `_next/image` 400s, readings audio `src=""` 429s, Bible search crash, Node 25+ `localStorage` SSR warnings, Tailwind DEP0205. | ✅ (lazy `docx`, CSP hosts, `lib/kv-store.ts`, audio reset, Tailwind 4.3.5 …) — 106/106 E2E. |
 | R-13 | Podium fell back to a non-existent `/placeholder.png` (404). | ✅ `/images/logo.webp`. |
 | R-14 | Noto Sans Coptic loaded via a render-blocking Google Fonts `<link>`. | ✅ self-hosted with `next/font`. |
+
+---
+
+## 11. Round 3 (December 2026): findings of the full audit
+
+| ID | Finding | Status |
+|---|---|---|
+| A-1 | **The join code of a quiz opened its answers.** `GET /api/quizzes/[id]/host-data` accepted the code that every player gets. | ✅ owner only; the code still opens a quiz made without an account (tests). |
+| A-2 | Advisories in `axios`, `es-toolkit`, `parse5`. | ✅ `npm audit`: 0. |
+| A-3 | **Katameros**: many days showed another day's readings, Holy Week had no hours, English was missing. | ✅ verified table, 2020–2060 complete, three languages, offline (`docs/KATAMEROS.md`). |
+| A-4 | **Wrong speaker in the heart of the Liturgy**: prayers of reconciliation, parts of the Institution and litanies stood as the people's or the deacon's; about 850 lines in 159 decks. | ✅ rules in `scripts/liturgy/structure.mjs`, data extracted again, tests. |
+| A-5 | Composition of the day's books: hours on feast nights, evening incense on weekdays of Lent, the wrong Theotokia at Vespers, no Kneeling prayer, a praise book in Holy Week. | ✅ taken from the decks' links; ten years of days checked. |
+| A-6 | A deployment without the two public Supabase settings showed an empty page everywhere, the error page included. | ✅ only account features fail. |
+| A-7 | Structured data of a parent page stayed on its child pages; `/en` named the Arabic address; the sitemap was written by hand. | ✅ one route list feeds everything. |
+| A-8 | Every API route was read again: rate limit, body cap, origin check, session, admin check, generic errors, no user text in filters. | ✅ nothing else found. |
+| A-9 | `'unsafe-inline'` for scripts in the CSP (M-5). Nonces would make every page dynamic and break saved pages offline. | 📌 open, issue #490. |
+| A-10 | Rate limits count per server instance (C-4). | 📌 open: needs a shared store, issue #489. |
+| A-11 | `NEXT_PUBLIC_RECAPTCHA_SECRET_KEY` (M-12) is still in the owner's local settings; no code reads it. | 🛠️ delete it, and rotate it if it is a real secret. |
+| A-12 | When the server answered nothing (a dead connection), some pages waited for ever. | ✅ every request a reader waits for has a time limit; the readings come from the device after 4 seconds. A test refuses a bare `fetch`. |
+| A-13 | The Agpeya opened on Prime for a moment at every hour, and chose Compline from 19:00 while the home page did from 18:00. | ✅ one rule (`lib/agpeya-hours.ts`); the name of the hour waits for the visitor's clock, the prayers that open every hour do not. |
+| A-14 | Every page loaded the motion library and a 159 KB background; Agpeya and the Bible jumped while loading. | ✅ about 155 KB less per page, layout shift 0.014 or less on the eight pages measured (`scripts/perf-phone.mjs`). Text on slow phones is still late: issue #497. |
+| A-15 | The new readings route packed the whole `public` folder (284 MB): Vercel refused the preview deployment. | ✅ literal paths, also for the synaxarium route; `postbuild` fails above 150 MB. |

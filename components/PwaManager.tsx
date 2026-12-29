@@ -1,6 +1,5 @@
 "use client";
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { X, Download, CheckCircle, Share2, Plus, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
@@ -37,7 +36,7 @@ function writeFlag(key: string, storage: "local" | "session") {
  * on iOS (with "open in Safari" for Chrome/Edge/Firefox on iOS), and a banner in in-app browsers
  * (Facebook, Instagram, TikTok…) where installing, push and offline storage don't work.
  * Nothing shows before the visitor's first interaction, nor in the installed app; the iPhone steps show
- * on the home page only.
+ * on the home page only. The sheets slide in with CSS: this file is on every page, the motion library is not.
  */
 export default function PwaManager() {
   const t = useTranslations("Install");
@@ -104,16 +103,12 @@ export default function PwaManager() {
   const notSafari = platform?.iosBrowser && platform.iosBrowser !== "safari";
 
   return (
-    <AnimatePresence>
+    <>
       {visible === "prompt" && deferredPrompt && (
-        <motion.div
-          key="prompt"
+        <div
           role="region"
           aria-label={t("install")}
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-9999 flex w-[90%] max-w-sm -translate-x-1/2 flex-col items-center gap-2 rounded-2xl border border-transparent bg-primary p-2 text-primary-foreground shadow-2xl print:hidden"
+          className="animate-in fade-in slide-in-from-bottom-24 fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-9999 flex w-[90%] max-w-sm -translate-x-1/2 flex-col items-center gap-2 rounded-2xl border border-transparent bg-primary p-2 text-primary-foreground shadow-2xl print:hidden"
         >
           <div className="flex w-full items-start justify-between">
             <p className="text-start text-sm font-bold leading-relaxed">{t("promptText")}</p>
@@ -129,17 +124,13 @@ export default function PwaManager() {
             <Download size={18} aria-hidden />
             {t("install")}
           </button>
-        </motion.div>
+        </div>
       )}
 
       {visible === "ios" && (
-        <motion.div
-          key="ios"
+        <div
           ref={sheetRef}
-          initial={{ y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 100, opacity: 0 }}
-          className="fixed inset-x-0 bottom-0 z-9999 rounded-t-3xl border-t border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:p-5 print:hidden"
+          className="animate-in fade-in slide-in-from-bottom-24 fixed inset-x-0 bottom-0 z-9999 rounded-t-3xl border-t border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:p-5 print:hidden"
         >
           <button type="button" onClick={close} aria-label={t("close")} className="absolute end-3 top-3 rounded-full bg-muted p-1.5 transition hover:bg-muted">
             <X size={14} aria-hidden />
@@ -171,18 +162,14 @@ export default function PwaManager() {
           <button type="button" onClick={close} className="mt-2 w-full rounded-xl bg-muted py-2 text-sm font-bold text-foreground transition hover:bg-muted">
             {t("gotIt")}
           </button>
-        </motion.div>
+        </div>
       )}
 
       {visible === "in-app" && platform && (
-        <motion.div
-          key="in-app"
+        <div
           role="region"
           aria-label={t("inAppTitle", { app: platform.inAppBrowser ?? "" })}
-          initial={{ y: -60, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -60, opacity: 0 }}
-          className="fixed inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-9999 mx-auto max-w-md rounded-2xl border border-primary/30 bg-primary/10 p-3 text-sm text-primary-readable shadow-xl print:hidden"
+          className="animate-in fade-in slide-in-from-top-16 fixed inset-x-2 top-[calc(0.5rem+env(safe-area-inset-top))] z-9999 mx-auto max-w-md rounded-2xl border border-primary/30 bg-primary/10 p-3 text-sm text-primary-readable shadow-xl print:hidden"
         >
           <div className="flex items-start gap-2">
             <ExternalLink size={18} className="mt-0.5 shrink-0" aria-hidden />
@@ -198,9 +185,9 @@ export default function PwaManager() {
               <X size={16} aria-hidden />
             </button>
           </div>
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 }
 

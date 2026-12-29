@@ -127,8 +127,10 @@ async function suite(name) {
     await at(page, "/");
     check("reduced motion: the page changes without a transition", (await page.evaluate(() => window.__vt.length)) === 0);
     await page.goto(`${BASE}/settings`, { waitUntil: "load" });
+    await page.waitForFunction(() => !document.querySelector('[hidden][id^="S:"]')); // the streamed copy, before it is shown
     await page.getByTestId("eagle-preview").click();
     await page.getByTestId("eagle-card").waitFor({ timeout: 3000 });
+    await page.waitForTimeout(150); // the reduced-motion rule leaves animations of 0.01 ms: on a busy computer one may still be in its frame
     const moving = await page.evaluate(() => document.getAnimations().filter((a) => /eagle/.test(a.animationName ?? "") && a.playState === "running").length);
     check("reduced motion: the eagle simply appears", moving === 0, `${moving} running animations`);
     await context.close();
@@ -138,6 +140,7 @@ async function suite(name) {
     const { context, page } = await open({ permissions: ["clipboard-read", "clipboard-write"] }, true);
     await page.goto(`${BASE}/settings`, { waitUntil: "load" });
     await page.evaluate(() => localStorage.setItem("eagle_seen", JSON.stringify([])));
+    await page.waitForFunction(() => !document.querySelector('[hidden][id^="S:"]')); // the streamed copy, before it is shown
     await page.getByTestId("eagle-preview").click();
     const eagle = page.getByTestId("eagle");
     await eagle.waitFor({ timeout: 5000 });
@@ -171,6 +174,7 @@ async function suite(name) {
     if (name === "android") await card.dispatchEvent("pointerleave");
     await eagle.waitFor({ state: "detached", timeout: 13_000 });
     check("then it flies away by itself", true);
+    await page.waitForFunction(() => !document.querySelector('[hidden][id^="S:"]')); // the streamed copy, before it is shown
     await page.getByTestId("eagle-preview").click();
     await card.waitFor();
     await card.getByRole("button", { name: "إغلاق" }).click();

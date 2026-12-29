@@ -2,6 +2,7 @@
 import PageSkeleton from "@/components/loading/PageSkeleton";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
+import { Link } from "@/i18n/navigation";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { copyWithToast } from "@/lib/share";
 import { useLocale, useTranslations } from "next-intl";
@@ -35,7 +36,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   const [isVerifying, setIsVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState("");
 
-  // The host view needs the answer key; only /host-data returns it (owner session or quiz code).
+  // The host view needs the answer key; only /host-data returns it (the owner's session, or the code of a guest quiz).
   const loadHostQuiz = async (targetQuizId: string, code: string | null) => {
     try {
       const res = await fetchWithTimeout(`/api/quizzes/${targetQuizId}/host-data`, {
@@ -55,9 +56,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
     setIsVerifying(true);
     setVerifyError("");
     try {
-      const res = await fetchWithTimeout(`/api/quizzes/verify-admin-code?quizId=${targetQuizId}&code=${encodeURIComponent(codeToVerify.trim())}`);
-      const data = await res.json();
-      const hostQuiz = data.valid ? await loadHostQuiz(targetQuizId, codeToVerify.trim()) : null;
+      const hostQuiz = await loadHostQuiz(targetQuizId, codeToVerify.trim());
       if (hostQuiz) {
         setQuiz(hostQuiz);
         setIsAuthorized(true);
@@ -171,6 +170,27 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   };
 
   if (loading) return <PageSkeleton variant="cards" width="xl" title={tx("loading2")} backHref="/exam/quiz/dashboard" />;
+
+  // A quiz with an owner is run from its creator's account (the database accepts nobody else either).
+  if (!isAuthorized && quiz?.created_by && quiz.created_by !== "guest") {
+    return (
+      <>
+        <PageHeader title={tx("quizHostSignIn")} backHref="/exam/quiz/dashboard" width="sm" />
+        <PageShell width="sm">
+          <SurfaceCard className="space-y-4 text-center">
+            <div aria-hidden className="mx-auto grid size-16 place-items-center rounded-2xl bg-primary/10 text-primary-readable">
+              <KeyRound className="size-7" />
+            </div>
+            <p className="leading-relaxed text-muted-foreground">{tx("hostIsTheCreator", { title: quiz.title })}</p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button asChild><Link href={`/auth/signin?next=${encodeURIComponent(`/exam/quiz/quiz/${actualQuizId}/host`)}`}>{tx("signInAsCreator")}</Link></Button>
+              <Button asChild variant="outline"><Link href={`/exam/quiz/quiz/${actualQuizId}/join`}>{tx("joinAsTeam")}</Link></Button>
+            </div>
+          </SurfaceCard>
+        </PageShell>
+      </>
+    );
+  }
 
   // شاشة طلب كود المسؤول إذا لم يكن مسجل دخول أو مصرحاً له
   if (!isAuthorized && quiz?.admin_code) {

@@ -6,6 +6,7 @@
 // Simulated outage: gemini-3.6-flash → 503 and gemini-3.5-flash-lite → 429, every other model answers.
 // A prompt containing FAIL_ALL fails on every model. Never loaded by the app itself.
 import { appendFileSync, readFileSync } from "node:fs";
+import { communityTables, isCommunity } from "./e2e-mock-community.mjs";
 
 const realFetch = globalThis.fetch;
 const FAILING = { "gemini-3.6-flash": 503, "gemini-3.5-flash-lite": 429, "gemini-3.1-flash-image": 503 };
@@ -95,7 +96,12 @@ globalThis.fetch = async (input, init) => {
   }
   const headers = new Headers(init?.headers ?? request?.headers);
   // Only the token the suite makes itself (it ends in ".e2e") is accepted.
-  if (/\/auth\/v1\/user/.test(url) && /\.e2e$/.test(headers.get("authorization") ?? "")) return json(USER);
+  // A suite with several members writes their id, address and name into the token.
+  if (/\/auth\/v1\/user/.test(url) && /\.e2e$/.test(headers.get("authorization") ?? "")) {
+    const { sub, email, name } = JSON.parse(Buffer.from(headers.get("authorization").split(".")[1], "base64url").toString());
+    return json(email ? { ...USER, id: sub, email, email_confirmed_at: USER.created_at, user_metadata: { full_name: name } } : USER);
+  }
+  if (isCommunity(url)) return communityTables(url, init, headers);
   if (/\/rest\/v1\/rpc\/match_/.test(url)) return json([]);
   if (/\/rest\/v1\/(?:reviews|rpc\/review_summary)/.test(url)) return reviewsTable(new URL(url), init, headers);
   // The owner's e-mails: one JSON line each, for the suite to read.

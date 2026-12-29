@@ -113,3 +113,8 @@ playwright-report/
 /public/bible-json/chunks/
 
 functions/
+
+# Reports of the browser suites
+/e2e-results.json
+/e2e-*-report.json
+/e2e-user-stories-*.json

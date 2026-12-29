@@ -123,7 +123,7 @@ function IndividualQuizArena({ runKey, onRestart }: { runKey: string; onRestart:
     const qs = stage
       ? new URLSearchParams({ stage: String(stage) })
       : new URLSearchParams({ level: String(levelParam), categories: categoriesKey, count: String(countParam) });
-    fetch(`/api/exam/individual/questions?${qs}`, { cache: "no-store" })
+    fetchWithTimeout(`/api/exam/individual/questions?${qs}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((data: { questions: PublicQuizLevelQuestion[] }) => {
         if (cancelled) return;

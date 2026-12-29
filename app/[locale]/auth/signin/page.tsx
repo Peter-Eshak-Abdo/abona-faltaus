@@ -15,7 +15,11 @@ import { authCooldownSeconds, clearAuthFailures, cooldownMessage, recordAuthFail
 import { classifyError, type ErrorCode } from "@/lib/errors/error-catalog";
 import { normalizeEmail } from "@/lib/normalize-input";
 import { supabase } from "@/lib/supabase";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { useIsClient } from "@/lib/use-stored-state";
+
+/** The page that asked for the account (`?next=/community`), or the profile. */
+const afterSignIn = () => safeRedirectPath(new URLSearchParams(window.location.search).get("next"), "/auth/profile");
 
 export default function SignInPage() {
   const t = useTranslations("Auth");
@@ -33,7 +37,7 @@ export default function SignInPage() {
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) router.push("/auth/profile");
+      if (event === "SIGNED_IN" && session) router.push(afterSignIn());
     });
     return () => data.subscription.unsubscribe();
   }, [router]);
@@ -47,7 +51,7 @@ export default function SignInPage() {
       const { error } = await supabase.auth.signInWithPassword({ email: normalizeEmail(email), password });
       if (error) throw error;
       clearAuthFailures("login");
-      router.replace("/auth/profile");
+      router.replace(afterSignIn());
     } catch (err) {
       const code = classifyError(err, "signin");
       // Only wrong guesses slow the form down, not a broken connection.

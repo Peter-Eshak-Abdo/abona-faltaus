@@ -181,7 +181,7 @@ export const getQuiz = async (quizIdOrCode: string): Promise<Quiz | null> => {
     shuffleQuestions: data.shuffle_questions,
     shuffleChoices: data.shuffle_choices,
     createdAt: new Date(data.created_at || Date.now()),
-    createdBy: data.created_by,
+    created_by: data.created_by,
   } as unknown as Quiz;
 };
 

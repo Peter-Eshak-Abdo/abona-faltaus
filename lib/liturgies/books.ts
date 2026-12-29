@@ -63,6 +63,8 @@ export interface BookPart {
   deckTitle?: string;
   kind: ServiceKind;
   note?: string;
+  /** Only the sections with one of these titles belong to the day (the feast Psalis come in one deck for the year). */
+  sections?: string[];
 }
 export interface Book {
   kind: "mass" | "tasbeha";
@@ -135,7 +137,10 @@ const PART_TITLES: Partial<Record<ServiceKind, string>> = {
 
 /** Catalog lookups. */
 export class DeckIndex {
-  constructor(readonly catalog: Catalog) {}
+  readonly catalog: Catalog;
+  constructor(catalog: Catalog) {
+    this.catalog = catalog;
+  }
   byPath(prefix: string): DeckMeta | undefined {
     return this.catalog.decks.find((d) => d.path.startsWith(prefix));
   }
@@ -164,12 +169,29 @@ function occasionFolder(day: LiturgicalDay, idx: DeckIndex): string | undefined 
   }
   if (day.occasion === "great_lent") {
     const sub = (name: string) => idx.catalog.decks.find((d) => d.folder.startsWith(`${top}/`) && d.folder.includes(name))?.folder;
+    if (day.id === "rafaa_sunday") return sub("أحد الرفاع");
     if (day.id === "jonah_fast") return sub("صوم نينوى");
     if (day.id === "lazarus_saturday") return sub("سبت لعازر");
     if (day.weekday === 0 || day.weekday === 6 || day.daysFromEaster === -9) return sub("الأحاد و السبوت");
     return sub("أيام الصوم الكبير");
   }
+  // 24 Bashans inside the Fifty Days has decks of its own, with the Resurrection's responses.
+  if (day.occasion === "entry_egypt" && day.daysFromEaster >= 0 && day.daysFromEaster <= 49) {
+    return idx.catalog.decks.find((d) => d.folder.includes("أرض مصر وقت الخماسين"))?.folder ?? top;
+  }
   return top;
+}
+
+const AGPEYA = "صلوات متكررة/صلوات الأجبية للقداس/";
+
+/** The hours of the Agpeya prayed before this day's Mass (none on the nights of the Nativity and the Resurrection). */
+function agpeyaPart(day: LiturgicalDay, idx: DeckIndex): BookPart[] {
+  const h = day.agpeyaHours;
+  if (!h.length) return [];
+  if (h.includes("compline")) return part(idx.byPath(`${AGPEYA}ثالثة للنوم`), "agpeya", "من الساعة الثالثة إلى النوم");
+  if (h.includes("ninth")) return part(idx.byPath(`${AGPEYA}ثالثة و سادسةو تاسعة`), "agpeya", "يوم صوم: الساعات الثالثة والسادسة والتاسعة");
+  if (h.includes("sixth")) return part(idx.byPath(`${AGPEYA}ثالثة و سادسة.`), "agpeya", "الساعتان الثالثة والسادسة");
+  return part(idx.byPath("صلوات الأجبية/01 الساعة الثالثة"), "agpeya", "الساعة الثالثة فقط");
 }
 
 /** The decks of one Holy Week day (Palm Sunday … Joyous Saturday), in prayer order. */
@@ -180,7 +202,11 @@ function paschaParts(day: LiturgicalDay, idx: DeckIndex, top: string): BookPart[
     return folder ? idx.inFolder(folder).flatMap((d) => part(d)) : [];
   };
   const file = (name: string) => part(idx.catalog.decks.find((d) => d.folder === top && d.title.includes(name)));
-  if (dE === -7) return [...inSub("احد الشعانين"), ...file("ليلة الاثنين")];
+  if (dE === -7) {
+    const sunday = inSub("احد الشعانين");
+    const mass = sunday.findIndex((p) => p.kind === "liturgy");
+    return [...sunday.slice(0, mass), ...agpeyaPart(day, idx), ...sunday.slice(mass), ...file("ليلة الاثنين")];
+  }
   if (dE === -6) return [...file("يوم الأثنين"), ...file("ليلة الثلاثاء")];
   if (dE === -5) return [...file("يوم الثلاثاء"), ...file("ليلة الأربعاء")];
   if (dE === -4) return [...file("يوم الأربعاء"), ...file("ليلة الخميس")];
@@ -201,68 +227,168 @@ export function composeMassBook(day: LiturgicalDay, catalog: Catalog): Book {
   const first = (k: ServiceKind) => decks.find((d) => kindOf(d) === k);
   const annual = idx.topFolder("00");
 
-  const vespers = first("vespers");
+  const annualDeck = (k: ServiceKind) => (annual ? idx.inFolder(`${annual}/${ANNUAL_VARIANT_FOLDER[day.annualVariant]}`).find((d) => kindOf(d) === k) : undefined);
+  const lentWeekend = day.occasion === "great_lent" && !!folder && /الأحاد و السبوت/.test(folder);
+
+  // In Great Lent incense is raised in the evening for the Sundays only (Saturday evening and Sunday evening), in the
+  // fast of Nineveh for the Monday only. The evening of the Resurrection is prayed on the feast itself, not on its eve.
+  const evening = first("vespers");
+  const noEve = (lentWeekend && day.weekday !== 0) || (day.id === "jonah_fast" && day.weekday !== 1);
+  const eve = noEve || day.id === "easter" ? undefined : evening;
   // Lazarus Saturday has no matins deck of its own: the Lent Saturdays' one is prayed.
   const matins =
     first("matins") ??
     (top ? idx.catalog.decks.find((d) => d.folder.startsWith(top) && kindOf(d) === "matins" && /الأحاد و السبوت/.test(d.folder)) : undefined) ??
-    (annual ? idx.inFolder(`${annual}/${ANNUAL_VARIANT_FOLDER[day.annualVariant]}`).find((d) => kindOf(d) === "matins") : undefined);
-  const liturgy = first("liturgy") ?? (annual ? idx.inFolder(`${annual}/${ANNUAL_VARIANT_FOLDER[day.annualVariant]}`).find((d) => kindOf(d) === "liturgy") : undefined);
-  const extras = decks.filter((d) => ["procession", "laqqan"].includes(kindOf(d)));
-  const agpeya = idx.byPath(day.agpeyaHours.includes("ninth") ? "صلوات متكررة/صلوات الأجبية للقداس/ثالثة و سادسةو تاسعة" : "صلوات متكررة/صلوات الأجبية للقداس/ثالثة و سادسة.");
-  const faithful = idx.byPath("صلوات متكررة/القداس/قداس المؤمنيين");
-  let distribution = first("distribution");
-  if (day.occasion === "st_mary") distribution = idx.byPath(`${annual}/${ANNUAL_VARIANT_FOLDER["abib-nasie"]}/توزيع صوم السيدة العذراء`);
-  if (!distribution && day.occasion === "great_lent" && top) distribution = idx.catalog.decks.find((d) => d.folder === top && kindOf(d) === "distribution");
-  if (!distribution) distribution = idx.byPath(`${annual}/التوزيع السنوى`);
+    annualDeck("matins");
+  const liturgy = first("liturgy") ?? annualDeck("liturgy");
+  // The blessing of the water is on the Theophany itself. The decks are numbered in prayer order: it comes before
+  // matins at the Theophany, after it on the feast of the Apostles.
+  const extras = decks.filter((d) => kindOf(d) === "procession" || (kindOf(d) === "laqqan" && day.id !== "theophany_2"));
+  const morning = [...(matins ? [matins] : []), ...extras].sort((x, y) => (x.folder === y.folder ? x.path.localeCompare(y.path, "ar") : 0));
+  const kneeling = day.id === "pentecost" ? decks.find((d) => /^06 .*السجدة/.test(d.path.split("/").pop() ?? "")) : undefined;
 
   const parts: BookPart[] = [
-    ...part(vespers, "vespers", "تُصلّى مساء اليوم السابق"),
-    ...part(matins, "matins"),
-    ...extras.flatMap((d) => part(d)),
-    ...part(agpeya, "agpeya", day.agpeyaHours.includes("ninth") ? "يوم صوم: الساعات الثالثة والسادسة والتاسعة" : "الساعتان الثالثة والسادسة"),
+    ...part(eve, "vespers", lentWeekend ? "تُصلّى مساء السبت ومساء الأحد" : "تُصلّى مساء اليوم السابق"),
+    ...morning.flatMap((d) => part(d)),
+    ...agpeyaPart(day, idx),
     ...part(liturgy, "liturgy"),
-    ...part(faithful, "faithful"),
-    ...part(distribution, "distribution"),
+    ...part(idx.byPath("صلوات متكررة/القداس/قداس المؤمنيين"), "faithful"),
+    ...part(distributionDeck(day, idx, decks), "distribution"),
+    ...(day.id === "easter" ? part(evening, "vespers", "تُصلّى مساء يوم العيد") : []),
+    ...part(kneeling, "other", "تُصلّى مساء يوم العيد").map((p) => ({ ...p, title: "صلاة السجدة", deckTitle: undefined })),
   ];
   if (day.occasion === "st_mary") {
     const veneration = idx.topFolder("24");
-    if (veneration) parts.push(...idx.inFolder(veneration).flatMap((d) => part(d, "veneration")));
+    if (veneration) parts.push(...part(idx.byPath(`${veneration}/01 `), "veneration", "تُقام مساء اليوم السابق في صوم السيدة العذراء"));
   }
   return { kind: "mass", title, parts };
 }
 
-/** Today's Tasbeha: vespers, midnight (with the weekday Psali/Theotokia), feast Psalis, matins doxologies. */
+function distributionDeck(day: LiturgicalDay, idx: DeckIndex, decks: DeckMeta[]): DeckMeta | undefined {
+  const annual = idx.topFolder("00");
+  const common = idx.byPath(`${annual}/التوزيع السنوى`);
+  const inTop = (code: OccasionKey) => idx.catalog.decks.find((d) => d.folder === idx.topFolder(OCCASION_FOLDER[code]) && kindOf(d) === "distribution");
+  // The folder of Abib–Nasie also holds the distribution of St. Mary's fast: it is for the fast alone.
+  if (day.occasion === "annual") return common;
+  if (day.occasion === "st_mary") return idx.byPath(`${annual}/${ANNUAL_VARIANT_FOLDER["abib-nasie"]}/توزيع صوم السيدة العذراء`) ?? common;
+  return decks.find((d) => kindOf(d) === "distribution") ?? inTop(day.occasion === "nativity_octave" ? "nativity" : day.occasion) ?? common;
+}
+
+/** The feast's own Psalis and doxologies, by section title: one deck holds those of the whole year. */
+interface FeastHymns {
+  adam?: string;
+  watos?: string;
+  doxologies: string[];
+}
+function feastHymns(day: LiturgicalDay): FeastHymns | null {
+  const both = (name: string, ...doxologies: string[]): FeastHymns => ({ adam: `إبصالية آدام ${name}`, watos: `إبصالية واطس ${name}`, doxologies });
+  const RISEN = ["ذكصولوجية عيد القيامة", "ذكصولوجية لسبت الفرح و للقيامة"];
+  if (day.id === "lazarus_saturday") return { watos: "إبصالية واطس لسبت للعازر", doxologies: ["ذكصولوجية سبت لعازر"] };
+  switch (day.occasion) {
+    case "nayrouz": return both("لعيد النيروز", "ذكصولوجية عيد النيروز", "ذكصولوجية جميع الشهداء");
+    case "cross": return both("لعيد الصليب", "ذكصولوجية عيد الصليب");
+    case "nativity_octave": return { doxologies: ["ذكصولوجية عيد الميلاد الأولى"] };
+    case "circumcision": return both("لعيدى الختان ودخول المسيح الهيكل", "ذكصولوجية عيد الختان");
+    case "presentation": return both("لعيدى الختان ودخول المسيح الهيكل", "ذكصولوجية عيد دخول المسيح الهيكل");
+    case "cana": return both("لعيد عرس قانا الجليل", "ذكصولوجية عيد عرس قانا الجليل");
+    case "annunciation": return both("لعيد البشارة", "ذكصولوجية عيد البشارة");
+    case "pentecost_period": {
+      const fifty = both("للخماسين", ...RISEN);
+      if (day.daysFromEaster === 1) return { ...fifty, adam: "إبصالية آدام لشم النسيم" };
+      return day.daysFromEaster === 7 ? { ...fifty, adam: "إبصالية آدام لأحد توما" } : fifty;
+    }
+    case "ascension_period":
+      return both(day.id === "ascension" ? "لعيد الصعود" : "للفترة ما بين الصعود والعنصرة", "ذكصولوجية عيد الصعود", "ذكصولوجية عيد القيامة");
+    case "pentecost": return both("لعيد العنصرة", "ذكصولوجية عيد حلول الروح القدس");
+    case "apostles_fast": return both("لصوم الرسل");
+    case "entry_egypt": return both("لعيد دخول المسيح أرض مصر", "ذكصولوجيه عيد دخول المسيح أرض مصر");
+    case "transfiguration": return both("لعيد التجلي", "ذكصولوجية عيد التجلى");
+    case "monthly_29":
+      return both("لتذكار البشارة و الميلاد و القيامة", "ذكصولوجية عيد البشارة", "ذكصولوجية عيد الميلاد الأولى", "ذكصولوجية عيد القيامة");
+    default: return null;
+  }
+}
+
+const isAdamDay = (day: LiturgicalDay) => day.weekday <= 2;
+
+/** The folder with this season's Psali and Theotokia of each weekday (Lent, Nativity, Theophany and Kiahk have their own). */
+function weekdayFolder(day: LiturgicalDay, idx: DeckIndex): string {
+  const top = idx.topFolder(OCCASION_FOLDER[day.occasion]);
+  const own =
+    day.occasion === "kiahk" ? `${idx.topFolder("26")}/الأيام`
+    : day.occasion === "great_lent" && day.id !== "rafaa_sunday" ? `${top}/تسبحة الصوم/الأيام`
+    : `${top}/الأيام`;
+  return idx.catalog.decks.some((d) => d.folder === own) ? own : `${idx.topFolder("25")}/الأيام`;
+}
+
+/** Today's Tasbeha: vespers, midnight (with the weekday Psali/Theotokia), the feast's Psali and doxologies, matins. */
 export function composeTasbehaBook(day: LiturgicalDay, catalog: Catalog): Book {
   const idx = new DeckIndex(catalog);
-  const general = idx.topFolder("25");
-  const kiahk = idx.topFolder("26");
-  const top = idx.topFolder(OCCASION_FOLDER[day.occasion]);
-  const own = top ? idx.catalog.decks.filter((d) => d.folder === top || d.folder.startsWith(`${top}/`)) : [];
-  const lent = day.occasion === "great_lent" ? own.filter((d) => d.folder.includes("تسبحة الصوم")) : [];
-  const pick = (k: ServiceKind, ...pools: DeckMeta[][]) => pools.flat().find((d) => kindOf(d) === k);
-  const generalDecks = general ? idx.inFolder(general) : [];
-  const kiahkDecks = kiahk ? idx.inFolder(kiahk) : [];
-  const seasonal = day.occasion === "kiahk" ? kiahkDecks : [];
+  const title = `تسبحة ${day.nameAr}`;
+  const dE = day.daysFromEaster;
+  // From the Monday of Holy Week to Great Friday the hours of the Pascha take the place of the praises.
+  if (dE >= -6 && dE <= -2) return { kind: "tasbeha", title, parts: [] };
 
-  const vespers = pick("tasbeha_vespers", lent, own, generalDecks);
-  const midnight = pick("tasbeha_midnight", lent, own, seasonal, generalDecks);
-  const matins = pick("matins_doxology", lent, generalDecks);
-  const dayFolder = day.occasion === "kiahk" && kiahk ? `${kiahk}/الأيام` : general ? `${general}/الأيام` : "";
-  const weekdayDeck = idx.catalog.decks.find((d) => d.folder === dayFolder && d.title === WEEKDAY_FILE[day.weekday]);
-  const feasts = day.isFeast && general ? idx.catalog.decks.filter((d) => d.folder === `${general}/المناسبات و الأعياد`) : [];
+  const generalFolder = idx.topFolder("25");
+  const general = generalFolder ? idx.inFolder(generalFolder) : [];
+  const top = idx.topFolder(OCCASION_FOLDER[day.occasion]);
+  const own = top ? idx.catalog.decks.filter((d) => (d.folder === top || d.folder.startsWith(`${top}/`)) && !d.folder.includes("تسبحة الصوم")) : [];
+  const pick = (k: ServiceKind, ...pools: DeckMeta[][]) => pools.flat().find((d) => kindOf(d) === k);
+
+  if (day.id === "joyous_saturday") return { kind: "tasbeha", title, parts: part(own.find((d) => /سبت النور/.test(d.title) && kindOf(d) === "tasbeha_midnight"), "tasbeha_midnight") };
+
+  const lentFolder = day.occasion === "great_lent" && day.id !== "rafaa_sunday" ? `${top}/تسبحة الصوم` : null;
+  const lent = lentFolder ? idx.inFolder(lentFolder) : [];
+  const kiahkFolder = idx.topFolder("26");
+  const kiahk = day.occasion === "kiahk" && kiahkFolder ? idx.inFolder(kiahkFolder) : [];
+
+  // Lent has a vespers praise for its Sundays only; Lazarus Saturday and Nineveh's Monday keep the usual one.
+  const lentWeekday = !!lentFolder && day.weekday !== 0 && day.id !== "lazarus_saturday" && !(day.id === "jonah_fast" && day.weekday === 1);
+  const vespers = lentWeekday || day.id === "easter" ? undefined : pick("tasbeha_vespers", day.weekday === 0 ? lent : [], own, general);
+  const midnight = pick("tasbeha_midnight", lent, own, kiahk, general);
+  // The feasts of the Nativity, Theophany and Resurrection have no morning doxology (it is sung as the "seven ways").
+  const matins = ["nativity", "theophany", "easter"].includes(day.id) ? undefined : pick("matins_doxology", lent, general);
+  // Palm Sunday's and the Resurrection's own books already hold the Sunday Theotokia.
+  const wholeBook = day.id === "palm_sunday" || day.id === "easter";
+  const days = weekdayFolder(day, idx);
+  const weekdayDeck = wholeBook ? undefined : idx.catalog.decks.find((d) => d.folder === days && d.title === WEEKDAY_FILE[day.weekday]);
+
+  const hymns = feastHymns(day);
+  const feastDeck = (name: string) => idx.byPath(`${generalFolder}/المناسبات و الأعياد/${name}`);
+  const psali = hymns && (isAdamDay(day) ? hymns.adam : hymns.watos);
+  const feast: BookPart[] = [];
+  if (kiahk.length) feast.push(...part(kiahk.find((d) => /مديح السجود يليق/.test(d.title)), "tasbeha_feast"));
+  if (psali) feast.push(...part(feastDeck(isAdamDay(day) ? "ابصاليات الأعياد أدام" : "ابصاليات الأعياد واطس"), "tasbeha_feast").map((p) => ({ ...p, title: psali, deckTitle: undefined, sections: [psali] })));
+  if (day.occasion === "st_mary") {
+    const mary = (name: string) => part(idx.byPath(`${idx.topFolder("24")}/${name}`), "tasbeha_feast");
+    if (isAdamDay(day)) feast.push(...mary("30 إبصالية آدام"));
+    else if (day.id === "assumption") feast.push(...mary("إبصالية العيد الواطس"));
+    if (day.id === "assumption") feast.push(...mary("دفنار العيد"));
+  }
+  if (hymns?.doxologies.length) feast.push(...part(feastDeck("ذكصولوجيات الاعياد"), "tasbeha_feast").map((p) => ({ ...p, title: "ذكصولوجيات العيد", deckTitle: undefined, sections: hymns.doxologies })));
+
+  const evening = day.id === "easter" ? pick("tasbeha_vespers", own) : day.id === "pentecost" ? own.find((d) => /تسبحة صلاة السجدة/.test(d.title)) : undefined;
 
   return {
     kind: "tasbeha",
-    title: `تسبحة ${day.nameAr}`,
+    title,
     parts: [
-      ...part(vespers, "tasbeha_vespers"),
+      ...part(vespers, "tasbeha_vespers", lentFolder && day.weekday === 0 ? "تُصلّى مساء السبت ومساء الأحد" : "تُصلّى مساء اليوم السابق"),
       ...part(midnight, "tasbeha_midnight"),
       ...part(weekdayDeck, "tasbeha_day").map((p) => ({ ...p, title: `إبصالية وثيئوطوكية يوم ${WEEKDAY_AR[day.weekday]}`, deckTitle: undefined })),
-      ...feasts.flatMap((d) => part(d, "tasbeha_feast")),
+      ...feast,
       ...part(matins, "matins_doxology"),
+      ...part(evening, "tasbeha_vespers", "تُصلّى مساء يوم العيد").map((p) => ({ ...p, title: evening?.title.trim() ?? p.title, deckTitle: undefined })),
     ],
   };
+}
+
+/** The sections of a deck that belong to the day (all of them, unless the part names some). */
+export function sectionsOf(deck: Pick<Deck, "sections">, part: Pick<BookPart, "sections"> | undefined): DeckSection[] {
+  const wanted = part?.sections;
+  if (!wanted) return deck.sections;
+  const own = deck.sections.filter((s) => wanted.includes(s.title.arabic.trim()));
+  return own.length ? own : deck.sections;
 }
 
 /** Which live Katameros readings a link to a readings deck stands for. */
@@ -288,21 +414,36 @@ const WATOS = /واطس/;
 /**
  * The deck's links to other decks that apply on this day, keyed by the section they follow ("" = end of deck).
  * Drops: links to decks already in the book, the Sunday/weekday readings variant that does not apply,
- * the Adam/Watos Aspasmos that does not apply (Adam: Sunday–Tuesday, Watos: Wednesday–Saturday),
- * and duplicates. Readings decks become live Katameros readings.
+ * the Adam/Watos Aspasmos that does not apply (Adam: Sunday–Tuesday, Watos: Wednesday–Saturday), the Theotokias of
+ * the other weekdays (the vespers praise takes the day it is prayed on: Saturday's for a Sunday), the year's feast
+ * Psalis (the feast's own is a part of the book), and duplicates. Readings decks become live Katameros readings.
  */
-export function resolveLinks(deck: Pick<Deck, "links">, day: LiturgicalDay, book: Book, catalog: Catalog): Map<string, ResolvedLink[]> {
+export function resolveLinks(deck: Pick<Deck, "links" | "title">, day: LiturgicalDay, book: Book, catalog: Catalog): Map<string, ResolvedLink[]> {
   const inBook = new Set(book.parts.map((p) => p.deckId));
   const byId = new Map(catalog.decks.map((d) => [d.id, d]));
-  const adamDay = day.weekday <= 2;
+  const adamDay = isAdamDay(day);
+  const idx = new DeckIndex(catalog);
+  const vespersPraise = kindOf({ title: deck.title, path: "" }) === "tasbeha_vespers";
+  const lentSunday = day.occasion === "great_lent" && day.weekday === 0 && day.id !== "rafaa_sunday";
   const out = new Map<string, ResolvedLink[]>();
   const seen = new Set<string>();
   let actsAnchor: string | null = null;
   const deferred: Array<{ link: ResolvedLink; afterSynaxarium: boolean }> = [];
 
   for (const l of deck.links) {
-    const target = byId.get(l.deck);
-    if (!target || inBook.has(target.id)) continue;
+    let target = byId.get(l.deck);
+    if (!target) continue;
+    if (/\/الأيام$/.test(target.folder) && /^يوم /.test(target.title)) {
+      const own = WEEKDAY_FILE.findIndex((name) => target?.title.startsWith(name));
+      const wanted = vespersPraise ? (day.weekday + 6) % 7 : day.weekday;
+      // Lent's vespers praise is for Saturday evening and for Sunday evening: both are of the Sunday.
+      if (own !== wanted && !(vespersPraise && lentSunday && own === 0)) continue;
+      const folder = weekdayFolder(day, idx);
+      const name = target.title;
+      if (target.folder !== folder) target = catalog.decks.find((d) => d.folder === folder && d.title === name) ?? target;
+    }
+    if (inBook.has(target.id) || /المناسبات و الأعياد$/.test(target.folder)) continue;
+    if (/طروحات أحاد/.test(target.title) && day.weekday !== 0) continue;
     const text = `${l.label} ${target.path}`;
     if (/صلوات الأجبية للقداس/.test(target.path)) continue; // the Agpeya hours are their own part
     if (/الأيام\)|قراءات الأيام/.test(text) && day.readings !== "weekday") continue;
@@ -314,7 +455,9 @@ export function resolveLinks(deck: Pick<Deck, "links">, day: LiturgicalDay, book
     seen.add(key);
 
     let link: ResolvedLink = { type: "deck", label: l.label || target.title, deckId: target.id };
-    if (/قراءات/.test(target.path)) {
+    // The psalm and Gospel of St. Mary's evenings are listed per date: they are the day's own vespers readings.
+    if (/مزمور و إنجيل عشية/.test(target.title)) link = { type: "readings", label: "مزمور وإنجيل عشية", slots: ["v_psalm", "v_gospel"], deckId: target.id };
+    else if (/قراءات/.test(target.path)) {
       const slots = readingSlotsFor(l.label, target.path);
       if (slots.length) link = { type: "readings", label: l.label.replace(/\s*\((?:الأيام|الأحاد)\)/, ""), slots, deckId: target.id };
     }

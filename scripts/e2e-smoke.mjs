@@ -40,6 +40,7 @@ const ALL_ROUTES = [
   "/forms", "/icon-generator", "/liturgies", "/preparation", "/readings",
   "/saraha", "/settings", "/slides", "/synaxarium", "/tasbeha", "/tranim",
   "/privacy", "/terms", "/review", "/prayers", "/admin/reviews",
+  "/community", "/community/guidelines", "/admin/community", "/daily-verse", "/en/community", "/en/daily-verse",
   "/~offline", "/en/bible", "/en/about", "/cop/bible",
   // dynamic routes with bogus params -> must degrade gracefully (no crash)
   "/bible/day/NOPE", "/forms/not-a-uuid", "/saraha/does-not-exist",

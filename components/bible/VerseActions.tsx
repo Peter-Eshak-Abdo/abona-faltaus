@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { BookOpenText, CalendarPlus, Copy, Headphones, Heart, Languages, MessageCircleQuestion, Share2, X } from "lucide-react";
+import { BookOpenText, CalendarPlus, Copy, Headphones, Heart, ImageDown, Languages, MessageCircleQuestion, Share2, X } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { useRouter } from "@/i18n/navigation";
 import { copyWithToast, shareOrCopy } from "@/lib/share";
@@ -16,6 +16,7 @@ export default function VerseActions({
   onListen,
   onMeeting,
   onTranslate,
+  onPicture,
 }: {
   citation: string;
   /** Verses with their numbers, without the citation. */
@@ -26,6 +27,7 @@ export default function VerseActions({
   onListen: () => void;
   onMeeting: () => void;
   onTranslate: () => void;
+  onPicture: () => void;
 }) {
   const t = useTranslations("Bible");
   const tx = useTranslations("BibleUi");
@@ -50,6 +52,7 @@ export default function VerseActions({
   const actions = [
     { key: "copy", label: t("copy"), icon: Copy, run: () => void copyWithToast(quoted, t("copied")) },
     { key: "share", label: t("share"), icon: Share2, run: () => void share() },
+    { key: "picture", label: tx("picture"), icon: ImageDown, run: onPicture },
     { key: "favourite", label: t("favorites"), icon: Heart, run: onFavourite, pressed: isFavourite },
     { key: "listen", label: tx("listenFromHere"), icon: Headphones, run: onListen },
     { key: "ask", label: tx("askAssistant"), icon: MessageCircleQuestion, run: () => router.push(`/chat?prompt=${encodeURIComponent(`${tx("explainPrompt")}\n${quoted}`)}`) },

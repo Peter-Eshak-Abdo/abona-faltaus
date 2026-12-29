@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell } from "@/components/shell/PageShell";
 import ArLabel from "@/components/ArLabel";
@@ -59,7 +60,7 @@ export default function IndividualQuestionsHub() {
   const [questionCounts, setQuestionCounts] = useState<QuestionCounts>({});
 
   useEffect(() => {
-    fetch("/api/exam/individual/questions?counts=1")
+    fetchWithTimeout("/api/exam/individual/questions?counts=1")
       .then((r) => (r.ok ? r.json() : { counts: {} }))
       .then((d: { counts?: QuestionCounts }) => setQuestionCounts(d.counts || {}))
       .catch(() => setQuestionCounts({}));

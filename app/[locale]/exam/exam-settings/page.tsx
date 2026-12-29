@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell, SurfaceCard } from "@/components/shell/PageShell";
 import ArLabel from "@/components/ArLabel";
@@ -43,7 +44,7 @@ export default function ExamSettings() {
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const res = await fetch("/exam/simple.json");
+        const res = await fetchWithTimeout("/exam/simple.json");
         const data = await res.json();
         const loaded = data.map((cat: { category: string; questions: { length: number }[] }) => ({
           name: cat.category,

@@ -84,6 +84,8 @@ await story("US-02", "Choose a liturgical theme in settings; it survives a reloa
   expect((await page.evaluate(() => document.documentElement.dataset.liturgical)) === "good_friday", "theme not applied");
   await page.reload({ waitUntil: "load" });
   expect((await page.evaluate(() => document.documentElement.dataset.liturgical)) === "good_friday", "theme lost after reload (boot script)");
+  // While the page streams in, its hidden copy is still in the document next to the visible one.
+  await page.waitForFunction(() => document.querySelectorAll('input[name="liturgical-theme"][value="auto"]').length === 1);
   await page.locator('input[name="liturgical-theme"][value="auto"]').check({ force: true });
 });
 
@@ -99,13 +101,14 @@ await story("US-03", "Bible: Isaiah 53 is Isaiah (book labels fixed)", async () 
   expect(/محتقر/.test(ok.v), "Isaiah 53:3 text not found");
 });
 
-await story("US-04", "Bible: Revelation exists and is the last book", async () => {
+await story("US-04", "Bible: Revelation is there, whole, and closes the New Testament", async () => {
   await go("/bible");
-  const last = await page.evaluate(async () => {
-    const idx = await (await fetch("/bible-json/chunks/ar/index.json")).json();
-    return idx.books[idx.books.length - 1];
-  });
-  expect(last.abbrev === "re" && last.chapters === 22, `last book is ${last.abbrev} (${last.chapters} ch.)`);
+  const books = await page.evaluate(async () => (await (await fetch("/bible-json/chunks/ar/index.json")).json()).books);
+  const at = books.findIndex((b) => b.abbrev === "re");
+  expect(at >= 0 && books[at].chapters === 22, `Revelation: index ${at}, ${books[at]?.chapters} chapters`);
+  // What follows it in the file are the deuterocanonical books, kept at the end so that saved positions stay valid.
+  const nt = ["mt", "mk", "lk", "jo", "act", "rm", "jud", "jude"];
+  expect(!books.slice(at + 1).some((b) => nt.includes(b.abbrev)), "a New Testament book comes after Revelation");
 });
 
 await story("US-05", "Bible page renders a chapter", async () => {

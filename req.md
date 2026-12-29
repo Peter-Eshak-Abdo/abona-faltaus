@@ -1,5 +1,8 @@
 # req.md
 
+> **December 2026 audit:** the newest steps (community migration, e-mail settings, one variable to delete) are in
+> [`docs/HANDOFF.md`](docs/HANDOFF.md), "What the owner must do". The list below is older.
+
 Steps 1–8, 10, 12–16 from the previous list are done (SQL 1–8, env vars, CRON_SECRET in GitHub).
 Remaining, in order:
 

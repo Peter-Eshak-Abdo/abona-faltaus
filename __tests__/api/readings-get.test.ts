@@ -17,6 +17,8 @@ describe("GET /api/readings", () => {
     expect(body.liturgicalContext.id).toBe("kiahk");
     expect(typeof body.readings.l_gospel).toBe("string");
     expect(body.readings.l_gospel.length).toBeGreaterThan(100);
+    expect(body.refs.l_gospel.en).toMatch(/^(Matthew|Mark|Luke|John) \d+:\d+/);
+    expect(body.english_readings.l_gospel.length).toBeGreaterThan(100);
     expect(Array.isArray(body.synaxarium)).toBe(true);
     expect(body.synaxarium.length).toBeGreaterThan(0);
   });

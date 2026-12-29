@@ -131,3 +131,16 @@ describe("source rules", () => {
     expect(files.filter((f) => /^(?!\s*(\/\/|\*)).*(?<![\w.])alert\(/m.test(fs.readFileSync(f, "utf8")))).toEqual([]);
   });
 });
+
+test("no page waits for ever: requests from pages and components have a time limit", () => {
+  // Each of these passes its own signal, or nobody waits for it.
+  const OWN_LIMIT = new Set(["components/auth/SocialSignIn.tsx", "components/ChatBot.tsx", "components/reviews/ReviewsShowcase.tsx"]);
+  const files = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = `${dir}/${e.name}`;
+      if (e.isDirectory()) return p === "app/api" ? [] : files(p);
+      return /\.tsx?$/.test(e.name) ? [p] : [];
+    });
+  const bare = [...files("app"), ...files("components")].filter((f) => !OWN_LIMIT.has(f) && /(?:await|return|^|=|\()\s*fetch\(/m.test(fs.readFileSync(f, "utf8")));
+  expect(bare).toEqual([]);
+});

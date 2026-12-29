@@ -4,8 +4,9 @@ import fs from "fs";
 import path from "path";
 import yaml from "js-yaml";
 
-const DATA_DIR = path.join(process.cwd(), "data");
-const SYNAXARIUM_DIR = path.join(DATA_DIR, "coptish-datastore", "data", "readings", "synaxarium");
+// Whole literal paths: a path that starts at a variable packs all of data/ into the function.
+const COLLECTED_FILE = path.join(process.cwd(), "data", "synaxarium", "synaxarium_deir_elsurian.json");
+const SYNAXARIUM_DIR = path.join(process.cwd(), "data", "coptish-datastore", "data", "readings", "synaxarium");
 
 const MONTH_SLUGS: Record<number, string> = {
   1: "tout", 2: "baba", 3: "hator", 4: "kiahk", 5: "toba",
@@ -67,10 +68,9 @@ function categorizeStory(title: string, text: string): SynaxariumStory["category
 function loadAllSynaxariumIndex(): SynaxariumStory[] {
   if (synaxariumIndexCache) return synaxariumIndexCache;
 
-  const deirElSurianPath = path.join(DATA_DIR, "synaxarium", "synaxarium_deir_elsurian.json");
-  if (fs.existsSync(deirElSurianPath)) {
+  if (fs.existsSync(COLLECTED_FILE)) {
     try {
-      const content = fs.readFileSync(deirElSurianPath, "utf-8");
+      const content = fs.readFileSync(COLLECTED_FILE, "utf-8");
       const list = JSON.parse(content) as SynaxariumStory[];
       synaxariumIndexCache = list;
       return list;

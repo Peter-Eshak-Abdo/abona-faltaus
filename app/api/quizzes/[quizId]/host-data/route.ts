@@ -7,9 +7,9 @@ import { getAnswerKey } from "@/lib/quiz-answers-server";
 /**
  * GET /api/quizzes/:quizId/host-data   (header `x-quiz-code: <quiz code>` optional)
  *
- * The ONLY endpoint that returns questions WITH correct answers. Authorised when the caller is
- * the quiz creator (Supabase session), knows the quiz code (`admin_code`), or the quiz has no code
- * (legacy quizzes — same rule the host page always had). Everybody else gets 403.
+ * The ONLY endpoint that returns questions WITH correct answers. A quiz with an owner gives them to
+ * its creator only: `admin_code` is the code the players type to join. A quiz made without an account
+ * has no owner to recognise, so there the code (or, in legacy quizzes, its absence) still opens it.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ quizId: string }> }) {
   const limited = guardRateLimit(request, "quiz-host-data", 30);
@@ -38,12 +38,13 @@ export async function GET(request: Request, { params }: { params: Promise<{ quiz
     const providedCode = (request.headers.get("x-quiz-code") || "").trim().toUpperCase();
     const storedCode = String(quiz.admin_code ?? "").trim().toUpperCase();
 
-    const isOwner = !!user && String(quiz.created_by) === user.id;
-    const knowsCode = !!storedCode && providedCode.length > 0 && providedCode === storedCode;
-    const isOpen = !storedCode;
+    const hasOwner = !!quiz.created_by && quiz.created_by !== "guest";
+    const isOwner = !!user && hasOwner && String(quiz.created_by) === user.id;
+    const knowsCode = !hasOwner && !!storedCode && providedCode === storedCode;
+    const isOpen = !hasOwner && !storedCode;
 
     if (!isOwner && !knowsCode && !isOpen) {
-      return NextResponse.json({ error: "غير مصرح", needsCode: true }, { status: 403 });
+      return NextResponse.json({ error: "غير مصرح", needsCode: !hasOwner }, { status: 403 });
     }
 
     const key = await getAnswerKey(quizId);

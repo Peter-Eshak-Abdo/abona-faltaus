@@ -104,6 +104,28 @@ export function translitScore(text) {
 }
 
 const SPEECH_ANYWHERE = /(?:^|\s)و?(?:يقول|يقولون|يكمل|يكملون|يرد|يردون|يجاوب\S*|يرتل|يرتلون|يُرتل|يُرَتِّل|ينادي|يصلي|يصلى|يقرأ|يبدأ|يختم|قائل\S*)(?:\s|$)/;
+// A cue written in the same box as its words: "يكمل الكاهن: وإجعلنا مستحقين…". → [who, words]
+const INLINE_CUE = /^((?:ثم\s+|و\s*)?(?:يقول|يكمل|يرد|يجاوب|يجاوبه|يصرخ|يصيح|ينادي|يرتل|يقرأ)(?:ون)?\s+(?:الأب\s+)?(?:الكاهن|الكهنة|الشماس|الشمامسة|الشعب|القارئ|الجميع|المرتلون|البطريرك|الأسقف)(?:\s+(?:سر|جهر)[ًا]*)?)\s*[:：]\s*(\S[\s\S]*)$/;
+export function splitCue(text) {
+  const m = INLINE_CUE.exec(text);
+  const who = m && roleFromText(m[1]);
+  return who ? { who, words: m[2].trim() } : null;
+}
+
+// Where the uncoloured words are the priest's: his prayers and litanies, not hymns, psalms or readings.
+const PRIEST_HEADING = /صلح|[أا]وشي|طلبة|القسمة|الترحيم|مشارق الشمس|رشوم|قداس المؤمن|تحليل|صلاة الشكر|^فى? وجود الأسقف|ختام (?:المجمع|الصلاة|العظة)|^المجمع|من \d+ \S+ إلى \d+/;
+const PRAYER_HEADING = /^(?:صلاة (?:الشكر|ال?صلح|البركة)|[أا]وشي|الثلاث [أا]واشي|القسمة|قسمة|تحليل)/;
+const PEOPLE_WORDS = /^[(\s]*(?:كيري|يا ر[بّ]|[أآا]مين|هل+يلويا|الليلويا|ولروحك|و?مع روحك|المجد لك|ارحمنا|إرحمنا|بالحقيق|نؤمن|بصلوات|كما كان|بركت|يا ملك السلام|أبانا الذي|نسجد لك|بالمسيح يسوع|خل[صّ]ت)/;
+const plain = (t) => t.replace(/[\u064B-\u065F\u0670]/g, "");
+// Hymns that follow a litany without a heading of their own: the angels' praise and "O true Light" of matins.
+const HYMN_WORDS = /^[(\s]*(?:أيها\s+الرب\s+الإله،?\s+حمل|أيها\s+النور\s+الحقيقي|أتيت\s+إلى\s+العالم|فلنسبح\s+مع|المجد\s+لله\s+في\s+الأعالي|(?:هل+يلويا[.،\s]+)?(?:فكر\s+الإنسان|وبقية\s+الفكر)|سبحوا\s+الله|سبحوه|مديح\s)/;
+// Hymns that follow a lesson of the prophets without a heading of their own.
+const AFTER_LESSON = /^[(\s]*(?:قوموا\s+يا\s+بني\s+النور|ياربي\s+يسوع|قدوس\s+الله|مبارك\s+أنت\s+بالحقيقة|نسجد\s+لك\s+أيها\s+المسيح|لنسبح|فلنسبح)/;
+// The litany of the Gospel: the Anaphora's slides keep its heading; elsewhere the Psalm and the Gospel come after it.
+const isPrayer = (heading, deckTitle) => !/أخر[يى]/.test(heading) && (!/وشيه? الأ?إ?نجيل/.test(heading) || /قداس المؤمن|خميس العهد|لقان/.test(deckTitle));
+const priestTurn = (heading, words, deckTitle) => PRIEST_HEADING.test(plain(heading)) && isPrayer(heading, deckTitle) &&
+  !PEOPLE_WORDS.test(plain(words)) && !/نؤمن بإله|قيامة الأموات/.test(plain(words));
+
 function roleFromText(text) {
   const t = text.replace(/[():\-–—"«»]/g, " ").replace(/\s+/g, " ").trim();
   if (!t || t.length > 90) return null;
@@ -147,8 +169,9 @@ const SECTION_TYPES = [
   ["hymn", /لحن|ألحان|ذكصولوجية|ذكصولوجيات|مديح|مدائح|إبصالية|ابصالية|ثيئوطوكية|هوس|الهوس|أسبسمس|مرد|طاي شوري|تين ثينو|أجيوس|البركة/],
   ["instruction", /^\(.*\)$/],
 ];
-const HYMN_HEADING = /^(?:لحن|ألحان|مرد|ذكصولوجية|الذكصولوجيات|إبصالية|ابصالية|ثيئوطوكية|الهوس|هوس|مديح|طرح|الأسبسمس|أسبسمس|الهيتينيات|أرباع|ربع|رُبع)/;
-const READING_HEADING = /^(?:مقدمة\s+)?(?:البولس|الكاثوليكون|الإبركسيس|الابركسيس|السنكسار|القراءات|قراءة|المزمور|مزمور|الإنجيل|انجيل)/;
+const BOOK_HEADING = /^(?:و\s*)?(?:[أا]يضا\S*\s+)?(?:فصل\s+)?من\s/;
+const HYMN_HEADING = /^(?:(?:مقدمة|ختام) الذكصولوجيات|لأجل |ثم يُ?رتل|إكسمار|تسبحة الملائكة|لحن|ألحان|مرد|ذكصولوجية|الذكصولوجيات|إبصالية|ابصالية|ثيئوطوكية|الهوس|هوس|مديح|طرح|الأسبسمس|أسبسمس|الهيتينيات|أرباع|ربع|رُبع)/;
+const READING_HEADING = /^(?:مقدمة\s+)?(?:من (?:أمثال|سفر|[إا]شعيا|[إأا]رميا|أيوب|يوئيل|زكريا|حزقيال|ميخا|دانيال|يشوع|سليمان)|البولس|الكاثوليكون|الإبركسيس|الابركسيس|السنكسار|القراءات|قراءة|المزمور|مزمور|الإنجيل|انجيل)/;
 const RUBRIC_STRONG = /^(?:ثم\s|و?أثناء|يُرتَّ?ل|تُرتَّ?ل|يرتل\s|ترتل\s|يُقال|تُقال|يقال\s|تقال\s|ملحوظة|ملاحظة|تنبيه|و?يرشم\s|و?يسجد\s|و?يطوف|و?يضع\s|و?يأخذ\s|و?بعد ذلك|و?بعدها|\*)/;
 const HEADING_WORDS = /^(?:صلاة|صلوات|أوشية|أوشيه|اوشية|اوشيه|لحن|ألحان|مرد|مزمور|تحليل|قانون|الثلاث تقديسات|رشومات|الإنجيل|البولس|الكاثوليكون|الإبركسيس|السنكسار|الذكصولوجيات|ذكصولوجية|إبصالية|ابصالية|ثيئوطوكية|الهوس|هوس|القسمة|قسمة|التوزيع|المجمع|الترحيم|البركة|الختام|ختام|تسبحة|طرح|مديح|قطعة|قطع|الأسبسمس|أسبسمس|الأواشي|الساعة)/;
 function sectionType(title) {
@@ -163,8 +186,13 @@ function sectionType(title) {
 export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) {
   const sections = [];
   const deckLinks = [];
+  // The decks write the deacon in blue and the people in yellow; the priest has no colour of his own.
+  const coloured = new Set(deck.slides.flatMap((s) => s.shapes.map((x) => COLOR_ROLE[shapeText(x).color] ?? "")).filter(Boolean));
+  const codedByColour = coloured.has("deacon") && coloured.has("people");
   let role = defaultRole;
-  let roleFromColor = false;
+  let cueColour = false; // the last cue was written in the colour of the one it calls
+  let cueSlide = -99;
+  let before = null; // the role before an inline cue: such a cue calls for its own words, not for the rest of the book
   let heading = deckTitle;
   let pendingRubric = [];
   let current = null;
@@ -187,7 +215,9 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
   };
 
   for (const slide of deck.slides) {
-    const items = slide.shapes.map((s) => ({ ...s, ...shapeText(s) })).filter((s) => s.text || s.coptic);
+    const items = slide.shapes.map((s) => ({ ...s, ...shapeText(s) })).filter((s) => s.text || s.coptic)
+      .map((s) => ({ ...s, text: s.text.replace(/\s*عودة للصلاة\s*$/, "") })) // the slides' "back" button
+      .filter((s) => s.text || s.coptic);
     // Navigation shapes (links to other decks / "back" buttons) are collected, not treated as text.
     const nav = items.filter((s) => s.links.some((l) => l.target));
     for (const n of nav) {
@@ -206,12 +236,24 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
       const remaining = [];
       for (const c of cells) {
         if (c.coptic || !c.text) { remaining.push(c); continue; }
+        const cue = splitCue(c.text);
+        if (cue) {
+          before ??= role;
+          role = c.who = cue.who;
+          cueSlide = slide.number;
+          cueColour = COLOR_ROLE[c.color] === cue.who;
+          c.text = cue.words;
+          remaining.push(c);
+          continue;
+        }
         const text = c.text;
         if (translitScore(text) > 0.12) { remaining.push(c); continue; }
         const marker = roleFromText(text);
         if (marker) {
           role = marker;
-          roleFromColor = false;
+          before = null;
+          cueSlide = slide.number;
+          cueColour = COLOR_ROLE[c.color] === marker;
           // "ويرشم الكاهن الشعب غرباً قائلاً" carries an action worth keeping as a rubric.
           if (!/^(?:و?ثم\s+)?(?:يقول|يقولون|يرد|يردون|ويقول|يكمل|يجاوبه|يجاوب)\s+\S+(?:\s+\S+)?\s*(?:قائل\S*)?\s*:?$/.test(text)) pendingRubric.push(text);
           continue;
@@ -224,10 +266,13 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
         if (headingLike && !(RUBRIC_START.test(text) && !/[:：]$/.test(text))) {
           heading = text.replace(/[:：]\s*$/, "").trim();
           current = null;
+          cueColour = false;
           // A heading implies who speaks until the next explicit marker.
           if (HYMN_HEADING.test(heading)) role = "people";
           else if (READING_HEADING.test(heading)) role = "reader";
-          roleFromColor = false;
+          before = null;
+          // A prayer's heading calls the priest, for the prayer and not for what follows it.
+          if (codedByColour && PRAYER_HEADING.test(plain(heading)) && isPrayer(heading, deckTitle) && role !== "priest") { before = role; role = "priest"; cueSlide = slide.number; }
           continue;
         }
         if (((single || cells.length > 2) && RUBRIC_START.test(text)) || (RUBRIC_STRONG.test(text) && text.length > 18)) { pendingRubric.push(text); continue; }
@@ -261,9 +306,19 @@ export function structureDeck(deck, { deckTitle, deckId, defaultRole = "all" }) 
       if (!verse.arabic && !verse.coptic && !verse.coptic_arabic) continue;
 
       const colorRole = COLOR_ROLE[(cells.find((c) => c.color)?.color) ?? ""] ?? null;
+      if (codedByColour && (role === "priest" || cueColour) && HYMN_WORDS.test(plain(verse.arabic ?? "")) && !cells.some((c) => c.who)) { role = "people"; before = null; cueColour = false; }
+      // The laqqan and the Kneeling prayer: the lessons follow the cymbals' verses without a heading of their own.
+      if (/^و يقولون ما يناسب/.test(plain(heading)) && /^\s*(?:النبوات|النبوة|صلاة حبقوق)/.test(plain(verse.arabic ?? ""))) role = "reader";
+      if (role === "reader" && BOOK_HEADING.test(plain(heading)) && AFTER_LESSON.test(plain(verse.arabic ?? "")) && !cells.some((c) => c.who)) role = defaultRole === "reader" ? "people" : defaultRole;
+      if (/^(?:مقدمة\s+)?البولس\s+(?:قبطي|من\s+رسالة)/.test(plain(verse.arabic ?? ""))) role = "reader";
+      if (before && slide.number - cueSlide > 3) { role = before; before = null; }
       let speaker = role;
-      if (colorRole) { speaker = colorRole; roleFromColor = true; }
-      else if (roleFromColor && role !== "deacon" && role !== "people") speaker = role;
+      const called = cells.find((c) => c.who)?.who;
+      if (called) speaker = called;
+      else if (colorRole) { speaker = colorRole; }
+      // Uncoloured words after a coloured answer: the turn is back to the priest.
+      else if (codedByColour && cueColour && (role === "deacon" || role === "people") && slide.number - cueSlide <= 3 && verse.arabic && priestTurn(heading, verse.arabic, deckTitle)) speaker = "priest";
+      if (!called && !colorRole && codedByColour && speaker === "priest" && /^[(\s]*(?:كيري|يا\s*رب\s+[إا]رحم)[^،.]{0,24}$/.test(plain(verse.arabic ?? ""))) speaker = "people";
       ensure(speaker, slide.number);
 
       // A Coptic-only row followed by its transliteration/translation row is one verse.

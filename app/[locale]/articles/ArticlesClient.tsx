@@ -207,7 +207,7 @@ export default function ArticlesClient() {
             }
             setShowAddModal(true);
           }}
-          className="flex items-center gap-1 px-2 py-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm whitespace-nowrap"
+          className="flex min-h-11 items-center gap-1 px-3 py-1 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-sm transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm whitespace-nowrap"
         >
           <PlusCircle className="size-5" />
           <span>{t('writeNew')}</span>

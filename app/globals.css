@@ -468,7 +468,7 @@ html[lang="cop"] .font-heading {
   .background-blur-overlay {
     @apply fixed inset-0 -z-10 pointer-events-none;
     --veil: color-mix(in srgb, var(--background) 93%, transparent);
-    background-image: linear-gradient(var(--veil), var(--veil)), url('/images/bg.webp');
+    background-image: linear-gradient(var(--veil), var(--veil)), url('/images/bg-veiled.webp');
     background-size: cover;
     background-position: center;
   }
@@ -673,8 +673,8 @@ html[data-contrast="high"] .background-blur-overlay {
 }
 @media (min-width: 80rem) {
   .home-wheel {
-    --item: 5.75rem;
-    --r: 13.5rem;
+    --item: 5.5rem;
+    --r: 13.75rem;
     position: relative;
     width: calc(2 * var(--r) + var(--item));
     height: calc(2 * var(--r) + var(--item));
@@ -691,7 +691,7 @@ html[data-contrast="high"] .background-blur-overlay {
     transform: translate(-50%, -50%);
   }
   .home-wheel li {
-    --a: calc(var(--i) * 360deg / 14 - 90deg);
+    --a: calc(var(--i) * 360deg / var(--n) - 90deg);
     width: var(--item);
     height: var(--item);
     min-height: 0;

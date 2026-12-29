@@ -1,13 +1,14 @@
 "use client";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { cairoDayNumber, DAILY_VERSES_URL, type DailyVerse, type DailyVerseFile } from "./daily-verse";
+import { fetchWithTimeout } from "./fetch-timeout";
 
 export type DailyVersePool = DailyVerse[] & { retired?: DailyVerse[] };
 let poolPromise: Promise<DailyVersePool> | null = null;
 
 /** The pool is a static file (precached by the service worker), fetched once per page load. */
 export function loadDailyVersePool(): Promise<DailyVersePool> {
-  poolPromise ??= fetch(DAILY_VERSES_URL)
+  poolPromise ??= fetchWithTimeout(DAILY_VERSES_URL)
     .then((r) => {
       if (!r.ok) throw new Error(`daily verses ${r.status}`);
       return r.json() as Promise<DailyVerseFile>;

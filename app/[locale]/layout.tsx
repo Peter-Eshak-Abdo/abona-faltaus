@@ -1,5 +1,9 @@
 import appleSplash from "@/lib/apple-splash.json";
 import type { Metadata, Viewport } from "next";
+import JsonLd from "@/components/JsonLd";
+import { shareImage, localizedPath } from "@/lib/route-metadata";
+import { SITE_URL } from "@/lib/site";
+import { siteData } from "@/lib/structured-data";
 import { Vazirmatn, Plus_Jakarta_Sans, Libre_Caslon_Text, Noto_Naskh_Arabic } from "next/font/google";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
@@ -61,15 +65,6 @@ const naskh = Noto_Naskh_Arabic({
   variable: "--font-naskh",
 });
 
-// Canonical site URL. VERCEL_URL is the per-deployment hostname (changes every deploy and
-// points at preview URLs), so it must not be used for canonical/OpenGraph/sitemap URLs.
-const baseUrl = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  (process.env.NODE_ENV === "production"
-    ? "https://abona-faltaus.vercel.app"
-    : "http://localhost:3000")
-).replace(/\/$/, "");
-
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -102,9 +97,11 @@ const SITE_COPY = {
 } as const;
 
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const copy = SITE_COPY[(await params).locale === "ar" ? "ar" : "en"];
+  const { locale } = await params;
+  const copy = SITE_COPY[locale === "ar" ? "ar" : "en"];
+  const image = shareImage(copy === SITE_COPY.ar ? "ar" : "en");
   return {
-    metadataBase: new URL(baseUrl),
+    metadataBase: new URL(SITE_URL),
     title: copy.title,
     description: copy.description,
     keywords: [
@@ -121,7 +118,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       "ارثوذكسية",
       "تفاحة",
     ],
-    authors: [{ name: "Peter Eshak Abdo", url: baseUrl }],
+    authors: [{ name: "Peter Eshak Abdo", url: SITE_URL }],
     creator: "Peter Eshak Abdo",
     icons: {
       icon: "/images/icons/favicon.ico",
@@ -134,24 +131,17 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
     openGraph: {
       title: copy.title,
       description: copy.description,
-      url: baseUrl,
+      url: `${SITE_URL}${localizedPath("/", locale)}`.replace(/\/$/, ""),
       siteName: "Abona Faltaus",
-      images: [
-        {
-          url: "/images/logo.webp",
-          width: 512,
-          height: 512,
-          alt: copy.title,
-        },
-      ],
+      images: [image],
       locale: copy.og,
       type: "website",
     },
     twitter: {
-      card: "summary",
+      card: "summary_large_image",
       title: copy.title,
       description: copy.description,
-      images: ["/images/logo.webp"],
+      images: [image],
     },
     robots: {
       index: true,
@@ -206,21 +196,7 @@ export default async function LocaleLayout({ children, params }: Props) {
             before 16.4 still reads the apple- prefixed capable tag. */}
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="format-detection" content="telephone=no" />
-        <Script
-          id="structured-data"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "ReligiousOrganization",
-              name: "أبونا فلتاؤس السرياني",
-              url: baseUrl,
-              image: `${baseUrl}/images/logo.webp`,
-              description:
-                "الحان وترانيم وعظات والكتاب المقدس ومقالات و امتحانات اسئلة دينية فردية و مجموعات وكل ما يخص الكنيسة الارثوذكسية",
-            }),
-          }}
-        />
+        <JsonLd data={siteData(locale)} />
         {process.env.GOOGLE_SITE_VERIFICATION && (
           <meta
             name="google-site-verification"

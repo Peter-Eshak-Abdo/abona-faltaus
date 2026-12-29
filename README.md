@@ -57,6 +57,9 @@
 
 ## 🏗️ Architecture
 
+Full map, data schemas and caching rules: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). State of the work and next steps:
+[`docs/HANDOFF.md`](docs/HANDOFF.md).
+
 ```mermaid
 flowchart LR
   subgraph Browser
@@ -101,7 +104,7 @@ public/bible-json/      offline Bible source JSON; chunks/ (per-book, generated 
 supabase/migrations/    idempotent SQL (RLS, indexes, search RPC)
 __tests__/              Jest suites
 scripts/                data builders, seeders, e2e-smoke.mjs
-docs/                   BIBLE_SUPABASE_GUIDE.md and notes
+docs/                   ARCHITECTURE.md, HANDOFF.md, 200 edge cases, 200 stories, guides
 ```
 
 ## 🚀 Quick start
@@ -141,7 +144,7 @@ and fails gracefully when its key is missing.
 | Command | What it does |
 |---|---|
 | `npm run dev` | Dev server (Turbopack); generates the Bible chunks first |
-| `npm run build` | Production build (webpack, needed by the PWA plugin) + sitemap; `prebuild` generates the Bible chunks |
+| `npm run build` | Production build (webpack, needed by the PWA plugin); `prebuild` generates the Bible chunks |
 | `npm run bible:chunks` | Split `public/bible-json/*.json` into per-book chunks + index (content-hashed) |
 | `npm run routes:layouts` | Regenerate per-route metadata layouts from `lib/route-metadata.ts` |
 | `npm start` | Serve the production build |
@@ -157,8 +160,8 @@ and fails gracefully when its key is missing.
 - **Bible**: the reader downloads a 1 KB index plus only the open book (median ≈ 23 KB gzip) instead of a
   16 MB file; the rest is fetched only when search is opened. Chunks are cached by the service worker
   for offline reading.
-- **Liturgies**: the 55 MB liturgy dataset stays on the server; the page gets the list plus the default
-  liturgy, and other liturgies come from the prerendered `/api/liturgies/[index]`.
+- **Liturgies**: 387 small deck files in `public/liturgy-data`; the page loads the catalogue and only the decks the day
+  needs, and the service worker keeps them for reading without a connection.
 
 ## 🗄️ Database setup
 
@@ -201,9 +204,9 @@ licensing notes: **[`docs/BIBLE_SUPABASE_GUIDE.md`](docs/BIBLE_SUPABASE_GUIDE.md
 | `GET /api/bible/search?q=&limit=&offset=` | public, rate-limited | Arabic search via RPC; `limit ≤ 100` |
 | `GET /api/bible-sync` | public, 6/min | Whole Bible grouped by book/chapter (CDN-cached) |
 | `GET /api/readings`, `/api/synaxarium` | public | Katamaros / synaxarium for a Coptic date |
-| `GET /api/liturgies/[index]` | public, static | One liturgy document (prerendered at build) |
+| `GET/POST/PATCH /api/community`, `/api/admin/community` | member / admin | Moderated posts, comments, prayers, reports |
 | `GET /api/exam/individual/questions`, `POST …/verify` | public, rate-limited | Answer-free questions; grading on the server |
-| `POST /api/quizzes/[id]/submit-answer` · `GET …/host-data` | player / owner or quiz code | Server-side grading; answers only for the host |
+| `POST /api/quizzes/[id]/submit-answer` · `GET …/host-data` | player / owner (a guest quiz: its code) | Server-side grading; answers only for the host |
 | `POST /api/chat`, `/api/tts`, `/api/generate*`, `/api/notes/*`, `/api/slides/*` | public, rate-limited + body-capped | AI endpoints |
 | `POST /api/feedback`, `GET /api/feedback` | public | Public reviews never expose e-mail / user id |
 | `GET/POST /api/forms`, `/api/saraha` | user session | Server-side ownership checks (service role) |

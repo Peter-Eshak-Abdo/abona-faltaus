@@ -199,12 +199,19 @@ describe("GET /api/quizzes/:id/host-data (host view with answers)", () => {
     expect(res.headers.get("cache-control")).toMatch(/no-store/);
   });
 
-  it("returns answers to a host who knows the quiz code (case/space-insensitive)", async () => {
-    const res = await host({ "x-quiz-code": " 12345678 " });
-    expect(res.status).toBe(200);
+  it("refuses a player: the code of an owned quiz is the join code, not a key to its answers", async () => {
+    const res = await host({ "x-quiz-code": "12345678" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: expect.any(String), needsCode: false });
+    expect(mockGetAnswerKey).not.toHaveBeenCalled();
+    tables.quizzes = { single: { ...tables.quizzes.single!, admin_code: null } };
+    expect((await host()).status).toBe(403);
   });
 
-  it("keeps the legacy rule: quizzes without a code are open to host", async () => {
+  it.each(["guest", null])("a quiz made without an account (%s) opens with its code (case/space-insensitive), or without one when it has none", async (created_by) => {
+    tables.quizzes = { single: { ...tables.quizzes.single!, created_by } };
+    expect((await host({ "x-quiz-code": " 12345678 " })).status).toBe(200);
+    expect((await host({ "x-quiz-code": "00000000" })).status).toBe(403);
     tables.quizzes = { single: { ...tables.quizzes.single!, admin_code: null } };
     expect((await host()).status).toBe(200);
   });

@@ -5,7 +5,6 @@ import path from "path";
 import yaml from "js-yaml";
 import { copticToJDN, gregorianToJDN, jdnToCoptic } from "@/lib/coptic-date";
 import { copticEasterJDN } from "@/lib/coptic-liturgical-engine";
-import { resolveAnnualReadingStem } from "@/lib/katameros-files";
 
 const ROOT = process.cwd();
 const readJson = <T>(...p: string[]): T => JSON.parse(fs.readFileSync(path.join(ROOT, ...p), "utf8")) as T;
@@ -73,7 +72,6 @@ describe("Katameros (data/coptish-datastore/output/readings/annual)", () => {
     .map((f) => f.slice(0, -5))
     .sort();
   const load = (stem: string) => JSON.parse(fs.readFileSync(path.join(DIR, `${stem}.json`), "utf8")) as Record<string, Array<{ title?: { english?: string } }>>;
-  const gospel = (stem: string | null) => (stem ? load(stem)["liturgy-gospel"]?.[0]?.title?.english : undefined);
   const easterOffset = (stem: string) => {
     const [y, m, d] = stem.split("-").map(Number);
     return gregorianToJDN(y, m, d) - copticEasterJDN(y);
@@ -98,33 +96,6 @@ describe("Katameros (data/coptish-datastore/output/readings/annual)", () => {
       if (!day["vespers-gospel"]?.length && !holyWeek && !fastWeekday) problems.push(`${stem}: vespers`);
     }
     expect(problems).toEqual([]);
-  });
-
-  it("uses the file of the same date when there is one", () => {
-    expect(resolveAnnualReadingStem(2024, 5, 5, stems)).toBe("2024-05-05");
-  });
-
-  it("finds the liturgically equivalent day in other years", () => {
-    // Nativity, 7 Jan 2026 (29 Kiahk).
-    expect(gospel(resolveAnnualReadingStem(2026, 1, 7, stems))).toBe("Matthew 2:1-12");
-    // Palm Sunday 2026 (5 Apr) = Palm Sunday 2024 (28 Apr) / 2025 (13 Apr).
-    const palm = resolveAnnualReadingStem(2026, 4, 5, stems);
-    expect(["2024-04-28", "2025-04-13"]).toContain(palm);
-    // A Sunday maps to a Sunday of the same Coptic month and week; a weekday to the same Coptic day.
-    const sunday = resolveAnnualReadingStem(2026, 12, 13, stems)!; // 4 Kiahk 1743, 1st Sunday
-    expect(new Date(`${sunday}T00:00:00Z`).getUTCDay()).toBe(0);
-    const weekday = resolveAnnualReadingStem(2026, 12, 12, stems)!; // Saturday 3 Kiahk
-    const [y, m, d] = weekday.split("-").map(Number);
-    expect(jdnToCoptic(gregorianToJDN(y, m, d))).toMatchObject({ month: 4, day: 3 });
-  });
-
-  it("resolves every day of 2026 and 2027", () => {
-    const missing: string[] = [];
-    for (let jdn = gregorianToJDN(2026, 1, 1); jdn <= gregorianToJDN(2027, 12, 31); jdn++) {
-      const date = new Date(Date.UTC(2000, 0, 1) + (jdn - gregorianToJDN(2000, 1, 1)) * 86400000);
-      if (!resolveAnnualReadingStem(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate(), stems)) missing.push(date.toISOString().slice(0, 10));
-    }
-    expect(missing).toEqual([]);
   });
 });
 

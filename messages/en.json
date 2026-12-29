@@ -70,7 +70,8 @@
       "forms": "Service forms",
       "saraha": "Questions box",
       "readings": "Daily readings",
-      "dailyVerse": "Verse of the Day"
+      "dailyVerse": "Verse of the Day",
+      "community": "Community"
     },
     "dailyVerseMore": "More",
     "soloQuiz": "Solo quiz",
@@ -819,7 +820,8 @@
     "langAr": "Arabic",
     "langEn": "English",
     "langCop": "Coptic",
-    "langAll": "All"
+    "langAll": "All",
+    "picture": "Picture"
   },
   "Push": {
     "title": "Turn on notifications",
@@ -982,8 +984,14 @@
     "sundayKatameros": "Sunday Katameros",
     "dailyKatameros": "Daily Katameros",
     "agpeyaBefore": "Agpeya before the Liturgy",
-    "hours369": "Third, Sixth and Ninth",
-    "hours36": "Third and Sixth",
+    "hours": {
+      "0": "None before the night Mass",
+      "1": "Third",
+      "2": "Third and Sixth",
+      "3": "Third, Sixth and Ninth",
+      "5": "Third to Compline"
+    },
+    "noPraiseInPascha": "From the eve of Monday to Great Friday the hours of the Holy Pascha take the place of the praises. You will find them in the Mass book of the same day.",
     "otherDay": "Prayers of another day",
     "backToToday": "Back to today",
     "roleColours": "Response colours — pick your role to highlight it:",
@@ -1247,7 +1255,8 @@
     "noCopticText": "The Coptic text of this book did not survive in the manuscripts we have.",
     "tabTexts": "Texts",
     "tabWords": "Words",
-    "scriptEnglish": "English"
+    "scriptEnglish": "English",
+    "picture": "Picture"
   },
   "Tour": {
     "welcomeServantOfChristToAbouna": "Welcome, servant of Christ, to Abouna Faltaous!",
@@ -1346,20 +1355,15 @@
     "coptic": "ⲘⲉⲧⲢⲉⲙⲛ̀ⲭⲏⲙⲓ (Coptic)",
     "thereIsNoVespersOnThis": "There is no Vespers on this day in the rite (see the Matins or Liturgy tab)",
     "chooseAnotherDayInTheCalendar": "Choose another day in the calendar above, or move to a neighbouring day.",
-    "theConversionFailedPleaseLetThe": "The conversion failed. Please let the site’s team know.",
     "vespersPsalm": "Vespers Psalm",
     "vespersGospel": "Vespers Gospel",
     "matinsPsalm": "Matins Psalm",
     "matinsGospel": "Matins Gospel",
     "paulineEpistle": "Pauline Epistle",
-    "thePaulineEpistle": "The Pauline Epistle",
     "catholicEpistle": "Catholic Epistle",
-    "theCatholicEpistle": "The Catholic Epistle",
     "praxisActs": "Praxis (Acts)",
-    "thePraxis": "The Praxis",
     "liturgyPsalm": "Liturgy Psalm",
     "liturgyGospel": "Liturgy Gospel",
-    "theLiturgyGospel": "The Liturgy Gospel",
     "vespersPsalm2": "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ ⲣⲟⲩϩⲓ (Vespers Psalm)",
     "vespersGospel2": "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ ⲣⲟⲩϩⲓ (Vespers Gospel)",
     "matinsPsalm2": "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ ⲧⲟⲟⲩⲓ (Matins Psalm)",
@@ -1368,7 +1372,25 @@
     "catholicEpistle2": "Ⲡⲓⲕⲁⲑⲟⲗⲓⲕⲟⲛ (Catholic Epistle)",
     "praxis": "Ⲡⲓⲡⲣⲁⲝⲓⲥ (Praxis)",
     "liturgyPsalm2": "Ⲡⲓⲯⲁⲗⲙⲟⲥ ⲛ̀ⲧⲉ Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ (Liturgy Psalm)",
-    "liturgyGospel2": "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ (Liturgy Gospel)"
+    "liturgyGospel2": "Ⲡⲓⲉⲩⲁⲅⲅⲉⲗⲓⲟⲛ ⲛ̀ⲧⲉ Ϯⲁ̀ⲛⲁⲫⲟⲣⲁ (Liturgy Gospel)",
+    "english": "English",
+    "textLanguage": "Language of the text",
+    "prophecy": "Prophecy",
+    "epistle": "Epistle",
+    "psalm": "Psalm",
+    "gospel": "Gospel",
+    "holyWeekHours": "Hours of the Holy Pascha",
+    "basinService": "Blessing of the Basin (Lakkan)",
+    "hourOfDay": "{hour} of {day}",
+    "hourOfEve": "{hour} of the Eve of {day}",
+    "hours": {
+      "1": "First Hour",
+      "3": "Third Hour",
+      "6": "Sixth Hour",
+      "9": "Ninth Hour",
+      "11": "Eleventh Hour",
+      "12": "Twelfth Hour"
+    }
   },
   "AgpeyaUi": {
     "largerText": "Larger text",
@@ -1732,7 +1754,10 @@
     "startQuiz": "Start quiz",
     "answersLabel": "Answers:",
     "scoreboard": "Scoreboard",
-    "groupExam": "Group quiz"
+    "groupExam": "Group quiz",
+    "hostIsTheCreator": "“{title}” can only be run from its creator’s account. The code you have is the one teams use to join.",
+    "signInAsCreator": "Sign in as the creator",
+    "joinAsTeam": "Join as a team"
   },
   "Saraha": {
     "papyrus": "Papyrus",
@@ -2431,5 +2456,157 @@
     "setting": "The eagle brings the Verse of the Day",
     "settingHint": "Once a day while the app is open",
     "preview": "Preview the eagle"
+  },
+  "Community": {
+    "title": "Community",
+    "intro": "Questions, reflections and prayer requests among brothers and sisters in Christ. Every post is reviewed first.",
+    "guidelines": "Community guidelines",
+    "write": "Write a post",
+    "filter": "Show",
+    "all": "All",
+    "kinds": {
+      "discussion": "Questions",
+      "reflection": "Reflections",
+      "prayer": "Prayer requests"
+    },
+    "kindsOne": {
+      "discussion": "Question",
+      "reflection": "Reflection",
+      "prayer": "Prayer request"
+    },
+    "kind": "Kind of post",
+    "membersOnly": "The community is for members only, to keep prayer requests private. Sign in to read and take part.",
+    "signIn": "Sign in",
+    "signUp": "New account",
+    "notReady": "The community is being prepared",
+    "notReadyHint": "It opens soon. Until then you can write to us on the reviews page.",
+    "none": "No posts here yet",
+    "noneHint": "Be the first: a question, a short reflection or a prayer request.",
+    "pages": "Pages of posts",
+    "newer": "Newer",
+    "older": "Older",
+    "pageOf": "Page {page} of {pages}",
+    "postTitle": "Title",
+    "postBody": "Text",
+    "titleShort": "Write a title of at least 3 characters.",
+    "bodyShort": "Write at least 10 characters.",
+    "placeholders": {
+      "discussion": "What question is on your mind?",
+      "reflection": "A verse or a moment that touched you, and what you took from it",
+      "prayer": "What shall we pray for? No full names or private details"
+    },
+    "characters": "{n} of {max} characters",
+    "anonymous": "Publish the request without my name",
+    "reviewNotice": "A moderator reads every post before members see it.",
+    "privacyNotice": "Members see your account's name, except on a prayer request without a name. The moderator sees who wrote each post. Do not write phone numbers or addresses.",
+    "send": "Send for review",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sentForReview": "Received. It appears after the review; until then you can see it here.",
+    "queued": "No connection. Your post is saved and will be sent when you are back online.",
+    "notSent": "It was not sent. Try again.",
+    "someone": "A member who asked not to be named",
+    "member": "Member",
+    "author": "Author",
+    "yours": "Your post",
+    "prayed": "I prayed for you",
+    "comments": "Comments",
+    "comment": "Comment",
+    "noComments": "No comments yet.",
+    "addComment": "Write a comment",
+    "sendComment": "Send comment",
+    "commentSent": "Your comment is published.",
+    "commentHeld": "Your comment was received and appears after the review.",
+    "status": {
+      "pending": "Waiting for review. Only you can see it now.",
+      "rejected": "It was not published."
+    },
+    "delete": "Delete",
+    "deleteTitle": "Delete it?",
+    "deleteHint": "It is deleted for good and cannot be restored.",
+    "deleted": "Deleted.",
+    "report": "Report",
+    "reportTitle": "Report content",
+    "reportHint": "What is wrong? The author will not know who reported it.",
+    "reasons": {
+      "abuse": "Abuse or bullying",
+      "sectarian": "Sectarian or hateful",
+      "spam": "Advertising or repetition",
+      "privacy": "Private information about someone",
+      "doctrine": "Teaching against the Church",
+      "other": "Something else"
+    },
+    "reportNote": "Details (optional)",
+    "sendReport": "Send report",
+    "reported": "Thank you. The moderator has your report.",
+    "refused": {
+      "profanity": "The text has a word we cannot publish. Change it and send again.",
+      "sectarian": "The text insults people or their faith. Change it and send again.",
+      "spam": "The text looks like advertising or repetition. Change it and send again.",
+      "community_banned": "Your account cannot write in the community for now. If you think this is a mistake, contact us.",
+      "community_limit": "You have reached the limit for now. Come back in a while.",
+      "community_closed": "This post is no longer available."
+    },
+    "care": {
+      "title": "You are not alone",
+      "text": "We read your words and they matter. If you are thinking of hurting yourself, talk to someone now: your father of confession, someone close to you, or the mental health line of Egypt's Ministry of Health, open 24 hours.",
+      "mentalHealth": "Mental health",
+      "ambulance": "Ambulance",
+      "outside": "These numbers are for Egypt. Elsewhere, call your country's emergency number.",
+      "close": "OK"
+    },
+    "queueTitle": "Community review",
+    "queueIntro": "Posts and comments waiting for a decision, and reports.",
+    "queueEmpty": "Nothing here.",
+    "migrationHint": "Run supabase/migrations/20261229000000_community.sql in Supabase and check that SUPABASE_SERVICE_ROLE_KEY is set.",
+    "views": {
+      "pending": "Waiting",
+      "reported": "Reported",
+      "approved": "Published",
+      "rejected": "Refused"
+    },
+    "flags": {
+      "profanity": "Obscene word",
+      "insult": "Insult",
+      "threat": "Threat",
+      "sectarian": "Sectarian",
+      "spam": "Advertising or repetition",
+      "link": "Link",
+      "contact": "Contact details",
+      "crisis": "Needs help",
+      "identity": "Doubtful name"
+    },
+    "askedAnonymous": "asked not to be named",
+    "history": "{approved} published, {rejected} refused",
+    "noteToAuthor": "Note to the author (optional)",
+    "approve": "Publish",
+    "keep": "Keep published",
+    "reject": "Refuse",
+    "decided": {
+      "approved": "Published.",
+      "rejected": "Refused."
+    },
+    "ban": "Stop writing for {days} days",
+    "unban": "Lift the stop",
+    "banned": "The member can no longer write.",
+    "unbanned": "The member can write again."
+  },
+  "VerseCard": {
+    "title": "Verse picture",
+    "look": "Look",
+    "looks": {
+      "manuscript": "Manuscript",
+      "dome": "Dome",
+      "curtain": "Curtain"
+    },
+    "shape": "Shape",
+    "shapes": {
+      "square": "Square",
+      "portrait": "Portrait",
+      "story": "Story"
+    },
+    "share": "Share picture",
+    "save": "Save picture",
+    "tooLong": "The text is too long for this shape. Choose Story or fewer verses."
   }
 }

@@ -34,6 +34,11 @@ export const ROUTE_METADATA = {
     en: { title: "Admin", description: "Site administration." },
     noindex: true,
   },
+  "/admin/community": {
+    ar: { title: "مراجعة المجتمع", description: "المشاركات والتعليقات اللي مستنية قرار، والبلاغات." },
+    en: { title: "Community review", description: "Posts and comments waiting for a decision, and reports." },
+    noindex: true,
+  },
   "/admin/reviews": {
     ar: { title: "إدارة التقييمات", description: "مراجعة تقييمات الزوار والرد عليها." },
     en: { title: "Manage reviews", description: "Review and publish visitor feedback." },
@@ -240,6 +245,14 @@ export const ROUTE_METADATA = {
     ar: { title: "آراء وتقييمات الزوار", description: "قيّم الموقع بالنجوم واقرأ آراء الزوار." },
     en: { title: "Community Reviews", description: "Rate the site and read what others say." },
   },
+  "/community": {
+    ar: { title: "مجتمع الموقع", description: "أسئلة وتأملات وطلبات صلاة بين أعضاء الموقع، بمراجعة قبل النشر واحترام لكل واحد." },
+    en: { title: "Community", description: "Questions, reflections and prayer requests among members, reviewed before publishing." },
+  },
+  "/community/guidelines": {
+    ar: { title: "قواعد مجتمع الموقع", description: "اللي نحب نشوفه في مجتمع الموقع، واللي ما بننشروش، وإزاي بنراجع المشاركات والبلاغات." },
+    en: { title: "Community Guidelines", description: "What we welcome in the community, what we do not publish, and how posts and reports are reviewed." },
+  },
   "/articles": {
     ar: { title: "المقالات الروحية والكنسية", description: "مقالات ودراسات روحية وطقسية وعقائدية في الإيمان المسيحي الأرثوذكسي وتاريخ الكنيسة." },
     en: { title: "Spiritual & Church Articles", description: "Articles on Orthodox spirituality, rites, doctrine and Church history." },
@@ -260,32 +273,48 @@ export const ROUTE_METADATA = {
 
 export type RouteKey = keyof typeof ROUTE_METADATA;
 
-function localizedPath(route: string, locale: string, params: Record<string, string> = {}) {
+/** The address of a route in a language, from the root of the site. */
+export function localizedPath(route: string, locale: string, params: Record<string, string> = {}) {
   const filled = route.replace(/\[(\w+)\]/g, (_, k: string) => encodeURIComponent(params[k] ?? k));
-  return locale === "ar" ? filled : `/${locale}${filled}`; // ar is the default locale (no prefix)
+  if (locale === "ar") return filled; // ar is the default locale (no prefix)
+  return filled === "/" ? `/${locale}` : `/${locale}${filled}`;
 }
+
+export function routeCopy(route: RouteKey, locale: string): Copy & { lang: "ar" | "en" } {
+  const entry: Entry = ROUTE_METADATA[route];
+  return locale !== "ar" && entry.en ? { ...entry.en, lang: "en" } : { ...entry.ar, lang: "ar" };
+}
+
+/** Pages search engines may show; the home page is not in the table. */
+export const indexableRoutes = (): string[] => ["/", ...Object.keys(ROUTE_METADATA).filter((r) => !(ROUTE_METADATA[r as RouteKey] as Entry).noindex)];
+
+/** hreflang: the same page in Arabic and English (the Coptic interface has the English texts). */
+export const languageAlternates = (route: string, params?: Record<string, string>): Record<string, string> => ({
+  ar: localizedPath(route, "ar", params),
+  en: localizedPath(route, "en", params),
+  "x-default": localizedPath(route, "ar", params),
+});
+
+/** The picture a shared link shows (WhatsApp, Facebook, X). */
+export const shareImage = (lang: "ar" | "en") => ({ url: `/images/og-${lang}.jpg`, width: 1200, height: 630, alt: lang === "ar" ? SITE_AR : SITE_EN });
 
 /** Title/description/canonical/OG/robots for a route, in the visitor's locale (falls back to Arabic). */
 export function routeMetadata(route: RouteKey, locale: string, params?: Record<string, string>): Metadata {
   const entry: Entry = ROUTE_METADATA[route];
-  const useEn = locale !== "ar" && !!entry.en;
-  const copy = useEn ? entry.en! : entry.ar;
-  const site = useEn ? SITE_EN : SITE_AR;
-  const fullTitle = `${copy.title} | ${site}`;
+  const { title, description, lang } = routeCopy(route, locale);
+  const site = lang === "en" ? SITE_EN : SITE_AR;
+  const fullTitle = `${title} | ${site}`;
   const path = localizedPath(route, locale, params);
+  const about = description ? { description } : {};
+  const images = [shareImage(lang)];
 
+  // openGraph and twitter replace the layout's whole object, they are not merged with it: each one is complete here.
   return {
     title: { absolute: fullTitle },
-    ...(copy.description ? { description: copy.description } : {}),
-    alternates: { canonical: path },
-    openGraph: {
-      title: fullTitle,
-      ...(copy.description ? { description: copy.description } : {}),
-      url: path,
-      locale: useEn ? "en_US" : "ar_EG",
-      siteName: site,
-      type: "website",
-    },
+    ...about,
+    alternates: { canonical: path, ...(!entry.noindex && { languages: languageAlternates(route, params) }) },
+    openGraph: { title: fullTitle, ...about, url: path, locale: lang === "en" ? "en_US" : "ar_EG", siteName: site, type: "website", images },
+    twitter: { card: "summary_large_image", title: fullTitle, ...about, images },
     ...(entry.noindex ? { robots: { index: false, follow: true } } : {}),
   };
 }

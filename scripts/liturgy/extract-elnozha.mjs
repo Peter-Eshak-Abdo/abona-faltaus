@@ -6,6 +6,7 @@
 // rites. Output (committed): one JSON per deck + catalog.json. Every verse carries Unicode Coptic
 // (converted from the legacy CS/Athanasius fonts), Coptic in Arabic letters, and the Arabic text; every
 // section carries its liturgical role (priest / deacon / people / reader / all).
+// ELNOZHA_OUT writes somewhere else (to compare before replacing the data), ELNOZHA_CACHE holds the converted decks.
 // Legacy .ppt decks are converted with LibreOffice (soffice) into node_modules/.cache/elnozha-pptx.
 import fs from "node:fs";
 import path from "node:path";
@@ -16,8 +17,8 @@ import { structureDeck } from "./structure.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const SRC = path.resolve(process.argv[2] || path.join(ROOT, "St.Mary Elnozha Liturgy Powerpoint"));
-const OUT = path.join(ROOT, "public", "liturgy-data");
-const CACHE = path.join(ROOT, "node_modules", ".cache", "elnozha-pptx");
+const OUT = process.env.ELNOZHA_OUT ? path.resolve(process.env.ELNOZHA_OUT) : path.join(ROOT, "public", "liturgy-data");
+const CACHE = process.env.ELNOZHA_CACHE ? path.resolve(process.env.ELNOZHA_CACHE) : path.join(ROOT, "node_modules", ".cache", "elnozha-pptx");
 const SOFFICE = [process.env.SOFFICE, "C:/Program Files/LibreOffice/program/soffice.exe", "/usr/bin/soffice", "/usr/bin/libreoffice"]
   .filter(Boolean)
   .find((p) => fs.existsSync(p));

@@ -1,4 +1,5 @@
 "use client";
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import PageSkeleton from "@/components/loading/PageSkeleton";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell } from "@/components/shell/PageShell";
@@ -86,7 +87,7 @@ function GroupedQuestionsContent() {
           setCategoriesCount(saved.categoriesCount);
           return;
         }
-        const res = await fetch("/exam/simple.json");
+        const res = await fetchWithTimeout("/exam/simple.json");
         if (!res.ok) throw new Error("Failed to load questions");
         const data = await res.json();
 

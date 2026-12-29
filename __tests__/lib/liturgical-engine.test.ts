@@ -73,7 +73,7 @@ describe("Liturgical day resolution", () => {
     expect(day("2026-02-02").id).toBe("jonah_fast");
     expect(day("2026-02-05").id).toBe("jonah_passover");
     expect(day("2026-02-15").occasion).toBe("presentation"); // 8 Amshir, Sunday before Lent
-    expect(day("2026-02-16")).toMatchObject({ occasion: "great_lent", lentWeek: 1, agpeyaHours: ["third", "sixth", "ninth"] });
+    expect(day("2026-02-16")).toMatchObject({ occasion: "great_lent", lentWeek: 1, agpeyaHours: ["third", "sixth", "ninth", "vespers", "compline"] });
     expect(day("2026-02-22").id).toBe("great_lent_sunday_1");
     expect(day("2026-04-04").id).toBe("lazarus_saturday");
     expect(day("2026-04-05")).toMatchObject({ id: "palm_sunday", tune: "shaanine" });

@@ -18,6 +18,9 @@ for (const route of routes) {
   if (fs.existsSync(file) && !fs.readFileSync(file, "utf8").startsWith("// Generated from lib/route-metadata.ts"))
     throw new Error("hand-written layout exists: " + file);
   const isDynamic = route.includes("[");
+  // Pages kept out of search engines have no structured data.
+  const entry = block.slice(block.indexOf(`\n  "${route}": {`) + 1);
+  const listed = !entry.slice(0, entry.indexOf("\n  },")).includes("noindex: true");
   const meta = OWN_METADATA.has(route)
     ? ""
     : `
@@ -29,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const imports = (OWN_METADATA.has(route)
     ? `import { routeHiddenH1 } from "@/lib/route-metadata";`
     : `import type { Metadata } from "next";\nimport { routeHiddenH1, routeMetadata } from "@/lib/route-metadata";`) +
-    `\nimport RouteHiddenH1 from "@/components/RouteHiddenH1";`;
+    `\n${listed ? `import { pageData } from "@/lib/structured-data";\nimport RouteJsonLd from "@/components/RouteJsonLd";\n` : ""}import RouteHiddenH1 from "@/components/RouteHiddenH1";`;
   const body = `// Generated from lib/route-metadata.ts — per-route <title>/description/canonical (client pages
 // cannot export metadata) and, where the page has none, a visually hidden <h1>.
 ${imports}
@@ -42,7 +45,7 @@ export default async function RouteLayout({ children, params }: Props) {
   const h1 = routeHiddenH1(ROUTE, locale);
   return (
     <>
-      {h1 && <RouteHiddenH1 route={ROUTE} text={h1} />}
+${listed ? "      <RouteJsonLd route={ROUTE} data={pageData(ROUTE, locale)} />\n" : ""}      {h1 && <RouteHiddenH1 route={ROUTE} text={h1} />}
       {children}
     </>
   );

@@ -49,7 +49,7 @@ export default function ReviewClient() {
   }, []);
   const loadSummary = useCallback(
     (fresh = false) =>
-      fetch("/api/reviews/summary", fresh ? { cache: "reload" } : undefined)
+      fetchWithTimeout("/api/reviews/summary", fresh ? { cache: "reload" } : undefined)
         .then((res) => (res.ok ? (res.json() as Promise<ReviewSummary>) : EMPTY_SUMMARY))
         .then(setSummary, () => setSummary(EMPTY_SUMMARY)),
     [],

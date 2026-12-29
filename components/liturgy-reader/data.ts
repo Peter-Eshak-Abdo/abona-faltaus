@@ -1,6 +1,7 @@
 // Cached loaders for the liturgy reader. Each returns the same promise for the same key, so components can
 // read them with React's use(); a failed load is evicted so the next render (or "retry") fetches again.
 
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import type { LiturgicalDay } from "@/lib/coptic-liturgical-engine";
 import { DATA_BASE, deckUrl, type Catalog, type Deck, type ReadingSlot } from "@/lib/liturgies/books";
 
@@ -41,7 +42,7 @@ function keepForOffline(url: string) {
 
 async function getJson<T>(url: string, init?: RequestInit): Promise<T> {
   keepForOffline(url);
-  const res = await fetch(url, init);
+  const res = await fetchWithTimeout(url, init);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return (await res.json()) as T;
 }
@@ -64,4 +65,13 @@ export interface DayReadings {
 /** GET (not POST) so the service worker can keep the day's readings for offline use. */
 export const readingsUrl = (day: Pick<LiturgicalDay, "date">) => `/api/readings?date=${day.date}`;
 
-export const loadReadings = (day: LiturgicalDay) => cached(`readings:${day.date}`, () => getJson<DayReadings>(readingsUrl(day)));
+export const loadReadings = (day: LiturgicalDay) => cached(`readings:${day.date}`, () =>
+    // Never opened with a connection: build the day from the saved Bible books (loaded only then).
+    getJson<DayReadings>(readingsUrl(day)).catch(async (err: unknown) => {
+      const { readingsOnDevice } = await import("@/lib/katameros/client");
+      const [y, m, d] = day.date.split("-").map(Number);
+      return readingsOnDevice(new Date(y, m - 1, d)).catch(() => {
+        throw err;
+      });
+    }),
+  );

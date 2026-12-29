@@ -3,6 +3,7 @@
 // What is kept on this device for use without a connection, per section, and how to fetch the rest. The service
 // worker fills the same Cache Storage buckets as sections are opened (names: next.config.js), so a section the
 // visitor has already read counts as saved without pressing anything.
+import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { bookFiles } from "@/components/liturgy-reader/offline";
 import { loadCatalog, readingsUrl } from "@/components/liturgy-reader/data";
 import { AUDIO_CACHE } from "@/lib/audio-cache";
@@ -28,7 +29,7 @@ async function bibleFiles(): Promise<string[]> {
   const lists = await Promise.all(
     (["ar", "en", "cop"] as const).map(async (lang) => {
       const index = `/bible-json/chunks/${lang}/index.json`;
-      const res = await fetch(index);
+      const res = await fetchWithTimeout(index);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const { books } = (await res.json()) as { books: { file: number; v: string }[] };
       return [index, ...books.map((b) => `/bible-json/chunks/${lang}/${b.file}.json?v=${b.v}`)];
@@ -82,7 +83,7 @@ export interface DownloadProgress {
 async function fetchFile(url: string, kept: Set<string>): Promise<number> {
   const bucket = dataBucket(url);
   if (!bucket) return (await savePage(url, kept)).bytes;
-  const res = await fetch(url);
+  const res = await fetchWithTimeout(url);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const copy = await cleanCopy(res);
   const { size } = await copy.clone().blob();

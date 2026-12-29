@@ -10,5 +10,6 @@ const READS_TODAY = /use(?:State|Memo)(?:<[^>]*>)?\(\s*(?:\(\)\s*=>\s*)?[\w(]*(?
 test("pages that open on today's date wait for the browser", () => {
   const reading = pages.filter((f) => READS_TODAY.test(fs.readFileSync(path.join(root, f), "utf8")));
   expect(reading.length).toBeGreaterThan(0);
-  expect(reading.filter((f) => !fs.readFileSync(path.join(root, f), "utf8").includes("<TodayPage"))).toEqual([]);
+  // The whole page waits (TodayPage), or only what depends on the clock does (useIsClient: the Agpeya).
+  expect(reading.filter((f) => !/<TodayPage|= useIsClient\(\)/.test(fs.readFileSync(path.join(root, f), "utf8")))).toEqual([]);
 });
