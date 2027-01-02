@@ -3,7 +3,7 @@
 import { LAYOUT_KEYS } from "./layout-prefs";
 import { PREF_KEYS } from "./preferences";
 
-export const SYNCED_KEYS = [...new Set([...Object.values(PREF_KEYS), ...Object.values(LAYOUT_KEYS)]), "theme", "liturgical-theme", "liturgy-reader:prefs", "bible_reader_lang", "bible_layout", "tts_speed", "tts_voice"] as const;
+export const SYNCED_KEYS = [...new Set([...Object.values(PREF_KEYS), ...Object.values(LAYOUT_KEYS)]), "theme", "liturgical-theme", "liturgy-reader:prefs", "bible_reader_lang", "bible_layout", "bible_look", "agpeya_langs", "tts_speed", "tts_voice"] as const;
 /** What this device and the account last agreed on. */
 export const SYNC_BASE_KEY = "pref_sync_base";
 /** The metadata travels in the session cookie: never let it grow. */

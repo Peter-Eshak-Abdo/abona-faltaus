@@ -445,6 +445,39 @@ html.parchment .background-blur-overlay {
   background-color: var(--background);
 }
 
+/* ---- The Bible page's own colours and letters (lib/bible-look.ts) ---- */
+.bible-page { background-color: var(--background); color: var(--foreground); min-height: 100dvh; }
+.bible-page:not([data-bible-theme]) { background-color: transparent; }
+[data-bible-theme="navy"] {
+  color-scheme: dark;
+  --background: #0B1526; --foreground: #E9EEF8; --card: #12203A; --card-foreground: #E9EEF8; --popover: #12203A; --popover-foreground: #E9EEF8;
+  --primary: #E2BF62; --primary-foreground: #0B1526; --liturgical-text-primary: #E9CB7A; --muted: #1B2C4C; --muted-foreground: #B4C0D8; --border: rgba(233, 238, 248, 0.16); --ring: #E2BF62;
+}
+[data-bible-theme="parchment"] {
+  color-scheme: light;
+  --background: #F1E4C8; --foreground: #33261A; --card: #F8F0DF; --card-foreground: #33261A; --popover: #F8F0DF; --popover-foreground: #33261A;
+  --primary: #7A4A1E; --primary-foreground: #FFFFFF; --liturgical-text-primary: #6D3F16; --muted: #E4D3B0; --muted-foreground: #5A4633; --border: rgba(90, 60, 25, 0.24); --ring: #8A4B12;
+}
+[data-bible-theme="light"] {
+  color-scheme: light;
+  --background: #FFFFFF; --foreground: #1B1B1F; --card: #FFFFFF; --card-foreground: #1B1B1F; --popover: #FFFFFF; --popover-foreground: #1B1B1F;
+  --primary: #6B1124; --primary-foreground: #FFFFFF; --liturgical-text-primary: #6B1124; --muted: #F0F0F2; --muted-foreground: #55555C; --border: rgba(0, 0, 0, 0.14); --ring: #B45309;
+}
+[data-bible-theme="contrast"] {
+  color-scheme: dark;
+  --background: #000000; --foreground: #FFFFFF; --card: #000000; --card-foreground: #FFFFFF; --popover: #000000; --popover-foreground: #FFFFFF;
+  --primary: #FFE600; --primary-foreground: #000000; --liturgical-text-primary: #FFE600; --muted: #1F1F1F; --muted-foreground: #FFFFFF; --border: #FFFFFF; --ring: #FFE600;
+}
+.bible-page .bible-ar { font-family: var(--bible-ar, inherit), var(--font-vazirmatn), 'Segoe UI', Tahoma, sans-serif; }
+.bible-page .bible-en { font-family: var(--bible-en, inherit); }
+.bible-page .bible-cop { font-weight: var(--bible-cop-weight, inherit); }
+.verse-mark-gold { --mark: #E5B93C; }
+.verse-mark-green { --mark: #57A86B; }
+.verse-mark-blue { --mark: #4C8DD6; }
+.verse-mark-rose { --mark: #D9698B; }
+.verse-mark { background-color: color-mix(in srgb, var(--mark) 26%, transparent) !important; }
+.verse-swatch { background-color: var(--mark); }
+
 /* ---- The reader's own look (/customize) ---- */
 /* Font: Arabic letters only; Latin and Coptic keep their own faces. */
 html[data-font="amiri"] { --site-font: Amiri; }

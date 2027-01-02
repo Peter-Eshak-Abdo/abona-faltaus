@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronLeft, ChevronRight, Headphones, Heart, CalendarDays, Search, Square } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Headphones, Heart, CalendarDays, Search, SlidersHorizontal, Square } from "lucide-react";
 import { cn } from "@/lib/utils";
 import ReadingComfortToolbar from "@/components/a11y/ReadingComfortToolbar";
 import ArLabel from "@/components/ArLabel";
@@ -10,6 +10,7 @@ import TtsControls from "@/components/audio/TtsControls";
 import BibleSearch from "@/components/bible/BibleSearch";
 import ChapterPicker from "@/components/bible/ChapterPicker";
 import ChapterText, { pairVerses } from "@/components/bible/ChapterText";
+import LookPanel from "@/components/bible/LookPanel";
 import DayModal from "@/components/bible/DayModal";
 import VerseActions from "@/components/bible/VerseActions";
 import VerseTranslationModal from "@/components/bible/VerseTranslationModal";
@@ -20,7 +21,6 @@ import PageSkeleton, { SectionSkeleton } from "@/components/loading/PageSkeleton
 import Ornament from "@/components/shell/Ornament";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell } from "@/components/shell/PageShell";
-import PillTabs from "@/components/shell/PillTabs";
 import { ErrorState } from "@/components/shell/States";
 import { Link } from "@/i18n/navigation";
 import { speak, stop as stopTts } from "@/lib/audio/tts-player";
@@ -41,6 +41,8 @@ import {
   type Place,
   type ReaderBook,
 } from "@/lib/bible-reader";
+import { chapterHeadings, loadHeadings, type Headings } from "@/lib/bible-headings";
+import { BIBLE_LOOK_KEY, DEFAULT_LOOK, HIGHLIGHTS_KEY, type HighlightColour, type Highlights, lookStyle, paint, parseLook, serializeLook, WIDTH_CLASS } from "@/lib/bible-look";
 import { COPTIC_BOOK_NAMES } from "@/lib/bible-books-cop";
 import { loadBibleBook, type BibleLang, type BookObj } from "@/lib/bible-utils";
 import { bookNames, shortBookNames } from "@/lib/books";
@@ -60,6 +62,8 @@ const TEXT_LABEL = { ar: "scriptArabic", en: "scriptEnglish", cop: "scriptCoptic
 const list = { parse: parseTexts, serialize: (v: readonly BibleLang[]) => v.join(",") };
 
 const copticName = new Map(Object.values(COPTIC_BOOK_NAMES).map((b) => [b.abbrev, b.coptic]));
+const NO_HIGHLIGHTS: Highlights = {};
+const lookStore = { parse: parseLook, serialize: serializeLook };
 const raw = { serialize: (v: string) => v };
 const ICON = "grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-primary aria-pressed:text-primary-foreground";
 
@@ -132,7 +136,10 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
   const [attempt, setAttempt] = useState(0);
   const [selected, setSelected] = useState<number[]>([]);
   const [favourites, setFavourites] = useState(startFavourites);
-  const [open, setOpen] = useState<"picker" | "search" | "meeting" | "translate" | "picture" | null>(null);
+  const [open, setOpen] = useState<"picker" | "search" | "meeting" | "translate" | "picture" | "look" | null>(null);
+  const [look, setLook] = useStoredState(BIBLE_LOOK_KEY, DEFAULT_LOOK, lookStore);
+  const [highlights, setHighlights] = useStoredState(HIGHLIGHTS_KEY, NO_HIGHLIGHTS);
+  const [headings, setHeadings] = useState<{ ar?: Headings; en?: Headings }>({});
   const pendingVerse = useRef<number | null>(null);
   const tts = useTts();
 
@@ -162,6 +169,28 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
   const ready = loaded && !("failed" in loaded) ? loaded.books : null;
   const chapter = place.chapter;
   const verses = useMemo(() => pairVerses({ ar: ready?.ar?.chapters[chapter], en: ready?.en?.chapters[chapter], cop: ready?.cop?.chapters[chapter] }), [ready, chapter]);
+
+  // Titles in the languages on the page; a page of Coptic alone takes those of the site's language.
+  const titleLangs = shown.filter((l) => l !== "cop");
+  const wantTitles = look.headings ? (titleLangs.length ? titleLangs : [locale === "en" ? "en" : "ar"]).join(",") : "";
+  useEffect(() => {
+    let cancelled = false;
+    for (const lang of wantTitles.split(",").filter((l): l is "ar" | "en" => l === "ar" || l === "en"))
+      loadHeadings(lang).then(
+        (all) => {
+          if (!cancelled) setHeadings((h) => (h[lang] ? h : { ...h, [lang]: all }));
+        },
+        () => undefined, // the chapter is complete without its titles
+      );
+    return () => {
+      cancelled = true;
+    };
+  }, [wantTitles]);
+  const titles = Object.fromEntries((["ar", "en"] as const).filter((l) => wantTitles.includes(l) && headings[l]).map((l) => [l, chapterHeadings(headings[l] ?? null, book.abbrev, chapter)]));
+  const colours = new Map(verses.flatMap((v) => {
+    const colour = highlights[`${book.abbrev}:${chapter + 1}:${v.n}`];
+    return colour ? [[v.n, colour] as const] : [];
+  }));
 
   const name = labelFor(book.name, locale);
   const title = `${name} ${chapter + 1}`;
@@ -256,6 +285,18 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
     await sendOrQueue({ kind: "bookmark", url: "/api/account", body: { action: "favorites", add: versesOf(added), remove: added.length ? [] : versesOf(selected) } });
   };
 
+  const between = selected.length > 1 ? verses.filter((v) => v.n > Math.min(...selected) && v.n < Math.max(...selected) && !selected.includes(v.n)).map((v) => v.n) : [];
+  const toggleVerse = (n: number, range?: boolean) =>
+    setSelected((s) => {
+      const last = s[s.length - 1];
+      if (range && last !== undefined) return [...new Set([...s, ...verses.map((v) => v.n).filter((v) => v >= Math.min(last, n) && v <= Math.max(last, n))])];
+      return s.includes(n) ? s.filter((v) => v !== n) : [...s, n];
+    });
+  const highlight = (colour: HighlightColour | null) => {
+    setHighlights((all) => paint(all, book.abbrev, chapter, selected, colour));
+    setSelected([]);
+  };
+
   const bookShort = locale === "ar" || !book.ar ? shortBookNames[book.abbrev as keyof typeof shortBookNames] || book.name : name;
   const citation = `${bookShort} ${chapter + 1}:${locale === "ar" ? " " : ""}${verseRanges(selected, locale === "ar" ? "، " : ", ")}`;
   /** The chosen verses as a picture: each text apart, under its own name of the book. */
@@ -287,7 +328,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
   };
 
   return (
-    <div className={selected.length ? "pb-40" : undefined}>
+    <div data-bible-theme={look.theme === "site" ? undefined : look.theme} className={cn("bible-page", selected.length > 0 && "pb-40")}>
       <PageHeader
         title={
           <button
@@ -316,19 +357,9 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
             >
               {listening ? <Square aria-hidden className="size-4" /> : <Headphones aria-hidden className="size-5" />}
             </button>
-            <ReadingComfortToolbar>
-              <PillTabs
-                size="sm"
-                stretch
-                label={tx("layout")}
-                value={layout}
-                onChange={setLayout}
-                options={[
-                  { value: "paragraph", label: tx("layoutParagraph") },
-                  { value: "verses", label: tx("layoutVerses") },
-                ]}
-              />
-            </ReadingComfortToolbar>
+            <button type="button" onClick={() => setOpen("look")} title={tx("look")} aria-label={tx("look")} className={ICON}>
+              <SlidersHorizontal aria-hidden className="size-5" />
+            </button>
           </>
         }
       >
@@ -348,6 +379,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
             ))}
           </div>
           <div className="flex">
+            <ReadingComfortToolbar />
             <Link href="/bible/favorites" title={t("favoritesTitle")} aria-label={t("favoritesTitle")} className={ICON}>
               <Heart aria-hidden className="size-5" />
             </Link>
@@ -359,7 +391,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
         {listening && <TtsControls id={ttsKey} text={spoken(book, chapter, ready ?? {})} lang={ready && voiceOf(ready) === "en" ? "en" : "ar"} className="pt-2" />}
       </PageHeader>
 
-      <PageShell width="md">
+      <PageShell width="md" className={WIDTH_CLASS[look.width]}>
         <div className="mb-6 space-y-3 text-center">
           <p className="font-heading text-3xl font-bold leading-snug sm:text-4xl">
             <ArLabel>{book.name}</ArLabel> {chapter + 1}
@@ -376,7 +408,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
         <article
           id="reading-canvas"
           aria-label={tx("chapterText")}
-          className="text-[1.45rem] leading-[2.2] sm:text-2xl sm:leading-[2.3]"
+          style={lookStyle(look)}
           onTouchStart={(e) => {
             touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
           }}
@@ -399,7 +431,10 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
               layout={layout}
               selected={new Set(selected)}
               favourites={favouriteHere}
-              onToggle={(n) => setSelected((s) => (s.includes(n) ? s.filter((v) => v !== n) : [...s, n]))}
+              onToggle={toggleVerse}
+              numbers={look.numbers}
+              titles={titles}
+              colours={colours}
             />
           ) : (
             <p className="py-10 text-center text-base text-muted-foreground">{tx("noVerses")}</p>
@@ -441,9 +476,12 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
           onMeeting={() => setOpen("meeting")}
           onTranslate={() => setOpen("translate")}
           onPicture={() => setOpen("picture")}
+          onHighlight={highlight}
+          onFill={between.length ? () => setSelected((now) => [...now, ...between]) : undefined}
         />
       )}
 
+      {open === "look" && <LookPanel look={look} onChange={setLook} layout={layout} onLayout={setLayout} onClose={() => setOpen(null)} />}
       {open === "picker" && <ChapterPicker books={books} place={place} onPick={(p) => goTo(p)} onClose={() => setOpen(null)} />}
       {open === "search" && (
         <BibleSearch

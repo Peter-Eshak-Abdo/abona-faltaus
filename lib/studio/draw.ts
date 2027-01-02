@@ -1,6 +1,7 @@
 // lib/studio/draw.ts — paints a Design (lib/studio/design.ts) on a canvas in the browser: no server, no connection, the
 // site's own fonts, and only pictures of our own origin or from the user's device, so the canvas can always be exported.
 // Everything is measured in units of 1/1080 of the shorter side, whatever the size of the picture.
+import { ART_SHEET, artColours, artOf, type ArtColour, type ArtName } from "./art";
 import { DIRECTIONS, exportScale, lookOf, sizeOf, type ArabicFont, type Design, type Look } from "./design";
 import { BLOCK_GAP, fitTexts, heightOf, type CardText, type Measure } from "@/lib/verse-card";
 
@@ -408,6 +409,36 @@ function frame(ctx: Ctx, w: number, h: number, look: Look) {
   }
 }
 
+/** One of the sacred drawings, `size` wide, round a middle point. */
+function drawArt(ctx: Ctx, name: ArtName, x: number, y: number, size: number, colour: ArtColour, ink: string, opacity: number) {
+  const colours = artColours(name, colour, ink);
+  // Painted aside, so that parts that lie over each other do not show through when it is faint.
+  const k = ctx.getTransform().a;
+  const side = Math.max(1, Math.round(size * k));
+  const sheet = document.createElement("canvas");
+  sheet.width = sheet.height = side;
+  const c = sheet.getContext("2d");
+  if (!c) return;
+  c.scale(side / ART_SHEET, side / ART_SHEET);
+  c.translate((ART_SHEET - 100) / 2, (ART_SHEET - 100) / 2);
+  c.lineCap = c.lineJoin = "round";
+  for (const s of artOf(name).shapes) {
+    const path = new Path2D(s.d);
+    if (s.w) {
+      c.strokeStyle = colours[s.c];
+      c.lineWidth = s.w;
+      c.stroke(path);
+    } else {
+      c.fillStyle = colours[s.c];
+      c.fill(path);
+    }
+  }
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.drawImage(sheet, x - size / 2, y - size / 2, size, size);
+  ctx.restore();
+}
+
 // ---- The picture ------------------------------------------------------------------------------------------------------
 
 /** The round logo (its circle fills 427 of the picture's 512 half-width), ringed so that it sits well on any ground. */
@@ -472,8 +503,15 @@ export async function drawPicture(canvas: HTMLCanvasElement, { design, texts, si
   const logoTop = design.corner.startsWith("top");
   // Beside the text where the picture is wide, else above or below it.
   const logoRoom = design.logo && !wide ? r * 2 + 30 : 0;
-  const top = edge + (logoTop ? logoRoom : 0) + 10;
-  const bottom = h - edge - Math.max(design.address ? 56 : 10, logoTop ? 0 : logoRoom);
+  // Above or below the words the drawing takes at most 45% of the height that is left for both.
+  const room0 = h - 2 * edge;
+  const artSide = design.art ? 360 * design.artSize : 0;
+  const artBlock = design.art && (design.artPlace === "above" || design.artPlace === "below") ? Math.min(artSide, room0 * 0.45) : 0;
+  // Beside the logo there is room already: a drawing above the words starts at the logo's own height.
+  const headRoom = Math.max(logoTop ? logoRoom : 0, design.artPlace === "above" && artBlock ? artBlock + 18 : 0);
+  const top = edge + headRoom + 10;
+  const footRoom = design.artPlace === "below" && artBlock ? artBlock + 18 : 0;
+  const bottom = h - edge - Math.max(design.address ? 56 : 10, logoTop ? 0 : logoRoom) - footRoom;
   const ornamentRoom = look.ornament ? 84 : 0;
   const pad = Math.max(40, sideInset * design.margin + (wide && design.logo ? r * 2 + 10 : 0));
   const column = Math.max(200, Math.min(w - 2 * pad, wide ? 1500 : w));
@@ -499,6 +537,13 @@ export async function drawPicture(canvas: HTMLCanvasElement, { design, texts, si
   } else if (!look.ownGround) scene(ctx, w, h, look);
   pattern(ctx, w, h, look);
   frame(ctx, w, h, look);
+
+  if (design.art) {
+    const side = artBlock || artSide;
+    const [x, y] =
+      design.artPlace === "free" ? [design.artX * w, design.artY * h] : design.artPlace === "behind" ? [w / 2, h / 2] : [w / 2, design.artPlace === "above" ? top - 18 - side / 2 : bottom + 18 + side / 2];
+    drawArt(ctx, design.art, x, y, side, design.artColour, look.ink, design.artOpacity);
+  }
 
   if (logo) {
     // Clear of the frame: inside the coloured panes, and in the corner outside the arch.

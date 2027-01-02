@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/shell/States";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { isOldTestament } from "@/lib/bible-reader";
+import { type HeadingHit, loadHeadings, searchHeadings } from "@/lib/bible-headings";
 import { loadBible, loadCopticBible, loadEnglishBible, type BibleLang, type BookObj } from "@/lib/bible-utils";
 
 const MAX_HITS = 100;
@@ -39,13 +40,14 @@ export default function BibleSearch({
   onGoTo: (abbrev: string, chapter: number, verse: number) => void;
 }) {
   const t = useTranslations("Bible");
+  const tx = useTranslations("BibleUi");
   const input = useRef<HTMLInputElement>(null);
   const [books, setBooks] = useState<BookObj[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [term, setTerm] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
-  const [found, setFound] = useState<{ total: number; hits: Hit[] } | null>(null);
+  const [found, setFound] = useState<{ total: number; hits: Hit[]; titles: HeadingHit[] } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -68,9 +70,12 @@ export default function BibleSearch({
     if (books) input.current?.focus();
   }, [books]);
 
-  const search = (where: Filter) => {
+  const search = async (where: Filter) => {
     const q = normalize(term.trim());
     if (!q || !books) return;
+    // The titles are a help: without them the verses are searched all the same.
+    const all = await loadHeadings(text === "en" ? "en" : "ar").catch(() => ({}));
+    const titles = searchHeadings(all, (title) => normalize(title).includes(q), (book) => where === "all" || isOldTestament(book) === (where === "old")).slice(0, 30);
     const hits: Hit[] = [];
     let total = 0;
     for (const book of books) {
@@ -83,7 +88,7 @@ export default function BibleSearch({
         }
       });
     }
-    setFound({ total, hits });
+    setFound({ total, hits, titles });
   };
 
   return (
@@ -104,7 +109,7 @@ export default function BibleSearch({
             className="flex gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              search(filter);
+              void search(filter);
             }}
           >
             <Input ref={input} type="search" enterKeyHint="search" aria-label={t("searchTitle")} placeholder={t("searchPlaceholder")} value={term} onChange={(e) => setTerm(e.target.value)} />
@@ -119,7 +124,7 @@ export default function BibleSearch({
             value={filter}
             onChange={(f) => {
               setFilter(f);
-              if (found) search(f);
+              if (found) void search(f);
             }}
             options={[
               { value: "all", label: t("filterAll") },
@@ -128,8 +133,26 @@ export default function BibleSearch({
             ]}
           />
           <p role="status" className="text-sm text-muted-foreground empty:hidden">
-            {found && (found.total ? t("foundCount", { count: found.total }) : t("noResults"))}
+            {found && (found.total || found.titles.length ? t("foundCount", { count: found.total + found.titles.length }) : t("noResults"))}
           </p>
+          {found && found.titles.length > 0 && (
+            <section aria-label={tx("inTitles")} className="space-y-2">
+              <h3 className="text-sm font-bold text-foreground">{tx("inTitles")}</h3>
+              <ul className="space-y-2">
+                {found.titles.map((hit) => (
+                  <li key={`${hit.book}-${hit.chapter}-${hit.verse}`}>
+                    <button type="button" onClick={() => onGoTo(hit.book, hit.chapter, hit.verse)} className="w-full rounded-xl border border-border bg-card p-3 text-start transition-colors hover:bg-muted">
+                      <span className="block font-bold leading-snug">{hit.title}</span>
+                      <span className="block text-sm text-primary-readable">
+                        <ArLabel>{books.find((b) => b.abbrev === hit.book)?.name ?? ""}</ArLabel> {hit.chapter + 1} : {hit.verse}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {found && found.hits.length > 0 && found.titles.length > 0 && <h3 className="text-sm font-bold text-foreground">{tx("inVerses")}</h3>}
           {found && (
             <ul className="space-y-2">
               {found.hits.map((hit) => (

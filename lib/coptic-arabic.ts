@@ -10,10 +10,10 @@ const PLAIN: Record<string, string> = {
   ⲁ: "ا", ⲅ: "غ", ⲇ: "ذ", ⲍ: "ز", ⲏ: "ي", ⲑ: "ث", ⲓ: "ي", ⲕ: "ك", ⲗ: "ل", ⲙ: "م", ⲛ: "ن", ⲝ: "كس", ⲟ: "و",
   ⲡ: "ب", ⲣ: "ر", ⲥ: "س", ⲧ: "ت", ⲩ: "ي", ⲫ: "ف", ⲯ: "بس", ⲱ: "و", ϣ: "ش", ϥ: "ف", ϧ: "خ", ϩ: "ه", ϭ: "تش", ϯ: "تي",
 };
-/** Abbreviated holy names: read in full. */
+/** Abbreviated holy names, read in full, and the small words of the Greek doxology. */
 const NAMES: [RegExp, string][] = [
   [/^ⲓⲏⲥ$/, "إيسوس"], [/^(ⲡ?)ⲭⲥ$/, "$1إخرستوس"], [/^ⲥⲱⲣ$/, "سوتير"], [/^ⲡⲛⲁ$/, "إبنيفما"], [/^ⲉⲑⲩ$/, "إثؤواب"],
-  [/^⳪$/, "إتشويس"], [/^ⲡ⳪$/, "إبتشويس"], [/^ⲫϯ$/, "إفنوتي"],
+  [/^⳪$/, "إتشويس"], [/^ⲡ⳪$/, "إبتشويس"], [/^ⲫϯ$/, "إفنوتي"], [/^ⲕⲁⲓ$/, "كي"], [/^ⲩⲓⲱ$/, "إيو"],
 ];
 const MARK = /[\u0300\u0305]/;
 
@@ -31,7 +31,7 @@ function word(raw: string): string {
     const next = letters[i + 1]?.c;
     const first = i === 0;
     // A consonant with a jinkim is a syllable of its own and begins with a short «إ»; hymn books leave a space before it.
-    if (marked && !isVowel(c)) out += first ? "إ" : " إ";
+    if (marked && !isVowel(c) && (first || i < letters.length - 1)) out += first ? "إ" : " إ";
     if (c === "⳪") { out += "تشويس"; continue; }
     if (c === "ⲟ" && next === "ⲩ") {
       out += first ? "أو" : isVowel(letters[i - 1]?.c) || isVowel(letters[i + 2]?.c) ? "ؤو" : "و";
