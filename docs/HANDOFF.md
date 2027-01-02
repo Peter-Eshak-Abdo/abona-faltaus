@@ -19,6 +19,22 @@ Branch `worktree-orthodox-platform`. Ideas came from the apps in `docs/reference
 | iPhone | everywhere | tested with Safari's engine and simulated insets, not on a real phone |
 | Three home page ideas | `/design-concepts` | the home page has not changed; pictures in `docs/homepage-concepts/` |
 
+Checked on 2 January 2027 (pull request #515; the live site is built from this branch, so **merge it before anything else goes to `main`**):
+
+| Suite | Production build here | Live site |
+| --- | --- | --- |
+| Jest / type-check / lint / build | 1,143 passed, 1 skipped / 0 / 0 / passed | same commit, CI green |
+| `e2e-smoke` laptop, phone | 80/80, 80/80 | 79/79 on the phone; laptop: only the developers' page, which is not there on purpose |
+| `e2e-platform` laptop, phone, Safari's engine | passed, with the admin pages on laptop and phone | passed on laptop and phone |
+| `e2e-hymns`, `e2e-iphone` | passed | passed |
+| `e2e-offline-core`, `-download` (ar, en), `e2e-offline` | 29/29, 27/27 twice, passed | 29/29, 27/27 (ar), passed |
+| `e2e-design` pages, themes, flows | 2400/2400, 216/216, 16/16 | |
+| `e2e-next-stage` | 25 stories on laptop and phone, 22 in Safari's engine; US-26 and EC-22 were repaired and passed when repeated | |
+| `e2e-content`, `-motion`, `-audio`, `-ministry`, `-community`, `-moderation`, `-customize`, user stories | 158, 44, 17, 114, 36, 54, 24, 25: all passed | `-customize` 24/24 |
+
+The live address stops programs with Vercel's own checkpoint (HTTP 429, `x-vercel-mitigated: challenge`): `curl` and the Safari engine of Playwright
+do not get in, Chrome does. Run Safari's engine against a local production build.
+
 **The owner must run `supabase/migrations/20270103000000_platform_tools.sql`** in the SQL Editor (it can be run twice). Until then feedback and the quiz
 review answer that they are not ready.
 

@@ -223,6 +223,7 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
 
   await story("concepts: the gallery, three ideas with today's content, and the time of day", async (page) => {
     await page.goto(`${BASE}/design-concepts`, { waitUntil: "networkidle" });
+    await page.getByTestId("concept").nth(2).waitFor();
     expect((await page.getByTestId("concept").count()) === 3, "three ideas");
     for (const id of ["1", "2", "3"]) {
       await page.goto(`${BASE}/design-concepts/${id}?h=7`, { waitUntil: "networkidle" });
@@ -235,8 +236,12 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
       await page.evaluate(axe);
       const bad = await page.evaluate(() => window.axe.run({ runOnly: ["wcag2a", "wcag2aa"] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)));
       expect(!bad.length, `idea ${id}: ${bad.join("\n")}`);
-      const dead = [];
-      for (const href of new Set(await page.locator("main a[href^='/'], [data-page-main] a[href^='/']").evaluateAll((l) => l.map((a) => a.getAttribute("href"))))) if (!(await page.request.head(BASE + href)).ok()) dead.push(href);
+      // Asked by the page itself: the live site stops requests that do not come from a browser.
+      const dead = await page.evaluate(async () => {
+        const links = [...new Set([...document.querySelectorAll("main a[href^='/']")].map((a) => a.getAttribute("href")))];
+        const ok = await Promise.all(links.map((h) => fetch(h, { method: "HEAD" }).then((r) => r.ok)));
+        return links.length ? links.filter((_, k) => !ok[k]) : ["no links found"];
+      });
       expect(!dead.length, `dead links: ${dead}`);
     }
     await page.getByRole("link", { name: "محراب النور" }).click();
