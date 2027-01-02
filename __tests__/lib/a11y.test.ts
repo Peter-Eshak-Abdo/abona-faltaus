@@ -154,7 +154,7 @@ describe("reading comfort toolbar", () => {
   it("is mounted on the Mass, Tasbeha, Agpeya and Bible readers", () => {
     // The Mass and the Tasbeha share one reader.
     for (const page of ["liturgies", "tasbeha"]) expect(read(`app/[locale]/${page}/page.tsx`)).toContain("<LiturgyReader");
-    for (const file of ["components/liturgy-reader/LiturgyReader.tsx", "app/[locale]/agpeya/page.tsx", "app/[locale]/bible/page.tsx", "app/[locale]/readings/page.tsx", "app/[locale]/synaxarium/page.tsx"]) {
+    for (const file of ["components/liturgy-reader/LiturgyReader.tsx", "components/agpeya/AgpeyaReader.tsx", "app/[locale]/bible/page.tsx", "app/[locale]/readings/page.tsx", "app/[locale]/synaxarium/page.tsx"]) {
       expect({ file, mounted: read(file).includes("<ReadingComfortToolbar") }).toEqual({ file, mounted: true });
     }
   });
@@ -187,7 +187,7 @@ describe("site-wide a11y guards", () => {
       "components/quiz/QRCodeSection.tsx",
       "components/slides/PresentationBuilderClient.tsx",
       "components/home/MysteriousExperience.tsx",
-      "app/[locale]/al7an/page.tsx",
+      "components/hymns/ScoreViewer.tsx",
       "app/[locale]/articles/ArticlesClient.tsx",
       "app/[locale]/calendar/page.tsx",
       "app/[locale]/synaxarium/page.tsx",

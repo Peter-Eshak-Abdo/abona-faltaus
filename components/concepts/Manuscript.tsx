@@ -1,6 +1,7 @@
 "use client";
 
 import { useId } from "react";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { copticNumeral, inTime } from "@/lib/design-concepts";
 import ConceptBar from "./ConceptBar";
@@ -54,6 +55,7 @@ function Initial({ letter }: { letter: string }) {
 }
 
 export default function Manuscript() {
+  const t = useTranslations("Concepts");
   const day = useConceptDay();
   const { ar, verse, prayer, coptic } = day;
   const copticText = verse?.coptic?.text ?? "";
@@ -68,8 +70,8 @@ export default function Manuscript() {
           <div className={css.headpiece}>
             <svg aria-hidden viewBox="-50 -50 100 100" className={css.cross}><Cross /></svg>
             <div>
-              <p className={css.name}>{ar ? "أبونا فلتاؤس السرياني" : "Abouna Faltaous"}</p>
-              <p className={css.date}>{ar ? coptic.formattedAr : coptic.formattedEn} <span lang="cop" className={css.copticSmall}>{coptic.monthNameCop}</span></p>
+              <p className={css.name}>{t("site")}</p>
+              <p className={css.date}>{ar ? coptic.formattedAr : coptic.formattedEn} <span lang="cop" dir="ltr" className={css.copticSmall}>{coptic.monthNameCop}</span></p>
             </div>
             <svg aria-hidden viewBox="-50 -50 100 100" className={css.cross}><Cross /></svg>
           </div>
@@ -93,33 +95,33 @@ export default function Manuscript() {
               <figcaption>{day.quote.author}</figcaption>
             </figure>
           )}
-          <span lang="cop" className={css.folio}>{copticNumeral(coptic.day)}</span>
+          <span lang="cop" dir="ltr" className={css.folio}>{copticNumeral(coptic.day)}</span>
         </section>
 
         <section className={css.leaf}>
-          <h2 className={css.rubric}>{ar ? "تُصلّى الآن" : "Prayed now"}</h2>
+          <h2 className={css.rubric}>{t("prayedNow")}</h2>
           <Link href="/agpeya" className={css.hour}>
-            <span className={css.hourName}>{ar ? `صلاة ${prayer.name}` : prayer.name}</span>
-            <span>{ar ? `وبعدها ${prayer.nextName} ${inTime(prayer.minutes, true)}` : `Then ${prayer.nextName} ${inTime(prayer.minutes, false)}`}</span>
+            <span className={css.hourName}>{t("prayer", { name: prayer.name })}</span>
+            <span>{t("then", { name: prayer.nextName, time: inTime(prayer.minutes, ar) })}</span>
           </Link>
 
-          <h2 className={css.rubric}>{ar ? "يُقرأ اليوم" : "Read today"}</h2>
+          <h2 className={css.rubric}>{t("readToday")}</h2>
           <Link href="/readings" className={css.readings}>
             {day.readings.map((r) => (
               <span key={r.name} className={css.line}><span>{r.name}</span><span className={css.dots} /><span>{r.ref}</span></span>
             ))}
-            {!day.readings.length && <span>{ar ? "قراءات القطمارس" : "The Katameros readings"}</span>}
+            {!day.readings.length && <span>{t("readings")}</span>}
           </Link>
 
-          <h2 className={css.rubric}>{ar ? "فهرس الكتاب" : "Index"}</h2>
+          <h2 className={css.rubric}>{t("index")}</h2>
           <ol className={css.index}>
             {day.sections.map((s, i) => (
               <li key={s.key}>
-                <Link href={s.href} className={css.line}><span>{s.name}</span><span className={css.dots} /><span lang="cop" className={css.number}>{copticNumeral(i + 1)}</span></Link>
+                <Link href={s.href} className={css.line}><span>{s.name}</span><span className={css.dots} /><span lang="cop" dir="ltr" className={css.number}>{copticNumeral(i + 1)}</span></Link>
               </li>
             ))}
           </ol>
-          <span lang="cop" className={css.folio}>{copticNumeral(coptic.day + 1)}</span>
+          <span lang="cop" dir="ltr" className={css.folio}>{copticNumeral(coptic.day + 1)}</span>
         </section>
       </div>
     </div>

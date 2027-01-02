@@ -41,6 +41,7 @@ const ALL_ROUTES = [
   "/saraha", "/settings", "/slides", "/synaxarium", "/tasbeha", "/tranim",
   "/privacy", "/terms", "/review", "/prayers", "/admin/reviews",
   "/community", "/community/guidelines", "/admin/community", "/daily-verse", "/en/community", "/en/daily-verse",
+  "/servants/library", "/design-concepts", "/design-concepts/1", "/design-concepts/2", "/design-concepts/3", "/admin/feedback", "/admin/hymns", "/en/agpeya", "/en/al7an", "/en/servants/library", "/en/design-concepts/2",
   "/customize", "/studio", "/preparation/view", "/en/customize", "/en/studio", "/en/forms", "/en/saraha", "/en/class-coordinator", "/en/preparation",
   "/~offline", "/en/bible", "/en/about", "/cop/bible",
   // dynamic routes with bogus params -> must degrade gracefully (no crash)

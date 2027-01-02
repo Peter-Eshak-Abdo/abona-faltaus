@@ -2302,6 +2302,8 @@
     "action": "What they do",
     "openSettings": "All settings",
     "openTheme": "Colour mode",
+    "codeWiki": "The code explained (CodeWiki)",
+    "concepts": "Ideas for the home page",
     "guide": "Guide and examples",
     "links": {
       "about": {
@@ -3593,6 +3595,27 @@
     "tell": "Send your opinion",
     "others": "The other designs",
     "time": "Try another time of day",
-    "now": "Now"
+    "now": "Now",
+    "site": "Abouna Faltaous El-Soryany",
+    "siteShort": "Abouna Faltaous",
+    "prayedNow": "Prayed now",
+    "prayer": "{name}",
+    "then": "Then {name} {time}",
+    "readToday": "Read today",
+    "readings": "The Katameros readings",
+    "index": "Index",
+    "begin": "Begin the prayer",
+    "hours": "Hours of the Agpeya",
+    "katameros": "Today's Katameros",
+    "openReadings": "Open the readings",
+    "verse": "Verse of the day",
+    "sections": "Sections",
+    "settings": "Settings",
+    "lead": {
+      "preparation": "Time to prepare the lesson. Go on from where you stopped.",
+      "tasbeha": "The midnight praise, with its odes and doxologies",
+      "library": "Pictures, short films and ideas for this week's lesson",
+      "exams": "A quiz for the group on the screen, or alone"
+    }
   }
 }

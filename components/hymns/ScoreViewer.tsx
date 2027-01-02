@@ -12,7 +12,7 @@ const ZOOM = { min: 1, max: 4 };
 /** The sheets of a hymn (the cantors' signs, "hazzat"), full screen: buttons, two fingers or the wheel to come nearer. */
 export default function ScoreViewer({ sheets, title, onClose }: { sheets: string[]; title: string; onClose: () => void }) {
   const t = useTranslations("HymnPlayer");
-  const dialog = useModalA11y(onClose, t("hymnSheetFullScreen"));
+  const dialogRef = useModalA11y(onClose, t("hymnSheetFullScreen"));
   const [index, setIndex] = useState(0);
   const [scale, setScale] = useState(1);
   const pinch = useRef<number | null>(null);
@@ -24,7 +24,7 @@ export default function ScoreViewer({ sheets, title, onClose }: { sheets: string
   const apart = (e: React.TouchEvent) => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
   const button = "grid size-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30 disabled:opacity-40";
   return createPortal(
-    <div ref={dialog} className="fixed inset-0 z-[70] flex flex-col bg-black text-white" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
+    <div ref={dialogRef} className="fixed inset-0 z-[70] flex flex-col bg-black text-white" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
       <div className="flex items-center gap-2 px-3 pb-2 pt-2">
         <p className="min-w-0 flex-1 truncate font-bold">{title}</p>
         {sheets.length > 1 && <span className="text-sm tabular-nums">{t("sheetOf", { n: index + 1, total: sheets.length })}</span>}

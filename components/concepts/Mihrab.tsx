@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { inTime } from "@/lib/design-concepts";
 import ConceptBar from "./ConceptBar";
@@ -53,6 +54,7 @@ function Window({ lit, glow }: { lit: number; glow: string }) {
 }
 
 export default function Mihrab() {
+  const t = useTranslations("Concepts");
   const day = useConceptDay();
   const { ar, prayer, coptic, verse } = day;
   const glow = LIGHTS[prayer.index]!;
@@ -65,13 +67,13 @@ export default function Mihrab() {
           <Window lit={(prayer.index + 1) / 7} glow={glow} />
           <div className={css.hero}>
             <p className={css.date}>{ar ? coptic.formattedAr : coptic.formattedEn}</p>
-            <h2 className={css.hour}>{ar ? `صلاة ${prayer.name}` : prayer.name}</h2>
-            <p className={css.next}>{ar ? `${prayer.nextName} ${inTime(prayer.minutes, true)}` : `${prayer.nextName} ${inTime(prayer.minutes, false)}`}</p>
-            <Link href="/agpeya" className={css.pray}>{ar ? "ابدأ الصلاة" : "Begin the prayer"}</Link>
+            <h2 className={css.hour}>{t("prayer", { name: prayer.name })}</h2>
+            <p className={css.next}>{prayer.nextName} {inTime(prayer.minutes, ar)}</p>
+            <Link href="/agpeya" className={css.pray}>{t("begin")}</Link>
           </div>
         </section>
 
-        <nav aria-label={ar ? "ساعات الأجبية" : "Hours of the Agpeya"} className={css.hours}>
+        <nav aria-label={t("hours")} className={css.hours}>
           {day.hours.map((h, i) => (
             <Link key={h.id} href="/agpeya" aria-current={i === prayer.index ? "time" : undefined} className={css.lancet} data-lit={i <= prayer.index} style={{ "--light": LIGHTS[i] } as React.CSSProperties}>
               <svg aria-hidden viewBox="0 0 60 104">
@@ -87,24 +89,24 @@ export default function Mihrab() {
         </nav>
 
         <section className={css.readings}>
-          <h2>{ar ? "قطمارس اليوم" : "Today's Katameros"}</h2>
+          <h2>{t("katameros")}</h2>
           <p className={css.season}>{day.season}</p>
           <dl>
             {day.readings.map((r) => (
               <div key={r.name}><dt>{r.name}</dt><dd>{r.ref}</dd></div>
             ))}
           </dl>
-          <Link href="/readings" className={css.more}>{ar ? "افتح القراءات" : "Open the readings"}</Link>
+          <Link href="/readings" className={css.more}>{t("openReadings")}</Link>
         </section>
 
         <section className={css.verse}>
           <blockquote>{verse?.main.text}</blockquote>
           {verse?.coptic && <p lang="cop" dir="ltr" className={css.coptic}>{verse.coptic.text}</p>}
-          <Link href="/daily-verse" className={css.more}>{verse?.main.ref ?? (ar ? "آية اليوم" : "Verse of the day")}</Link>
+          <Link href="/daily-verse" className={css.more}>{verse?.main.ref ?? t("verse")}</Link>
         </section>
       </div>
 
-      <nav aria-label={ar ? "الأقسام" : "Sections"} className={css.dock} data-bottom-bar>
+      <nav aria-label={t("sections")} className={css.dock} data-bottom-bar>
         {dock.map(({ key, href, name, icon: Icon }) => (
           <Link key={key} href={href} className={css.tool}><Icon aria-hidden /><span>{name}</span></Link>
         ))}

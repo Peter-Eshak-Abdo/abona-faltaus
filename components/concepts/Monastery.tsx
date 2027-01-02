@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { inTime, skyAt, type Period } from "@/lib/design-concepts";
 import ConceptBar from "./ConceptBar";
@@ -14,12 +15,8 @@ const DAY: Record<Period, readonly (readonly [string, "l" | "w" | "s"])[]> = {
   evening: [["prayer", "l"], ["exams", "w"], ["readings", "w"], ["hymns", "s"], ["community", "s"], ["saraha", "s"], ["preparation", "s"], ["bible", "s"], ["library", "s"]],
   night: [["tasbeha", "l"], ["prayer", "w"], ["verse", "w"], ["hymns", "s"], ["bible", "s"], ["synaxarium", "s"], ["articles", "s"], ["chat", "s"], ["settings", "s"]],
 };
-const LEAD: Record<string, { ar: string; en: string }> = {
-  preparation: { ar: "وقت تحضير الدرس. كمّل من آخر حاجة كتبتها.", en: "Time to prepare the lesson. Go on from where you stopped." },
-  tasbeha: { ar: "«قوموا يا بني النور لنسبح رب القوات»", en: "The midnight praise, with its odes and doxologies" },
-  library: { ar: "صور وأفلام قصيرة وأفكار لدرس الأسبوع", en: "Pictures, short films and ideas for this week's lesson" },
-  exams: { ar: "مسابقة للمجموعة على الشاشة أو لوحدك", en: "A quiz for the group on the screen, or alone" },
-};
+/** The sections that say a sentence when they are large. */
+const LEAD = ["preparation", "tasbeha", "library", "exams"] as const;
 
 /** The monastery from outside the wall, drawn in flat planes of stone. The light comes from where the sun or the moon stands. */
 function Elevation({ hour, minute, period }: { hour: number; minute: number; period: Period }) {
@@ -67,15 +64,16 @@ function Elevation({ hour, minute, period }: { hour: number; minute: number; per
 }
 
 export default function Monastery() {
+  const t = useTranslations("Concepts");
   const day = useConceptDay();
-  const { ar, say, prayer, coptic, verse, period } = day;
+  const { ar, prayer, coptic, verse, period } = day;
   const sections = Object.fromEntries(day.sections.map((s) => [s.key, s]));
   const tile = (key: string, size: "l" | "w" | "s") => {
     const look = { className: css.tile, "data-size": size, "data-key": key };
     if (key === "prayer")
       return (
         <Link key={key} href="/agpeya" {...look}>
-          <strong>{ar ? `صلاة ${prayer.name}` : prayer.name}</strong>
+          <strong>{t("prayer", { name: prayer.name })}</strong>
           <span>{prayer.nextName} {inTime(prayer.minutes, ar)}</span>
           {size === "l" && (
             <span className={css.sundial} aria-hidden>
@@ -87,7 +85,7 @@ export default function Monastery() {
     if (key === "readings")
       return (
         <Link key={key} href="/readings" {...look}>
-          <strong>{ar ? "قراءات اليوم" : "Today's readings"}</strong>
+          <strong>{t("katameros")}</strong>
           {day.readings.filter((_, i, all) => i >= all.length - (size === "s" ? 1 : 2) || i < 2).slice(0, 4).map((r) => <span key={r.name} className={css.row}><span>{r.name}</span><span>{r.ref}</span></span>)}
         </Link>
       );
@@ -98,13 +96,14 @@ export default function Monastery() {
           <span>{verse?.main.ref}</span>
         </Link>
       );
-    const s = key === "settings" ? { href: "/settings", name: ar ? "الإعدادات" : "Settings", icon: sections.calendar!.icon } : sections[key]!;
+    const s = key === "settings" ? { href: "/settings", name: t("settings"), icon: sections.calendar!.icon } : sections[key]!;
     const Icon = s.icon;
+    const lead = LEAD.find((k) => k === key);
     return (
       <Link key={key} href={s.href} {...look}>
         <Icon aria-hidden />
         <strong>{s.name}</strong>
-        {size !== "s" && LEAD[key] && <span>{say(LEAD[key])}</span>}
+        {size !== "s" && lead && <span>{t(`lead.${lead}`)}</span>}
       </Link>
     );
   };
@@ -114,7 +113,7 @@ export default function Monastery() {
       <div className={css.hero}>
         <Elevation hour={day.hour} minute={day.minute} period={period} />
         <div className={css.stone}>
-          <p className={css.name}>{ar ? "أبونا فلتاؤس" : "Abouna Faltaous"}</p>
+          <p className={css.name}>{t("siteShort")}</p>
           <p>{ar ? coptic.formattedAr : coptic.formattedEn}</p>
           <p>{day.season}</p>
         </div>

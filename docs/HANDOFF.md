@@ -2,6 +2,26 @@
 
 For whoever continues, person or AI. Rules and commands: `CLAUDE.md`; how things fit together: `docs/ARCHITECTURE.md`.
 
+## January 2027: the prayer platform
+
+Branch `worktree-orthodox-platform`. Ideas came from the apps in `docs/reference_apps_audit.md`; later plans are in `docs/ROADMAP_LONG_TERM.md`
+(milestone "Long-Term Roadmap", #501 to #514, **nothing built**).
+
+| Part | Where | What to know |
+| --- | --- | --- |
+| Agpeya in three languages | `/agpeya` | Some Coptic parts are missing in the sources; they say so and show the other languages. |
+| Hymns that follow the cantor | `/al7an`, and over the slides of `/liturgies` and `/tasbeha` | **The times are estimated by phrase and marked approximate.** A person makes them exact in `/admin/hymns`. |
+| Bible: titles, look, highlights, ranges | `/bible` | `docs/BIBLE_TEXTS.md` |
+| Sacred drawings | `/studio` | `lib/studio/art.ts` |
+| Feedback on every page | site menu, `/admin/feedback` | needs the migration |
+| Review before the quiz result | after a group quiz | needs the migration |
+| Servants' library and assistant | `/servants/library` | 45 links, all open on 2 January 2027 |
+| iPhone | everywhere | tested with Safari's engine and simulated insets, not on a real phone |
+| Three home page ideas | `/design-concepts` | the home page has not changed; pictures in `docs/homepage-concepts/` |
+
+**The owner must run `supabase/migrations/20270103000000_platform_tools.sql`** in the SQL Editor (it can be run twice). Until then feedback and the quiz
+review answer that they are not ready.
+
 ## January 2027: studio, customizer, ministry tools
 
 Branch `worktree-global-launch`, pull request #500. Already on the live site (built from the branch), so **merge it before
@@ -9,8 +29,8 @@ anything else goes to `main`**: a deployment of the old `main` would take the ne
 
 - What was found, fixed and checked: `docs/production_audit_report.md`. Open source: `docs/github_research_improvements.md`.
 - New: `/studio`, `/customize`, `/preparation/view`; rewritten: `/community`, `/saraha`, `/forms`, `/class-coordinator`, `/preparation`.
-- **The owner must run `supabase/migrations/20270102000000_ministry_tools.sql`** and replace `SUPABASE_SERVICE_ROLE_KEY` on Vercel (the one
-  there is refused; the site lives on a second key).
+- The ministry migration (`20270102000000_ministry_tools.sql`) has been run. **The owner must still replace `SUPABASE_SERVICE_ROLE_KEY` on Vercel (the one
+  there is refused; the site lives on a second key).**
 - After the migration, repeat the live run: `E2E_LIVE=1 BASE_URL=https://abona-faltaus.vercel.app node scripts/e2e-ministry.mjs` with the service
   key in the environment. It makes temporary accounts and removes them. `E2E_ONLY=community` does the community.
 - Pull request #499 (`minimatch`) is covered by this branch and can be closed.
@@ -57,6 +77,12 @@ The sources are silent or disagree. The app does what the second column says.
 | Is the Kiahk praise (seven and four) sung on the paramoun of the Nativity? | Its Mass and incense have their own decks; the praise is the ordinary one of the weekday. |
 | The feast of the Cross on 10 Baramhat always falls in the Great Fast: which rite and praise? | Prayers and praise of the Great Fast; the readings are those of the Cross. |
 | Which Psali for the feast of the Apostles? | None: the praise is the ordinary one of the weekday (the decks have no Psali for it). |
+| Agpeya: the English of the Veil's litanies, its absolution and the introduction was written by this site from the Arabic | Shown; please correct it. |
+| Agpeya: Coptic that the sources did not have | The line says that the Coptic is missing. |
+| Hymns: the English of Ni Savev, Pi Nishti, Alleluia, Omonogenes, Oukatichesis and Tenen was written by this site | Shown; please correct it. |
+| Hymns: the Coptic in Arabic letters of some lines was made by rule from the Coptic | Shown; someone who knows the hymns should hear it. |
+| Omonogenes: the spaces between words were corrected | The letters did not change. |
+| The introduction to the homily names سيفيريانوس where others read ساويرس | As in the source. |
 | Four days on which the lectionaries differ | See the table at the end of `docs/KATAMEROS.md`. |
 
 ## Checks
