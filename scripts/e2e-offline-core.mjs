@@ -18,7 +18,7 @@ const OUT = process.env.E2E_OUT || "e2e-offline-core-report.json";
 // E2E_LOCALE=en-US checks an English browser (pages live under /en, reached through a redirect).
 const LOCALE = process.env.E2E_LOCALE || "ar-EG";
 const PREFIX = LOCALE.startsWith("ar") ? "" : `/${LOCALE.slice(0, 2)}`;
-const CORE = (process.env.E2E_ROUTES || "/,/prayers,/agpeya,/bible,/liturgies,/tasbeha,/readings,/synaxarium,/al7an,/exam/individual-questions,/calendar")
+const CORE = (process.env.E2E_ROUTES || "/,/prayers,/agpeya,/bible,/liturgies,/tasbeha,/readings,/synaxarium,/al7an,/exam/individual-questions,/calendar,/daily-verse,/studio,/preparation,/class-coordinator")
   .split(",")
   .map((r) => r.trim())
   .filter(Boolean)

@@ -215,10 +215,10 @@ describe("/api/saraha", () => {
   it("floods are rate limited (per IP per link, and DB-side)", async () => {
     mockRpc.mockResolvedValue({ data: true, error: null });
     const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 16; i++) {
       statuses.push((await sarahaPOST(post("/api/saraha", { action: "send_message", linkId: LINK, content: `سؤال ${i}` }))).status);
     }
-    expect(statuses[5]).toBe(429);
+    expect(statuses[15]).toBe(429);
 
     __resetRateLimitsForTests();
     mockRpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "rate_limited" } });

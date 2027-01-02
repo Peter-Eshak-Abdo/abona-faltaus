@@ -3,14 +3,12 @@
 // by a member; the log of the admin cannot be changed.
 //   node --test scripts/db/ministry.test.mjs
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { after, before, test } from "node:test";
-import { PGlite } from "@electric-sql/pglite";
+import { openMinistry } from "./ministry-schema.mjs";
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const [OWNER, HELPER, STRANGER, ADMIN] = [1, 2, 3, 9].map(id);
 const EMAIL = { [OWNER]: "owner@example.com", [HELPER]: "helper@example.com", [STRANGER]: "stranger@example.com" };
-const sql = (name) => readFileSync(`supabase/migrations/${name}.sql`, "utf8");
 let db;
 const q = async (text, params) => (await db.query(text, params)).rows;
 /** Runs as a signed-in account, or as a visitor (null), or as the site (role). */
@@ -27,28 +25,8 @@ async function as(who, text, params) {
 const value = async (...args) => Object.values((await as(...args))[0])[0];
 
 before(async () => {
-  db = new PGlite();
-  await db.exec(`
-    CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth;
-    CREATE TABLE auth.users (id uuid PRIMARY KEY);
-    CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$ SELECT nullif(current_setting('test.uid', true), '')::uuid $$;
-    CREATE FUNCTION auth.jwt() RETURNS jsonb LANGUAGE sql STABLE AS $$ SELECT jsonb_build_object('email', current_setting('test.email', true)) $$;
-    GRANT USAGE ON SCHEMA public, auth TO anon, authenticated, service_role;
-    ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon, authenticated, service_role;
-    INSERT INTO auth.users SELECT ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 9) n;`);
-  await db.exec(sql("20260903_church_forms"));
-  await db.exec(sql("20260901_saraha_schema"));
-  const hardening = sql("20261214000000_production_hardening");
-  await db.exec(hardening.slice(hardening.indexOf("-- 2. church_forms / church_form_responses"), hardening.indexOf("-- 4. quizzes")).replace(/-- -+\s*$/, ""));
-  await db.exec(sql("20261218030000_offline_queue_idempotency"));
-  await db.exec(sql("20261229000000_community"));
-  // As somebody could have left it in the dashboard: open to all.
-  await db.exec(`CREATE TABLE lesson_notes (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, title text, note_content text);
-    ALTER TABLE lesson_notes ENABLE ROW LEVEL SECURITY;
-    CREATE POLICY "anyone" ON lesson_notes FOR ALL USING (true) WITH CHECK (true);`);
-  const ours = sql("20270102000000_ministry_tools");
-  await db.exec(ours);
-  await db.exec(ours); // idempotent
+  db = await openMinistry();
+  await db.exec("INSERT INTO auth.users SELECT ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid FROM generate_series(1, 9) n");
   await db.exec(`
     INSERT INTO church_forms (id, user_id, title, admin_collaborators) VALUES ('${id(50)}', '${OWNER}', 'رحلة', ARRAY['helper@example.com']);
     INSERT INTO saraha_links (id, user_id, slug) VALUES ('${id(60)}', '${OWNER}', 'youth');`);

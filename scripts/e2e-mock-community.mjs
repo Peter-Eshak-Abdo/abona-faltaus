@@ -1,21 +1,14 @@
 // The community's tables for the local test server: the real migration on a Postgres in memory (PGlite), behind the few
 // PostgREST calls the routes make. So the browser suite runs against the real limits, bans, reports and queries.
-import { readFileSync } from "node:fs";
+import { openMinistry } from "./db/ministry-schema.mjs";
 
 let ready;
-async function open() {
-  const { PGlite } = await import("@electric-sql/pglite");
-  const db = new PGlite();
-  await db.exec(`CREATE ROLE anon; CREATE ROLE authenticated; CREATE ROLE service_role BYPASSRLS; CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY);`);
-  await db.exec(readFileSync(new URL("../supabase/migrations/20261229000000_community.sql", import.meta.url), "utf8"));
-  return db;
-}
 const reply = (body, status = 200) => new Response(body === null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 export const isCommunity = (url) => /\/rest\/v1\/(?:rpc\/)?community_/.test(url);
 
 export async function communityTables(input, init, headers) {
-  const db = await (ready ??= open());
+  const db = await (ready ??= openMinistry());
   const url = new URL(input);
   const name = url.pathname.split("/").at(-1);
   if (!/^community_[a-z]+$/.test(name)) return reply({ code: "42P01", message: "no such table" }, 404);
@@ -38,11 +31,19 @@ export async function communityTables(input, init, headers) {
       await db.query(`INSERT INTO ${name} (${keys.join(", ")}) VALUES (${keys.map((_, i) => `$${i + 1}`).join(", ")}) ${conflict}`, Object.values(body));
       return reply(null, 201);
     }
+    if (method === "PATCH") {
+      const keys = Object.keys(body);
+      const { rows } = await db.query(`UPDATE ${name} SET ${keys.map((k, i) => `${k} = $${values.length + i + 1}`).join(", ")} WHERE ${where} RETURNING *`, [...values, ...Object.values(body)]);
+      return reply(/pgrst\.object/.test(headers.get("accept") ?? "") ? rows[0] : rows, rows[0] ? 200 : 406);
+    }
     if (method === "DELETE") {
       await db.query(`DELETE FROM ${name} WHERE ${where}`, values);
       return reply(null, 204);
     }
-    return reply((await db.query(`SELECT * FROM ${name} WHERE ${where}`, values)).rows);
+    const order = /^id\.desc/.test(url.searchParams.get("order") ?? "") ? " ORDER BY id DESC" : "";
+    const { rows } = await db.query(`SELECT * FROM ${name} WHERE ${where}${order}`, values);
+    if (/pgrst\.object/.test(headers.get("accept") ?? "")) return rows[0] ? reply(rows[0]) : reply({ code: "PGRST116", message: "0 rows", details: "The result contains 0 rows" }, 406);
+    return reply(rows);
   } catch (e) {
     return reply({ code: e.code ?? "XX000", message: e.message, details: null, hint: null }, e.code === "23505" ? 409 : 400);
   }

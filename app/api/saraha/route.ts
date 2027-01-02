@@ -195,7 +195,8 @@ export async function POST(request: Request) {
       if (text.length < 2 || /(.)\1{30,}/u.test(text) || (text.match(/https?:\/\//gi)?.length ?? 0) > 2) {
         return json({ error: "لا يمكن إرسال هذه الرسالة" }, 400);
       }
-      const perIpPerLink = guardRateLimit(request, `saraha-send:${linkId}`, 5, 10 * 60_000);
+      // Several young people share the address of one home or church.
+      const perIpPerLink = guardRateLimit(request, `saraha-send:${linkId}`, 15, 10 * 60_000);
       if (perIpPerLink) return perIpPerLink;
       const perLink = guardKeyRateLimit(`saraha-inbox:${linkId}`, 60, 10 * 60_000);
       if (perLink) return perLink;

@@ -26,8 +26,8 @@ const MAIN = { "laptop 1366x768": DEVICES["laptop 1366x768"], "android 360x800":
 const ROUTES = (
   "/ /bible /bible/day /bible/favorites /agpeya /liturgies /tasbeha /readings /synaxarium /al7an /tranim /3zat /prayers /daily-verse /calendar " +
   "/chat /icon-generator /preparation /slides /exam /exam/individual-questions /exam/individual-questions/exam-individual?level=1&count=3 /exam/exam-settings /exam/exam-settings/exam-groups " +
-  "/exam/quiz/dashboard /forms /saraha /class-coordinator /articles /review /admin /auth/login /auth/signin /auth/signup /auth/forgot-password /auth/profile /settings /privacy /terms /about " +
-  "/accessibility /~offline /en /en/bible /en/agpeya /en/liturgies /en/chat /en/icon-generator /en/settings /en/privacy /en/terms /en/about /en/accessibility /en/exam /cop /cop/settings /cop/accessibility"
+  "/exam/quiz/dashboard /forms /saraha /class-coordinator /community /customize /studio /articles /review /admin /auth/login /auth/signin /auth/signup /auth/forgot-password /auth/profile /settings /privacy /terms /about " +
+  "/accessibility /~offline /en /en/bible /en/agpeya /en/liturgies /en/chat /en/icon-generator /en/settings /en/privacy /en/terms /en/about /en/accessibility /en/exam /en/class-coordinator /en/preparation /cop /cop/settings /cop/accessibility"
 ).split(" ");
 const MAIN_PAGES = ["/", "/bible", "/chat", "/icon-generator", "/settings", "/privacy", "/terms", "/about", "/accessibility"];
 const SEASONS = ["nativity", "good_friday", "great_lent"];

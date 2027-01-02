@@ -43,9 +43,7 @@ describe("one palette", () => {
     "components/quiz/QRCodeSection.tsx",
     "components/quiz/QuizHostGame.tsx",
     "components/quiz/CreateQuizDialog.tsx",
-    "app/[locale]/saraha/page.tsx",
     "app/[locale]/exam/quiz/quiz/[quizId]/play/page.tsx",
-    "app/[locale]/forms/[formId]/page.tsx",
     "app/[locale]/bible/day/[code]/page.tsx",
   ];
   const FIXED = /\b(?:bg|text|border|from|to|via|ring|fill|stroke|divide|shadow)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d+/;

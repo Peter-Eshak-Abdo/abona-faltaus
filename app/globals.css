@@ -478,9 +478,6 @@ html[data-motion="calm"] *::after {
 @media (max-width: 47.99rem) {
   body:has(.quick-bar):not(:has([data-bottom-bar])) { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 }
-@media (max-width: 47.99rem) {
-  body:has(.quick-bar):not(:has([data-bottom-bar])) [data-sonner-toaster] { margin-bottom: 3.5rem; }
-}
 body:has([data-bottom-bar]) .quick-bar { display: none; }
 
 /* 4. Base Styles */
