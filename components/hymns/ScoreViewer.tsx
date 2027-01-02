@@ -25,7 +25,7 @@ export default function ScoreViewer({ sheets, title, onClose }: { sheets: string
   const button = "grid size-11 place-items-center rounded-full bg-white/15 text-white hover:bg-white/30 disabled:opacity-40";
   return createPortal(
     <div ref={dialog} className="fixed inset-0 z-[70] flex flex-col bg-black text-white" onPointerDown={(e) => e.stopPropagation()} onPointerUp={(e) => e.stopPropagation()}>
-      <div className="flex items-center gap-2 px-3 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <div className="flex items-center gap-2 px-3 pb-2 pt-2">
         <p className="min-w-0 flex-1 truncate font-bold">{title}</p>
         {sheets.length > 1 && <span className="text-sm tabular-nums">{t("sheetOf", { n: index + 1, total: sheets.length })}</span>}
         <button type="button" className={button} aria-label={t("zoomOut")} disabled={scale <= ZOOM.min} onClick={() => zoom(1 / 1.4)}><ZoomOut aria-hidden className="size-5" /></button>

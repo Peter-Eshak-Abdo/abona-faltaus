@@ -45,7 +45,7 @@ export default function Modal({
             <X aria-hidden className="size-5" />
           </button>
         </div>
-        <div className={flush ? "flex min-h-0 flex-1 flex-col" : "min-h-0 flex-1 overflow-y-auto p-4"}>{children}</div>
+        <div className={flush ? "flex min-h-0 flex-1 flex-col" : `min-h-0 flex-1 overflow-y-auto p-4 ${footer ? "" : "pb-[max(1rem,env(safe-area-inset-bottom))]"}`}>{children}</div>
         {footer && <div className="border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>

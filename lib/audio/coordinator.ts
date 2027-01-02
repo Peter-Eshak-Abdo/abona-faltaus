@@ -17,6 +17,9 @@ export function claimAudio(id: string, pause: () => void): void {
     }
   }
   owner = { id, pause };
+  // iPhone: a prayer or a hymn is heard with the silent switch on and the screen locked, like a music app.
+  const session = typeof navigator === "undefined" ? undefined : (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+  if (session && session.type !== "playback") session.type = "playback";
 }
 
 export function releaseAudio(id: string): void {

@@ -133,7 +133,7 @@ export default function JoinQuizPage({ params: paramsPromise }: { params: Promis
 
   if (hasJoined) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-primary text-primary-foreground p-4 text-center">
+      <div className="min-h-app flex flex-col items-center justify-center bg-primary text-primary-foreground p-4 text-center">
         <motion.div initial={{ scale: 0.8 }} animate={{ scale: 1 }}>
           <div className="bg-card p-4 rounded-full inline-block shadow-sm mb-4">
             {selectedSaint && <Image src={selectedSaint.src} width={208} height={288} className="w-52 h-72 rounded-full object-cover" alt={selectedSaint.name} />}

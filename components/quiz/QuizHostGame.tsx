@@ -1,4 +1,5 @@
 "use client"
+import { soundElement, unlockAtFirstTap } from "@/lib/audio/first-tap";
 import CopticLoader from "@/components/loading/CopticLoader";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -75,7 +76,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
 
   const playAudio = (path: string, loop: boolean = false) => {
     if (typeof window !== "undefined") {
-      const audio = new Audio(path);
+      const audio = soundElement(path);
       audio.loop = loop;
       audio.muted = isMutedRef.current;
       audio.play().catch((e) => console.log("Audio ignored:", e));
@@ -100,6 +101,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
     activeAudiosRef.current = [];
   };
 
+  useEffect(() => unlockAtFirstTap(), []);
   useEffect(() => {
     isMutedRef.current = isMuted;
     if (audioRef.current) audioRef.current.muted = isMuted;
@@ -256,13 +258,13 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
   const progress = gs.phase === 'question' ? Math.min(100, (timer / qTime) * 100) : 100;
   const isDanger = timer < 5 && gs.phase === 'question' && !isIntro;
 
-  if (!currentQuestion && gs.phase !== 'final') return <div className="flex h-dvh items-center justify-center bg-background"><CopticLoader /></div>;
+  if (!currentQuestion && gs.phase !== 'final') return <div className="flex h-app items-center justify-center bg-background"><CopticLoader /></div>;
 
   // --- شاشة النهاية التشويقية ---
   if (gs.phase === 'final') {
     const winners = [...groups].sort((a, b) => b.score - a.score).slice(0, 3);
     return (
-      <div className="h-screen w-screen bg-card text-foreground p-2 flex flex-col items-center justify-end font-sans pb-4 overflow-hidden relative">
+      <div className="h-app w-full bg-card text-foreground p-2 flex flex-col items-center justify-end font-sans pb-4 overflow-hidden relative">
         <AnimatePresence>
           {podiumStep === 0 && (
             <motion.div exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center bg-card z-50">
@@ -318,7 +320,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
   }
 
   return (
-    <div className="h-screen w-screen bg-primary text-primary-foreground p-4 flex flex-col items-center font-sans overflow-hidden">
+    <div className="h-app w-full bg-primary text-primary-foreground p-4 flex flex-col items-center font-sans overflow-hidden">
 
 
       {/* الشريط التقدمي والتايمر في الأعلى */}

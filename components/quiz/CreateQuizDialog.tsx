@@ -372,7 +372,7 @@ export default function CreateQuizDialog({ open, onOpenChange, onSuccess, initia
     <div ref={dialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 z-50 font-sans">
       <motion.div
         initial={{ y: 50, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-        className="bg-muted rounded-2xl shadow-sm max-w-5xl w-full max-h-[95vh] flex flex-col overflow-hidden border border-border relative"
+        className="bg-muted rounded-2xl shadow-sm max-w-5xl w-full max-h-full flex flex-col overflow-hidden border border-border relative"
       >
         {/* Modal التوليد بالذكاء الاصطناعي */}
         {isAiModalOpen && (

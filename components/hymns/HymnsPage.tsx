@@ -50,7 +50,7 @@ export default function HymnsPage({ hymns, open, fromSlide = false }: { hymns: H
   };
 
   return (
-    <div className="flex h-[calc(100dvh-env(safe-area-inset-bottom))] flex-col">
+    <div className="flex h-app flex-col">
       {/* From a slide Back returns to it; from the list it closes the hymn. */}
       <PageHeader title={t("title")} width="xl" backHref={open && !fromSlide ? "/al7an" : "/"} backToParent={Boolean(open) && !fromSlide} />
       <div className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 lg:gap-4 lg:p-4">

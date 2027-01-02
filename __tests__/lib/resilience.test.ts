@@ -6,7 +6,7 @@ import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { parseLastReading } from "@/lib/last-reading";
 import { normalizeEmail, normalizePastedText, normalizeQuizCode, toLatinDigits } from "@/lib/normalize-input";
 import { fitWithin, imageProblem, MAX_IMAGE_INPUT } from "@/lib/prepare-image";
-import { storageGuardScript } from "@/lib/storage-guard";
+import { STORAGE_FULL, storageGuardScript } from "@/lib/storage-guard";
 
 describe("typed and pasted input", () => {
   it.each([" ٤٨٥٨-٣٦٨١ ", "4858 3681", "‏۴۸۵۸۳۶۸۱", "4858–3681\n"])("reads the quiz code in %j", (raw) => {
@@ -112,6 +112,26 @@ describe("blocked storage", () => {
     const win = { localStorage: store, sessionStorage: store };
     run(win);
     expect(win.localStorage).toBe(store);
+  });
+
+  it("drops a write when it is full, says so, and still throws what is not about room", async () => {
+    let wrong = new DOMException("full", "QuotaExceededError");
+    class Storage {
+      getItem() {
+        return null;
+      }
+      setItem() {
+        throw wrong;
+      }
+    }
+    const store = new Storage();
+    const said: string[] = [];
+    run({ Storage, localStorage: store, sessionStorage: store, dispatchEvent: (e: Event) => said.push(e.type) });
+    expect(() => (store.setItem as (k: string, v: string) => void)("a", "1")).not.toThrow();
+    await new Promise((r) => setTimeout(r, 5));
+    expect(said).toEqual([STORAGE_FULL]);
+    wrong = new DOMException("no", "SecurityError");
+    expect(() => store.setItem()).toThrow("no");
   });
 });
 

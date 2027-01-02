@@ -296,7 +296,7 @@ export default function ArticlesClient() {
       {/* Add Article Modal */}
       {showAddModal && (
         <div ref={addDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2">
-          <div className="bg-card w-full max-w-xl rounded-2xl border shadow-sm p-2 md:p-4 relative max-h-[90vh] overflow-y-auto">
+          <div className="bg-card w-full max-w-xl rounded-2xl border shadow-sm p-2 md:p-4 relative max-h-full overflow-y-auto">
             <div className="flex items-center justify-between mb-2 pb-2 border-b">
               <h3 className="text-2xl font-bold text-foreground">
                 {t('writeNewModal')}

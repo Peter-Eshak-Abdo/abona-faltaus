@@ -808,7 +808,7 @@
     "install": "Install app",
     "iosTitle": "Add Abouna Faltaous to your Home Screen",
     "iosWhy": "So it works offline, opens full screen and can send notifications (iOS 16.4 or later).",
-    "iosStep1": "Tap the Share button in Safari’s toolbar.",
+    "iosStep1": "Press the Share button in Safari's bar (if you do not see it, it is inside the “…” button).",
     "iosStep2": "Choose “Add to Home Screen”.",
     "iosStep3": "Tap “Add”, then open the app from its icon.",
     "iosOtherBrowser": "You are using {browser}. To install and get notifications, open this link in Safari.",

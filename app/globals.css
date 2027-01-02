@@ -1017,3 +1017,53 @@ html:not([lang="cop"]) #main-content [lang="cop"]:not([lang="cop"] *) {
 .player-range::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; margin-top: calc((2.75rem - 1.15rem) / 2); border-radius: 9999px; background: var(--primary); border: 3px solid var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 35%); }
 .player-range::-moz-range-thumb { width: 1.15rem; height: 1.15rem; border-radius: 9999px; background: var(--primary); border: 3px solid var(--card); }
 .player-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 9999px; }
+
+/* ===== iPhone and iPad: the notch, the home indicator and the keyboard ===== */
+/* The whole screen without the clock and the home indicator: the body already keeps those free. */
+@utility h-app {
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+@utility min-h-app {
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+/* In the installed app the page runs under the clock, whose text is always white: a dark strip stays behind it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9998;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--primary);
+  pointer-events: none;
+}
+.dark body::before,
+html[data-contrast="high"] body::before {
+  background: #000;
+}
+@media print {
+  body::before {
+    display: none;
+  }
+}
+[data-page-header].sticky {
+  top: env(safe-area-inset-top, 0px);
+}
+/* Dialogs and full-screen views: nothing of theirs under the clock or behind the rounded corners. A transparent border keeps
+   the padding each of them has, and the background still fills it. */
+.fixed.inset-0 {
+  border: 0 solid transparent;
+  border-top-width: env(safe-area-inset-top, 0px);
+  border-left-width: env(safe-area-inset-left, 0px);
+  border-right-width: env(safe-area-inset-right, 0px);
+}
+/* A list that reaches its end inside a dialog does not pull the page behind it. */
+.fixed :is(.overflow-y-auto, .overflow-auto),
+[role="dialog"]:is(.overflow-y-auto, .overflow-auto) {
+  overscroll-behavior: contain;
+}
+/* Safari on the iPhone and iPad zooms the page into a field whose text is smaller than 16px. */
+@supports (-webkit-touch-callout: none) {
+  :is(input, textarea, select):not([class*="text-lg"], [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"]) {
+    font-size: max(16px, 1em);
+  }
+}

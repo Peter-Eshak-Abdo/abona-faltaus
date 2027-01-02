@@ -55,7 +55,7 @@ export default function LiturgyReader({ kind }: { kind: BookKind }) {
   const isClient = useIsClient();
   const locale = useLocale();
   return (
-    <div dir={isRtlLocale(locale) ? "rtl" : "ltr"} lang={locale === "cop" ? "en" : locale} className="lr-root min-h-dvh bg-background text-foreground [--lr-bar:3.5rem]">
+    <div dir={isRtlLocale(locale) ? "rtl" : "ltr"} lang={locale === "cop" ? "en" : locale} className="lr-root min-h-app bg-background text-foreground [--lr-bar:3.5rem]">
       {isClient ? (
         <ReaderBody kind={kind} />
       ) : (
@@ -202,7 +202,7 @@ function DayHeader({ kind, day, date, isToday, onDate, onToday }: { kind: BookKi
           type="date"
           value={day.date}
           onChange={(e) => onDate(e.target.value)}
-          className="min-h-11 rounded-xl border border-border bg-card px-3 text-sm"
+          className="min-h-11 rounded-xl border border-border bg-card px-3 text-base"
         />
         {!isToday && (
           <button type="button" onClick={onToday} className="min-h-11 rounded-xl px-3 text-sm font-bold text-primary underline-offset-4 hover:underline">

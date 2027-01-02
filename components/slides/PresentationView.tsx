@@ -109,7 +109,7 @@ export default function PresentationView({
       onTouchStart={onTouchStart}
       onTouchEnd={onTouchEnd}
       className={cn(
-        "fixed inset-0 z-50 flex flex-col justify-between select-none overflow-hidden overscroll-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] transition-colors duration-500",
+        "fixed inset-0 z-50 flex flex-col justify-between select-none overflow-hidden overscroll-none pb-[env(safe-area-inset-bottom)] transition-colors duration-500",
         themeConfig.bgClass
       )}
     >
@@ -150,7 +150,7 @@ export default function PresentationView({
         <div
           key={currentSlide.id}
           className={cn(
-            "w-full h-full max-h-[80vh] flex flex-col justify-[safe_center] overflow-y-auto rounded-3xl p-6 sm:p-8 border shadow-2xl animate-in fade-in zoom-in-95 duration-300",
+            "w-full h-full max-h-[80dvh] flex flex-col justify-[safe_center] overflow-y-auto rounded-3xl p-6 sm:p-8 border shadow-2xl animate-in fade-in zoom-in-95 duration-300",
             themeConfig.cardClass
           )}
         >

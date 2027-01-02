@@ -1,7 +1,9 @@
 "use client";
 import { useEffect } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { usePathname } from "@/i18n/navigation";
+import { errorCopy } from "@/lib/errors/error-catalog";
+import { STORAGE_FULL } from "@/lib/storage-guard";
 import { toast } from "@/lib/toast";
 
 const WARM_KEY = "offline_warm_day";
@@ -14,11 +16,20 @@ const WARM_KEY = "offline_warm_day";
  *   the app: the worker sees only real navigations;
  * - asks for persistent storage (granted to Home Screen apps and engaged sites), which protects the
  *   offline caches from eviction;
+ * - says once per visit that the device has no room left (lib/storage-guard.ts), so the reader knows a choice was not kept;
  * - when a new version's worker takes control, offers a reload instead of mixing old pages with new code.
  */
 export default function PwaLifecycle() {
   const t = useTranslations("Update");
   const pathname = usePathname();
+  const locale = useLocale();
+
+  useEffect(() => {
+    const onFull = () => toast.error(copy.title, { description: copy.steps[1] });
+    const copy = errorCopy("app.storage_full", locale);
+    window.addEventListener(STORAGE_FULL, onFull, { once: true });
+    return () => window.removeEventListener(STORAGE_FULL, onFull);
+  }, [locale]);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== "production" || !("serviceWorker" in navigator)) return;

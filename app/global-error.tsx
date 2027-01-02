@@ -18,7 +18,7 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
     <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"}>
       <body className="bg-background text-foreground">
         <title>{locale === "ar" ? "\u062d\u062f\u062b \u062e\u0637\u0623" : "Something went wrong"}</title>
-        <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center p-4">
+        <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center p-4">
           <ErrorCardView as="h1" locale={locale} error={error} onRetry={retry} component="app/global-error" doing="open site" />
         </main>
         <ReportIssueHost locale={locale} />
