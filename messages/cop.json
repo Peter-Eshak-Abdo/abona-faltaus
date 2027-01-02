@@ -72,7 +72,8 @@
       "readings": "Daily readings",
       "dailyVerse": "Verse of the Day",
       "community": "Community",
-      "studio": "Picture Studio"
+      "studio": "Picture Studio",
+      "library": "Teaching aids"
     },
     "dailyVerseMore": "More",
     "soloQuiz": "Solo quiz",
@@ -3263,7 +3264,8 @@
     "sharedLesson": "A shared lesson",
     "brokenLink": "This link is not complete",
     "brokenLinkHint": "Ask whoever sent it to send all of it again.",
-    "keepCopy": "Keep a copy in my notebook"
+    "keepCopy": "Keep a copy in my notebook",
+    "findAids": "Find illustrations for this lesson"
   },
   "Parallel": {
     "languages": "Text languages",
@@ -3465,5 +3467,120 @@
     "history": "Review history",
     "revision": "Review {n}",
     "historyHint": "The history cannot be edited or deleted."
+  },
+  "Library": {
+    "title": "Illustrations and Sources for Servants",
+    "intro": "Pictures, videos, ideas and AI images for your lesson, by topic and age",
+    "topic": "Lesson topic",
+    "topicExample": "For example: repentance, Nativity, bullying, courage",
+    "clear": "Clear the topic",
+    "suggested": "Suggested topics",
+    "age": "Age group",
+    "allAges": "All ages",
+    "gender": "Group",
+    "size": "Picture size",
+    "sizeAuto": "Best for each style",
+    "ages": {
+      "angels": "Pre-school (Angels)",
+      "primary": "Primary",
+      "prep": "Preparatory",
+      "secondary": "Secondary",
+      "university": "University",
+      "graduates": "Graduates and youth",
+      "congregation": "Congregation",
+      "elders": "Elders"
+    },
+    "genders": {
+      "both": "Mixed",
+      "boys": "Boys",
+      "girls": "Girls"
+    },
+    "sizes": {
+      "1x1": "Square 1:1",
+      "16x9": "Screen 16:9",
+      "9x16": "Phone 9:16",
+      "A4": "A4 page"
+    },
+    "assistant": "Plan it for me",
+    "thinking": "Preparing the idea…",
+    "planFor": "An idea for “{topic}”",
+    "aiPlan": "Written by the AI assistant, in Arabic. Check it before you use it.",
+    "ownPlan": "A ready plan from the site, in Arabic, because the AI assistant is not available now.",
+    "activity": "Activity:",
+    "keep": "Save to lesson notes",
+    "kept": "Saved to your lesson notes",
+    "notebook": "Open the notes",
+    "tag": "illustrations",
+    "kinds": "Kind",
+    "views": {
+      "all": "All",
+      "pictures": "Pictures and icons",
+      "talks": "Talks and teaching",
+      "silent": "Short silent films",
+      "ai": "AI pictures"
+    },
+    "results": "Sources",
+    "count": "{n, plural, =0 {No sources} one {# source} other {# sources}}",
+    "nothing": "No source matches",
+    "nothingHint": "Try a simpler word, or choose all ages. The picture prompts below work with any topic.",
+    "showAll": "Show all ({n})",
+    "church": "Coptic Orthodox",
+    "minutes": "{n} min",
+    "questions": "Questions for discussion",
+    "stages": {
+      "kids": "For children",
+      "teens": "For teenagers",
+      "adults": "For youth and adults"
+    },
+    "copyQuestions": "Copy the questions",
+    "copiedQuestions": "Questions copied",
+    "openPictures": "Open the pictures",
+    "watch": "Watch the film",
+    "open": "Open the source",
+    "newTab": "(opens in a new tab)",
+    "silentNote": "These films are general works, not made by the Church. We chose them because their message is close to the Gospel. Watch the whole film alone before you show it.",
+    "prompts": "10 picture prompts about “{topic}”",
+    "promptsHint": "Choose a style, copy the prompt and paste it into Gemini.",
+    "readPrompt": "Read the prompt",
+    "copy": "Copy",
+    "openGemini": "Open in Gemini",
+    "copied": "Prompt copied. Paste it into Gemini",
+    "copyFailed": "We could not copy. Open “Read the prompt” and copy it by hand.",
+    "aiTeaser": "Want a picture made for your lesson? There are 10 ready prompts and a step-by-step guide to Gemini.",
+    "disclaimer": "These links lead to other websites; we checked them in January 2027. If one is broken or not suitable, tell us with the feedback button.",
+    "guide": {
+      "title": "How do I make a picture with Google Gemini?",
+      "hint": "Free with a Gmail account, no experience needed. There is a daily limit on pictures.",
+      "s1": {
+        "title": "Open Gemini",
+        "text": "Go to gemini.google.com on your phone or computer and sign in with your Gmail account."
+      },
+      "s2": {
+        "title": "Copy the prompt",
+        "text": "Come back here, write your topic and press “Copy” under the style you like."
+      },
+      "s3": {
+        "title": "Paste and send",
+        "text": "Press and hold in the writing box, choose “Paste”, then send. If you see a “Create image” option, choose it first."
+      },
+      "s4": {
+        "title": "Ask for changes",
+        "text": "Write in plain words: “make the cross larger”, “a lighter background”, “remove the text”, “make it vertical”."
+      },
+      "s5": {
+        "title": "Download it",
+        "text": "Open the picture and press the download sign. You will find it in Photos or Downloads."
+      },
+      "s6": {
+        "title": "Show it or print it",
+        "text": "Put it on a slide, print the colouring page on A4, or send it to the class group."
+      },
+      "checkTitle": "Before you show the picture",
+      "c1": "Compare it with the Bible: how many people, the place and the clothes.",
+      "c2": "Look at hands, faces and crosses: AI makes mistakes there.",
+      "c3": "The picture is for teaching only and does not replace a consecrated icon. If it shows the Lord Christ, Saint Mary or the saints, ask your priest.",
+      "c4": "Never upload children's photos or names to Gemini.",
+      "studio": "Need an Arabic verse on the picture? Write it in the <link>Picture Studio</link>; the letters come out right there."
+    }
   }
 }

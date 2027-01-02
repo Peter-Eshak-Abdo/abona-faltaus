@@ -100,7 +100,7 @@ export default function FeedbackDialog({ context, onClose }: { context: Feedback
                 <blockquote dir="auto" className="line-clamp-3 border-s-4 border-primary ps-3 text-sm text-muted-foreground">{context.selection}</blockquote>
               )}
               <Field label={t("message")} required error={tried && short && t("writeMore")}>
-                {(control) => <Textarea {...control} rows={4} maxLength={FEEDBACK_LIMITS.message} dir="auto" placeholder={t("messageHint")} className="text-base" value={draft.message} onChange={(e) => setDraft((d) => ({ ...d, message: e.target.value }))} />}
+                {(control) => <Textarea {...control} rows={4} maxLength={FEEDBACK_LIMITS.message} dir="auto" placeholder={t("messageHint")} className="text-base" value={draft.message} onChange={(e) => setDraft((d) => ({ ...d, category, message: e.target.value }))} />}
               </Field>
               <Field label={t("contact")} hint={t("contactHint")}>
                 {(control) => <Input {...control} maxLength={FEEDBACK_LIMITS.contact} dir="auto" className="h-11 text-base" value={draft.contact} onChange={(e) => setDraft((d) => ({ ...d, contact: e.target.value }))} />}

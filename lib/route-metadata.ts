@@ -189,6 +189,10 @@ export const ROUTE_METADATA = {
     ar: { title: "نوتة التحضير", description: "حضّر دروس مدارس الأحد والاجتماعات: هدف وآية وقول أب وشرح وتطبيق، محفوظة بدون إنترنت وجاهزة للطباعة والمشاركة." },
     en: { title: "Lesson Preparation", description: "Prepare Sunday-school lessons and meetings: goal, verse, saying, explanation and application. Kept offline, ready to print and share." },
   },
+  "/servants/library": {
+    ar: { title: "وسائل الإيضاح والمصادر للخدام", description: "صور للتلوين وأيقونات، فيديوهات، أفلام صامتة بأسئلة مناقشة، و10 أوامر صور جاهزة لـ Gemini لكل درس وكل مرحلة." },
+    en: { title: "Illustrations and Sources for Servants", description: "Colouring pages, icons, videos, silent films with questions, and ten ready Gemini picture prompts for every lesson and age." },
+  },
   "/preparation/view": {
     ar: { title: "درس مشترك", description: "درس محضّر شاركه معك خادم." },
     en: { title: "A shared lesson", description: "A prepared lesson that a servant shared with you." },

@@ -809,7 +809,7 @@ html[data-contrast="high"] .background-blur-overlay {
 }
 
 /* Home sections: a grid; on a wide screen a wheel around the eagle. Sizes are in rem, so it grows with the
-   reader's text size, and 2·r·sin(π/14) > the item's width keeps neighbours apart. */
+   reader's text size, and 2·r·sin(π/n) > the item's width keeps neighbours apart. */
 /* More sections than the ring holds (/customize): the grid on every screen. */
 .home-grid > ul,
 .home-wheel > ul {
@@ -824,7 +824,7 @@ html[data-contrast="high"] .background-blur-overlay {
 @media (min-width: 80rem) {
   .home-wheel {
     --item: 5.5rem;
-    --r: 13.75rem;
+    --r: 14.5rem;
     position: relative;
     width: calc(2 * var(--r) + var(--item));
     height: calc(2 * var(--r) + var(--item));

@@ -148,7 +148,7 @@ const codes = (...keys: string[]) => keys.map((k) => SITE_SECTIONS.find((s) => s
 export const PROFILES: Record<"reading" | "servant" | "full", Record<string, unknown>> = {
   reading: {
     [LAYOUT_KEYS.home]: "hvqcwx|zr|",
-    [LAYOUT_KEYS.sections]: `${codes("agpeya", "bible", "readings", "synaxarium", "liturgies", "tasbeha", "hymns", "calendar", "dailyVerse")}|${codes("chat", "preparation", "exams", "coordinator", "forms", "community", "saraha", "articles", "icons", "slides", "studio")}|`,
+    [LAYOUT_KEYS.sections]: `${codes("agpeya", "bible", "readings", "synaxarium", "liturgies", "tasbeha", "hymns", "calendar", "dailyVerse")}|${codes("chat", "preparation", "library", "exams", "coordinator", "forms", "community", "saraha", "articles", "icons", "slides", "studio")}|`,
     [LAYOUT_KEYS.pins]: codes("agpeya", "bible", "readings", "synaxarium", "tasbeha"),
     [LAYOUT_KEYS.bar]: true,
     [LAYOUT_KEYS.density]: "relaxed",
@@ -158,7 +158,7 @@ export const PROFILES: Record<"reading" | "servant" | "full", Record<string, unk
   },
   servant: {
     [LAYOUT_KEYS.home]: "wvhcz|qrx|",
-    [LAYOUT_KEYS.sections]: `${codes("coordinator", "preparation", "exams", "forms", "slides", "bible", "readings", "synaxarium", "calendar", "chat", "studio", "community", "saraha", "liturgies", "agpeya")}|${codes("tasbeha", "hymns", "dailyVerse", "articles", "icons")}|`,
+    [LAYOUT_KEYS.sections]: `${codes("coordinator", "preparation", "library", "exams", "forms", "slides", "bible", "readings", "synaxarium", "calendar", "chat", "studio", "community", "saraha", "liturgies", "agpeya")}|${codes("tasbeha", "hymns", "dailyVerse", "articles", "icons")}|`,
     [LAYOUT_KEYS.pins]: codes("coordinator", "preparation", "bible", "exams", "forms"),
     [LAYOUT_KEYS.bar]: true,
     [LAYOUT_KEYS.header]: true,
