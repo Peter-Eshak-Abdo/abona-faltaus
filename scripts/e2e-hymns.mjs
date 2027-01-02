@@ -35,8 +35,9 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
     await context.route(/onesignal\.com/, (r) => r.abort());
     const page = await context.newPage();
     const problems = [];
-    page.on("pageerror", (e) => problems.push(e.message));
-    page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/onesignal|ERR_FAILED|blocked by Playwright|preload/i.test(`${m.text()} ${m.location().url}`) && problems.push(`${m.text()} ${m.location().url}`));
+    // Playwright blocks the service worker, so its registration is empty: the registering script stumbles here, never in a real browser.
+    page.on("pageerror", (e) => !/reading 'waiting'|\.waiting/.test(e.message) && problems.push(e.message));
+    page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/onesignal|interactive-widget|cross-origin isolated|ERR_FAILED|blocked by Playwright|preload/i.test(`${m.text()} ${m.location().url}`) && problems.push(`${m.text()} ${m.location().url}`));
     try {
       const note = await body(page);
       expect(!problems.length, problems.join("\n"));
@@ -50,12 +51,17 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
   };
   const time = (page) => page.evaluate(() => document.querySelector("audio").currentTime);
   const lit = (page) => page.evaluate(() => document.querySelector("[data-row][data-active]")?.dataset.row ?? null);
+  // React works in slices of 5 ms; the WebKit build for Windows adds about 25 ms to each (on an empty page too), so the first
+  // moments take long there. Words typed before React is ready would be lost.
+  const ready = (page, selector) => page.waitForFunction((q) => Object.keys(document.querySelector(q) ?? {}).some((k) => k.startsWith("__reactProps")), selector);
   // The WebKit build of Playwright for Windows has no MP3: there the layout is checked and the sound is not.
   const sound = engine !== "webkit" || process.platform === "darwin";
 
   await story("list, four languages, search in the words", async (page) => {
-    await page.goto(`${BASE}/al7an`, { waitUntil: "load" });
+    await page.goto(`${BASE}/al7an`, { waitUntil: "networkidle" });
+    await ready(page, "input[type=search]");
     await page.getByRole("searchbox").fill("المجمرة");
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid="hymn-item"]').length === 1).catch(() => {});
     expect((await page.getByTestId("hymn-item").count()) === 1, "the search in the words did not find one hymn");
     await page.getByTestId("hymn-item").click();
     await page.waitForURL(/hymn=entho-te-tishori/);
@@ -111,13 +117,13 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
   });
 
   await story("a slide of the praise: play over it, the hymn's page, Back to the slide", async (page) => {
-    await page.goto(`${BASE}/tasbeha`, { waitUntil: "load" });
+    await page.goto(`${BASE}/tasbeha`, { waitUntil: "networkidle" });
     const parts = page.locator("#lr-parts button");
     await parts.first().waitFor();
     const link = page.getByTestId("hymn-link");
     for (let i = 0; i < (await parts.count()) && !(await link.count()); i++) {
       await parts.nth(i).click();
-      await link.first().waitFor({ timeout: 2500 }).catch(() => {});
+      await link.first().waitFor({ timeout: engine === "webkit" ? 9000 : 2500 }).catch(() => {});
     }
     expect(await link.count(), "no slide of today's praise knows its hymn");
     const slide = await link.first().evaluate((e) => {

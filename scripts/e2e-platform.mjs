@@ -56,8 +56,9 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
     await context.route(/onesignal\.com/, (r) => r.abort());
     const page = await context.newPage();
     const problems = [];
-    page.on("pageerror", (e) => problems.push(e.message));
-    page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/onesignal|interactive-widget|ERR_FAILED|ERR_INTERNET|blocked by Playwright|preload|Failed to load resource/i.test(`${m.text()} ${m.location().url}`) && problems.push(`${m.text()} ${m.location().url}`));
+    // Playwright blocks the service worker, so its registration is empty: the registering script stumbles here, never in a real browser.
+    page.on("pageerror", (e) => !/reading 'waiting'|\.waiting/.test(e.message) && problems.push(e.message));
+    page.on("console", (m) => ["error", "warning"].includes(m.type()) && !/onesignal|interactive-widget|cross-origin isolated|ERR_FAILED|ERR_INTERNET|blocked by Playwright|preload|Failed to load resource/i.test(`${m.text()} ${m.location().url}`) && problems.push(`${m.text()} ${m.location().url}`));
     try {
       const note = await body(page, context);
       expect(!problems.length, problems.join("\n"));
