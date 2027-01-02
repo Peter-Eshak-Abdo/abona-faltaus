@@ -24,9 +24,10 @@ const EN = flatten(en as Tree);
 const COP = flatten(cop as Tree);
 const ARABIC = /[ء-ي]/;
 /** Names of the languages are written in their own script on purpose. */
-const ARABIC_ON_PURPOSE = new Set(["Language.ar"]);
+const ARABIC_ON_PURPOSE = new Set(["Language.ar", "Parallel.ar"]);
 
-const placeholders = (s: string) => [...new Set([...s.matchAll(/\{(\w+)/g)].map((m) => m[1]))].sort();
+/** ICU arguments: `{name}` or `{count, plural, …}`; the text of a plural branch (`{1 note}`) is not one. */
+const placeholders = (s: string) => [...new Set([...s.matchAll(/\{(\w+)\s*[,}]/g)].map((m) => m[1]))].sort();
 
 describe("messages", () => {
   it("has the same keys in every locale", () => {

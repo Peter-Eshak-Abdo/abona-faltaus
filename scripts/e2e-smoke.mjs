@@ -41,6 +41,7 @@ const ALL_ROUTES = [
   "/saraha", "/settings", "/slides", "/synaxarium", "/tasbeha", "/tranim",
   "/privacy", "/terms", "/review", "/prayers", "/admin/reviews",
   "/community", "/community/guidelines", "/admin/community", "/daily-verse", "/en/community", "/en/daily-verse",
+  "/servants/library", "/design-concepts", "/design-concepts/1", "/design-concepts/2", "/design-concepts/3", "/admin/feedback", "/admin/hymns", "/en/agpeya", "/en/al7an", "/en/servants/library", "/en/design-concepts/2",
   "/customize", "/studio", "/preparation/view", "/en/customize", "/en/studio", "/en/forms", "/en/saraha", "/en/class-coordinator", "/en/preparation",
   "/~offline", "/en/bible", "/en/about", "/cop/bible",
   // dynamic routes with bogus params -> must degrade gracefully (no crash)
@@ -49,7 +50,8 @@ const ALL_ROUTES = [
   // 404
   "/this-route-does-not-exist",
 ];
-const ROUTES = process.env.E2E_ROUTES ? process.env.E2E_ROUTES.split(",") : ALL_ROUTES;
+// The developers' test page does not exist on the live site.
+const ROUTES = process.env.E2E_ROUTES ? process.env.E2E_ROUTES.split(",") : ALL_ROUTES.filter((r) => r !== "/exam/quiz/test" || /localhost|127\.0\.0\.1/.test(BASE));
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 390, height: 844, isMobile: true, hasTouch: true },
@@ -248,8 +250,9 @@ for (const vp of VIEWPORTS) {
         [...document.querySelectorAll("audio[src], video[src], source[src]")].map((e) => e.src).filter(Boolean),
       );
       for (const m of [...new Set(media)].filter(sameOrigin).slice(0, 25)) {
-        const r = await page.request.fetch(m, { method: "HEAD" }).catch(() => null);
-        if (!r || r.status() >= 400) issues.push(`media missing (${r?.status() ?? "ERR"}) ${decodeURI(m.replace(BASE, ""))}`);
+        // Asked by the page: in front of the live site, requests that do not come from a browser are stopped.
+        const status = await page.evaluate((u) => fetch(u, { method: "HEAD" }).then((r) => r.status, () => 0), m);
+        if (!status || status >= 400) issues.push(`media missing (${status || "ERR"}) ${decodeURI(m.replace(BASE, ""))}`);
       }
       if (media.length) note(`${media.length} media sources checked`);
     } catch {}

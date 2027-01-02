@@ -35,6 +35,7 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
   const go = (i: number) => onIndex(Math.max(0, Math.min(last, i)));
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
+    if (document.querySelector("[data-hymn-overlay]")) return; // a hymn is open over the slide
     const target = e.target as HTMLElement | null;
     if (target && /^(SELECT|INPUT|TEXTAREA)$/.test(target.tagName)) return;
     if (e.key === "Escape") onClose();
@@ -112,7 +113,7 @@ export default function FlipMode({ title, repeatedTitle, sections, index, onInde
 
       <div key={section.id} className="flex-1 overflow-y-auto px-3 py-4 motion-safe:animate-in motion-safe:fade-in sm:px-8" style={{ ["--lr-bar" as string]: "0rem" }}>
         <div className="mx-auto max-w-6xl" style={{ ["--lr-scale" as string]: String(prefs.scale * 1.2) }}>
-          <Section section={section} prefs={prefs} repeatedTitle={repeatedTitle} />
+          <Section section={section} prefs={prefs} repeatedTitle={repeatedTitle} slide="flip" />
         </div>
       </div>
 

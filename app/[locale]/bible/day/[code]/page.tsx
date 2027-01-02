@@ -132,12 +132,12 @@ export default function PresentationPage() {
   };
 
   if (loading) {
-    return <div className="flex h-dvh items-center justify-center bg-background"><CopticLoader /></div>;
+    return <div className="flex h-app items-center justify-center bg-background"><CopticLoader /></div>;
   }
 
   if (isEditMode) {
     return (
-      <div className="min-h-screen bg-muted p-4 font-arabic pb-32 text-foreground">
+      <div className="min-h-app bg-muted p-4 font-arabic pb-32 text-foreground">
         <div className="flex justify-between items-center mb-4">
           <div>
             <h1 className="text-2xl font-bold">{title}</h1>
@@ -225,7 +225,7 @@ export default function PresentationPage() {
   const bgClass = inverted ? "bg-white text-black" : "bg-black text-white";
 
   return (
-    <div className={`h-screen w-full ${bgClass} font-arabic overflow-hidden relative transition-colors duration-500`}>
+    <div className={`h-app w-full ${bgClass} font-arabic overflow-hidden relative transition-colors duration-500`}>
       <div className="absolute top-4 right-4 z-50 flex gap-4">
         <button
           onClick={() => setIsEditMode(true)}

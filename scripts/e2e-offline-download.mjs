@@ -17,7 +17,7 @@ const STARTS = [
   ["/agpeya", "/agpeya"], ["/liturgies", "/liturgies"], ["/mass", "/liturgies"], ["/tasbeha", "/tasbeha"], ["/katamaros", "/readings"], ["/synaxarium", "/synaxarium"],
   ["/settings", "/settings"], ["/exam/individual-questions", "/exam/individual-questions"], ["/calendar", "/calendar"], ["/daily-verse", "/daily-verse"],
 ];
-const CONTENT = { "/bible": '[id^="verse-"]', "/daily-verse": "blockquote", "/al7an": 'main >> text=/^\\d+:\\d\\d$/', "/synaxarium": "main h2" };
+const CONTENT = { "/bible": '[id^="verse-"]', "/daily-verse": "blockquote", "/al7an": '[data-testid="hymn-item"]', "/synaxarium": "main h2" };
 
 const results = [];
 const check = (name, ok, detail = "") => {

@@ -1,0 +1,57 @@
+.bar {
+  font-family: var(--font-vazirmatn), sans-serif;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 0.25rem 0.75rem;
+  background: var(--card);
+  color: var(--card-foreground);
+  border-block-end: 1px solid var(--border);
+}
+.row {
+  display: flex;
+  flex: 1 1 20rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+}
+.title {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.pills,
+.times {
+  display: flex;
+  gap: 0.25rem;
+}
+.times {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.pill {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pill:hover {
+  background: var(--muted);
+}
+.pill[aria-current],
+.pill[aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.pill:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 1px;
+}

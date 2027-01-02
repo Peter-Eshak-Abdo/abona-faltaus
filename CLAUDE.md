@@ -44,6 +44,10 @@ node scripts/e2e-moderation.mjs         # community posts, comments, queue, cris
 node scripts/e2e-content.mjs            # Mass, praise book and readings of 26 key days + the verse picture
 node scripts/e2e-ministry.mjs           # forms, question box, class book, lesson notebook (real migrations on PGlite behind the server)
 node scripts/e2e-customize.mjs          # the visitor's layout and the installable app (writes nothing: also for the live site)
+node scripts/e2e-platform.mjs           # feedback on every page, quiz review, servants' library, home page ideas (E2E_ONLY=words of a story)
+node scripts/e2e-hymns.mjs              # words that follow the cantor, languages, hymns over the slides of the Mass and praise
+node scripts/e2e-iphone.mjs             # notch, clock, install steps, full storage (insets set through CDP)
+node scripts/concept-shots.mjs          # the pictures of /design-concepts (docs/homepage-concepts + gallery)
 node scripts/e2e-width.mjs              # every page at 320/360/390: compare with clientWidth, innerWidth grows with the overflow
 node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages on a slow phone
 ```
@@ -73,6 +77,16 @@ node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages o
   `lib/class-room.ts` + `components/class-room/` (`/api/class-rooms`; local first, merged record by record on a 409), `lib/lessons.ts` +
   `components/lessons/` (local first, `lesson_notes` under RLS from the browser; a shared lesson travels in the address's fragment).
   Names of children and private questions: never the service role on these routes (tests), never in analytics or logs.
+- Agpeya: `public/data/agpeya` (ar + en + cop), `lib/agpeya-data.ts`, `lib/agpeya-hours.ts`, line under line; sources and open questions in `docs/HANDOFF.md`.
+- Hymns: `public/data/hymns.json` (rows cop / copAr / ar / en), `hymn-timings.json` (seconds per phrase, `exact: false` until a person taps them in
+  `/admin/hymns`; table `hymn_timings` overrides), `lib/hymns.ts`, `components/hymns/`; the overlay on the slides finds its hymn by the words.
+- Bible titles: `public/data/bible-headings/*.json` ← `npm run bible:headings`. Studio drawings: `lib/studio/art.ts` (own SVG paths).
+- Feedback from any page: `FeedbackButton` inside `SiteMenu` (`openFeedback()`), `/api/site-feedback`, `/admin/feedback`, `lib/site-feedback.ts`.
+- Quiz review before the result: `lib/quiz-review.ts`, `/api/quizzes/[quizId]/review`, RPC `apply_quiz_review` (every change is kept).
+- Servants' library: `lib/servant-library.ts` (links; `npm run library:check` opens them all), `lib/servant-prompts.ts`, `/api/servants/assistant`.
+- iPhone: `h-app`/`min-h-app` instead of `100vh`, insets in `globals.css`; sound is unlocked by `lib/audio/first-tap.ts`; a full device fires
+  `STORAGE_FULL` (`lib/storage-guard.ts`), `setItem` does not throw.
+- `/design-concepts`: three ideas for the home page (`components/concepts/`, CSS modules on purpose: each has its own palette). Not linked from the home page.
 - `docs/EDGE_CASES_200.md` and `docs/USER_STORIES_200.md` name the test behind each row; rename a test ⇒ update them.
 - Per-route SEO: `lib/route-metadata.ts` (title/description/canonical/noindex/sr-only h1) → generated
   `app/[locale]/**/layout.tsx`. New page ⇒ add it there and run `npm run routes:layouts`. The same list feeds
@@ -120,7 +134,7 @@ node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages o
 `quiz_groups`, `quiz_responses`, `answers`, `game_state`, `trashed_quizzes`, `feedback`, `articles`,
 `article_likes`, `bible_favorites`, `profiles`, `church_forms`, `church_form_responses`, `saraha_links`,
 `saraha_messages`, `content_views`, `daily_verses_pool`, `fathers_quotes`, `meeting_days`, `lesson_notes`,
-`class_rooms`, `community_*`, `conversations`, `messages`, `orthodox_documents` (pgvector, RPC `match_orthodox_documents`).
+`class_rooms`, `hymn_timings`, `site_feedback`, `quiz_score_revisions`, `community_*`, `conversations`, `messages`, `orthodox_documents` (pgvector, RPC `match_orthodox_documents`).
 
 ## Critical invariants (do not break)
 1. **Secrets**: only `NEXT_PUBLIC_*` may reach the browser. `SUPABASE_SERVICE_ROLE_KEY` is imported only by

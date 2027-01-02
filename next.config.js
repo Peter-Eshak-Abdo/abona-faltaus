@@ -29,6 +29,7 @@ const withPWA = withPWAInit({
   publicExcludes: [
     "!noprecache/**/*",
     "!3zat/**/*",
+    "!images/concepts/**/*",
     "!bible-json/**/*",
     "!liturgy-data/**/*", // 34 MB of Mass/Tasbeha books: cached per book as they are opened
     "!**/*.{mp3,MP3,mp4,wav,ogg,m4a,pdf,gif}",
@@ -46,7 +47,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "google-fonts",
-          expiration: { maxEntries: 30, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 30, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -56,7 +57,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "local-fonts",
-          expiration: { maxEntries: 30, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 30, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -66,7 +67,7 @@ const withPWA = withPWAInit({
         handler: "StaleWhileRevalidate",
         options: {
           cacheName: "orthodox-data-cache",
-          expiration: { maxEntries: 200, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 200, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -77,7 +78,7 @@ const withPWA = withPWAInit({
         handler: "StaleWhileRevalidate",
         options: {
           cacheName: "quiz-stages",
-          expiration: { maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 200, maxAgeSeconds: 30 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [200] },
         },
       },
@@ -103,7 +104,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "local-audio-v2",
-          expiration: { maxEntries: 120, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 120, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [200] },
           rangeRequests: true,
         },
@@ -114,7 +115,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "static-assets-cache",
-          expiration: { maxEntries: 300, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 300, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -126,7 +127,7 @@ const withPWA = withPWAInit({
         handler: "StaleWhileRevalidate",
         options: {
           cacheName: "liturgy-data",
-          expiration: { maxEntries: 450, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 450, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -135,7 +136,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "bible-chunks",
-          expiration: { maxEntries: 300, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 300, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -146,7 +147,7 @@ const withPWA = withPWAInit({
         handler: "StaleWhileRevalidate",
         options: {
           cacheName: "static-json-cache",
-          expiration: { maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 60, maxAgeSeconds: 30 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -156,7 +157,7 @@ const withPWA = withPWAInit({
         handler: "CacheFirst",
         options: {
           cacheName: "next-static-cache",
-          expiration: { maxEntries: 600, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 600, maxAgeSeconds: 365 * 24 * 60 * 60 },
         },
       },
       // ===== Next.js Image Optimization =====
@@ -165,7 +166,7 @@ const withPWA = withPWAInit({
         handler: "StaleWhileRevalidate",
         options: {
           cacheName: "next-image-cache",
-          expiration: { maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 100, maxAgeSeconds: 30 * 24 * 60 * 60 },
         },
       },
       // ===== Remote Images (Firebase, Google) =====
@@ -175,7 +176,7 @@ const withPWA = withPWAInit({
         handler: "StaleWhileRevalidate",
         options: {
           cacheName: "remote-images",
-          expiration: { maxEntries: 100, maxAgeSeconds: 365 * 24 * 60 * 60 },
+          expiration: { purgeOnQuotaError: true, maxEntries: 100, maxAgeSeconds: 365 * 24 * 60 * 60 },
           cacheableResponse: { statuses: [0, 200] },
         },
       },
@@ -188,6 +189,7 @@ const withPWA = withPWAInit({
           // 206 fragments from <audio> were cached as whole files and broke playback (416).
           cacheName: "hymn-audio-v2",
           expiration: {
+            purgeOnQuotaError: true,
             maxEntries: 500,
             maxAgeSeconds: 60 * 60 * 24 * 365 * 5,
           },
@@ -206,6 +208,7 @@ const withPWA = withPWAInit({
           // 206 fragments from <audio> were cached as whole files and broke playback (416).
           cacheName: "hymn-audio-v2",
           expiration: {
+            purgeOnQuotaError: true,
             maxEntries: 500,
             maxAgeSeconds: 60 * 60 * 24 * 365 * 5,
           },

@@ -354,7 +354,7 @@ export default function PresentationBuilderClient({
         {/* Slides Thumbnails Sidebar + Active Slide Editor Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
           {/* Thumbnails Navigator (Left/Right depending on RTL) */}
-          <div className="lg:col-span-4 bg-card rounded-2xl p-2 shadow-sm border border-border flex flex-col gap-2 max-h-[calc(100vh-250px)] overflow-y-auto">
+          <div className="lg:col-span-4 bg-card rounded-2xl p-2 shadow-sm border border-border flex flex-col gap-2 max-h-[calc(100dvh-250px)] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-border pb-2">
               <div className="flex items-center gap-2 text-xs font-black text-foreground">
                 <Layers size={16} className="text-primary-readable" />
@@ -480,7 +480,7 @@ export default function PresentationBuilderClient({
       {/* AI Presentation Generator Modal */}
       {isAiModalOpen && (
         <div ref={aiDialogRef} className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-card rounded-2xl p-6 max-w-lg w-full shadow-sm border border-primary/30 space-y-4 max-h-[90vh] overflow-y-auto">
+          <div className="bg-card rounded-2xl p-6 max-w-lg w-full shadow-sm border border-primary/30 space-y-4 max-h-full overflow-y-auto">
             <div className="flex justify-between items-center border-b border-border pb-12">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-primary/10 text-primary-readable rounded-xl">

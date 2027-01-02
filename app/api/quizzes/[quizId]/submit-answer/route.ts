@@ -5,6 +5,8 @@ import { QuizSubmitAnswerSchema } from "@/lib/security-validation";
 import { UUID_RE, guardMutation } from "@/lib/api-guard";
 import { isCorrectChoice } from "@/lib/quiz-answers";
 import { getAnswerKey } from "@/lib/quiz-answers-server";
+import { pointsFor } from "@/lib/quiz-review";
+import { supabaseAdmin } from "@/lib/supabaseAdmin";
 
 export async function POST(
   request: Request,
@@ -82,25 +84,25 @@ export async function POST(
 
     let pointsAwarded = 0;
     if (isCorrect) {
-      // Score calculation: speed bonus based on server rules
-      const speedRatio = Math.max(0, Math.min(1, (timeLimit - timeTaken) / timeLimit));
-      pointsAwarded = Math.max(500, Math.floor(1000 * speedRatio));
+      pointsAwarded = pointsFor(timeTaken, timeLimit);
     }
 
-    // 5. Fetch team to update score securely on the server
-    const { data: teamData, error: teamError } = await supabase
+    // 5. The team's score. With the service role: the database lets nobody but the quiz's owner change a score, so the
+    //    player's own session updated nothing and the board stayed at zero. Only a team of this quiz.
+    const { data: teamData, error: teamError } = await supabaseAdmin
       .from("quiz_groups")
       .select("score")
       .eq("id", teamId)
-      .single();
+      .eq("quiz_id", quizId)
+      .maybeSingle();
 
     let newScore = 0;
     if (!teamError && teamData) {
       newScore = (teamData.score || 0) + pointsAwarded;
-      await supabase
-        .from("quiz_groups")
-        .update({ score: newScore })
-        .eq("id", teamId);
+      if (pointsAwarded) {
+        const { error: scoreError } = await supabaseAdmin.from("quiz_groups").update({ score: newScore }).eq("id", teamId).eq("quiz_id", quizId);
+        if (scoreError) console.error("Quiz submission: score not saved", scoreError.code, scoreError.message);
+      }
     }
 
     // 6. Record answer log in answers / quiz_responses table
@@ -112,7 +114,8 @@ export async function POST(
       is_correct: isCorrect,
     });
 
-    await supabase.from("quiz_responses").insert({
+    // What the review after the game calculates from: a failure must be seen in the log.
+    const { error: responseError } = await supabase.from("quiz_responses").insert({
       quiz_id: quizId,
       group_id: teamId,
       question_index: questionIndex,
@@ -120,6 +123,7 @@ export async function POST(
       is_correct: isCorrect,
       time_taken: timeTaken,
     });
+    if (responseError) console.error("Quiz submission: answer not recorded", responseError.code, responseError.message);
 
     return NextResponse.json({
       success: true,

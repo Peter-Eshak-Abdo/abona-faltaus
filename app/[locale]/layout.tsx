@@ -33,6 +33,7 @@ import { Providers } from "../providers";
 import { routing, htmlLang, isRtlLocale } from "@/i18n/routing";
 import AuthReturn from "@/components/auth/AuthReturn";
 import { LocaleSync } from "@/components/LocaleSync";
+import { FeedbackHost } from "@/components/feedback/FeedbackButton";
 import { ReportIssueHost } from "@/components/errors/ReportIssue";
 
 const vazirmatn = Vazirmatn({
@@ -128,6 +129,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
         { url: "/images/icons/apple-touch-icon-180x180.png", sizes: "180x180" },
         { url: "/images/icons/apple-touch-icon-167x167.png", sizes: "167x167" },
         { url: "/images/icons/apple-touch-icon-152x152.png", sizes: "152x152" },
+        { url: "/images/icons/apple-touch-icon-120x120.png", sizes: "120x120" },
       ],
     },
     openGraph: {
@@ -158,6 +160,8 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
       // device; all of them used to point at the 180×180 icon). Generated into public/images/splash/.
       startupImage: appleSplash,
     },
+    // Next writes only the newer `mobile-web-app-capable`; iPhones show the splash screens for Apple's own name.
+    other: { "apple-mobile-web-app-capable": "yes" },
   };
 }
 
@@ -268,6 +272,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           )}
           <Toaster />
           <ReportIssueHost locale={locale} />
+          <FeedbackHost />
           <GlobalSearchShortcut />
           <AudioCoordinatorBoot />
           <PwaLifecycle />

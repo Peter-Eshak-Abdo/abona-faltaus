@@ -39,6 +39,16 @@ export const ROUTE_METADATA = {
     en: { title: "Community review", description: "Posts and comments waiting for a decision, and reports." },
     noindex: true,
   },
+  "/admin/feedback": {
+    ar: { title: "صندوق الملاحظات", description: "ملاحظات الزوار واقتراحاتهم." },
+    en: { title: "Feedback inbox", description: "Notes and suggestions from visitors." },
+    noindex: true,
+  },
+  "/admin/hymns": {
+    ar: { title: "توقيت الألحان", description: "تحديد وقت كل كلمة في تسجيلات الألحان." },
+    en: { title: "Hymn timing", description: "Mark when every word of a hymn is sung." },
+    noindex: true,
+  },
   "/admin/reviews": {
     ar: { title: "إدارة التقييمات", description: "مراجعة تقييمات الزوار والرد عليها." },
     en: { title: "Manage reviews", description: "Review and publish visitor feedback." },
@@ -145,6 +155,11 @@ export const ROUTE_METADATA = {
     en: { title: "Host a quiz", description: "Run a live quiz." },
     noindex: true,
   },
+  "/exam/quiz/quiz/[quizId]/review": {
+    ar: { title: "مراجعة نتيجة المسابقة", description: "راجع الأسئلة والدرجات قبل اعتماد النتيجة." },
+    en: { title: "Review the quiz result", description: "Look at the questions and the scores before the result is final." },
+    noindex: true,
+  },
   "/exam/quiz/quiz/[quizId]/join": {
     ar: { title: "الانضمام إلى المسابقة", description: "اختر اسم فريقك وانضم إلى المسابقة." },
     en: { title: "Join a quiz", description: "Join a live quiz with your name." },
@@ -173,6 +188,30 @@ export const ROUTE_METADATA = {
   "/preparation": {
     ar: { title: "نوتة التحضير", description: "حضّر دروس مدارس الأحد والاجتماعات: هدف وآية وقول أب وشرح وتطبيق، محفوظة بدون إنترنت وجاهزة للطباعة والمشاركة." },
     en: { title: "Lesson Preparation", description: "Prepare Sunday-school lessons and meetings: goal, verse, saying, explanation and application. Kept offline, ready to print and share." },
+  },
+  "/design-concepts": {
+    ar: { title: "أفكار لشكل الصفحة الرئيسية", description: "ثلاثة تصميمات تجريبية للصفحة الرئيسية: المخطوطة القبطية، محراب النور، الدير الرقمي." },
+    en: { title: "Home Page Design Ideas", description: "Three trial designs for the home page: the Coptic manuscript, the mihrab of light, the digital monastery." },
+    noindex: true,
+  },
+  "/design-concepts/1": {
+    ar: { title: "تصميم: المخطوطة القبطية المضيئة", description: "تصميم تجريبي للصفحة الرئيسية: المخطوطة القبطية المضيئة." },
+    en: { title: "Design: The Illuminated Coptic Manuscript", description: "A trial design for the home page: The Illuminated Coptic Manuscript." },
+    noindex: true,
+  },
+  "/design-concepts/2": {
+    ar: { title: "تصميم: محراب النور", description: "تصميم تجريبي للصفحة الرئيسية: محراب النور." },
+    en: { title: "Design: The Mihrab of Light", description: "A trial design for the home page: The Mihrab of Light." },
+    noindex: true,
+  },
+  "/design-concepts/3": {
+    ar: { title: "تصميم: الدير الرقمي المعاصر", description: "تصميم تجريبي للصفحة الرئيسية: الدير الرقمي المعاصر." },
+    en: { title: "Design: The Contemporary Digital Monastery", description: "A trial design for the home page: The Contemporary Digital Monastery." },
+    noindex: true,
+  },
+  "/servants/library": {
+    ar: { title: "وسائل الإيضاح والمصادر للخدام", description: "صور للتلوين وأيقونات، فيديوهات، أفلام صامتة بأسئلة مناقشة، و10 أوامر صور جاهزة لـ Gemini لكل درس وكل مرحلة." },
+    en: { title: "Illustrations and Sources for Servants", description: "Colouring pages, icons, videos, silent films with questions, and ten ready Gemini picture prompts for every lesson and age." },
   },
   "/preparation/view": {
     ar: { title: "درس مشترك", description: "درس محضّر شاركه معك خادم." },

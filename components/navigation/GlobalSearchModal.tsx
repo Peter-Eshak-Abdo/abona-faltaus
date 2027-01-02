@@ -264,7 +264,7 @@ export default function GlobalSearchModal({ isOpen, onClose }: Props) {
           initial={{ opacity: 0, scale: 0.95, y: -20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -20 }}
-          className="relative w-full max-w-2xl bg-card border border-primary/30 rounded-2xl shadow-sm overflow-hidden flex flex-col max-h-[80vh]"
+          className="relative w-full max-w-2xl bg-card border border-primary/30 rounded-2xl shadow-sm overflow-hidden flex flex-col max-h-[80dvh]"
         >
           {/* Search Header */}
           <div className="flex items-center gap-2 p-2 border-b border-border bg-card">

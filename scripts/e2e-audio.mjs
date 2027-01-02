@@ -95,7 +95,7 @@ async function speech(page, act) {
 }
 const playFirstHymn = async (page) => {
   await open(page, "/al7an");
-  await page.locator("button.group[aria-pressed]").first().click();
+  await page.getByTestId("hymn-item").first().click();
   await page.getByTestId("hymn-play").click();
 };
 const R2 = /r2\.dev/;

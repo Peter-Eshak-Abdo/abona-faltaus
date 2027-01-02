@@ -1,5 +1,7 @@
 "use client"
+import { soundElement, unlockAtFirstTap } from "@/lib/audio/first-tap";
 import CopticLoader from "@/components/loading/CopticLoader";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState, useEffect, useEffectEvent, useRef } from "react"
@@ -74,7 +76,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
 
   const playAudio = (path: string, loop: boolean = false) => {
     if (typeof window !== "undefined") {
-      const audio = new Audio(path);
+      const audio = soundElement(path);
       audio.loop = loop;
       audio.muted = isMutedRef.current;
       audio.play().catch((e) => console.log("Audio ignored:", e));
@@ -99,6 +101,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
     activeAudiosRef.current = [];
   };
 
+  useEffect(() => unlockAtFirstTap(), []);
   useEffect(() => {
     isMutedRef.current = isMuted;
     if (audioRef.current) audioRef.current.muted = isMuted;
@@ -119,6 +122,8 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
       }
     } else stopAllMusic();
   }, [gs.phase, isIntro]);
+
+  const beforeResult = gs.phase === 'result' && gs.current_question_index >= quiz.questions.length - 1 && Boolean(quiz.created_by) && quiz.created_by !== 'guest';
 
   const goToPhase = async (newPhase: GamePhase, nextIndex?: number) => {
     const updateData: Partial<GameState> = { phase: newPhase, current_question_index: nextIndex ?? gs.current_question_index };
@@ -181,13 +186,14 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
 
   // الانتقال التلقائي بعد 5 ثواني للـ Result و Scoreboard
   useEffect(() => {
-    if (gs.phase === 'result' || gs.phase === 'scoreboard') {
+    // After the last question of a quiz with an owner, the host chooses: announce, or look at the result first.
+    if ((gs.phase === 'result' && !beforeResult) || gs.phase === 'scoreboard') {
       const autoSkip = setTimeout(() => {
         onPhaseEnd();
       }, 5000); // 5 ثواني وتنتقل للمرحلة اللي بعدها
       return () => clearTimeout(autoSkip);
     }
-  }, [gs.phase]);
+  }, [gs.phase, beforeResult]);
 
   // جلب إحصائيات الإجابات في مرحلة النتيجة
   useEffect(() => {
@@ -195,31 +201,13 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
       const fetchDistribution = async () => {
         const { data } = await supabase
           .from('answers')
-          .select('selected_option')
+          .select('answer_index')
           .eq('quiz_id', quiz.id)
           .eq('question_id', String(gs.current_question_index));
 
         if (data) {
           const dist = [0, 0, 0, 0];
-          data.forEach((ans) => {
-            let optionIndex = -1;
-            // 1. لو الإجابة محفوظة كرقم (Number) أو رقم جوه نص (String Number)
-            if (ans.selected_option !== null && !isNaN(ans.selected_option)) {
-              optionIndex = Number(ans.selected_option);
-            }
-            // 2. لو الإجابة محفوظة كنص الإجابة نفسه (Text) وليس الـ Index
-            else if (typeof ans.selected_option === 'string' && currentQuestion) {
-              optionIndex = currentQuestion.choices.indexOf(ans.selected_option);
-            }
-
-            // إضافة الإجابة للمصفوفة إذا كانت صحيحة ومن 0 لـ 3
-            if (optionIndex >= 0 && optionIndex < 4) {
-              dist[optionIndex]++;
-            }
-            // if (ans.selected_option !== null && ans.selected_option < 4) {
-            //   dist[ans.selected_option]++;
-            // }
-          });
+          for (const { answer_index } of data) if (answer_index in dist) dist[answer_index]++;
           setAnswerDistribution(dist);
         }
       };
@@ -270,13 +258,13 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
   const progress = gs.phase === 'question' ? Math.min(100, (timer / qTime) * 100) : 100;
   const isDanger = timer < 5 && gs.phase === 'question' && !isIntro;
 
-  if (!currentQuestion && gs.phase !== 'final') return <div className="flex h-dvh items-center justify-center bg-background"><CopticLoader /></div>;
+  if (!currentQuestion && gs.phase !== 'final') return <div className="flex h-app items-center justify-center bg-background"><CopticLoader /></div>;
 
   // --- شاشة النهاية التشويقية ---
   if (gs.phase === 'final') {
     const winners = [...groups].sort((a, b) => b.score - a.score).slice(0, 3);
     return (
-      <div className="h-screen w-screen bg-card text-foreground p-2 flex flex-col items-center justify-end font-sans pb-4 overflow-hidden relative">
+      <div className="h-app w-full bg-card text-foreground p-2 flex flex-col items-center justify-end font-sans pb-4 overflow-hidden relative">
         <AnimatePresence>
           {podiumStep === 0 && (
             <motion.div exit={{ opacity: 0 }} className="absolute inset-0 flex items-center justify-center bg-card z-50">
@@ -332,7 +320,7 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
   }
 
   return (
-    <div className="h-screen w-screen bg-primary text-primary-foreground p-4 flex flex-col items-center font-sans overflow-hidden">
+    <div className="h-app w-full bg-primary text-primary-foreground p-4 flex flex-col items-center font-sans overflow-hidden">
 
 
       {/* الشريط التقدمي والتايمر في الأعلى */}
@@ -418,10 +406,15 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
                 )
               })}
             </div>
-            <div className="p-4 flex justify-start">
+            <div className="p-4 flex flex-wrap justify-start gap-4">
               <Button onClick={handlePhaseEnd} className="h-[6vh] px-4 text-[3vh] font-black bg-card text-foreground hover:bg-muted rounded-full shadow-sm">
-                {tx("next")}
+                {tx(beforeResult ? "announce" : "next")}
               </Button>
+              {beforeResult && (
+                <Button asChild className="h-[6vh] px-4 text-[3vh] font-black bg-card text-foreground hover:bg-muted rounded-full shadow-sm">
+                  <Link href={`/exam/quiz/quiz/${quiz.id}/review`}>{tx("reviewFirst")}</Link>
+                </Button>
+              )}
             </div>
           </motion.div>
         )}

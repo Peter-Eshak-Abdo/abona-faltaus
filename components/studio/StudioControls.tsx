@@ -2,13 +2,15 @@
 
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ImagePlus, LayoutTemplate, Palette, RectangleVertical, RotateCcw, Stamp, Trash2, Type } from "lucide-react";
+import { Church, ImagePlus, LayoutTemplate, Palette, RectangleVertical, RotateCcw, Stamp, Trash2, Type } from "lucide-react";
 import PillTabs from "@/components/shell/PillTabs";
+import SacredArt from "@/components/studio/SacredArt";
 import { SwitchRow } from "@/components/settings/rows";
 import { Button } from "@/components/ui/button";
+import { ART_COLOURS, ART_GROUPS, ART_NAMES, artOf, type ArtColour } from "@/lib/studio/art";
 import {
-  ARABIC_FONTS, CORNERS, CUSTOM, DEFAULT_DESIGN, DIRECTIONS, FONT_SAMPLE, hardToRead, lookOf, PALETTES, PATTERNS, RANGES, SIZES, TEMPLATE_NAMES, TEMPLATES,
-  type ArabicFont, type Corner, type Design, type Direction, type Pattern, type SizeName,
+  ARABIC_FONTS, ART_PLACES, CORNERS, CUSTOM, DEFAULT_DESIGN, DIRECTIONS, FONT_SAMPLE, hardToRead, lookOf, PALETTES, PATTERNS, RANGES, SIZES, TEMPLATE_NAMES, TEMPLATES,
+  type ArabicFont, type ArtPlace, type Corner, type Design, type Direction, type Pattern, type SizeName,
 } from "@/lib/studio/design";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +18,7 @@ const PANELS = [
   ["template", LayoutTemplate],
   ["size", RectangleVertical],
   ["colours", Palette],
+  ["art", Church],
   ["text", Type],
   ["logo", Stamp],
 ] as const;
@@ -83,7 +86,7 @@ function Side({ label, value, onChange }: { label: string; value: number; onChan
   );
 }
 
-/** Everything that can be chosen about the picture, in five panels. */
+/** Everything that can be chosen about the picture, in six panels. */
 export default function StudioControls({ design, onChange, hasPhoto, onPhoto }: { design: Design; onChange: (change: Partial<Design>) => void; hasPhoto: boolean; onPhoto: (file: File | null) => void }) {
   const t = useTranslations("Studio");
   const [panel, setPanel] = useState<Panel>("template");
@@ -211,6 +214,55 @@ export default function StudioControls({ design, onChange, hasPhoto, onPhoto }: 
               <RotateCcw aria-hidden /> {t("templateColours")}
             </Button>
           )}
+        </div>
+      )}
+
+      {panel === "art" && (
+        <div className="space-y-4">
+          {design.art && (
+            <div className="space-y-3 rounded-xl border border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-bold">{t(`art.${design.art}`)}</p>
+                <Button type="button" variant="ghost" className="min-h-11" onClick={() => onChange({ art: null })}>
+                  <Trash2 aria-hidden /> {t("removeArt")}
+                </Button>
+              </div>
+              <PillTabs<ArtPlace>
+                size="sm"
+                label={t("artPlace")}
+                value={design.artPlace}
+                // Behind the words it is large and faint, or they could not be read.
+                onChange={(artPlace) => onChange({ artPlace, ...(artPlace === "behind" ? { artOpacity: 0.16, artSize: 2.2 } : design.artPlace === "behind" ? { artOpacity: 1, artSize: 1 } : {}) })}
+                options={ART_PLACES.map((value) => ({ value, label: t(`artPlaces.${value}`) }))}
+              />
+              <PillTabs<ArtColour> size="sm" label={t("artColour")} value={design.artColour} onChange={(artColour) => onChange({ artColour })} options={ART_COLOURS.map((value) => ({ value, label: t(`artColours.${value}`) }))} />
+              <Slider label={t("artSize")} value={design.artSize} range={RANGES.artSize} onChange={(artSize) => onChange({ artSize })} />
+              <Slider label={t("artOpacity")} value={design.artOpacity} range={RANGES.artOpacity} onChange={(artOpacity) => onChange({ artOpacity })} />
+              {design.artPlace === "free" && (
+                <>
+                  <p className="text-sm text-muted-foreground">{t("dragHint")}</p>
+                  <Slider label={t("artX")} value={design.artX} range={RANGES.part} onChange={(artX) => onChange({ artX })} />
+                  <Slider label={t("artY")} value={design.artY} range={RANGES.part} onChange={(artY) => onChange({ artY })} />
+                </>
+              )}
+            </div>
+          )}
+          {ART_GROUPS.map((group) => (
+            <Field key={group} label={t(`artGroups.${group}`)}>
+              <ul className="grid grid-cols-4 gap-2 sm:grid-cols-6 lg:grid-cols-5">
+                {ART_NAMES.filter((name) => artOf(name).group === group).map((name) => (
+                  <li key={name}>
+                    <button type="button" aria-pressed={design.art === name} onClick={() => onChange({ art: design.art === name ? null : name })} className="w-full rounded-xl p-1 text-center hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:ring-2 aria-pressed:ring-primary">
+                      <span className="block rounded-lg bg-[#efdcb4] p-1">
+                        <SacredArt name={name} className="aspect-square w-full" />
+                      </span>
+                      <span className="mt-1 block text-xs font-bold leading-tight">{t(`art.${name}`)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </Field>
+          ))}
         </div>
       )}
 

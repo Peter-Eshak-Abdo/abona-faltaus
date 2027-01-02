@@ -74,5 +74,17 @@
   {
     "url": "/images/splash/splash-2048x2732.png",
     "media": "(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+  },
+  {
+    "url": "/images/splash/splash-1260x2736.png",
+    "media": "(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)"
+  },
+  {
+    "url": "/images/splash/splash-2064x2752.png",
+    "media": "(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
+  },
+  {
+    "url": "/images/splash/splash-1668x2420.png",
+    "media": "(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)"
   }
 ]

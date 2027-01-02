@@ -11,6 +11,8 @@ import docs from "@/lib/info-docs.json";
 import { SITE_SECTIONS } from "@/lib/site-sections";
 
 const REPO = process.env.NEXT_PUBLIC_GITHUB_REPO;
+/** The code explained, drawn and open to questions, for developers. */
+const CODE_WIKI = "https://codewiki.google/github.com/peter-eshak-abdo/abona-faltaus";
 const PORTFOLIO = process.env.NEXT_PUBLIC_PORTFOLIO;
 
 export default async function AboutPage() {
@@ -74,6 +76,16 @@ export default async function AboutPage() {
           body: (
             <>
               {paragraphs(doc.craft)}
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="outline">
+                  <a href={CODE_WIKI} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink aria-hidden /> {t("codeWiki")}
+                  </a>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href="/design-concepts">{t("concepts")}</Link>
+                </Button>
+              </div>
               <LastUpdate />
             </>
           ),

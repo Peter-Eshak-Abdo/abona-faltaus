@@ -496,7 +496,7 @@ function Synaxarium() {
       {activeModalStory && (
         <div ref={storyDialogRef} className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-2">
           <div
-            className="bg-card rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-sm border border-primary/30 overflow-hidden"
+            className="bg-card rounded-2xl max-w-3xl w-full max-h-full flex flex-col shadow-sm border border-primary/30 overflow-hidden"
             dir={isRtl ? "rtl" : "ltr"}
           >
             <div className="p-4 border-b border-border flex items-center justify-between bg-primary/10">

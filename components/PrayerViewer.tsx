@@ -211,7 +211,7 @@ export default function PrayerViewer({ context, nextDirectoryLink }: Props) {
             <ArLabel>{getDisplayName(siblings[currentIndex]?.replace('.json', ''))}</ArLabel> ▼
           </button>
           {menuOpen && (
-            <div className="absolute top-full start-0 w-64 max-h-[60vh] overflow-y-auto bg-card shadow-xl border border-border z-50 rounded-xl mt-2 p-1">
+            <div className="absolute top-full start-0 w-64 max-h-[60dvh] overflow-y-auto bg-card shadow-xl border border-border z-50 rounded-xl mt-2 p-1">
               {siblings.map((f, i) => (
                 <button key={f} onClick={() => goToFile(f)} className={`w-full min-h-11 px-3 text-start rounded-lg text-sm ${i === currentIndex ? 'bg-primary/10 font-bold border-s-4 border-s-primary' : ''}`}>
                   <ArLabel>{getDisplayName(f.replace('.json', ''))}</ArLabel>

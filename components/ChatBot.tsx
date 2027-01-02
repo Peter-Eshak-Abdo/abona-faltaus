@@ -327,7 +327,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
   );
 
   return (
-    <div data-page-main className="flex h-dvh flex-col bg-background text-foreground">
+    <div data-page-main className="flex h-app flex-col bg-background text-foreground">
       <PageHeader
         width="md"
         sticky={false}
@@ -350,7 +350,7 @@ export default function ChatBot({ tabs }: { tabs: ReactNode }) {
       </PageHeader>
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetContent side={locale === "ar" ? "right" : "left"} className="flex w-[min(20rem,88vw)] flex-col gap-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <SheetContent side={locale === "ar" ? "right" : "left"} className="flex w-[min(20rem,88vw)] flex-col gap-3">
           <SheetHeader>
             <SheetTitle>{t("previousChats")}</SheetTitle>
             <SheetDescription className="sr-only">{t("history")}</SheetDescription>

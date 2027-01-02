@@ -2,6 +2,7 @@
 import ArLabel from "@/components/ArLabel";
 import { useTranslations } from "next-intl";
 
+import HymnLink from "@/components/hymns/HymnLink";
 import type { DeckSection } from "@/lib/liturgies/books";
 import type { ReaderPrefs } from "./prefs";
 
@@ -15,6 +16,8 @@ interface Props {
   /** Render the element id used by the table of contents and position tracking. */
   anchored?: boolean;
   headingLevel?: "h3" | "h4";
+  /** The slide to open again when the reader comes back from the page of its hymn: this section, in the book or full screen. */
+  slide?: "book" | "flip";
   /** A title that only repeats the deck's name: not shown. */
   repeatedTitle?: string;
 }
@@ -34,7 +37,7 @@ export function sectionLabel(section: DeckSection, repeatedTitle?: string): stri
  * are sung (Coptic, its pronunciation in Arabic letters, the Arabic meaning); from lg they sit side by
  * side like the church's projector slides (Arabic on the right, Coptic on the left).
  */
-export default function Section({ section, prefs, anchored = false, headingLevel = "h3", repeatedTitle }: Props) {
+export default function Section({ section, prefs, anchored = false, headingLevel = "h3", repeatedTitle, slide }: Props) {
   const t = useTranslations("Reader");
   const Heading = headingLevel;
   const has = {
@@ -52,6 +55,7 @@ export default function Section({ section, prefs, anchored = false, headingLevel
     <section
       id={anchored ? sectionAnchor(section.id) : undefined}
       data-section={section.id}
+      data-place={rawTitle || undefined}
       data-role={section.speaker}
       aria-labelledby={title ? titleId : undefined}
       className={`relative my-3 scroll-mt-32 rounded-xl border-s-4 border-[var(--role)] bg-[var(--role-bg)] px-4 pb-4 pt-2 lg:px-6 ${
@@ -75,6 +79,7 @@ export default function Section({ section, prefs, anchored = false, headingLevel
         <p lang="ar" dir="rtl" className="mt-1 whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{section.rubric.arabic}</p>
       )}
 
+      <HymnLink section={section} slide={slide ? section.id : null} flip={slide === "flip"} />
       {columns === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">{t("hiddenText")}</p>
       ) : (

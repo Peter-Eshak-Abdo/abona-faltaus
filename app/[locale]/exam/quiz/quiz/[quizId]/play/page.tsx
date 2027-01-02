@@ -126,7 +126,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
 
   if (!gameState || !currentQuestion) {
     return (
-      <div className="min-h-[100dvh] bg-primary flex flex-col items-center justify-center text-primary-foreground p-4 text-center">
+      <div className="min-h-app bg-primary flex flex-col items-center justify-center text-primary-foreground p-4 text-center">
         <CopticLoader size="sm" label={tx("waitingForTheRoundToStart")} className="[&_p]:text-primary-foreground [&_svg]:text-primary-foreground" />
         <p className="text-primary-foreground text-xs mt-2">{tx("checkThatTheHostHasStarted")}</p>
       </div>
@@ -135,7 +135,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
 
   if (gameState?.phase === 'final') {
     return (
-      <div className="min-h-[100dvh] bg-primary text-primary-foreground flex flex-col items-center justify-center p-4 text-center font-sans">
+      <div className="min-h-app bg-primary text-primary-foreground flex flex-col items-center justify-center p-4 text-center font-sans">
         <h2 className="text-2xl sm:text-4xl font-black mb-2 text-primary-foreground">{tx("theQuizIsOver")}</h2>
         <div className="bg-primary-foreground/15 p-4 rounded-2xl w-full max-w-sm border border-primary-foreground/25 shadow-sm">
           <p className="text-xl font-black mb-2">{team?.group_name}</p>
@@ -154,7 +154,7 @@ export default function PlayPage({ params: paramsPromise }: { params: Promise<{ 
   const showButtons = timer <= (currentQuestion?.timeLimit || 20);
 
   return (
-    <div className="min-h-[100dvh] w-full font-sans p-2 sm:p-4 overflow-hidden flex flex-col justify-center">
+    <div className="min-h-app w-full font-sans p-2 sm:p-4 overflow-hidden flex flex-col justify-center">
       <AnimatePresence mode="wait">
         {gameState?.phase === 'question' && !hasAnswered ? (
           showButtons ? (

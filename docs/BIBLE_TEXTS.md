@@ -22,6 +22,12 @@ an index and one file per book. The reader downloads the book that is opened; th
 adds the same verses in English and Coptic and the three references. A verse whose Coptic did not survive whole leaves
 the rotation (`retired`, reasons in `data/daily-verses-coptic.json`): no text is ever made up.
 
+**Titles inside chapters.** `public/data/bible-headings/{ar,en}.json`, made by `npm run bible:headings`
+(`scripts/bible/import-headings.mjs`; takes a table of your own too). English: Berean Standard Bible, public domain. Arabic: taken from
+Biblica® Open New Arabic Version™ (كتاب الحياة) 2012, Copyright © Biblica, Inc., CC BY-SA 4.0; the titles are shown with the Van Dyck text and
+stay under the same licence. Lines in `data/bible/headings-<lang>.tsv` are applied last. The titles are an editor's help, not Scripture: they
+are never copied with a verse.
+
 **Order.** Favourites and the last place read are positions in the Arabic list: only ever append to it.
 
 Rebuild: `node scripts/bible/import-english.mjs <dir>`, `import-coptic.mjs <dir>`, `import-arabic-deuterocanon.mjs`,

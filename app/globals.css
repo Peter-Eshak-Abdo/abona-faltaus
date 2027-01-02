@@ -445,6 +445,39 @@ html.parchment .background-blur-overlay {
   background-color: var(--background);
 }
 
+/* ---- The Bible page's own colours and letters (lib/bible-look.ts) ---- */
+.bible-page { background-color: var(--background); color: var(--foreground); min-height: 100dvh; }
+.bible-page:not([data-bible-theme]) { background-color: transparent; }
+[data-bible-theme="navy"] {
+  color-scheme: dark;
+  --background: #0B1526; --foreground: #E9EEF8; --card: #12203A; --card-foreground: #E9EEF8; --popover: #12203A; --popover-foreground: #E9EEF8;
+  --primary: #E2BF62; --primary-foreground: #0B1526; --liturgical-text-primary: #E9CB7A; --muted: #1B2C4C; --muted-foreground: #B4C0D8; --border: rgba(233, 238, 248, 0.16); --ring: #E2BF62;
+}
+[data-bible-theme="parchment"] {
+  color-scheme: light;
+  --background: #F1E4C8; --foreground: #33261A; --card: #F8F0DF; --card-foreground: #33261A; --popover: #F8F0DF; --popover-foreground: #33261A;
+  --primary: #7A4A1E; --primary-foreground: #FFFFFF; --liturgical-text-primary: #6D3F16; --muted: #E4D3B0; --muted-foreground: #5A4633; --border: rgba(90, 60, 25, 0.24); --ring: #8A4B12;
+}
+[data-bible-theme="light"] {
+  color-scheme: light;
+  --background: #FFFFFF; --foreground: #1B1B1F; --card: #FFFFFF; --card-foreground: #1B1B1F; --popover: #FFFFFF; --popover-foreground: #1B1B1F;
+  --primary: #6B1124; --primary-foreground: #FFFFFF; --liturgical-text-primary: #6B1124; --muted: #F0F0F2; --muted-foreground: #55555C; --border: rgba(0, 0, 0, 0.14); --ring: #B45309;
+}
+[data-bible-theme="contrast"] {
+  color-scheme: dark;
+  --background: #000000; --foreground: #FFFFFF; --card: #000000; --card-foreground: #FFFFFF; --popover: #000000; --popover-foreground: #FFFFFF;
+  --primary: #FFE600; --primary-foreground: #000000; --liturgical-text-primary: #FFE600; --muted: #1F1F1F; --muted-foreground: #FFFFFF; --border: #FFFFFF; --ring: #FFE600;
+}
+.bible-page .bible-ar { font-family: var(--bible-ar, inherit), var(--font-vazirmatn), 'Segoe UI', Tahoma, sans-serif; }
+.bible-page .bible-en { font-family: var(--bible-en, inherit); }
+.bible-page .bible-cop { font-weight: var(--bible-cop-weight, inherit); }
+.verse-mark-gold { --mark: #E5B93C; }
+.verse-mark-green { --mark: #57A86B; }
+.verse-mark-blue { --mark: #4C8DD6; }
+.verse-mark-rose { --mark: #D9698B; }
+.verse-mark { background-color: color-mix(in srgb, var(--mark) 26%, transparent) !important; }
+.verse-swatch { background-color: var(--mark); }
+
 /* ---- The reader's own look (/customize) ---- */
 /* Font: Arabic letters only; Latin and Coptic keep their own faces. */
 html[data-font="amiri"] { --site-font: Amiri; }
@@ -776,7 +809,7 @@ html[data-contrast="high"] .background-blur-overlay {
 }
 
 /* Home sections: a grid; on a wide screen a wheel around the eagle. Sizes are in rem, so it grows with the
-   reader's text size, and 2·r·sin(π/14) > the item's width keeps neighbours apart. */
+   reader's text size, and 2·r·sin(π/n) > the item's width keeps neighbours apart. */
 /* More sections than the ring holds (/customize): the grid on every screen. */
 .home-grid > ul,
 .home-wheel > ul {
@@ -791,7 +824,7 @@ html[data-contrast="high"] .background-blur-overlay {
 @media (min-width: 80rem) {
   .home-wheel {
     --item: 5.5rem;
-    --r: 13.75rem;
+    --r: 14.5rem;
     position: relative;
     width: calc(2 * var(--r) + var(--item));
     height: calc(2 * var(--r) + var(--item));
@@ -972,3 +1005,65 @@ html:not([lang="cop"]) #main-content [lang="cop"]:not([lang="cop"] *) {
 .chat-answer a { color: var(--liturgical-text-primary, var(--primary)); text-decoration: underline; }
 .chat-answer table { display: block; overflow-x: auto; }
 .chat-answer :is(th, td) { border: 1px solid var(--border); padding: 0.35rem 0.6rem; }
+
+/* ---- Hymns: the word that is sung, and the scrubber (the drawn bar lies under a real range input). ---- */
+.hymn-word { border-radius: 0.35em; padding-inline: 0.08em; transition: background-color 120ms linear, box-shadow 120ms linear; }
+.hymn-word[data-lit] {
+  background-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0.7em color-mix(in oklab, var(--accent) 70%, transparent), inset 0 -0.14em 0 var(--primary);
+}
+.player-range { appearance: none; background: transparent; cursor: pointer; margin: 0; }
+.player-range::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.player-range::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; margin-top: calc((2.75rem - 1.15rem) / 2); border-radius: 9999px; background: var(--primary); border: 3px solid var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 35%); }
+.player-range::-moz-range-thumb { width: 1.15rem; height: 1.15rem; border-radius: 9999px; background: var(--primary); border: 3px solid var(--card); }
+.player-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 9999px; }
+
+/* ===== iPhone and iPad: the notch, the home indicator and the keyboard ===== */
+/* The whole screen without the clock and the home indicator: the body already keeps those free. */
+@utility h-app {
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+@utility min-h-app {
+  min-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+/* In the installed app the page runs under the clock, whose text is always white: a dark strip stays behind it. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9998;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--primary);
+  pointer-events: none;
+}
+.dark body::before,
+html[data-contrast="high"] body::before {
+  background: #000;
+}
+@media print {
+  body::before {
+    display: none;
+  }
+}
+[data-page-header].sticky {
+  top: env(safe-area-inset-top, 0px);
+}
+/* Dialogs and full-screen views: nothing of theirs under the clock or behind the rounded corners. A transparent border keeps
+   the padding each of them has, and the background still fills it. */
+.fixed.inset-0 {
+  border: 0 solid transparent;
+  border-top-width: env(safe-area-inset-top, 0px);
+  border-left-width: env(safe-area-inset-left, 0px);
+  border-right-width: env(safe-area-inset-right, 0px);
+}
+/* A list that reaches its end inside a dialog does not pull the page behind it. */
+.fixed :is(.overflow-y-auto, .overflow-auto),
+[role="dialog"]:is(.overflow-y-auto, .overflow-auto) {
+  overscroll-behavior: contain;
+}
+/* Safari on the iPhone and iPad zooms the page into a field whose text is smaller than 16px. */
+@supports (-webkit-touch-callout: none) {
+  :is(input, textarea, select):not([class*="text-lg"], [class*="text-xl"], [class*="text-2xl"], [class*="text-3xl"], [class*="text-4xl"]) {
+    font-size: max(16px, 1em);
+  }
+}

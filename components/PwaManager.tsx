@@ -1,33 +1,25 @@
 "use client";
 import { useEffect, useState } from "react";
-import { X, Download, CheckCircle, Share2, Plus, ExternalLink } from "lucide-react";
+import { X, Download, CheckCircle, Share, SquarePlus, ExternalLink } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { toast } from "@/lib/toast";
 import { usePathname } from "@/i18n/navigation";
 import { currentPlatform, type PlatformInfo } from "@/lib/platform";
-import { askToInstall, setInstallPrompt, useInstallPrompt } from "@/lib/install-prompt";
+import { askToInstall, closeInstallMessage, installMessageAway, setInstallPrompt, useInstallPrompt } from "@/lib/install-prompt";
 import { copyText } from "@/lib/share";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
-const CLOSED_KEY = "pwa_message_closed";
 const IN_APP_CLOSED_KEY = "inapp_banner_closed";
 const BROWSER_NAMES: Record<string, string> = { chrome: "Chrome", edge: "Edge", firefox: "Firefox", opera: "Opera", other: "—" };
 
 type Mode = "prompt" | "ios" | "in-app" | null;
 
-function readFlag(key: string, storage: "local" | "session"): boolean {
+function inAppClosed(): boolean {
   try {
-    return (storage === "local" ? localStorage : sessionStorage).getItem(key) === "true";
+    return sessionStorage.getItem(IN_APP_CLOSED_KEY) === "true";
   } catch {
     return false;
-  }
-}
-function writeFlag(key: string, storage: "local" | "session") {
-  try {
-    (storage === "local" ? localStorage : sessionStorage).setItem(key, "true");
-  } catch {
-    // storage disabled: the banner simply shows again next visit
   }
 }
 
@@ -67,14 +59,14 @@ export default function PwaManager() {
     const onPrompt = (e: BeforeInstallPromptEvent) => {
       e.preventDefault();
       setInstallPrompt(e);
-      if (!readFlag(CLOSED_KEY, "local")) setMode((m) => m ?? "prompt");
+      if (!installMessageAway()) setMode((m) => m ?? "prompt");
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     const timer = setTimeout(() => {
       setPlatform(p);
       if (p.inAppBrowser) {
-        if (!readFlag(IN_APP_CLOSED_KEY, "session")) setMode("in-app");
-      } else if (p.ios && !readFlag(CLOSED_KEY, "local")) {
+        if (!inAppClosed()) setMode("in-app");
+      } else if (p.ios && !installMessageAway()) {
         setMode("ios");
       }
     }, 1500);
@@ -85,7 +77,13 @@ export default function PwaManager() {
   }, []);
 
   const close = () => {
-    writeFlag(mode === "in-app" ? IN_APP_CLOSED_KEY : CLOSED_KEY, mode === "in-app" ? "session" : "local");
+    if (mode !== "in-app") closeInstallMessage();
+    else
+      try {
+        sessionStorage.setItem(IN_APP_CLOSED_KEY, "true");
+      } catch {
+        // storage disabled: the banner simply shows again next visit
+      }
     setMode(null);
   };
   const sheetRef = useModalA11y(close, t("iosTitle"));
@@ -132,11 +130,11 @@ export default function PwaManager() {
           ref={sheetRef}
           className="animate-in fade-in slide-in-from-bottom-24 fixed inset-x-0 bottom-0 z-9999 rounded-t-3xl border-t border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-foreground shadow-2xl sm:p-5 print:hidden"
         >
-          <button type="button" onClick={close} aria-label={t("close")} className="absolute end-3 top-3 rounded-full bg-muted p-1.5 transition hover:bg-muted">
-            <X size={14} aria-hidden />
+          <button type="button" onClick={close} aria-label={t("close")} className="absolute end-2 top-2 grid size-11 place-items-center rounded-full bg-muted transition hover:bg-muted">
+            <X size={18} aria-hidden />
           </button>
 
-          <div className="mb-2 flex items-center justify-center gap-2">
+          <div className="mb-2 flex items-center gap-2 pe-12">
             <Image src="/images/icons/apple-touch-icon-180x180.png" alt="" width={40} height={40} className="rounded-2xl border border-border shadow-sm" />
             <div className="text-start">
               <p className="text-base font-bold">{t("iosTitle")}</p>
@@ -154,12 +152,12 @@ export default function PwaManager() {
           )}
 
           <ol className="mb-2 flex flex-col gap-2">
-            <Step number={1} icon={<Share2 size={18} className="shrink-0 text-primary-readable" aria-hidden />}>{t("iosStep1")}</Step>
-            <Step number={2} icon={<Plus size={18} className="shrink-0 text-success" aria-hidden />}>{t("iosStep2")}</Step>
+            <Step number={1} icon={<Share size={18} className="shrink-0 text-primary-readable" aria-hidden />}>{t("iosStep1")}</Step>
+            <Step number={2} icon={<SquarePlus size={18} className="shrink-0 text-success" aria-hidden />}>{t("iosStep2")}</Step>
             <Step number={3} icon={<CheckCircle size={18} className="shrink-0 text-primary-readable" aria-hidden />}>{t("iosStep3")}</Step>
           </ol>
 
-          <button type="button" onClick={close} className="mt-2 w-full rounded-xl bg-muted py-2 text-sm font-bold text-foreground transition hover:bg-muted">
+          <button type="button" onClick={close} className="mt-2 min-h-11 w-full rounded-xl bg-muted text-sm font-bold text-foreground transition hover:bg-muted">
             {t("gotIt")}
           </button>
         </div>

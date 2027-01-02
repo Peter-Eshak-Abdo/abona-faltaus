@@ -1,6 +1,8 @@
 // lib/studio/design.ts — everything a picture of a verse or a saying can look like, without a canvas: templates, sizes,
 // colours, fonts, and the check of what was saved. Pure and tested; lib/studio/draw.ts paints it.
 
+import { ART_COLOURS, ART_NAMES, type ArtColour, type ArtName } from "./art";
+
 export const SIZES = {
   story: [1080, 1920],
   square: [1080, 1080],
@@ -81,7 +83,20 @@ export const PALETTES = [
   ["#4b2a63", "#1d1033", "#fbf3ff", "#f0c56a"],
 ] as const;
 
+/** Where the sacred drawing stands: over or under the words (they make room for it), behind them, or where it was dragged to. */
+export const ART_PLACES = ["above", "below", "behind", "free"] as const;
+export type ArtPlace = (typeof ART_PLACES)[number];
+
 export interface Design {
+  art: ArtName | null;
+  artColour: ArtColour;
+  artPlace: ArtPlace;
+  /** Of a third of the shorter side. */
+  artSize: number;
+  artOpacity: number;
+  /** Middle of a dragged drawing, in parts of the picture. */
+  artX: number;
+  artY: number;
   template: TemplateName;
   size: SizeName;
   width: number;
@@ -110,12 +125,13 @@ export interface Design {
   address: boolean;
 }
 export const DEFAULT_DESIGN: Design = {
+  art: null, artColour: "original", artPlace: "above", artSize: 1, artOpacity: 1, artX: 0.5, artY: 0.2,
   template: "manuscript", size: "square", width: 1080, height: 1080,
   from: null, to: null, direction: null, ink: null, accent: null, pattern: null, font: null, ornament: null,
   scale: 1, leading: 1, margin: 1, align: "center", credit: "plain",
   logo: true, corner: "top-left", logoOpacity: 1, address: true,
 };
-export const RANGES = { scale: [0.5, 1.6], leading: [0.8, 1.5], margin: [0.5, 1.8], logoOpacity: [0.3, 1] } as const;
+export const RANGES = { scale: [0.5, 1.6], leading: [0.8, 1.5], margin: [0.5, 1.8], logoOpacity: [0.3, 1], artSize: [0.4, 2.8], artOpacity: [0.05, 1], part: [0, 1] } as const;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const clamp = (n: unknown, [min, max]: readonly [number, number], fallback: number) => (typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback);
@@ -128,6 +144,13 @@ export function safeDesign(raw: unknown): Design {
   const flag = (v: unknown, fallback: boolean) => (typeof v === "boolean" ? v : fallback);
   const side = (v: unknown) => Math.round(clamp(v, [CUSTOM.min, CUSTOM.max], 1080));
   return {
+    art: oneOf(d.art, ART_NAMES),
+    artColour: oneOf(d.artColour, ART_COLOURS) ?? "original",
+    artPlace: oneOf(d.artPlace, ART_PLACES) ?? "above",
+    artSize: clamp(d.artSize, RANGES.artSize, 1),
+    artOpacity: clamp(d.artOpacity, RANGES.artOpacity, 1),
+    artX: clamp(d.artX, RANGES.part, 0.5),
+    artY: clamp(d.artY, RANGES.part, 0.2),
     template: oneOf(d.template, TEMPLATE_NAMES) ?? DEFAULT_DESIGN.template,
     size: oneOf(d.size, [...(Object.keys(SIZES) as SizeName[]), "custom"]) ?? DEFAULT_DESIGN.size,
     width: side(d.width),

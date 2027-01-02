@@ -15,7 +15,7 @@
 ![Tests](https://img.shields.io/badge/tests-jest-C21325?style=flat-square&logo=jest&logoColor=fff)
 ![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
-**[🌐 Open the site](https://abona-faltaus.vercel.app)** · **[📖 Bible dataset & API guide](docs/BIBLE_SUPABASE_GUIDE.md)** · **[🤝 Contribute](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)** · **[♿ Accessibility](ACCESSIBILITY.md)**
+**[🌐 Open the site](https://abona-faltaus.vercel.app)** · **[📖 Bible dataset & API guide](docs/BIBLE_SUPABASE_GUIDE.md)** · **[🧭 CodeWiki](https://codewiki.google/github.com/peter-eshak-abdo/abona-faltaus)** · **[🤝 Contribute](CONTRIBUTING.md)** · **[🔒 Security](SECURITY.md)** · **[♿ Accessibility](ACCESSIBILITY.md)**
 
 </div>
 
@@ -53,10 +53,12 @@
 | 🧠 **Exams & quizzes** | Individual exams (server-verified answers) and real-time Kahoot-style group quizzes over Supabase Realtime, AI quiz generation. |
 | 🤖 **AI** | Gemini-powered chat with patristic RAG (pgvector), lesson-note / slide / preparation generators, TTS, speech-to-text. |
 | 👥 **Community** | Feedback & reviews, anonymous "Saraha" inbox for servants, church forms, articles. |
+| 🧰 **For servants** | Lesson notebook, illustrations and films with questions, image prompts, class book, forms, question box, picture studio. |
 | 🔔 | Web push (OneSignal), installable PWA, RTL-first UI. |
 
 ## 🏗️ Architecture
 
+A guided tour of the code, written and drawn by CodeWiki: [codewiki.google](https://codewiki.google/github.com/peter-eshak-abdo/abona-faltaus).
 Full map, data schemas and caching rules: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). State of the work and next steps:
 [`docs/HANDOFF.md`](docs/HANDOFF.md).
 

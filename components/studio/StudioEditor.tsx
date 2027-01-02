@@ -83,6 +83,17 @@ export default function StudioEditor({ texts, fileName = "abona-faltaus" }: { te
     }
   };
 
+  /** A drawing that was let go of its place follows the finger on the picture. */
+  const movable = Boolean(design.art) && design.artPlace === "free";
+  const drag = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!movable || (e.type === "pointermove" && !e.currentTarget.hasPointerCapture(e.pointerId))) return;
+    if (e.type === "pointerdown") e.currentTarget.setPointerCapture(e.pointerId);
+    const box = e.currentTarget.getBoundingClientRect();
+    const part = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
+    const [artX, artY] = [part((e.clientX - box.left) / box.width), part((e.clientY - box.top) / box.height)];
+    setDesign((d) => ({ ...d, artX, artY }));
+  };
+
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
       <div className="space-y-3 lg:sticky lg:top-20 lg:self-start">
@@ -93,8 +104,10 @@ export default function StudioEditor({ texts, fileName = "abona-faltaus" }: { te
             aria-label={words}
             aria-busy={state === "drawing"}
             data-testid="verse-card"
+            onPointerDown={drag}
+            onPointerMove={drag}
             data-state={state === "ok" || state === "limited" ? "ready" : state}
-            className={cn("h-auto max-h-[42dvh] w-auto max-w-full rounded-xl shadow-md lg:max-h-[60dvh]", (state === "failed" || state === "long") && "hidden")}
+            className={cn("h-auto max-h-[42dvh] w-auto max-w-full rounded-xl shadow-md lg:max-h-[60dvh]", movable && "cursor-move touch-none", (state === "failed" || state === "long") && "hidden")}
           />
         </div>
         {state === "long" && (

@@ -177,7 +177,7 @@ export default function ServantOnboardingTour() {
               </div>
 
               {/* Body Content with Animation */}
-              <div className="p-2 sm:p-4 space-y-2 overflow-y-auto max-h-[60vh]">
+              <div className="p-2 sm:p-4 space-y-2 overflow-y-auto max-h-[60dvh]">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentStep}

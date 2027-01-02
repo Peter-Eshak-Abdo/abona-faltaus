@@ -13,7 +13,7 @@ import { GroupsSection } from "@/components/quiz/GroupsSection"
 import QRCodeSection from "@/components/quiz/QRCodeSection"
 import { QuizStats } from "@/components/quiz/QuizStats"
 import { Button } from "@/components/ui/button"
-import { Play, Loader2, RefreshCcw, KeyRound, ShieldAlert } from "lucide-react"
+import { ListChecks, Play, Loader2, RefreshCcw, KeyRound, ShieldAlert } from "lucide-react"
 import QuizHostGame from "@/components/quiz/QuizHostGame"
 import type { Quiz, Group, GameState } from "@/types/quiz"
 import { toast } from "@/lib/toast"
@@ -108,6 +108,7 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
   };
 
   const actualQuizId = quiz?.id || quizId;
+  const hasOwner = Boolean(quiz?.created_by) && quiz?.created_by !== "guest";
 
   const refreshAllDataEvent = useEffectEvent(refreshAllData);
   // الاستدعاء عند فتح الصفحة
@@ -279,6 +280,17 @@ export default function HostPage({ params: paramsPromise }: { params: Promise<{ 
             <RefreshCcw className="size-5" />
             <span>{tx("reset")}</span>
           </Button>
+          {hasOwner && (
+            <Button asChild variant="outline" className="h-12 rounded-2xl px-4 text-sm font-bold">
+              <Link href={`/exam/quiz/quiz/${actualQuizId}/review`}><ListChecks className="size-5" /> {tx("reviewResult")}</Link>
+            </Button>
+          )}
+          {/* Back from the review, or after the page was closed: the game goes on where it was. */}
+          {gameState?.is_active && gameState.phase && ["question", "result", "scoreboard", "final"].includes(gameState.phase) && (
+            <Button onClick={() => setIsStarted(true)} className="h-12 rounded-2xl px-4 text-sm font-bold">
+              <Play className="size-5 fill-current" /> {tx(gameState.phase === "final" ? "showFinal" : "continueQuiz")}
+            </Button>
+          )}
           <Button
             onClick={handleStart}
             className="h-12 px-4 text-sm bg-success hover:bg-success/90 text-success-foreground font-bold rounded-2xl shadow-sm transition-all"

@@ -1,0 +1,138 @@
+{
+	"id": "compline",
+	"language": "en",
+	"name": "Compline",
+	"englishName": "Twelfth Hour",
+	"traditionalTime": "9:00 PM",
+	"introduction": "We pray the Twelfth Hour commemorating the burial of our Lord Jesus Christ, and we remember the end of life and the Final Judgment.",
+	"psalmsIntro": "From the Psalms of our father David the prophet and king, may his blessings be upon us all. Amen.",
+	"sections": [
+		{
+			"id": "compline-hour-intro",
+			"kind": "hour-intro",
+			"title": "The Beginning of the Compline Prayer",
+			"content": [
+				"The praise of Compline of this blessed day, I offer to Christ my King and my God, beseeching Him to forgive me my sins."
+			]
+		},
+		{
+			"id": "compline-psalm-131",
+			"kind": "psalm",
+			"psalmNumber": 131,
+			"title": "Psalm 131",
+			"verses": [
+				{
+					"num": 1,
+					"text": "Lord, remember David and all his meekness: how he swore to the Lord, and vowed to the God of Jacob, saying, \"I will not go into the dwelling of my house, or go up to the bed of my couch; I will not give sleep to my eyes, nor slumber to my eyelids, nor rest to my temples, until I find a place for the Lord, and a dwelling place for the God of Jacob.\""
+				},
+				{
+					"num": 2,
+					"text": "Behold, we heard of it in Ephratha; we found it in the fields of the wood."
+				},
+				{
+					"num": 3,
+					"text": "Let us enter into His dwelling, and worship at the place where His feet stood."
+				},
+				{
+					"num": 4,
+					"text": "Arise, O Lord, into Your rest; You, and the ark of Your holy place."
+				},
+				{
+					"num": 5,
+					"text": "Your priests shall clothe themselves with righteousness; and Your righteous shall exult."
+				},
+				{
+					"num": 6,
+					"text": "For the sake of Your servant David, do not turn away Your face from Your anointed."
+				},
+				{
+					"num": 7,
+					"text": "The Lord has sworn in truth to David, and He will not turn from it, \"Of the fruit of your loins I will set upon your throne.\""
+				},
+				{
+					"num": 8,
+					"text": "If your children keep My covenant and My testimonies which I will teach them, their children also will sit upon your throne forever."
+				},
+				{
+					"num": 9,
+					"text": "For the Lord has selected Zion, He has chosen her a dwelling for Himself."
+				},
+				{
+					"num": 10,
+					"text": "This is My resting place forever. Here I will dwell; for I have desired it."
+				},
+				{
+					"num": 11,
+					"text": "In blessing I shall bless her hunting. Her poor I shall satisfy with bread. Her priests I shall clothe with salvation; and her saints with rejoicing shall rejoice."
+				},
+				{
+					"num": 12,
+					"text": "There I shall raise a horn to David."
+				},
+				{
+					"num": 13,
+					"text": "I have prepared a lamp for My anointed."
+				},
+				{
+					"num": 14,
+					"text": "His enemies I shall clothe with shame, and My holiness shall flourish upon Him. Alleluia."
+				}
+			]
+		},
+		{
+			"id": "compline-gospel",
+			"kind": "gospel",
+			"title": "Gospel",
+			"book": "Luke",
+			"chapter": 2,
+			"startVerse": 25,
+			"endVerse": 32,
+			"rubric": "Glory to You, O our God. Holy, holy, holy. A reading from the Gospel according to our teacher Saint Luke the Evangelist. May his blessings be with us all. Amen."
+		},
+		{
+			"id": "compline-litany",
+			"kind": "litany",
+			"title": "Litanies",
+			"content": [
+				"Behold, I am about to stand before the just and righteous Judge, terrified and trembling because of my numerous sins. For a life wasted in worldly pleasures deserves condemnation. So repent therefore, O my soul, as long as you dwell on this earth. For the dust in the grave cannot offer any praise, and among the dead no one can remember, nor can anyone in Hades give thanks. Therefore, arise O my soul from the slumber of your laziness, and implore the Savior in repentance saying, “O God have mercy on me and save me.”",
+				{
+					"text": "Glory to the Father and the Son and the Holy Spirit.",
+					"isResponse": true,
+					"coptic": "Ⲇⲟⲝⲁ Ⲡⲁⲧⲣⲓ ⲕⲉ Ⲩ̀ⲓⲱ ⲕⲉ Ⲁ̀ⲅⲓⲱ Ⲡ̀ⲛⲉⲩⲙⲁⲧⲓ:"
+				},
+				"Were this life on earth everlasting, and this world ever-existing, you would have had an excuse, O my soul. But now, if your wicked deeds and repulsive evils were to be exposed before the righteous Judge, what answer would you be giving while you are lying on the bed of sins and negligent in disciplining your body?! O Christ our God, before Your awesome seat of judgment I am terrified, and before Your counsel of judgment I am dreadful, and from the radiant light of Your divinity I tremble. For I am a wretched and defiled person who lies in bed, careless of the ways of my life. Yet, I take example of the tax collector’s penance, beating my chest and saying, “O God be merciful to me, a sinner.”",
+				{
+					"text": "Now and forever and unto the age of all ages. Amen.",
+					"isResponse": true,
+					"coptic": "ⲕⲉ ⲛⲩⲛ ⲕⲉ ⲁ̀ⲓ̀ ⲕⲉ ⲓⲥ ⲧⲟⲩⲥ ⲉ̀ⲱ̀ⲛⲁⲥ ⲧⲱⲛ ⲉ̀ⲱ̀ⲛⲱⲛ. Ⲁ̀ⲙⲏⲛ."
+				},
+				"O pure Virgin, overshadow your servant speedily with your help, keep the waves of evil thoughts away from me, and raise my ailing soul to pray and watch, for it has gone into deep slumber. For you are a capable and compassionate helper, the Mother of the Fountain of life, my King and my God, Jesus Christ my hope."
+			]
+		},
+		{
+			"id": "compline-absolution",
+			"kind": "conclusion",
+			"title": "Absolution",
+			"content": [
+				"Lord, all our sins which we committed against You in this day, whether in deeds or in words or in thoughts or through all senses, please remit and forgive us, for the sake of Your holy name, as You are Good and Lover of mankind. God, grant us a peaceful night and a sleep free from all anxiety. And send us an angel of peace to protect us from every evil, and every affliction, and every temptation of the enemy; through the Grace, compassion and love of mankind of Your Only-Begotten Son, our Lord, God and Savior Jesus Christ, to Whom is due, with You and with the Holy Spirit, the Life-Giver Who is of one essence with You, all glory, honor and dominion, now and forever and unto the ages of all ages. Amen."
+			]
+		},
+		{
+			"id": "compline-graciously",
+			"kind": "conclusion",
+			"title": "Graciously O Lord",
+			"content": [
+				"Graciously O Lord, keep this night without sin. Blessed are You, O Lord the God of our fathers and exceedingly blessed, and Your holy name is full of glory forever. Amen.",
+				"Let Your mercies be upon us, O Lord, even as we rely on You. For the eyes of all hope in You, for You give them their food in due season.",
+				"Hear us, O God our Savior, the hope of the regions of the whole earth. And You O Lord, keep us and deliver us, from this generation and forever. Amen.",
+				"Blessed are You O Lord, teach me Your justice. Blessed are You O Lord, make me to understand Your rights. Blessed are You O Lord, enlighten me in Your righteousness.",
+				"O Lord, Your mercy is forever. Do not reject the works of Your hands. For You, O Lord, have become my refuge from generation to generation.",
+				"I asked the Lord and said, “Have mercy on me and save my soul, for I have sinned against You.” Lord, I take refuge in You, so save me and teach me to carry out Your will. For You are my God, and with You is the fountain of life. And through Your light we see the light.",
+				"Let Your mercies be for those who know You, and Your righteousness to the upright in heart.",
+				"Unto You is due blessing, unto You is due praise, unto You is due all glory. O Father, Son and Holy Spirit, existing from the beginning, now and forever and ever. Amen.",
+				"It is good to confess to the Lord, and praise Your name, O Most High to declare Your mercies by day and Your truth by night.",
+				"We ask You O Lord, hear us, have mercy on us and forgive us our sins. Amen."
+			]
+		}
+	]
+}

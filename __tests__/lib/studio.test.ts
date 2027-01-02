@@ -1,3 +1,4 @@
+import { ART_GROUPS, ART_NAMES, artColours, artOf } from "@/lib/studio/art";
 // The picture studio: what can be chosen, what is accepted from storage, and the sayings of the Fathers behind it.
 import { readFileSync } from "node:fs";
 import { contrast, CUSTOM, DEFAULT_DESIGN, exportScale, hardToRead, lookOf, MAX_PIXELS, PALETTES, safeDesign, SIZES, sizeOf, TEMPLATE_NAMES, TEMPLATES } from "@/lib/studio/design";
@@ -49,6 +50,26 @@ it("the text size slider makes the letters larger or smaller, never past the edg
   expect(fit(0.6).size).toBeLessThan(fit(1).size);
   const long = fit(1.6, "كلمة ".repeat(60).trim());
   expect(long.height).toBeLessThanOrEqual(700);
+});
+
+describe("sacred drawings", () => {
+  it("has the emblems of every group, each with a name in every language and paths that can be read", () => {
+    expect(ART_NAMES.length).toBeGreaterThanOrEqual(30);
+    for (const group of ART_GROUPS) expect(ART_NAMES.filter((n) => artOf(n).group === group).length).toBeGreaterThanOrEqual(3);
+    for (const name of ART_NAMES) {
+      for (const l of ["ar", "en", "cop"]) expect([name, typeof messages(l).art[name]]).toEqual([name, "string"]);
+      for (const s of artOf(name).shapes) {
+        expect([name, /^M[\dMLHVCSQTAZhvlacqsmtz .,-]+$/.test(s.d)]).toEqual([name, true]); // no NaN, no undefined
+      }
+    }
+  });
+  it("can be recoloured, and a saved design with a drawing comes back whole", () => {
+    expect(artColours("cross", "mono", "#102030")[0]).toBe("#102030");
+    expect(artColours("cross", "gold", "#102030")).not.toEqual(artColours("cross", "ivory", "#102030"));
+    const d = { ...DEFAULT_DESIGN, art: "lamb" as const, artPlace: "free" as const, artX: 0.3, artY: 0.7, artSize: 2, artColour: "gold" as const };
+    expect(safeDesign(JSON.parse(JSON.stringify(d)))).toEqual(d);
+    expect(safeDesign({ art: "dragon", artX: 9, artSize: -1, artPlace: "moon" })).toMatchObject({ art: null, artX: 1, artSize: 0.4, artPlace: "above" });
+  });
 });
 
 describe("sayings of the Fathers", () => {

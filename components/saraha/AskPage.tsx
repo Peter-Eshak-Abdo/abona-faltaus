@@ -109,7 +109,7 @@ export default function AskPage({ slug }: { slug: string }) {
   const day = (when: string | number) => new Date(when).toLocaleDateString(dateLocale(locale), { day: "numeric", month: "long", year: "numeric" });
 
   return (
-    <div className="min-h-dvh" style={lookStyle(box.look)}>
+    <div className="min-h-app" style={lookStyle(box.look)}>
       <PageHeader title={link.title} subtitle={t("boxOf")} width="sm" />
       <PageShell width="sm" className="grid grid-cols-[minmax(0,1fr)] gap-4">
         {care && <CareCard onClose={() => setCare(false)} />}

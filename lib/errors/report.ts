@@ -56,7 +56,7 @@ export function redact(text: string): string {
   return RULES.reduce((s, [re, to]) => s.replace(re, to), text);
 }
 
-const SAFE_PARAM = /^(?:stage|tab|book|chapter|b|c|v|day|date|lang|section|page|error)$/;
+const SAFE_PARAM = /^(?:stage|tab|book|chapter|b|c|v|day|date|lang|section|page|error|hymn|hour|slide|part)$/;
 /** Path plus the few query parameters that say where the visitor was. The rest (codes, tokens) and the hash go. */
 export function safeRoute(href: string): string {
   let url: URL;

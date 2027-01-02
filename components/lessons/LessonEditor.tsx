@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
-import { BookOpen, FileText, Presentation, Printer, Quote, Share2, Sparkles } from "lucide-react";
+import { BookOpen, FileText, Lightbulb, Presentation, Printer, Quote, Share2, Sparkles } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import QuoteLibrary from "@/components/daily-verse/QuoteLibrary";
 import AiDialog from "@/components/lessons/AiDialog";
 import LessonSheet from "@/components/lessons/LessonSheet";
@@ -100,6 +101,7 @@ export default function LessonEditor({ lesson, folders, onSave }: { lesson: Less
             <div key={p} className="grid gap-2">
               <Field label={labels[p]} hint={t(`hints.${p}`)}>{(c) => <Textarea {...c} dir="auto" maxLength={20_000} className={`${ROWS[p]} leading-loose`} value={now.plan[p] ?? ""} onChange={(e) => set({ [p]: e.target.value })} />}</Field>
               {(p === "verse" || p === "memory") && <Button type="button" variant="outline" className="min-h-11 justify-self-start" onClick={() => setDialog(p)}><BookOpen aria-hidden /> {t("fromBible")}</Button>}
+              {p === "aid" && <Button asChild variant="outline" className="min-h-11 justify-self-start"><Link href={`/servants/library${now.title.trim() ? `?q=${encodeURIComponent(now.title.trim().slice(0, 120))}` : ""}`}><Lightbulb aria-hidden /> {t("findAids")}</Link></Button>}
               {p === "verse" && (
                 <>
                   <Field label={labels.quote} hint={t("hints.quote")} className="mt-3">{(c) => <Textarea {...c} dir="auto" maxLength={2000} className="min-h-20 leading-loose" value={now.plan.quote ?? ""} onChange={(e) => set({ quote: e.target.value })} />}</Field>
