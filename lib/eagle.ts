@@ -32,7 +32,8 @@ export function flightOfPush({ id, url, body }: { id?: string; url?: string; bod
   } catch {
     return null;
   }
-  if (!/\/daily-verse\/?$/.test(target.pathname)) return null;
+  // The same page shows the sayings of the Fathers (?q=…): that is not a verse.
+  if (!/\/daily-verse\/?$/.test(target.pathname) || target.searchParams.has("q")) return null;
   const date = target.searchParams.get("d");
   const time = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(`${date}T00:00:00Z`) : NaN;
   if (Number.isFinite(time)) return { ...dayFlight(Math.round(time / 86_400_000)), body };

@@ -6,7 +6,7 @@ import { toast } from "@/lib/toast";
 import { Bookmark, BookmarkCheck, ChevronLeft, ChevronRight, ImageDown, RotateCcw, Share2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import VerseText, { useVerseView, VerseLangTabs } from "@/components/daily-verse/VerseText";
-import VerseCardDialog from "@/components/verse-card/VerseCardDialog";
+import StudioDialog from "@/components/studio/StudioDialog";
 import TtsControls from "@/components/audio/TtsControls";
 import { dayNumberToIso, pickDailyVerse, VERSE_LANGS, verseIn, verseShareText, verseSpeech } from "@/lib/daily-verse";
 import { useCairoDay, useDailyVersePool } from "@/lib/use-daily-verse";
@@ -121,7 +121,8 @@ export default function DailyVerseCard({ initialOffset = 0, className }: { initi
         </div>
       )}
       {picture && verse && (
-        <VerseCardDialog
+        <StudioDialog
+          fileName="verse"
           texts={(view === "all" ? VERSE_LANGS : [view]).flatMap((l) => {
             const v = verseIn(verse, l);
             return v ? [{ lang: v.lang, text: v.quoted, ref: v.ref }] : [];

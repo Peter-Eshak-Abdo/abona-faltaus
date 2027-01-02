@@ -23,6 +23,7 @@ export const CORE_PAGES = [
   "/al7an",
   "/calendar",
   "/daily-verse",
+  "/studio",
   "/settings",
   "/review",
   "/community",

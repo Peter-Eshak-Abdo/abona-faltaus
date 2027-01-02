@@ -154,6 +154,51 @@
   font-display: swap;
 } */
 
+/* Arabic faces of the picture studio and of Settings → font (SIL Open Font License; Arabic letters only). A browser
+   fetches one only when a page uses it; the service worker keeps them all for use without a connection. */
+@font-face {
+  font-family: 'Amiri';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/amiri-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Amiri';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/amiri-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Cairo';
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('/fonts/cairo-400-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/tajawal-400.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Tajawal';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/tajawal-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Aref Ruqaa';
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/aref-ruqaa-700.woff2') format('woff2');
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFC;
+}
+
 /* The Coptic face, Coptic letters only; preloaded on Coptic pages by components/CopticFontPreload. */
 @font-face {
   font-family: 'Noto Sans Coptic';

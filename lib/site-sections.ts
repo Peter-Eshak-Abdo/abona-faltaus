@@ -3,6 +3,7 @@ import {
   BookHeart,
   BookMarked,
   BookOpen,
+  Brush,
   CalendarDays,
   Church,
   ClipboardList,
@@ -53,6 +54,7 @@ export const SITE_SECTIONS: readonly SiteSection[] = [
   { key: "dailyVerse", href: "/daily-verse", icon: BookHeart, group: "word", home: false },
   { key: "articles", href: "/articles", icon: BookMarked, group: "word", home: false },
   { key: "icons", href: "/icon-generator", icon: ImageIcon, group: "service", home: false },
+  { key: "studio", href: "/studio", icon: Brush, group: "word", home: false },
   { key: "slides", href: "/slides", icon: Presentation, group: "service", home: false },
 ];
 

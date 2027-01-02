@@ -71,7 +71,8 @@
       "saraha": "Questions box",
       "readings": "Daily readings",
       "dailyVerse": "Verse of the Day",
-      "community": "Community"
+      "community": "Community",
+      "studio": "Picture Studio"
     },
     "dailyVerseMore": "More",
     "soloQuiz": "Solo quiz",
@@ -2239,7 +2240,8 @@
       "service": "Service and learning"
     },
     "notFoundTitle": "Page not found",
-    "notFoundBody": "The page you are looking for does not exist or has moved."
+    "notFoundBody": "The page you are looking for does not exist or has moved.",
+    "howTo": "How to use this page"
   },
   "Loading": {
     "label": "Loading",
@@ -2591,22 +2593,159 @@
     "banned": "The member can no longer write.",
     "unbanned": "The member can write again."
   },
-  "VerseCard": {
-    "title": "Verse picture",
-    "look": "Look",
-    "looks": {
-      "manuscript": "Manuscript",
-      "dome": "Dome",
-      "curtain": "Curtain"
+  "Quotes": {
+    "title": "Saying of the Fathers",
+    "share": "Share",
+    "picture": "Picture",
+    "save": "Save",
+    "saved": "Saved",
+    "another": "Another one",
+    "copied": "Saying copied",
+    "copyFailed": "Could not copy",
+    "library": "The sayings of the Fathers",
+    "libraryHint": "{count} sayings (in Arabic), available offline.",
+    "search": "Search by a word (Arabic)",
+    "father": "Father",
+    "allFathers": "All the Fathers",
+    "found": "{count, plural, one {# saying} other {# sayings}}",
+    "onlySaved": "My saved ones",
+    "nothing": "No saying matches",
+    "nothingHint": "Try a shorter word, or choose “All the Fathers”.",
+    "more": "Show more"
+  },
+  "Studio": {
+    "title": "Picture Studio",
+    "pageTitle": "Picture Studio",
+    "pageSubtitle": "A verse, a saying or your own words as a picture to share",
+    "help1": "Choose the words: the verse of the day, a saying of the Fathers, or your own.",
+    "help2": "Choose a template and a size: “Story” for a status, “Square” for a post.",
+    "help3": "If you like, change the colours, the font, the size of the words and the logo.",
+    "help4": "Press Share, Save or Copy. All of it works offline, and your choices stay on your device.",
+    "source": "Words from",
+    "sources": {
+      "verse": "Verse",
+      "quote": "The Fathers",
+      "own": "My own"
     },
-    "shape": "Shape",
-    "shapes": {
-      "square": "Square",
-      "portrait": "Portrait",
-      "story": "Story"
+    "anotherVerse": "Another verse",
+    "anotherQuote": "Another saying",
+    "browseQuotes": "Choose a saying",
+    "ownText": "Words",
+    "ownPlaceholder": "Write a verse, a thought or a greeting",
+    "ownCredit": "Reference or name (optional)",
+    "ownEmpty": "Write something and the picture appears here",
+    "ownEmptyHint": "Up to 600 letters.",
+    "panels": "Design tools",
+    "panel": {
+      "template": "Template",
+      "size": "Size",
+      "colours": "Colours",
+      "text": "Text",
+      "logo": "Logo"
     },
-    "share": "Share picture",
-    "save": "Save picture",
-    "tooLong": "The text is too long for this shape. Choose Story or fewer verses."
+    "templates": {
+      "manuscript": "Coptic manuscript",
+      "parchment": "Old scroll",
+      "navy": "Royal navy",
+      "curtain": "Sanctuary curtain",
+      "burgundy": "Ivory & burgundy",
+      "glass": "Glass",
+      "window": "Stained glass",
+      "dome": "Dome of stars",
+      "morning": "Morning light",
+      "olive": "Olive branch",
+      "cedar": "Cedar",
+      "paper": "White page",
+      "night": "Quiet night",
+      "arch": "Icon arch",
+      "dawn": "Sunrise",
+      "nile": "Nile"
+    },
+    "sizes": {
+      "story": "Story 9:16",
+      "square": "Square 1:1",
+      "portrait": "Portrait 4:5",
+      "wide": "Wide 16:9",
+      "compact": "Classic 4:3",
+      "custom": "Custom"
+    },
+    "width": "Width",
+    "height": "Height",
+    "customHint": "From {min} to {max} pixels.",
+    "palettes": "Ready-made colours",
+    "palette": "Colours {n}",
+    "from": "Ground",
+    "to": "Gradient end",
+    "ink": "Words",
+    "accent": "Frame & reference",
+    "hardToRead": "These colours are too close; the words will be hard to read.",
+    "direction": "Gradient direction",
+    "directions": {
+      "down": "Down",
+      "right": "Right",
+      "diagonal": "Diagonal",
+      "rise": "Up",
+      "centre": "Centre"
+    },
+    "pattern": "Pattern",
+    "patterns": {
+      "none": "None",
+      "crosses": "Crosses",
+      "stars": "Stars",
+      "weave": "Lattice",
+      "rays": "Rays"
+    },
+    "photo": "A picture of your own behind",
+    "choosePhoto": "Choose a picture",
+    "removePhoto": "Remove it",
+    "photoHint": "It stays on your device and is never uploaded.",
+    "photoFailed": "That picture could not be opened. Try a JPG or PNG.",
+    "templateColours": "Back to the template's colours",
+    "font": "Arabic font",
+    "fonts": {
+      "naskh": "Noto Naskh",
+      "amiri": "Amiri",
+      "cairo": "Cairo",
+      "tajawal": "Tajawal",
+      "ruqaa": "Aref Ruqaa",
+      "vazirmatn": "Vazirmatn"
+    },
+    "textSize": "Text size",
+    "leading": "Line spacing",
+    "margin": "Margin",
+    "align": "Alignment",
+    "aligns": {
+      "center": "Centre",
+      "start": "Start of line"
+    },
+    "credit": "Reference style",
+    "credits": {
+      "plain": "Plain",
+      "line": "Lines",
+      "pill": "Framed"
+    },
+    "ornament": "Cross and ornament above the words",
+    "logo": "Show the Abouna Faltaous logo",
+    "address": "Show the site's address",
+    "corner": "Place of the logo",
+    "corners": {
+      "top-left": "Top left",
+      "top-right": "Top right",
+      "bottom-left": "Bottom left",
+      "bottom-right": "Bottom right"
+    },
+    "opacity": "Logo opacity",
+    "reset": "Back to the original design",
+    "share": "Share",
+    "save": "Save",
+    "copy": "Copy",
+    "copied": "Picture copied",
+    "copyFailed": "This browser cannot copy pictures. Use “Save”.",
+    "savedInstead": "This device cannot share pictures directly, so it was saved.",
+    "exportFailed": "The picture could not be made. Try a smaller size.",
+    "format": "File type",
+    "resolution": "Resolution",
+    "tooLong": "Too long for this size. Choose “Story”, a smaller margin or fewer verses.",
+    "limited": "This is the largest size that fits these words."
   }
 }

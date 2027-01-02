@@ -109,29 +109,45 @@ export async function shareFileOrText(file: File | null, data: { title: string; 
   return shareOrCopy(data);
 }
 
-const pngOf = (canvas: HTMLCanvasElement) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
 function downloadBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);
   downloadUrl(url, fileName);
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
-export async function downloadCanvas(canvas: HTMLCanvasElement, fileName: string): Promise<void> {
-  const blob = await pngOf(canvas);
-  if (blob) downloadBlob(blob, fileName);
+
+/** The picture as a file, named after what the browser really made (Safari answers a request for WebP with a PNG). */
+export async function canvasFile(canvas: HTMLCanvasElement, name: string, type: "image/png" | "image/webp" = "image/png"): Promise<File> {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.95));
+  if (!blob) throw new Error("the picture could not be written");
+  return new File([blob], `${name}.${blob.type === "image/webp" ? "webp" : "png"}`, { type: blob.type });
 }
+export const downloadFile = (file: File): void => downloadBlob(file, file.name);
 
 /** Shares a picture where the device can; otherwise downloads it. */
-export async function shareOrDownloadImage(canvas: HTMLCanvasElement, fileName: string, data: { title: string; text: string }): Promise<void> {
-  const blob = await pngOf(canvas);
-  if (!blob) return;
-  const payload = { ...data, files: [new File([blob], fileName, { type: "image/png" })] };
+export async function shareOrDownloadFile(file: File, data: { title: string; text: string }): Promise<"shared" | "cancelled" | "saved"> {
+  const payload = { ...data, files: [file] };
   if (navigator.canShare?.(payload)) {
     try {
       await navigator.share(payload);
-      return;
+      return "shared";
     } catch (err) {
-      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (err instanceof DOMException && err.name === "AbortError") return "cancelled";
     }
   }
-  downloadBlob(blob, fileName);
+  downloadFile(file);
+  return "saved";
+}
+
+export const shareOrDownloadImage = async (canvas: HTMLCanvasElement, fileName: string, data: { title: string; text: string }): Promise<void> => void (await shareOrDownloadFile(await canvasFile(canvas, fileName.replace(/\.png$/, "")), data));
+
+/** Puts a picture on the clipboard. Safari only accepts the promise of it, made inside the click itself. */
+export async function copyImage(png: Promise<Blob>): Promise<boolean> {
+  try {
+    if (typeof ClipboardItem === "undefined" || !navigator.clipboard?.write) throw new Error("no image clipboard");
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+    return true;
+  } catch {
+    await png.catch(() => undefined);
+    return false;
+  }
 }

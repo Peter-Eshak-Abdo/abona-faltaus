@@ -265,6 +265,10 @@ export const ROUTE_METADATA = {
     ar: { title: "صانع العروض التقديمية الأرثوذكسية", description: "أداة ذكية لتوليد وتصميم عروض البوربوينت ودروس مدارس الأحد مع التصدير إلى PPTX." },
     en: { title: "Orthodox Slide Maker", description: "Generate and edit Sunday-school presentations and export them to PPTX." },
   },
+  "/studio": {
+    ar: { title: "استوديو الصور — آيات وأقوال آباء", description: "اعمل صورة جميلة لآية أو قول من أقوال الآباء بقوالب قبطية ومقاسات الستوري والمنشورات، وشاركها على واتساب. يعمل بدون إنترنت." },
+    en: { title: "Picture Studio — verses and sayings", description: "Make a picture of a verse or a saying of the Fathers with Coptic templates, ready for stories and posts. Works offline." },
+  },
   "/prayers": {
     ar: { title: "الصلوات القبطية", description: "قطمارس وصلوات الكنيسة القبطية الأرثوذكسية كاملة - قداسات ومزامير وتراتيل." },
     en: { title: "Coptic Prayers", description: "Coptic Orthodox prayers, liturgies, psalms and readings." },

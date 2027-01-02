@@ -13,7 +13,7 @@ import ChapterText, { pairVerses } from "@/components/bible/ChapterText";
 import DayModal from "@/components/bible/DayModal";
 import VerseActions from "@/components/bible/VerseActions";
 import VerseTranslationModal from "@/components/bible/VerseTranslationModal";
-import VerseCardDialog from "@/components/verse-card/VerseCardDialog";
+import StudioDialog from "@/components/studio/StudioDialog";
 import type { CardText } from "@/lib/verse-card";
 import CopticLoader from "@/components/loading/CopticLoader";
 import PageSkeleton, { SectionSkeleton } from "@/components/loading/PageSkeleton";
@@ -456,7 +456,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
           }}
         />
       )}
-      {open === "picture" && <VerseCardDialog texts={pictureTexts()} onClose={() => setOpen(null)} />}
+      {open === "picture" && <StudioDialog fileName="verse" texts={pictureTexts()} onClose={() => setOpen(null)} />}
       {open === "translate" && <VerseTranslationModal book={book} chapter={chapter} verses={selected} citation={citation} onClose={() => setOpen(null)} />}
       {selectedBook && open === "meeting" && <DayModal book={selectedBook} chapter={chapter} selectedVerses={selected} setSelectedVerses={setSelected} onClose={() => setOpen(null)} />}
     </div>
