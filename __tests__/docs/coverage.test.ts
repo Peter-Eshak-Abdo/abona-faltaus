@@ -10,7 +10,7 @@ describe.each([
   ["docs/EDGE_CASES_200.md", "E"],
   ["docs/USER_STORIES_200.md", "S"],
 ])("%s", (file, prefix) => {
-  const rows = read(file).split("\n").filter((line) => new RegExp(`^\\| ${prefix}\\d{3} \\|`).test(line));
+  const rows = read(file).split(/\r?\n/).filter((line) => new RegExp(`^\\| ${prefix}\\d{3} \\|`).test(line));
 
   test("has 200 rows, numbered in order, no case twice", () => {
     expect(rows.map((r) => r.slice(2, 6))).toEqual(Array.from({ length: 200 }, (_, i) => `${prefix}${String(i + 1).padStart(3, "0")}`));

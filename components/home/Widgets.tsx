@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { BookHeart, Sun } from "lucide-react";
+import { BookHeart, ChevronDown, Quote, Sun } from "lucide-react";
 import { SurfaceCard } from "@/components/shell/PageShell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
 import VerseText, { useVerseView, VerseLangTabs } from "@/components/daily-verse/VerseText";
+import { QuoteText } from "@/components/daily-verse/QuoteCard";
+import { pickQuote, quoteTurn } from "@/lib/fathers-quotes";
+import { useFathersQuotes } from "@/lib/use-fathers-quotes";
 import { HOURS, prayerAt } from "@/lib/agpeya-hours";
 import { pickDailyVerse } from "@/lib/daily-verse";
 import { useCairoDay, useDailyVersePool } from "@/lib/use-daily-verse";
@@ -115,5 +118,39 @@ export function DailyVerseCard() {
         )}
       </div>
     </SurfaceCard>
+  );
+}
+
+/** The saying of the Fathers sent as a notification now (a block readers can add on /customize). */
+export function QuoteOfDayCard() {
+  const t = useTranslations("Quotes");
+  const tHome = useTranslations("Home");
+  const day = useCairoDay();
+  const { quotes } = useFathersQuotes();
+  const quote = quotes && pickQuote(quotes, Math.max(day * 2, quoteTurn()));
+  return (
+    <SurfaceCard className="min-w-0 p-3 sm:p-4">
+      <CardTitle icon={<Quote />} href="/daily-verse#quote" action={tHome("dailyVerseMore")} label={`${tHome("dailyVerseMore")}: ${t("title")}`}>
+        {t("title")}
+      </CardTitle>
+      <div className="mt-2 min-h-24">{quote ? <QuoteText quote={quote} className="text-lg font-bold" /> : <Skeleton aria-hidden className="h-20 w-full" />}</div>
+    </SurfaceCard>
+  );
+}
+
+/** A block the reader keeps closed: its title opens it. */
+export function FoldedBlock({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <div className="space-y-3">
+      <h2>
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)} className="flex min-h-12 w-full items-center gap-2 rounded-2xl border border-border bg-card px-4 text-start font-bold text-card-foreground hover:bg-muted">
+          <span className="flex-1">{title}</span>
+          <ChevronDown aria-hidden className={cn("size-5 transition-transform", open && "rotate-180")} />
+        </button>
+      </h2>
+      <div id={id}>{open && children}</div>
+    </div>
   );
 }

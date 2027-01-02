@@ -14,6 +14,8 @@ export const CUSTOM = { min: 320, max: 4096 } as const;
 /** iOS gives a blank canvas above about 16.7 million pixels. */
 export const MAX_PIXELS = 16_000_000;
 
+/** Shows what each font looks like, in every language of the interface. */
+export const FONT_SAMPLE = "الله محبة";
 export const ARABIC_FONTS = ["naskh", "amiri", "cairo", "tajawal", "ruqaa", "vazirmatn"] as const;
 export type ArabicFont = (typeof ARABIC_FONTS)[number];
 export const PATTERNS = ["none", "crosses", "stars", "weave", "rays"] as const;

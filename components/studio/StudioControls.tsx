@@ -7,7 +7,7 @@ import PillTabs from "@/components/shell/PillTabs";
 import { SwitchRow } from "@/components/settings/rows";
 import { Button } from "@/components/ui/button";
 import {
-  ARABIC_FONTS, CORNERS, CUSTOM, DEFAULT_DESIGN, DIRECTIONS, hardToRead, lookOf, PALETTES, PATTERNS, RANGES, SIZES, TEMPLATE_NAMES, TEMPLATES,
+  ARABIC_FONTS, CORNERS, CUSTOM, DEFAULT_DESIGN, DIRECTIONS, FONT_SAMPLE, hardToRead, lookOf, PALETTES, PATTERNS, RANGES, SIZES, TEMPLATE_NAMES, TEMPLATES,
   type ArabicFont, type Corner, type Design, type Direction, type Pattern, type SizeName,
 } from "@/lib/studio/design";
 import { cn } from "@/lib/utils";
@@ -227,7 +227,7 @@ export default function StudioControls({ design, onChange, hasPhoto, onPhoto }: 
                     className="min-h-14 w-full rounded-xl border border-border px-2 py-1 hover:bg-muted aria-pressed:border-primary aria-pressed:bg-primary/15"
                   >
                     <span lang="ar" className="block text-lg font-bold" style={{ fontFamily: FONT_FAMILY[font] }}>
-                      الله محبة
+                      {FONT_SAMPLE}
                     </span>
                     <span className="block text-xs text-muted-foreground">{t(`fonts.${font}`)}</span>
                   </button>

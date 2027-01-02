@@ -24,6 +24,7 @@ export const CORE_PAGES = [
   "/calendar",
   "/daily-verse",
   "/studio",
+  "/customize",
   "/settings",
   "/review",
   "/community",

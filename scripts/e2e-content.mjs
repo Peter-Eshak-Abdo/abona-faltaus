@@ -1,6 +1,6 @@
 // scripts/e2e-content.mjs — the prayers and readings of the key days of the year, and the verse picture, in a browser.
 //
-//   BASE_URL=http://localhost:3100 [E2E_VIEWPORT=laptop|android] [E2E_OUT=dir] node scripts/e2e-content.mjs
+//   BASE_URL=http://localhost:3100 [E2E_VIEWPORT=laptop|android] [E2E_OUT=dir] [E2E_ONLY=books1|books2|readings|picture] node scripts/e2e-content.mjs
 //
 // Production server expected. No account and no Supabase needed.
 import fs from "node:fs";
@@ -17,7 +17,7 @@ const names = process.env.E2E_VIEWPORT ? [process.env.E2E_VIEWPORT] : Object.key
 const executablePath = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"].find((p) => p && fs.existsSync(p));
 const messages = JSON.parse(fs.readFileSync("messages/ar.json", "utf8"));
 const R = messages.Reader;
-const V = messages.VerseCard;
+const V = messages.Studio;
 setTimeout(() => (console.error("timeout"), process.exit(2)), 240_000).unref();
 
 // date, day, first service of the Mass book, services it must hold, services it must not hold, praise book (first, or null in Holy Week)
@@ -121,43 +121,80 @@ async function suite(view) {
     }
   };
 
+  // The picture studio, opened from the verse of the day: every template, every size, the logo on and off, the saved files.
   const picture = async () => {
     const page = await open();
-    const shapes = { square: [1080, 1080], portrait: [1080, 1350], story: [1080, 1920] };
-    const looks = async (where) => {
-      const canvas = page.getByTestId("verse-card");
-      await canvas.waitFor();
-      for (const look of ["manuscript", "dome", "curtain"]) {
-        await page.getByRole("button", { name: V.looks[look], exact: true }).or(page.getByRole("tab", { name: V.looks[look], exact: true })).click();
-        for (const [shape, size] of Object.entries(shapes)) {
-          await page.getByRole("button", { name: V.shapes[shape], exact: true }).or(page.getByRole("tab", { name: V.shapes[shape], exact: true })).click();
-          await page.waitForFunction(([w, h]) => { const c = document.querySelector('[data-testid="verse-card"]'); return c?.width === w && c?.height === h && c?.dataset.state === "ready"; }, size, { timeout: 8000 }).catch(() => undefined);
-          // The logo: the top left corner holds many colours, the top right one only the background's.
-          const drawn = await canvas.evaluate((c) => {
-            const colours = (x) => {
-              const { data } = c.getContext("2d").getImageData(x, c.height === 1920 ? 160 : 86, 170, 170);
-              const seen = new Set();
-              for (let i = 0; i < data.length; i += 16) seen.add(`${data[i] >> 5},${data[i + 1] >> 5},${data[i + 2] >> 5}`);
-              return seen.size;
-            };
-            return { w: c.width, h: c.height, left: colours(88), right: colours(c.width - 258) };
-          });
-          check(`${where}: ${look} ${shape}, logo at the top left`, drawn.w === size[0] && drawn.h === size[1] && drawn.left > drawn.right + 8, JSON.stringify(drawn));
-          if (OUT) fs.writeFileSync(path.join(OUT, `${view}-card-${where}-${look}-${shape}.png`), Buffer.from((await canvas.evaluate((c) => c.toDataURL())).split(",")[1], "base64"));
-        }
-      }
-      const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: V.save }).click()]);
-      check(`${where}: the picture is saved`, file.suggestedFilename() === "verse.png");
-    };
     await page.goto(`${BASE}/daily-verse`);
-    await page.getByRole("button", { name: messages.DailyVerse.picture, exact: true }).click();
-    await looks("daily");
+    await page.getByRole("button", { name: messages.DailyVerse.picture, exact: true }).first().click();
+    const canvas = page.getByTestId("verse-card");
+    await canvas.waitFor();
+    const panel = (name) => page.getByRole("button", { name: V.panel[name], exact: true }).click();
+    const press = (name) => page.getByRole("button", { name }).first().click();
+    const ready = ([w, h]) => page.waitForFunction(([w, h]) => { const c = document.querySelector('[data-testid="verse-card"]'); return c?.width === w && c?.height === h && c?.dataset.state === "ready"; }, [w, h], { timeout: 8000 }).then(() => true, () => false);
+    // Colours in the corner where the logo stands (top left) and in the one across.
+    const corners = () =>
+      canvas.evaluate((c) => {
+        const colours = (x) => {
+          const { data } = c.getContext("2d").getImageData(x, c.height === 1920 ? 160 : 86, 170, 170);
+          const seen = new Set();
+          for (let i = 0; i < data.length; i += 16) seen.add(`${data[i] >> 5},${data[i + 1] >> 5},${data[i + 2] >> 5}`);
+          return seen.size;
+        };
+        return { left: colours(88), right: colours(c.width - 258) };
+      });
+    const snap = async (name) => OUT && fs.writeFileSync(path.join(OUT, `${view}-card-${name}.png`), Buffer.from((await canvas.evaluate((c) => c.toDataURL())).split(",")[1], "base64"));
+
+    for (const look of ["manuscript", "dome", "curtain"]) {
+      await panel("template");
+      await press(V.templates[look]);
+      await panel("size");
+      for (const [shape, size] of Object.entries({ square: [1080, 1080], portrait: [1080, 1350], story: [1080, 1920] })) {
+        await press(V.sizes[shape]);
+        const sized = await ready(size);
+        await page.waitForTimeout(150);
+        const drawn = await corners();
+        check(`daily: ${look} ${shape}, logo at the top left`, sized && drawn.left > drawn.right + 8, JSON.stringify(drawn));
+        await snap(`${look}-${shape}`);
+      }
+    }
+    for (const [shape, size] of Object.entries({ wide: [1920, 1080], compact: [1200, 900] })) {
+      await press(V.sizes[shape]);
+      check(`daily: ${shape} is ${size.join("x")}`, await ready(size), await canvas.evaluate((c) => `${c.width}x${c.height}`));
+    }
+    await press(V.sizes.square);
+    await ready([1080, 1080]);
+    await panel("template");
+    const pictures = new Set();
+    for (const [look, name] of Object.entries(V.templates)) {
+      await press(name);
+      await page.waitForTimeout(250);
+      const ok = await ready([1080, 1080]);
+      pictures.add(await canvas.evaluate((c) => c.toDataURL("image/jpeg", 0.4)));
+      if (!ok) check(`template ${look} is drawn`, false);
+    }
+    check("every template gives another picture", pictures.size === 16, String(pictures.size));
+
+    await press(V.templates.curtain);
+    await panel("logo");
+    const logo = page.getByRole("switch", { name: V.logo });
+    check("the logo is on at first", (await logo.getAttribute("aria-checked")) === "true");
+    await page.waitForTimeout(250);
+    const withLogo = await corners();
+    await logo.click();
+    await page.waitForTimeout(250);
+    const without = await corners();
+    check("the logo can be switched off", withLogo.left > without.left + 8, `${withLogo.left} / ${without.left}`);
+    await logo.click();
+    const save = async () => (await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: V.save, exact: true }).click()]))[0];
+    check("daily: the picture is saved", (await save()).suggestedFilename() === "verse.png");
+    check("the page fits the screen with the studio open", !(await wide(page)));
     await page.context().close();
   };
 
   const half = Math.ceil(DAYS.length / 2);
   const run = (name, job) => job().catch((e) => check(name, false, e.message.split("\n").slice(0, 3).join(" ")));
-  await Promise.all([run("books 1", () => books(DAYS.slice(0, half))), run("books 2", () => books(DAYS.slice(half))), run("readings", readings), run("picture", picture)]);
+  const jobs = { books1: () => books(DAYS.slice(0, half)), books2: () => books(DAYS.slice(half)), readings, picture };
+  await Promise.all(Object.entries(jobs).filter(([name]) => !process.env.E2E_ONLY || name === process.env.E2E_ONLY).map(([name, job]) => run(name, job)));
   check("no console or page errors", errors.length === 0, [...new Set(errors)].slice(0, 5).join(" | ").slice(0, 700));
 }
 

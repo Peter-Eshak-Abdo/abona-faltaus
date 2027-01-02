@@ -175,7 +175,7 @@ describe("site-wide a11y guards", () => {
   it("styles keyboard focus and honours reduced motion (CSS and framer-motion)", () => {
     expect(css).toContain(":focus-visible");
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
-    expect(read("app/providers.tsx")).toContain('<MotionConfig reducedMotion={motion ? "always" : "user"}>');
+    expect(read("app/providers.tsx")).toContain('<MotionConfig reducedMotion={motionLevel === "full" ? "user" : "always"}>');
   });
 
   it("gives every custom overlay dialog semantics, a focus trap and Escape", () => {

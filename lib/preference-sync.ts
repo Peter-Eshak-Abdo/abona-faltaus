@@ -1,8 +1,9 @@
 // Which device preferences follow the account, and which side wins. Pure; the component does the I/O.
 // They are kept in the account's own metadata (Supabase Auth), so no table or migration is needed.
+import { LAYOUT_KEYS } from "./layout-prefs";
 import { PREF_KEYS } from "./preferences";
 
-export const SYNCED_KEYS = [...Object.values(PREF_KEYS), "theme", "liturgical-theme", "liturgy-reader:prefs", "bible_reader_lang", "bible_layout", "tts_speed", "tts_voice"] as const;
+export const SYNCED_KEYS = [...new Set([...Object.values(PREF_KEYS), ...Object.values(LAYOUT_KEYS)]), "theme", "liturgical-theme", "liturgy-reader:prefs", "bible_reader_lang", "bible_layout", "tts_speed", "tts_voice"] as const;
 /** What this device and the account last agreed on. */
 export const SYNC_BASE_KEY = "pref_sync_base";
 /** The metadata travels in the session cookie: never let it grow. */

@@ -16,6 +16,8 @@ import Script from "next/script";
 import { storageGuardScript } from "@/lib/storage-guard";
 import { liturgicalBootScript } from "@/lib/liturgical-theme-boot";
 import { preferencesBootScript } from "@/lib/preferences";
+import { sectionLookScript } from "@/lib/layout-prefs";
+import QuickBar from "@/components/shell/QuickBar";
 import { LiturgicalThemeProvider } from "@/components/liturgical/LiturgicalThemeProvider";
 import LoadingProvider from "../loading-provider";
 import { LoadingProvider as GlobalLoadingProvider } from "../loading-context";
@@ -245,11 +247,14 @@ export default async function LocaleLayout({ children, params }: Props) {
             <LoadingProvider>
               <PwaManager />
               <Providers>
+                {/* After next-themes' own script: a section with a look of its own opens in it. */}
+                <script id="section-look-boot" dangerouslySetInnerHTML={{ __html: sectionLookScript() }} />
                 <LiturgicalThemeProvider>
                   <LocaleSync />
                   <AuthReturn />
                   {/* <UnifiedGlobalHeader /> */}
                   <ClientLayoutAnimation>{children}</ClientLayoutAnimation>
+                  <QuickBar />
                 </LiturgicalThemeProvider>
               </Providers>
             </LoadingProvider>

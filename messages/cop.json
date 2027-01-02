@@ -80,7 +80,17 @@
     "currentHour": "Now",
     "allHours": "All hours",
     "sectionsNav": "Site sections",
-    "cell": "Quiet corner"
+    "cell": "Quiet corner",
+    "blocks": {
+      "hours": "Prayer hours",
+      "verse": "Verse of the day",
+      "quote": "Saying of the Fathers",
+      "continue": "Continue reading",
+      "quiz": "Solo quiz",
+      "sections": "The sections",
+      "reviews": "Reviews",
+      "corner": "Quiet corner and tour"
+    }
   },
   "Navigation": {
     "home": "Ⲡⲓⲏⲓ",
@@ -145,7 +155,8 @@
     },
     "notificationsOn": "On. Each notification reaches this device once.",
     "guestHint": "Sign in to carry your settings and favourites between your devices.",
-    "syncHint": "Your settings are saved on this account and follow you to your devices."
+    "syncHint": "Your settings are saved on this account and follow you to your devices.",
+    "themeParchment": "Warm page"
   },
   "Synaxarium": {
     "back": "ⲉⲡⲁϩⲟⲩ",
@@ -2241,7 +2252,10 @@
     },
     "notFoundTitle": "Page not found",
     "notFoundBody": "The page you are looking for does not exist or has moved.",
-    "howTo": "How to use this page"
+    "howTo": "How to use this page",
+    "customize": "Customize my layout",
+    "quickBar": "My shortcuts",
+    "pinned": "My shortcuts"
   },
   "Loading": {
     "label": "Loading",
@@ -2300,8 +2314,6 @@
     "readingModeHint": "A plain background and more room in the reading pages",
     "highContrast": "High contrast",
     "highContrastHint": "Stronger text and borders in every theme",
-    "reducedMotion": "Reduced motion",
-    "reducedMotionHint": "Stops animations and transitions",
     "keepAwake": "Keep the screen on",
     "keepAwakeHint": "In the Mass, Tasbeha, Agpeya and Bible",
     "languageHint": "The language of menus and buttons. Church texts keep their own.",
@@ -2391,7 +2403,10 @@
         "hint": "Your name and sign-in"
       }
     },
-    "letter": "A"
+    "letter": "A",
+    "customizeTitle": "Customize my layout",
+    "customizeHint": "Order of the home page and shortcuts, font, density, icons, and a look for each section.",
+    "customizeOpen": "Customize"
   },
   "Reviews": {
     "title": "Community reviews",
@@ -2747,5 +2762,101 @@
     "resolution": "Resolution",
     "tooLong": "Too long for this size. Choose “Story”, a smaller margin or fewer verses.",
     "limited": "This is the largest size that fits these words."
+  },
+  "Customize": {
+    "title": "Customize my layout",
+    "subtitle": "Arrange the site and its look the way you like",
+    "help1": "Start from a ready-made mode, or arrange things yourself in the tabs below.",
+    "help2": "Drag a row by the dots at its start, or use the up and down arrows.",
+    "help3": "The eye hides an item; hidden ones wait under the list. The ☰ menu always has every section and Settings.",
+    "help4": "Every change is saved at once on your device, and follows your account when you are signed in.",
+    "profilesTitle": "Ready-made modes",
+    "profiles": {
+      "reading": "Spiritual reading",
+      "servant": "Servant & class leader",
+      "full": "Everything"
+    },
+    "profileHints": {
+      "reading": "Prayers, Bible and readings first, on a warm page",
+      "servant": "Class, preparation, quizzes and forms first",
+      "full": "Every section and shortcut in view"
+    },
+    "profileDone": "Now on: {name}",
+    "tabs": "Parts to customize",
+    "tab": {
+      "home": "Home",
+      "shortcuts": "Shortcuts",
+      "look": "Look",
+      "sections": "By section"
+    },
+    "blocksTitle": "Order of the home page",
+    "blocksHint": "Hide what you do not need, or keep it folded.",
+    "iconsTitle": "Section icons",
+    "iconsHint": "Their order on the home page.",
+    "hidden": "Hidden (press to show)",
+    "hide": "Hide {name}",
+    "show": "Show {name}",
+    "fold": "Fold {name}",
+    "up": "Move {name} up",
+    "down": "Move {name} down",
+    "drag": "Drag {name}",
+    "dragHelp": "Press space to pick up, arrows to move, space to drop, Escape to cancel.",
+    "picked": "Picked up {name}",
+    "movedTo": "{name} is at position {n}",
+    "cancelled": "{name} went back",
+    "pinsTitle": "My pinned pages",
+    "pinsHint": "Up to {max} pages, one tap away from anywhere.",
+    "bar": "Shortcut bar at the bottom (phone)",
+    "barHint": "It gives way to pages with their own buttons there, like the Mass.",
+    "header": "Icons at the top of every page (computer)",
+    "headerHint": "Next to the menu button.",
+    "addPin": "Pin a page",
+    "pin": "Pin {name}",
+    "unpin": "Unpin {name}",
+    "pinsFull": "That is the most ({max}). Remove one to add another.",
+    "lookTitle": "The look of the whole site",
+    "lookHint": "It changes as you choose.",
+    "font": "Arabic font",
+    "fonts": {
+      "usual": "Usual",
+      "amiri": "Amiri",
+      "cairo": "Cairo",
+      "tajawal": "Tajawal",
+      "naskh": "Naskh"
+    },
+    "density": "Density",
+    "densities": {
+      "compact": "Compact",
+      "balanced": "Balanced",
+      "relaxed": "Comfortable"
+    },
+    "iconStyle": "Icon style",
+    "iconStyles": {
+      "line": "Lines",
+      "filled": "Filled",
+      "badge": "Badge"
+    },
+    "iconSize": "Icon size",
+    "iconSizes": {
+      "small": "Small",
+      "medium": "Medium",
+      "large": "Large"
+    },
+    "motion": "Motion",
+    "motionHint": "“Calm” keeps short fades and nothing that repeats.",
+    "motions": {
+      "full": "Full",
+      "calm": "Calm",
+      "none": "None"
+    },
+    "sectionsTitle": "A look for each section",
+    "sectionsHint": "For example the Bible in sepia with larger letters, and the rest as it is.",
+    "chooseSection": "Section",
+    "same": "As the site",
+    "resetPart": "Reset this tab",
+    "resetAll": "Reset everything to default",
+    "resetDone": "Back to default",
+    "undo": "Undo",
+    "savedNote": "Your choices are kept on this device and work offline."
   }
 }

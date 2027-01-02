@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import BackButton from "@/components/navigation/BackButton";
+import { QuickIcons } from "@/components/shell/QuickBar";
 import SiteMenu from "@/components/shell/SiteMenu";
 import { pageWidth, type PageWidth } from "@/components/shell/PageShell";
 import { cn } from "@/lib/utils";
@@ -51,6 +52,7 @@ export default function PageHeader({
             {subtitle && <p className="hidden truncate text-xs text-muted-foreground sm:block">{subtitle}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-1 sm:gap-2">{actions}</div>}
+          <QuickIcons />
           <SiteMenu />
         </div>
         {children && <div className="pb-2">{children}</div>}

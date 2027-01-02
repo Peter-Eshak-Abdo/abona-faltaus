@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
-import { Monitor, Moon, Sparkles, Sun } from "lucide-react";
+import { BookOpen, Monitor, Moon, Sparkles, Sun } from "lucide-react";
 import PillTabs from "@/components/shell/PillTabs";
 import { SettingRow, SwitchRow } from "@/components/settings/rows";
 import { COPTIC_SCALES } from "@/lib/preferences";
@@ -18,7 +18,7 @@ export function ThemeModeTabs() {
   return (
     <PillTabs
       stretch
-      className="[&_button]:px-2"
+      className="[&_button]:px-1 sm:[&_button]:px-2"
       label={t("chooseTheme")}
       value={isClient ? (theme ?? "system") : "system"}
       onChange={setTheme}
@@ -26,6 +26,7 @@ export function ThemeModeTabs() {
         { value: "system", label: t("themeSystem"), icon: <Monitor aria-hidden className="hidden sm:block" /> },
         { value: "light", label: t("themeLight"), icon: <Sun aria-hidden className="hidden sm:block" /> },
         { value: "dark", label: t("themeDark"), icon: <Moon aria-hidden className="hidden sm:block" /> },
+        { value: "parchment", label: t("themeParchment"), icon: <BookOpen aria-hidden className="hidden sm:block" /> },
         { value: "gold", label: t("themeGold"), icon: <Sparkles aria-hidden className="hidden sm:block" /> },
       ]}
     />
@@ -108,7 +109,17 @@ export function CopticSizeRow() {
   );
 }
 
-/** High contrast, less motion and the plain reading background. */
+export function MotionRow() {
+  const t = useTranslations("Customize");
+  const { motionLevel, setMotionLevel } = usePreferences();
+  return (
+    <SettingRow wide label={t("motion")} hint={t("motionHint")}>
+      <PillTabs stretch label={t("motion")} value={motionLevel} onChange={setMotionLevel} options={(["full", "calm", "none"] as const).map((value) => ({ value, label: t(`motions.${value}`) }))} />
+    </SettingRow>
+  );
+}
+
+/** High contrast and the plain reading background. */
 export function ComfortSwitches() {
   const t = useTranslations("Prefs");
   const p = usePreferences();
@@ -116,7 +127,6 @@ export function ComfortSwitches() {
     <>
       <SwitchRow label={t("readingMode")} hint={t("readingModeHint")} checked={p.readingMode} onChange={p.setReadingMode} />
       <SwitchRow label={t("highContrast")} hint={t("highContrastHint")} checked={p.contrast} onChange={p.setContrast} />
-      <SwitchRow label={t("reducedMotion")} hint={t("reducedMotionHint")} checked={p.motion} onChange={p.setMotion} />
     </>
   );
 }

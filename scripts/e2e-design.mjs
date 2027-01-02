@@ -210,7 +210,7 @@ const FLOWS = {
     await page.locator('input[name="liturgical-theme"][value="palm_sunday"]').check({ force: true });
     await page.locator('input[type="range"]').first().fill("4");
     await page.getByRole("switch", { name: ar.Prefs.highContrast }).click();
-    await page.getByRole("switch", { name: ar.Prefs.reducedMotion }).click();
+    await page.getByText(ar.Customize.motions.none, { exact: true }).click();
     await page.locator('input[name="reader-script"]').nth(1).check({ force: true });
     await page.waitForTimeout(300);
     const after = await root();

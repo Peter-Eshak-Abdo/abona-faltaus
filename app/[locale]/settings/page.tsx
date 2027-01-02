@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Accessibility, Bell, HardDriveDownload, Info, Languages, Palette, UserRound, Volume2 } from "lucide-react";
+import { Accessibility, Bell, HardDriveDownload, Info, Languages, Paintbrush, Palette, UserRound, Volume2 } from "lucide-react";
 import InfoLinkCards from "@/components/info/InfoLinkCards";
 import LiturgicalThemePicker from "@/components/liturgical/LiturgicalThemePicker";
 import AccountSettings from "@/components/settings/AccountSettings";
@@ -9,10 +9,12 @@ import AudioSettings from "@/components/settings/AudioSettings";
 import LanguageSettings from "@/components/settings/LanguageSettings";
 import NotificationSettings from "@/components/settings/NotificationSettings";
 import OfflineSettings from "@/components/settings/OfflineSettings";
-import { ComfortSwitches, FontSizeRow, LineSpacingRow, ReadingPreview, ThemeModeTabs } from "@/components/settings/ReadingPreferences";
+import { ComfortSwitches, FontSizeRow, LineSpacingRow, MotionRow, ReadingPreview, ThemeModeTabs } from "@/components/settings/ReadingPreferences";
 import { SettingRow, SettingsSection, SwitchRow } from "@/components/settings/rows";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell } from "@/components/shell/PageShell";
+import { Button } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
 import { usePreferences } from "@/lib/use-preferences";
 import { APP_VERSION } from "@/lib/version";
 
@@ -57,6 +59,13 @@ export default function SettingsPage() {
             <SettingRow wide label={t("chooseTheme")}>
               <ThemeModeTabs />
             </SettingRow>
+            <SettingRow label={tp("customizeTitle")} hint={tp("customizeHint")}>
+              <Button asChild variant="outline" className="min-h-11">
+                <Link href="/customize">
+                  <Paintbrush aria-hidden /> {tp("customizeOpen")}
+                </Link>
+              </Button>
+            </SettingRow>
             <div className="pt-4">
               <LiturgicalThemePicker />
             </div>
@@ -71,6 +80,7 @@ export default function SettingsPage() {
             </div>
             <FontSizeRow />
             <LineSpacingRow />
+            <MotionRow />
             <ComfortSwitches />
             <SwitchRow label={tp("keepAwake")} hint={tp("keepAwakeHint")} checked={keepAwake} onChange={setKeepAwake} />
           </>,

@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Home, Menu } from "lucide-react";
+import { Home, Menu, Paintbrush } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
 import { INFO_LINKS, SECTION_GROUPS, SETTINGS_SECTION, SITE_SECTIONS } from "@/lib/site-sections";
+import { useLayout } from "@/lib/use-layout";
 import { cn } from "@/lib/utils";
 
 /** All sections, the language and the information pages, one tap away from any page. */
@@ -16,6 +17,7 @@ export default function SiteMenu({ className }: { className?: string }) {
   const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { pinned } = useLayout();
   const close = () => setOpen(false);
   const item = (href: string) =>
     cn(
@@ -48,6 +50,22 @@ export default function SiteMenu({ className }: { className?: string }) {
           <Link href="/" onClick={close} aria-current={current("/")} className={item("/")}>
             <Home aria-hidden className="size-5 shrink-0 text-primary-readable" /> {t("home")}
           </Link>
+          {pinned.length > 0 && (
+            <section aria-label={t("pinned")}>
+              <p className="mb-1 px-3 text-xs font-bold text-muted-foreground">{t("pinned")}</p>
+              <ul className="flex flex-wrap gap-1 px-1">
+                {pinned.map(({ key, href, icon: Icon }) => (
+                  <li key={key}>
+                    <Link href={href} onClick={close} aria-label={tSection(key)} title={tSection(key)} className="grid size-11 place-items-center rounded-xl bg-muted hover:bg-primary/15">
+                      <span className="nav-icon">
+                        <Icon aria-hidden className="size-5 text-primary-readable" />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {SECTION_GROUPS.map((group) => (
             <section key={group} aria-label={t(`groups.${group}`)}>
               <p className="mb-1 px-3 text-xs font-bold text-muted-foreground">{t(`groups.${group}`)}</p>
@@ -65,6 +83,9 @@ export default function SiteMenu({ className }: { className?: string }) {
           <div className="border-t border-border pt-3">
             <Link href={SETTINGS_SECTION.href} onClick={close} aria-current={current(SETTINGS_SECTION.href)} className={item(SETTINGS_SECTION.href)}>
               <SETTINGS_SECTION.icon aria-hidden className="size-5 shrink-0 text-primary-readable" /> {tSection(SETTINGS_SECTION.key)}
+            </Link>
+            <Link href="/customize" onClick={close} aria-current={current("/customize")} className={item("/customize")}>
+              <Paintbrush aria-hidden className="size-5 shrink-0 text-primary-readable" /> {t("customize")}
             </Link>
             <LanguageSwitcher className="mt-2 w-full justify-between" />
             <ul className="mt-3 flex flex-wrap gap-x-4 px-3 text-sm text-muted-foreground">

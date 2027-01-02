@@ -7,8 +7,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme inline {
+/* Not inline: Settings → density changes it for the body of the pages. */
+@theme {
   --spacing: 0.25rem;
+}
+
+@theme inline {
   /* 1. Colors & Variables (Cleaned) */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -416,6 +420,69 @@ html[lang="cop"] .font-heading {
   --sidebar-ring: #D4AF37;
 }
 
+/* Warm page (sepia) for long reading; not named "sepia", which is a Tailwind filter. The class is repeated to outrank the per-season palettes. */
+html.parchment.parchment.parchment:not([data-contrast="high"]) {
+  --background: #EFE3CC;
+  --foreground: #33261A;
+  --card: #F8F0DF;
+  --card-foreground: #33261A;
+  --popover: #F8F0DF;
+  --popover-foreground: #33261A;
+  --primary: #7A4A1E;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E4D3B3;
+  --secondary-foreground: #33261A;
+  --muted: #E7D9BD;
+  --muted-foreground: #5A4633;
+  --accent: #8A4B12;
+  --accent-foreground: #FFFFFF;
+  --border: rgba(90, 60, 25, 0.22);
+  --input: rgba(90, 60, 25, 0.35);
+  --ring: #8A4B12;
+}
+html.parchment .background-blur-overlay {
+  background-image: none;
+  background-color: var(--background);
+}
+
+/* ---- The reader's own look (/customize) ---- */
+/* Font: Arabic letters only; Latin and Coptic keep their own faces. */
+html[data-font="amiri"] { --site-font: Amiri; }
+html[data-font="cairo"] { --site-font: Cairo; }
+html[data-font="tajawal"] { --site-font: Tajawal; }
+html[data-font="naskh"] { --site-font: var(--font-naskh); }
+html[lang="ar"][data-font] body,
+html[lang="ar"][data-font] .font-heading,
+html[lang="ar"][data-font] .font-naskh {
+  font-family: var(--site-font), var(--font-vazirmatn), 'Segoe UI', Tahoma, sans-serif;
+}
+/* Density: the space in the body of a page. Buttons, links and fields keep their size, so they stay easy to press. */
+html[data-density="compact"] [data-page-main] { --spacing: 0.19rem; }
+html[data-density="relaxed"] [data-page-main] { --spacing: 0.3rem; }
+html[data-density] [data-page-main] :is(a, button, input, select, textarea, label, [role="dialog"]) { --spacing: 0.25rem; }
+/* Section icons: lines, filled, or on a round badge; three sizes. */
+html[data-icons="filled"] .nav-icon svg { fill: currentColor; fill-opacity: 0.28; stroke-width: 2.2; }
+html[data-icons="badge"] .nav-icon { display: inline-grid; place-items: center; border-radius: 9999px; padding: 0.3rem; background-color: color-mix(in srgb, currentColor 16%, transparent); }
+html[data-icon-size="small"] .nav-icon svg { scale: 0.85; }
+html[data-icon-size="large"] .nav-icon svg { scale: 1.25; }
+/* Calm motion: short fades, nothing that travels or repeats. */
+html[data-motion="calm"] *,
+html[data-motion="calm"] *::before,
+html[data-motion="calm"] *::after {
+  animation-duration: 0.15s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.12s !important;
+  scroll-behavior: auto !important;
+}
+/* The shortcut bar on phones: the page ends above it, and it gives way to a page's own bottom bar. */
+@media (max-width: 47.99rem) {
+  body:has(.quick-bar):not(:has([data-bottom-bar])) { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 47.99rem) {
+  body:has(.quick-bar):not(:has([data-bottom-bar])) [data-sonner-toaster] { margin-bottom: 3.5rem; }
+}
+body:has([data-bottom-bar]) .quick-bar { display: none; }
+
 /* 4. Base Styles */
 @layer base {
   /* ===== Accessibility (WCAG 2.1 AA) — see ACCESSIBILITY.md ===== */
@@ -708,11 +775,14 @@ html[data-contrast="high"] .background-blur-overlay {
 
 /* Home sections: a grid; on a wide screen a wheel around the eagle. Sizes are in rem, so it grows with the
    reader's text size, and 2·r·sin(π/14) > the item's width keeps neighbours apart. */
+/* More sections than the ring holds (/customize): the grid on every screen. */
+.home-grid > ul,
 .home-wheel > ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(6.25rem, 1fr));
   gap: 0.625rem;
 }
+.home-grid li,
 .home-wheel li {
   min-height: 5.75rem;
 }

@@ -22,7 +22,7 @@ export const currentDirection = () => direction;
 /** True while the browser itself animates the change: the page must not animate as well. */
 export const isPictured = () => pictured;
 
-const still = () => document.documentElement.dataset.motion === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const still = () => !!document.documentElement.dataset.motion || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Can the browser take the two pictures? Not asked of Safari's engine (the only one with GestureEvent): WebKit 27.2
