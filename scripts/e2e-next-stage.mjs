@@ -668,9 +668,10 @@ await story("EC-22", "Back and Forward inside an exam: same choices, same questi
   const option = page.locator('[data-testid="answer-option"]').first();
   await option.waitFor({ timeout: 20000 });
   const shown = () => run(() => [...document.querySelectorAll('[data-testid="answer-option"]')].map((b) => b.innerText.split("\n").pop()).join("|"));
+  const first = await shown();
   await option.click();
   await button(ar.ExamUi.nextQuestion).click();
-  await page.waitForTimeout(400);
+  await until(async () => ![first, ""].includes(await shown()), "the next question did not come");
   const second = await shown();
   await page.goBack();
   await button(ar.ExamUi.startPractice).waitFor({ timeout: 15000 });

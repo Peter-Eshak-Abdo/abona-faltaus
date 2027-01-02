@@ -14,7 +14,8 @@ const hymnOfId = (id: unknown) => (data.hymns as Hymn[]).find((h) => h.id === id
 
 /** The timings tapped on the site. Empty until the migration is applied: the file public/data/hymn-timings.json is enough then. */
 export async function GET(request: Request) {
-  const limited = guardRateLimit(request, "hymn-timings", 60);
+  // Every page of prayers asks for it, and a whole church may share one address; the edge cache answers most of them.
+  const limited = guardRateLimit(request, "hymn-timings", 600);
   if (limited) return limited;
   const out: Timings = {};
   const { data: rows, error } = await supabase.from("hymn_timings").select("hymn_id, timing").limit(1000);

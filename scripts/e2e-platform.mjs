@@ -2,7 +2,7 @@
 // and the servants' library (sources, prompts, Gemini, the plan and the lesson it becomes), and the three home page ideas.
 //
 //   node scripts/e2e-platform.mjs     (E2E_ENGINE=desktop|mobile|webkit, default desktop,mobile; BASE_URL; E2E_OUT pictures;
-//                                      E2E_ONLY=part of a story's name)
+//                                      E2E_ONLY=part of a story's name; E2E_ADMIN=1 also the admin's pages)
 //
 // The answers of the site's own APIs are played here, so it writes nothing: also for the live site.
 import { chromium, webkit } from "playwright-core";
@@ -242,6 +242,68 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
     await page.getByRole("link", { name: "محراب النور" }).click();
     await page.waitForURL(/design-concepts\/2/);
   });
+
+  // The admin's two pages are made on the server, which has to know the admin: start it as scripts/e2e-moderation.mjs says.
+  if (process.env.E2E_ADMIN && engine !== "webkit") {
+    const signIn = async (context) => {
+      const ref = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname.split(".")[0];
+      const user = { id: "00000000-0000-4000-8000-000000990001", aud: "authenticated", role: "authenticated", email: "admin@example.com", user_metadata: { full_name: "Admin" }, app_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
+      const exp = Math.floor(Date.now() / 1000) + 3600;
+      const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+      const access_token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, role: "authenticated", exp, email: user.email, name: "Admin" })}.e2e`;
+      await context.addCookies([{ name: `sb-${ref}-auth-token`, value: `base64-${b64({ access_token, token_type: "bearer", expires_in: 3600, expires_at: exp, refresh_token: "e2e", user })}`, url: BASE }]);
+      await context.route(`https://${ref}.supabase.co/**`, (route) => route.fulfill({ ...json(/\/auth\/v1\/user/.test(route.request().url()) ? user : []), headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } }));
+    };
+    await story("admin: a hymn is timed by ear, corrected, kept after a reload, and published whole only", async (page, context) => {
+      await signIn(context);
+      let sent = null;
+      await page.route("**/api/hymn-timings", (route) => (route.request().method() === "PUT" ? ((sent = route.request().postDataJSON()), route.fulfill(json({ ok: true }))) : route.fulfill(json({}))));
+      await page.goto(`${BASE}/admin/hymns`, { waitUntil: "networkidle" });
+      await page.locator("main select").selectOption("ten-ouosht");
+      await page.getByText("جملة جملة").click();
+      const publish = page.getByRole("button", { name: "انشر للكل" });
+      await page.getByTestId("hymn-play").click();
+      await page.waitForFunction(() => document.querySelector("audio").currentTime > 0.5);
+      const pad = page.getByRole("button", { name: /بدأت الكلمة دي/ });
+      const count = Number((await pad.innerText()).match(/\/ (\d+)/)[1]);
+      for (let i = 0; i < count; i++) {
+        expect(await publish.isDisabled(), `it can be published after ${i} of ${count}`);
+        if (i % 2) await page.keyboard.press("Space");
+        else await pad.dispatchEvent("pointerdown");
+        await page.waitForTimeout(400);
+      }
+      await page.getByRole("button", { name: "أخّر عُشر ثانية" }).last().click();
+      if (OUT) await page.screenshot({ path: `${OUT}/platform-timing-${engine}.png`, fullPage: true });
+      await page.reload({ waitUntil: "networkidle" });
+      await page.locator("main select").selectOption("ten-ouosht");
+      await publish.click();
+      await page.getByText("اتنشر التوقيت").waitFor();
+      expect(sent.id === "ten-ouosht" && sent.timing.exact && sent.timing.marks.length === count, `sent ${JSON.stringify(sent)}`);
+      expect(sent.timing.marks.every(([a, b], k) => a < b && (!k || a >= sent.timing.marks[k - 1][1])), "the marks are out of order");
+      return `${count} phrases`;
+    });
+    await story("admin: the feedback inbox: open a note, answer its state", async (page, context) => {
+      await signIn(context);
+      const item = { id: "00000000-0000-4000-8000-000000000001", created_at: new Date().toISOString(), category: "bug", status: "new", message: "الزرار مش شغال <img src=x onerror=alert(1)>", contact: "someone@example.com", has_screenshot: true, context: { route: "/bible", selection: "في البدء" } };
+      const changes = [];
+      await page.route("**/api/admin/site-feedback**", (route) => {
+        const r = route.request();
+        if (r.method() !== "GET") changes.push([r.method(), r.postDataJSON?.()]);
+        if (r.url().includes("picture=")) return route.fulfill(json({ screenshot: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" }));
+        return route.fulfill(json(r.method() === "GET" ? { items: [item], more: false, count: 1 } : { ok: true }));
+      });
+      await page.goto(`${BASE}/admin/feedback`, { waitUntil: "networkidle" });
+      const box = page.getByTestId("feedback-inbox");
+      await box.getByText("<img src=x").waitFor(); // as text
+      expect((await box.locator("img").count()) === 0, "the note made an element");
+      await box.getByRole("button", { name: /الصورة/ }).click();
+      await box.locator("img").waitFor();
+      await shot(page, "inbox");
+      await box.getByRole("button", { name: "اتحلّت" }).click();
+      await box.waitFor({ state: "detached" });
+      expect(changes[0]?.[1]?.status === "resolved", JSON.stringify(changes));
+    });
+  }
 
   await browser.close();
 }

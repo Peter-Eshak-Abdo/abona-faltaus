@@ -244,6 +244,15 @@
 .tool:hover {
   background: rgb(255 255 255 / 0.14);
 }
+/* Seven names beside each other on the narrowest phones. */
+@media (max-width: 23rem) {
+  .hours {
+    gap: 0.125rem;
+  }
+  .lancet {
+    font-size: 0.6875rem;
+  }
+}
 @media (min-width: 64rem) {
   .nave {
     grid-template:
