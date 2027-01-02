@@ -501,7 +501,7 @@ const PARTS = {
     check("the lesson saves for Word", file.suggestedFilename().endsWith(".docx"));
     await button(servant, L.ai).click();
     await button(servant.getByRole("dialog"), ar.Lesson.generate).click();
-    await servant.getByText(L.aiDone).first().waitFor();
+    await servant.getByText(L.aiDone).first().waitFor({ timeout: 60_000 }); // a real answer takes about 20 s
     await button(servant, new RegExp(`^${L.undo}$`)).click();
     await servant.waitForFunction((t) => [...document.querySelectorAll("textarea")].some((x) => x.value.includes(t)), "مين قريبي");
     check("the AI draft can be taken back", true);
@@ -572,7 +572,35 @@ PARTS.old = async (view) => {
   check("no errors in the console", !real.length, real.slice(0, 3).join(" | "));
 };
 
-const parts = process.env.E2E_ONLY ? [process.env.E2E_ONLY] : Object.keys(PARTS).filter((p) => p !== "old");
+/** One post on the real community: it waits for the review, strangers do not see it, its author deletes it. */
+PARTS.community = async (view) => {
+  const { check, open, go, button, shot, errors } = bench(view, "community");
+  const T = ar.Community;
+  const title = `تجربة الموقع ${run}`;
+  const member = await open("عضو تجربة");
+  await go(member, "/community");
+  await button(member, T.write).click();
+  await member.locator("#post-title").fill(title);
+  await member.locator("#post-body").fill("مشاركة تجريبية من فحص الموقع، وهتتحذف فورًا.");
+  await button(member, new RegExp(`^${T.send}$`)).click();
+  const post = member.getByTestId("community-post").filter({ hasText: title });
+  await post.waitFor();
+  check("a post is sent and waits for the review", await post.getByText(T.status.pending).isVisible());
+  await shot(member, "community");
+  const other = await open("عضو تاني");
+  await go(other, "/community");
+  await other.getByText(T.none).or(other.getByTestId("community-feed")).first().waitFor();
+  check("another member does not see it yet", (await other.getByText(title).count()) === 0);
+  check("a member has no way into the queue", (await other.evaluate(() => fetch("/api/admin/community").then((r) => r.status))) === 403);
+  await button(post, T.delete).click();
+  await button(member.getByRole("dialog"), T.delete).click();
+  await post.waitFor({ state: "detached" });
+  check("its author deletes it", true);
+  const real = errors.filter((e) => !/status of 403/.test(e));
+  check("no errors in the console", !real.length, real.slice(0, 3).join(" | "));
+};
+
+const parts = process.env.E2E_ONLY ? [process.env.E2E_ONLY] : ["forms", "saraha", "classes", "lessons"];
 await Promise.all(
   views.flatMap((view) =>
     parts.map((part) =>

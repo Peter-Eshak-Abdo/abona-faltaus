@@ -43,6 +43,7 @@ node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs
 node scripts/e2e-moderation.mjs         # community posts, comments, queue, crisis help (same test doubles)
 node scripts/e2e-content.mjs            # Mass, praise book and readings of 26 key days + the verse picture
 node scripts/e2e-ministry.mjs           # forms, question box, class book, lesson notebook (real migrations on PGlite behind the server)
+node scripts/e2e-customize.mjs          # the visitor's layout and the installable app (writes nothing: also for the live site)
 node scripts/e2e-width.mjs              # every page at 320/360/390: compare with clientWidth, innerWidth grows with the overflow
 node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages on a slow phone
 ```

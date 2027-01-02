@@ -1,7 +1,24 @@
 # Handoff
 
-For whoever continues, person or AI. Branch `worktree-audit-200` (December 2026). Rules and commands: `CLAUDE.md`; how
-things fit together: `docs/ARCHITECTURE.md`; security findings one by one: `AUDIT_REPORT.md`, section 11 for this round.
+For whoever continues, person or AI. Rules and commands: `CLAUDE.md`; how things fit together: `docs/ARCHITECTURE.md`.
+
+## January 2027: studio, customizer, ministry tools
+
+Branch `worktree-global-launch`, pull request #500. Already on the live site (built from the branch), so **merge it before
+anything else goes to `main`**: a deployment of the old `main` would take the new pages away.
+
+- What was found, fixed and checked: `docs/production_audit_report.md`. Open source: `docs/github_research_improvements.md`.
+- New: `/studio`, `/customize`, `/preparation/view`; rewritten: `/community`, `/saraha`, `/forms`, `/class-coordinator`, `/preparation`.
+- **The owner must run `supabase/migrations/20270102000000_ministry_tools.sql`** and replace `SUPABASE_SERVICE_ROLE_KEY` on Vercel (the one
+  there is refused; the site lives on a second key).
+- After the migration, repeat the live run: `E2E_LIVE=1 BASE_URL=https://abona-faltaus.vercel.app node scripts/e2e-ministry.mjs` with the service
+  key in the environment. It makes temporary accounts and removes them. `E2E_ONLY=community` does the community.
+- Pull request #499 (`minimatch`) is covered by this branch and can be closed.
+- Next: one shared store for the rate limits (#489), more than one moderator (#495), real phones (#496).
+
+# December 2026
+
+Branch `worktree-audit-200`. Security findings one by one: `AUDIT_REPORT.md`, section 11 for this round.
 
 ## What was done
 

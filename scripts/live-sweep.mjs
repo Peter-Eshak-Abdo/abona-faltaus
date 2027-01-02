@@ -45,7 +45,7 @@ async function visit(context, device, route) {
       return {
         over: de.scrollWidth - de.clientWidth,
         broken: [...document.images].filter((i) => i.complete && !i.naturalWidth && shown(i)).map((i) => i.currentSrc || i.src),
-        small: [...document.querySelectorAll("button:not([data-verse] *, sup *), a[role=button], [role=switch], [role=tab]")].filter((b) => shown(b) && !b.closest(".sr-only") && (b.getBoundingClientRect().height < 24 || b.getBoundingClientRect().width < 24)).map((b) => (b.getAttribute("aria-label") || b.textContent || b.className).trim().slice(0, 40)),
+        small: [...document.querySelectorAll("button:not([data-verse] *, sup *), a[role=button], [role=switch], [role=tab]")].filter((b) => shown(b) && !b.closest(".sr-only") && !b.closest(`[id^="verse-"]`) && /* a verse number: the whole verse takes the tap */ (b.getBoundingClientRect().height < 24 || b.getBoundingClientRect().width < 24)).map((b) => (b.getAttribute("aria-label") || b.textContent || b.className).trim().slice(0, 40)),
         dir: de.dir, title: document.title,
       };
     });

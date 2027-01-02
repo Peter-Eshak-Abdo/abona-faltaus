@@ -167,9 +167,15 @@ async function suite(view) {
     const pictures = new Set();
     for (const [look, name] of Object.entries(V.templates)) {
       await press(name);
-      await page.waitForTimeout(250);
-      const ok = await ready([1080, 1080]);
-      pictures.add(await canvas.evaluate((c) => c.toDataURL("image/jpeg", 0.4)));
+      let ok = false;
+      for (let i = 0; i < 20; i++) {
+        await page.waitForTimeout(250); // the picture before stays until the new font has come
+        ok = await ready([1080, 1080]);
+        const now = await canvas.evaluate((c) => c.toDataURL("image/jpeg", 0.4));
+        if (pictures.has(now)) continue;
+        pictures.add(now);
+        break;
+      }
       if (!ok) check(`template ${look} is drawn`, false);
     }
     check("every template gives another picture", pictures.size === 16, String(pictures.size));
