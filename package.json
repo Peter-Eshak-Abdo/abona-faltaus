@@ -15,6 +15,7 @@
     "build:no-sitemap": "next build",
     "test": "jest --watchAll=false --passWithNoTests",
     "bible:chunks": "node scripts/build-bible-chunks.mjs",
+    "hymns:timings": "node scripts/hymns/estimate-timings.mjs",
     "bible:headings": "node scripts/bible/import-headings.mjs",
     "agpeya:build": "node scripts/build-bible-chunks.mjs && node scripts/agpeya/build.mjs",
     "routes:layouts": "node scripts/gen-route-layouts.mjs"

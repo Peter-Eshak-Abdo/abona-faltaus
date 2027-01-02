@@ -1,5 +1,5 @@
 import { getTranslations } from "next-intl/server";
-import { ChevronLeft, ShieldCheck, Star } from "lucide-react";
+import { ChevronLeft, Music2, ShieldCheck, Star } from "lucide-react";
 import PageHeader from "@/components/shell/PageHeader";
 import { PageShell } from "@/components/shell/PageShell";
 import { Link } from "@/i18n/navigation";
@@ -11,6 +11,7 @@ export default async function AdminPage() {
   const links = [
     { href: "/admin/reviews", label: t("adminTitle"), Icon: Star },
     { href: "/admin/community", label: tCommunity("queueTitle"), Icon: ShieldCheck },
+    { href: "/admin/hymns", label: (await getTranslations("HymnTiming"))("title"), Icon: Music2 },
   ];
   return (
     <>

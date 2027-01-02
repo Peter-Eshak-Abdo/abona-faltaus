@@ -19,6 +19,8 @@ interface Props extends LinkContext {
   note?: string;
   /** Section to scroll to on mount (restored reading position). */
   initialSection: string | null;
+  /** Full screen at once, on that section. */
+  initialFlip?: boolean;
   onSection: (id: string) => void;
   nextPart?: { title: string; go: () => void; deckId: string };
   previousPart?: { title: string; go: () => void };
@@ -31,7 +33,7 @@ function scrollToSection(id: string) {
   document.getElementById(sectionAnchor(id))?.scrollIntoView({ behavior: smooth(), block: "start" });
 }
 
-export default function PartReader({ deckId, title, subtitle, note, initialSection, onSection, nextPart, previousPart, ...ctx }: Props) {
+export default function PartReader({ deckId, title, subtitle, note, initialSection, initialFlip = false, onSection, nextPart, previousPart, ...ctx }: Props) {
   const t = useTranslations("Reader");
   const locale = useLocale();
   const deck = use(loadDeck(deckId));
@@ -40,7 +42,7 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
   const sections = useMemo(() => sectionsOf(deck, book.parts.find((p) => p.deckId === deckId && p.title === title)), [deck, book, deckId, title]);
   const [active, setActive] = useState<string | null>(initialSection ?? sections[0]?.id ?? null);
   const [tocOpen, setTocOpen] = useState(false);
-  const [flipIndex, setFlipIndex] = useState<number | null>(null);
+  const [flipIndex, setFlipIndex] = useState<number | null>(() => (initialFlip ? Math.max(0, sections.findIndex((s) => s.id === initialSection)) : null));
   const activeIndex = Math.max(0, sections.findIndex((s) => s.id === active));
 
   const reportSection = useEffectEvent((id: string) => {
@@ -141,7 +143,7 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
 
         {sections.map((s) => (
           <Fragment key={s.id}>
-            <Section section={s} prefs={prefs} anchored repeatedTitle={deck.title} />
+            <Section section={s} prefs={prefs} anchored repeatedTitle={deck.title} slide="book" />
             <LinkedItems links={links.get(s.id)} ctx={ctx} depth={0} />
           </Fragment>
         ))}

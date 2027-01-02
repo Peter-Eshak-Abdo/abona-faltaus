@@ -13,12 +13,15 @@ export default function Modal({
   children,
   footer,
   className,
+  flush = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  /** The content fills the dialog and scrolls by itself. */
+  flush?: boolean;
 }) {
   const t = useTranslations("Shell");
   const dialogRef = useModalA11y(onClose, title);
@@ -42,7 +45,7 @@ export default function Modal({
             <X aria-hidden className="size-5" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        <div className={flush ? "flex min-h-0 flex-1 flex-col" : "min-h-0 flex-1 overflow-y-auto p-4"}>{children}</div>
         {footer && <div className="border-t border-border p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>

@@ -1005,3 +1005,15 @@ html:not([lang="cop"]) #main-content [lang="cop"]:not([lang="cop"] *) {
 .chat-answer a { color: var(--liturgical-text-primary, var(--primary)); text-decoration: underline; }
 .chat-answer table { display: block; overflow-x: auto; }
 .chat-answer :is(th, td) { border: 1px solid var(--border); padding: 0.35rem 0.6rem; }
+
+/* ---- Hymns: the word that is sung, and the scrubber (the drawn bar lies under a real range input). ---- */
+.hymn-word { border-radius: 0.35em; padding-inline: 0.08em; transition: background-color 120ms linear, box-shadow 120ms linear; }
+.hymn-word[data-lit] {
+  background-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  box-shadow: 0 0 0.7em color-mix(in oklab, var(--accent) 70%, transparent), inset 0 -0.14em 0 var(--primary);
+}
+.player-range { appearance: none; background: transparent; cursor: pointer; margin: 0; }
+.player-range::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.player-range::-webkit-slider-thumb { appearance: none; width: 1.15rem; height: 1.15rem; margin-top: calc((2.75rem - 1.15rem) / 2); border-radius: 9999px; background: var(--primary); border: 3px solid var(--card); box-shadow: 0 1px 4px rgb(0 0 0 / 35%); }
+.player-range::-moz-range-thumb { width: 1.15rem; height: 1.15rem; border-radius: 9999px; background: var(--primary); border: 3px solid var(--card); }
+.player-range:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 9999px; }

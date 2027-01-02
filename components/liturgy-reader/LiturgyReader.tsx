@@ -5,7 +5,7 @@ import ArLabel from "@/components/ArLabel";
 import { useLocale, useTranslations } from "next-intl";
 import { isRtlLocale } from "@/i18n/routing";
 
-import { use, useMemo, useState } from "react";
+import { use, useEffect, useMemo, useState } from "react";
 import { FaBookOpen, FaFont, FaMinus, FaPlus } from "react-icons/fa";
 import BackButton from "@/components/navigation/BackButton";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -305,14 +305,33 @@ function SettingsPanel({ prefs, setPrefs }: { prefs: ReaderPrefs; setPrefs: (p: 
   );
 }
 
+/** The slide a hymn was opened from (see HymnLink): the reader comes back to it. */
+function slideInAddress(): { section: string; deck: string; flip: boolean } | null {
+  const query = new URLSearchParams(window.location.search);
+  const section = query.get("slide");
+  return section && /^[\w-]{1,80}$/.test(section) ? { section, deck: section.replace(/-\d+$/, ""), flip: query.get("flip") === "1" } : null;
+}
+
 function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: BookKind; day: LiturgicalDay; prefs: ReaderPrefs; libraryOpen: boolean; setLibraryOpen: (open: boolean) => void }) {
   const t = useTranslations("Reader");
   const catalog = use(loadCatalog());
   const book = useMemo(() => (kind === "mass" ? composeMassBook(day, catalog) : composeTasbehaBook(day, catalog)), [kind, day, catalog]);
   const [position, setPosition] = useStoredState<ReaderPosition | null>(positionKey(kind), null);
-  const [restored] = useState(() => (position && position.date === day.date && position.part < book.parts.length ? position : null));
+  const [slide] = useState(slideInAddress);
+  const slidePart = slide ? book.parts.findIndex((p) => p.deckId === slide.deck) : -1;
+  const [restored] = useState(() =>
+    slide && slidePart >= 0 ? { part: slidePart, section: slide.section } : position && position.date === day.date && position.part < book.parts.length ? position : null,
+  );
+  // Used once: a reload later must not jump back to it.
+  useEffect(() => {
+    if (!slide) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("slide");
+    url.searchParams.delete("flip");
+    window.history.replaceState(window.history.state, "", url);
+  }, [slide]);
   const [partIndex, setPartIndex] = useState(restored?.part ?? 0);
-  const [libraryDeck, setLibraryDeck] = useState<DeckMeta | null>(null);
+  const [libraryDeck, setLibraryDeck] = useState<DeckMeta | null>(() => (slide && slidePart < 0 ? (catalog.decks.find((d) => d.id === slide.deck) ?? null) : null));
 
   const goToPart = (i: number) => {
     setLibraryDeck(null);
@@ -365,7 +384,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
             </button>
           </div>
           <LoadBoundary key={libraryDeck.id} what={t("thisPrayer")} fallback={<div className="mx-auto max-w-[1320px] px-4"><Skeleton lines={6} /></div>}>
-            <PartReader key={libraryDeck.id} deckId={libraryDeck.id} title={libraryDeck.title} subtitle={libraryDeck.folder} initialSection={null} onSection={() => undefined} {...ctx} />
+            <PartReader key={libraryDeck.id} deckId={libraryDeck.id} title={libraryDeck.title} subtitle={libraryDeck.folder} initialSection={slide?.deck === libraryDeck.id ? slide.section : null} initialFlip={slide?.deck === libraryDeck.id && slide.flip} onSection={() => undefined} {...ctx} />
           </LoadBoundary>
         </>
       ) : (
@@ -377,6 +396,7 @@ function BookView({ kind, day, prefs, libraryOpen, setLibraryOpen }: { kind: Boo
             subtitle={part.deckTitle}
             note={part.note}
             initialSection={restored && restored.part === partIndex ? restored.section : null}
+            initialFlip={Boolean(slide?.flip) && slide?.deck === part.deckId}
             onSection={(id) => setPosition({ date: day.date, part: partIndex, section: id })}
             nextPart={partIndex < book.parts.length - 1 ? { title: book.parts[partIndex + 1].title, deckId: book.parts[partIndex + 1].deckId, go: () => goToPart(partIndex + 1) } : undefined}
             previousPart={partIndex > 0 ? { title: book.parts[partIndex - 1].title, go: () => goToPart(partIndex - 1) } : undefined}

@@ -39,6 +39,11 @@ export const ROUTE_METADATA = {
     en: { title: "Community review", description: "Posts and comments waiting for a decision, and reports." },
     noindex: true,
   },
+  "/admin/hymns": {
+    ar: { title: "توقيت الألحان", description: "تحديد وقت كل كلمة في تسجيلات الألحان." },
+    en: { title: "Hymn timing", description: "Mark when every word of a hymn is sung." },
+    noindex: true,
+  },
   "/admin/reviews": {
     ar: { title: "إدارة التقييمات", description: "مراجعة تقييمات الزوار والرد عليها." },
     en: { title: "Manage reviews", description: "Review and publish visitor feedback." },

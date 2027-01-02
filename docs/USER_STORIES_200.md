@@ -132,7 +132,7 @@ older and separate.
 | S112 | use the books without a signal | walls of stone do not matter | `scripts/e2e-offline-core.mjs` › offline checks passed |
 | S113 | have today's service saved ahead | I am ready before I arrive | `__tests__/lib/katameros.test.ts` › names every book a day needs, for the copy on the device |
 | S114 | listen to a hymn from the hymn library | I learn it | `scripts/e2e-audio.mjs` › laptop |
-| S115 | read a hymn's words while it plays | I sing along | `__tests__/lib/coptic-legacy.test.ts` › public/al7an-all.json has no legacy-encoded Coptic |
+| S115 | read a hymn's words while it plays | I sing along | `__tests__/lib/coptic-legacy.test.ts` › public/data/hymns.json has no legacy-encoded Coptic |
 | S116 | never see a slide's button among the prayers | the text is only prayer | `__tests__/data/liturgy-roles.test.ts` › the slides' back button is not part of any prayer |
 | S117 | trust that no day of ten years lacks its Mass | I can plan ahead | `__tests__/lib/liturgy-books.test.ts` › always has the Mass, its distribution and no part twice |
 | S118 | make a set of slides for a lesson | I teach the children | `__tests__/lib/model-router.test.ts` › slides: a model returning no slides is skipped |

@@ -44,14 +44,14 @@ describe("legacy Coptic font text → Unicode", () => {
 });
 
 describe("bundled hymn texts are Unicode Coptic", () => {
-  it("public/al7an-all.json has no legacy-encoded Coptic", () => {
-    const data: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "al7an-all.json"), "utf8"));
+  it("public/data/hymns.json has no legacy-encoded Coptic", () => {
+    const data: unknown = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "data", "hymns.json"), "utf8"));
     const bad: string[] = [];
     const walk = (o: unknown) => {
       if (Array.isArray(o)) return o.forEach(walk);
       if (!o || typeof o !== "object") return;
       for (const [k, v] of Object.entries(o)) {
-        if ((k === "copt" || k === "lyrics_copt") && typeof v === "string" && /[A-Za-z]{2}/.test(v)) bad.push(v.slice(0, 40));
+        if (k === "cop" && typeof v === "string" && /[A-Za-z]{2}/.test(v)) bad.push(v.slice(0, 40));
         else walk(v);
       }
     };
