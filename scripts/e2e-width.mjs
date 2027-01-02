@@ -37,7 +37,7 @@ await Promise.all(
             const wide = [...document.querySelectorAll("body *")].filter((e) => e.getBoundingClientRect().width > W + 1).slice(-2);
             return `${over}px — ${wide.map((e) => `<${e.tagName.toLowerCase()} class="${String(e.className).slice(0, 80)}">`).join(" ")}`;
           });
-          if (found) (bad.push(`${route} at ${width}: ${found}`), console.log(route, width));
+          if (found) bad.push(`${route} at ${width}: ${found}`);
         }
       } catch (e) {
         bad.push(`${route}: ${e.message.split("\n")[0]}`);
