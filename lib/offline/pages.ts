@@ -28,6 +28,8 @@ export const CORE_PAGES = [
   "/settings",
   "/review",
   "/community",
+  "/preparation",
+  "/class-coordinator",
   "/community/guidelines",
   "/exam/individual-questions",
   "/exam/individual-questions/exam-individual",

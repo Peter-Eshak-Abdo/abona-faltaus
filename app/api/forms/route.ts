@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { quotePostgrestValue } from "@/lib/arabic-search";
 import { guardRateLimit, guardKeyRateLimit, guardBodySize, guardSameOrigin, UUID_RE } from "@/lib/api-guard";
-import type { ChurchForm, ChurchFormResponse, FormAnswer, FormField, FormFieldType } from "@/types/forms";
+import type { ChurchForm, ChurchFormResponse } from "@/types/forms";
+import { checkAnswers, cleanFields, RESPONSE_STATUSES } from "@/lib/church-forms";
 import { idempotencyKey } from "@/lib/idempotency";
 import { isPlausibleEmail, stripTags } from "@/lib/strip-tags";
 
@@ -17,7 +18,6 @@ const FORM_COLUMNS = "id, user_id, title, description, fields, is_active, admin_
 const PUBLIC_FORM_COLUMNS = "id, title, description, fields, is_active, created_at";
 const MAX_FORMS_LISTED = 200;
 const MAX_RESPONSES_LISTED = 2000;
-const MAX_FIELDS = 60;
 const MAX_FORMS_PER_DAY = 15;
 const MAX_FORMS_TOTAL = 300;
 
@@ -44,23 +44,17 @@ async function loadPublicForm(
   return (data as PublicForm | null) ?? null;
 }
 
-function sanitizeFields(input: unknown): FormField[] | null {
-  if (!Array.isArray(input) || input.length === 0 || input.length > MAX_FIELDS) return null;
-  const allowedTypes = new Set<FormFieldType>(["text", "paragraph", "multiple_choice", "rating"]);
-  const out: FormField[] = [];
-  for (const raw of input) {
-    if (!raw || typeof raw !== "object") return null;
-    const f = raw as Record<string, unknown>;
-    const id = typeof f.id === "string" ? f.id.slice(0, 64) : "";
-    const label = typeof f.label === "string" ? stripTags(f.label).trim().slice(0, 300) : "";
-    const type: FormFieldType = allowedTypes.has(f.type as FormFieldType) ? (f.type as FormFieldType) : "text";
-    if (!id || !label) return null;
-    const options = Array.isArray(f.options)
-      ? f.options.filter((o): o is string => typeof o === "string").slice(0, 50).map((o) => stripTags(o).slice(0, 200))
-      : undefined;
-    out.push({ id, label, type, required: f.required === true, ...(options ? { options } : {}) });
-  }
-  return out;
+/** Status and note of an answer exist after the migration 20270102000000. */
+const RESPONSE_COLUMNS = "id, form_id, responses, submitted_at";
+const noSuchColumn = (error: { code?: string } | null) => error?.code === "42703" || error?.code === "PGRST204";
+
+/** Title, description and questions as they are stored, or what is wrong with them. */
+function readForm(body: Record<string, unknown>) {
+  const title = typeof body.title === "string" ? stripTags(body.title).trim() : "";
+  if (!title || title.length > 200) return { error: "يرجى تحديد عنوان الاستبيان" };
+  const fields = cleanFields(body.fields);
+  if (!fields) return { error: "حقول الاستبيان غير صالحة" };
+  return { title, fields, description: typeof body.description === "string" ? stripTags(body.description).trim().slice(0, 2000) : "" };
 }
 
 export async function GET(request: Request) {
@@ -90,14 +84,13 @@ export async function GET(request: Request) {
           (owned.user_id === user.id ||
             (!!email && Array.isArray(owned.admin_collaborators) && owned.admin_collaborators.includes(email)));
         if (owned && canManage) {
-          const { data: responses, error: respErr } = await supabase
-            .from("church_form_responses")
-            .select("id, form_id, responses, submitted_at")
-            .eq("form_id", formId)
-            .order("submitted_at", { ascending: false })
-            .limit(MAX_RESPONSES_LISTED);
-          if (respErr) return serverError("GET responses", respErr);
-          return json({ success: true, form: owned, responses: (responses ?? []) as ChurchFormResponse[] });
+          const list = (columns: string) =>
+            supabase.from("church_form_responses").select(columns).eq("form_id", formId).order("submitted_at", { ascending: false }).limit(MAX_RESPONSES_LISTED);
+          let found = await list(`${RESPONSE_COLUMNS}, status, note`);
+          const marks = !noSuchColumn(found.error);
+          if (!marks) found = await list(RESPONSE_COLUMNS);
+          if (found.error) return serverError("GET responses", found.error);
+          return json({ success: true, form: owned, responses: (found.data ?? []) as unknown as ChurchFormResponse[], marks, owner: owned.user_id === user.id });
         }
       }
 
@@ -131,7 +124,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const crossSite = guardSameOrigin(request);
   if (crossSite) return crossSite;
-  const rateLimited = guardRateLimit(request, "forms", 30);
+  const rateLimited = guardRateLimit(request, "forms", 60);
   if (rateLimited) return rateLimited;
   const tooLarge = guardBodySize(request, 262_144);
   if (tooLarge) return tooLarge;
@@ -157,11 +150,8 @@ export async function POST(request: Request) {
       const perUser = guardKeyRateLimit(`forms-create:${user.id}`, 5);
       if (perUser) return perUser;
 
-      const title = typeof body.title === "string" ? stripTags(body.title).trim() : "";
-      if (!title || title.length > 200) return json({ error: "يرجى تحديد عنوان الاستبيان" }, 400);
-      const description = typeof body.description === "string" ? stripTags(body.description).trim().slice(0, 2000) : "";
-      const fields = sanitizeFields(body.fields);
-      if (!fields) return json({ error: "حقول الاستبيان غير صالحة" }, 400);
+      const form = readForm(body);
+      if (form.error !== undefined) return json({ error: form.error }, 400);
       const collaborators = Array.isArray(body.adminCollaborators)
         ? Array.from(
             new Set(
@@ -186,7 +176,7 @@ export async function POST(request: Request) {
 
       const { data, error } = await supabase
         .from("church_forms")
-        .insert({ user_id: user.id, title, description, fields, admin_collaborators: collaborators, is_active: true })
+        .insert({ user_id: user.id, ...form, admin_collaborators: collaborators, is_active: true })
         .select(FORM_COLUMNS)
         .single();
       if (error) {
@@ -202,31 +192,28 @@ export async function POST(request: Request) {
       if (typeof formId !== "string" || !UUID_RE.test(formId) || !responses || typeof responses !== "object" || Array.isArray(responses)) {
         return json({ error: "بيانات الاستجابة غير مكتملة" }, 400);
       }
-      const perForm = guardRateLimit(request, `forms-submit:${formId}`, 5, 10 * 60_000);
+      // A whole class may fill the form in the meeting, over one connection.
+      const perForm = guardRateLimit(request, `forms-submit:${formId}`, 40, 10 * 60_000);
       if (perForm) return perForm;
-      if (JSON.stringify(responses).length > 100_000 || Object.keys(responses).length > MAX_FIELDS) {
+      if (JSON.stringify(responses).length > 100_000) {
         return json({ error: "حجم الإجابة كبير جداً" }, 413);
       }
-      const clean: Record<string, FormAnswer> = {};
-      for (const [k, v] of Object.entries(responses as Record<string, unknown>)) {
-        const key = k.slice(0, 64);
-        if (typeof v === "string") clean[key] = stripTags(v).slice(0, 5000);
-        else if (typeof v === "number" && Number.isFinite(v)) clean[key] = v;
-      }
-
       const target = await loadPublicForm(supabase, formId);
       if (!target || target.is_active === false) return json({ error: "الاستبيان غير موجود أو مغلق" }, 404);
 
-      const key = idempotencyKey(request);
-      // No `.select()` back: visitors may insert but not read responses (RLS).
-      const { error } = await supabase.from("church_form_responses").insert({ ...(key && { id: key }), form_id: formId, responses: clean });
+      const { answers, errors } = checkAnswers(target.fields ?? [], responses as Record<string, unknown>);
+      if (Object.keys(errors).length) return json({ error: "راجع الإجابات", code: "invalid_answers", errors }, 422);
+      if (target.fields?.length && !Object.keys(answers).length) return json({ error: "الاستبيان فاضي", code: "empty" }, 422);
+
+      // The id of the answer is the receipt: the sender keeps it. No `.select()` back: visitors may insert but not read (RLS).
+      const id = idempotencyKey(request) ?? crypto.randomUUID();
+      const { error } = await supabase.from("church_form_responses").insert({ id, form_id: formId, responses: answers });
       // The same answer again (sent from the offline queue after a lost reply): it is stored already.
-      if (error?.code === "23505" && key) return json({ success: true });
-      if (error) {
+      if (error && error.code !== "23505") {
         if (error.message?.includes("rate_limited")) return json({ error: "ضغط كبير على هذا الاستبيان، حاول بعد دقيقة" }, 429);
         return serverError("submit", error);
       }
-      return json({ success: true });
+      return json({ success: true, id });
     }
 
     // ج. إضافة خادم مشرف (للمالك الفعلي فقط)
@@ -254,6 +241,48 @@ export async function POST(request: Request) {
         .eq("user_id", user.id);
       if (error) return serverError("add_admin", error);
       return json({ success: true, admins: updatedAdmins });
+    }
+
+    // د. إدارة الاستبيان. The owner alone changes, closes or deletes it, and sends a supervisor away.
+    if (body.action === "update_form" || body.action === "set_active" || body.action === "delete_form" || body.action === "remove_admin") {
+      if (!user) return json({ error: "يجب تسجيل الدخول" }, 401);
+      const { formId } = body;
+      if (typeof formId !== "string" || !UUID_RE.test(formId)) return json({ error: "الاستبيان غير موجود" }, 404);
+      const table = supabase.from("church_forms");
+      if (body.action === "delete_form") {
+        const { data, error } = await table.delete().eq("id", formId).eq("user_id", user.id).select("id").maybeSingle();
+        if (error) return serverError("delete_form", error);
+        return data ? json({ success: true }) : json({ error: "الاستبيان غير موجود" }, 404);
+      }
+      let change: Partial<ChurchForm>;
+      if (body.action === "set_active") change = { is_active: body.active === true };
+      else if (body.action === "remove_admin") {
+        const { data: form } = await supabase.from("church_forms").select("user_id, admin_collaborators").eq("id", formId).maybeSingle();
+        if (form?.user_id !== user.id) return json({ error: "الاستبيان غير موجود" }, 404);
+        change = { admin_collaborators: ((form.admin_collaborators ?? []) as string[]).filter((e) => e !== body.email) };
+      } else {
+        const form = readForm(body);
+        if (form.error !== undefined) return json({ error: form.error }, 400);
+        change = form;
+      }
+      const { data, error } = await table.update(change).eq("id", formId).eq("user_id", user.id).select(FORM_COLUMNS).maybeSingle();
+      if (error) return serverError(body.action, error);
+      return data ? json({ success: true, form: data }) : json({ error: "الاستبيان غير موجود" }, 404);
+    }
+
+    // هـ. حالة إجابة أو حذفها: للمالك والمشرفين. Row level security decides who they are.
+    if (body.action === "mark_response" || body.action === "delete_response") {
+      if (!user) return json({ error: "يجب تسجيل الدخول" }, 401);
+      const { responseId } = body;
+      if (typeof responseId !== "string" || !UUID_RE.test(responseId)) return json({ error: "الإجابة غير موجودة" }, 404);
+      const table = supabase.from("church_form_responses");
+      const status = RESPONSE_STATUSES.find((s) => s === body.status);
+      if (body.action === "mark_response" && !status) return json({ error: "حالة غير معروفة" }, 400);
+      const note = typeof body.note === "string" ? stripTags(body.note).trim().slice(0, 500) || null : undefined;
+      const { data, error } = await (body.action === "delete_response" ? table.delete() : table.update({ status, ...(note !== undefined && { note }) })).eq("id", responseId).select("id").maybeSingle();
+      if (noSuchColumn(error)) return json({ error: "الخاصية دي لسه بتتجهز", code: "not_ready" }, 503);
+      if (error) return serverError(body.action, error);
+      return data ? json({ success: true }) : json({ error: "الإجابة غير موجودة" }, 404);
     }
 
     return json({ error: "Invalid action" }, 400);

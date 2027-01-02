@@ -38,8 +38,19 @@ export interface CommunityComment {
   name: string | null;
   note: string | null;
 }
+/** One line of the admin's log. */
+export interface AuditEntry {
+  id: number;
+  action: "approved" | "rejected" | "deleted" | "banned" | "unbanned";
+  target: "post" | "comment" | "member" | null;
+  excerpt: string | null;
+  note: string | null;
+  created_at: string;
+}
 export interface FeedPage {
   posts: CommunityPost[];
+  /** How many members the reader has hidden. */
+  muted: number;
   page: number;
   pages: number;
 }

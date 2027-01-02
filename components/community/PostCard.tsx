@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Flag as FlagIcon, HandHeart, MessageCircle, Trash2 } from "lucide-react";
+import { EyeOff, Flag as FlagIcon, HandHeart, MessageCircle, Pencil, Trash2 } from "lucide-react";
 import ReportDialog from "@/components/community/ReportDialog";
 import Thread from "@/components/community/Thread";
 import { useCommunityError } from "@/components/community/use-community-error";
+import ConfirmDialog from "@/components/shell/ConfirmDialog";
 import Modal from "@/components/shell/Modal";
 import { SurfaceCard } from "@/components/shell/PageShell";
 import { Button } from "@/components/ui/button";
@@ -68,7 +69,32 @@ export function DeleteDialog({ onClose, onDelete }: { onClose: () => void; onDel
   );
 }
 
-export default function PostCard({ post, onDeleted, onCare }: { post: CommunityPost; onDeleted: () => void; onCare: () => void }) {
+/** Hides whoever wrote this from the reader. The member is not told. */
+export function MuteDialog({ target, id, onClose, onDone }: { target: "post" | "comment"; id: string; onClose: () => void; onDone: () => void }) {
+  const t = useTranslations("Community");
+  const fail = useCommunityError();
+  return (
+    <ConfirmDialog
+      title={t("muteTitle")}
+      confirm={t("mute")}
+      onClose={onClose}
+      onConfirm={async () => {
+        try {
+          const res = await act({ action: "mute", target, id });
+          if (!res.ok) throw res;
+          toast.success(t("muted"));
+          onDone();
+        } catch (err) {
+          await fail("mute member", err);
+        }
+      }}
+    >
+      {t("muteHint")}
+    </ConfirmDialog>
+  );
+}
+
+export default function PostCard({ post, onDeleted, onCare, onEdit }: { post: CommunityPost; onDeleted: () => void; onCare: () => void; onEdit: () => void }) {
   const t = useTranslations("Community");
   const locale = useLocale();
   const fail = useCommunityError();
@@ -76,7 +102,7 @@ export default function PostCard({ post, onDeleted, onCare }: { post: CommunityP
   const [praying, setPraying] = useState(false);
   const [comments, setComments] = useState(post.comments);
   const [open, setOpen] = useState(false);
-  const [dialog, setDialog] = useState<"report" | "delete" | null>(null);
+  const [dialog, setDialog] = useState<"report" | "delete" | "mute" | null>(null);
   const name = post.name ?? (post.anonymous ? t("someone") : t("member"));
   const live = post.status === "approved";
 
@@ -134,17 +160,28 @@ export default function PostCard({ post, onDeleted, onCare }: { post: CommunityP
           </>
         )}
         {post.mine ? (
-          <Button type="button" variant="ghost" className="ms-auto min-h-11" onClick={() => setDialog("delete")}>
-            <Trash2 aria-hidden /> {t("delete")}
-          </Button>
+          <div className="ms-auto flex flex-wrap">
+            <Button type="button" variant="ghost" className="min-h-11" onClick={onEdit}>
+              <Pencil aria-hidden /> {t("edit")}
+            </Button>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setDialog("delete")}>
+              <Trash2 aria-hidden /> {t("delete")}
+            </Button>
+          </div>
         ) : (
-          <Button type="button" variant="ghost" className="ms-auto min-h-11" onClick={() => setDialog("report")}>
-            <FlagIcon aria-hidden /> {t("report")}
-          </Button>
+          <div className="ms-auto flex flex-wrap">
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setDialog("mute")}>
+              <EyeOff aria-hidden /> {t("mute")}
+            </Button>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setDialog("report")}>
+              <FlagIcon aria-hidden /> {t("report")}
+            </Button>
+          </div>
         )}
       </div>
       {open && <Thread postId={post.id} onCount={setComments} onCare={onCare} />}
       {dialog === "report" && <ReportDialog target="post" id={post.id} onClose={() => setDialog(null)} />}
+      {dialog === "mute" && <MuteDialog target="post" id={post.id} onClose={() => setDialog(null)} onDone={onDeleted} />}
       {dialog === "delete" && <DeleteDialog onClose={() => setDialog(null)} onDelete={remove} />}
     </SurfaceCard>
   );

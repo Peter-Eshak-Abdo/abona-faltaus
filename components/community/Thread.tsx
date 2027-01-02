@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Flag as FlagIcon, Trash2 } from "lucide-react";
-import { act, DeleteDialog, langOf, StatusNote } from "@/components/community/PostCard";
+import { EyeOff, Flag as FlagIcon, Trash2 } from "lucide-react";
+import { act, DeleteDialog, langOf, MuteDialog, StatusNote } from "@/components/community/PostCard";
 import ReportDialog from "@/components/community/ReportDialog";
 import { useCommunityError } from "@/components/community/use-community-error";
 import { ErrorState } from "@/components/shell/States";
@@ -24,7 +24,7 @@ export default function Thread({ postId, onCount, onCare }: { postId: string; on
   const [failed, setFailed] = useState(false);
   const [draft, setDraft, clearDraft] = useDraft<string>(`community-comment-${postId}`, "");
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<{ kind: "report" | "delete"; id: string } | null>(null);
+  const [dialog, setDialog] = useState<{ kind: "report" | "delete" | "mute"; id: string } | null>(null);
 
   const load = useCallback(async () => {
     setFailed(false);
@@ -90,9 +90,14 @@ export default function Thread({ postId, onCount, onCare }: { postId: string; on
                   <bdi lang={langOf(name)} className="truncate font-bold">{name}</bdi>
                   {c.author && c.name && <span className="rounded-full border border-border px-2">{t("author")}</span>}
                   <time dateTime={c.at} className="shrink-0">{new Date(c.at).toLocaleDateString(dateLocale(locale), { day: "numeric", month: "short" })}</time>
+                  {!c.mine && (
+                    <button type="button" className="-my-2 -me-2 ms-auto grid size-11 shrink-0 place-items-center rounded-full hover:bg-background" aria-label={`${t("mute")}: ${name}`} onClick={() => setDialog({ kind: "mute", id: c.id })}>
+                      <EyeOff aria-hidden className="size-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    className="-my-2 ms-auto grid size-11 shrink-0 place-items-center rounded-full hover:bg-background"
+                    className={`-my-2 ${c.mine ? "ms-auto" : ""} grid size-11 shrink-0 place-items-center rounded-full hover:bg-background`}
                     aria-label={`${c.mine ? t("delete") : t("report")}: ${name}`}
                     onClick={() => setDialog({ kind: c.mine ? "delete" : "report", id: c.id })}
                   >
@@ -122,6 +127,7 @@ export default function Thread({ postId, onCount, onCare }: { postId: string; on
         </Button>
       </form>
       {dialog?.kind === "report" && <ReportDialog target="comment" id={dialog.id} onClose={() => setDialog(null)} />}
+      {dialog?.kind === "mute" && <MuteDialog target="comment" id={dialog.id} onClose={() => setDialog(null)} onDone={() => { setDialog(null); void load(); }} />}
       {dialog?.kind === "delete" && <DeleteDialog onClose={() => setDialog(null)} onDelete={() => remove(dialog.id)} />}
     </section>
   );

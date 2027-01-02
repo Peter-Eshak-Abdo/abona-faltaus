@@ -23,7 +23,7 @@ jest.mock("@/lib/supabase/server", () => ({
       updateUser: async (v: unknown) => (calls.push(["updateUser", v]), { error: null }),
     },
     rpc: async (name: string, args: Record<string, unknown>) => {
-      if (name === "get_public_church_form") return { data: [{ id: args.p_id, is_active: true }], error: null };
+      if (name === "get_public_church_form") return { data: [{ id: args.p_id, is_active: true, fields: [{ id: "q", type: "text", label: "؟" }] }], error: null };
       calls.push([name, args]);
       return oldFunction && "p_id" in args ? { data: null, error: { code: "PGRST202", message: "" } } : { data: true, error: null };
     },
@@ -90,15 +90,16 @@ describe("sent twice by the offline queue, stored once", () => {
     expect(calls[0]).toEqual(["church_form_responses", "insert", { id: KEY, form_id: LINK, responses: { q: "نعم" } }]);
     insertError = { code: "23505", message: "duplicate key" };
     expect((await post(forms, answer)).status).toBe(200);
-    expect((await post(forms, answer, { "idempotency-key": "not-a-uuid" })).status).toBe(503);
+    await post(forms, answer, { "idempotency-key": "not-a-uuid" }); // not a key: a new answer
+    expect(JSON.stringify(calls.at(-1))).not.toMatch(new RegExp(`${KEY}|not-a-uuid`));
   });
 
   it("anonymous questions: the key goes to the database, and the older function still works", async () => {
     const question = { action: "send_message", linkId: LINK, content: "سؤال" };
     expect((await post(saraha, question)).status).toBe(200);
-    expect(calls).toEqual([["send_saraha_message", { p_link_id: LINK, p_content: "سؤال", p_id: KEY }]]);
+    expect(calls).toEqual([["send_saraha_message", { p_link_id: LINK, p_content: "سؤال", p_id: KEY, p_name: null, p_sender: null }]]);
     oldFunction = true;
     expect((await post(saraha, question)).status).toBe(200);
-    expect(calls[2]).toEqual(["send_saraha_message", { p_link_id: LINK, p_content: "سؤال" }]);
+    expect(calls.at(-1)).toEqual(["send_saraha_message", { p_link_id: LINK, p_content: "سؤال" }]);
   });
 });

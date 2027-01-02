@@ -43,8 +43,8 @@ export async function GET(request: Request) {
     const page = parseIntParam(params.get("page"), { min: 1, max: 1000, fallback: 1 });
     const { data, error } = await supabaseAdmin.rpc("community_feed", { p_viewer: user.id, p_kind: kind, p_limit: FEED_PAGE_SIZE, p_offset: (page - 1) * FEED_PAGE_SIZE });
     if (error) return refusal(error);
-    const feed = data as { total: number; posts: CommunityPost[] };
-    const body: FeedPage = { posts: feed.posts, page, pages: Math.max(1, Math.ceil(feed.total / FEED_PAGE_SIZE)) };
+    const feed = data as { total: number; muted?: number; posts: CommunityPost[] };
+    const body: FeedPage = { posts: feed.posts, muted: feed.muted ?? 0, page, pages: Math.max(1, Math.ceil(feed.total / FEED_PAGE_SIZE)) };
     return NextResponse.json(body, PRIVATE);
   });
 }
@@ -88,7 +88,7 @@ export async function POST(request: Request) {
   });
 }
 
-/** Comment, pray, report, or delete one's own. */
+/** Comment, pray, report, hide a member, or change and delete one's own. */
 export async function PATCH(request: Request) {
   const refused = guardMutation(request, "community-act", { perMinute: 30, maxBytes: 16_384 });
   if (refused) return refused;
@@ -113,6 +113,34 @@ export async function PATCH(request: Request) {
       if (!error && status === "pending")
         tellOwner(`${crisis ? "عاجل: عضو محتاج مساعدة" : "تعليق ينتظر المراجعة"}`, [["النص", act.body], ["الاسم", display_name ?? "—"], ["ملاحظات الفلتر", verdict.flags.join(", ")]], id);
       return NextResponse.json({ id, status, crisis }, { status: 201 });
+    }
+
+    if (act.action === "unmute_all") {
+      const { error } = await supabaseAdmin.from("community_mutes").delete().eq("user_id", user.id);
+      return error ? refusal(error) : NextResponse.json({ ok: true });
+    }
+    if (act.action === "mute") {
+      const { data, error } = await supabaseAdmin.rpc("community_mute", { p_viewer: user.id, p_target: act.target, p_id: act.id });
+      if (error) return refusal(error);
+      return data ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "This post is not open", code: "community_closed" }, { status: 404 });
+    }
+    // A changed post is a new text: it waits for an admin again.
+    if (act.action === "edit") {
+      const { display_name } = reviewAuthor(user.user_metadata);
+      const verdict = judge(display_name, act.title, act.body);
+      if (verdict.decision === "block") return NextResponse.json({ error: "The text breaks the guidelines", code: "blocked", flags: verdict.flags }, { status: 422 });
+      const { data, error } = await supabaseAdmin
+        .from("community_posts")
+        .update({ title: act.title, body: act.body, flags: verdict.flags, status: "pending", review_note: null })
+        .eq("id", act.id)
+        .eq("user_id", user.id)
+        .select("id")
+        .maybeSingle();
+      if (error) return refusal(error);
+      if (!data) return NextResponse.json({ error: "This post is not open", code: "community_closed" }, { status: 404 });
+      const crisis = verdict.flags.includes("crisis");
+      tellOwner(crisis ? "عاجل: عضو محتاج مساعدة" : "مشاركة اتعدلت وتنتظر المراجعة", [["العنوان", act.title], ["النص", act.body], ["ملاحظات الفلتر", verdict.flags.join(", ") || "—"]], `edit-${act.id}-${Date.now()}`);
+      return NextResponse.json({ id: act.id, status: "pending", crisis });
     }
 
     // Praying for or reporting something the member cannot see would tell that it exists.
