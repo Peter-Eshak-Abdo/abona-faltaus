@@ -6,29 +6,31 @@ on:
     - cron: '0 19 * * 4'
     # الجمعة 7:30 صباحاً بتوقيت مصر (05:30 UTC)
     - cron: '30 5 * * 5'
-    # أول يوم سبت من كل شهر الساعة 10:00 صباحاً (للاعتراف)
+    # أول سبت من كل شهر الساعة 10:00 صباحاً (للاعتراف)
     - cron: '0 8 1-7 * *'
+
+permissions:
+  contents: read
 
 jobs:
   send-notifications:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger Notification API for Mass & Confession
+      # The route follows the schedule that fired, not the clock: GitHub often starts a job hours late.
+      - id: which
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
         run: |
-          # تحديد أي API سيتم طلبه بناءً على الوقت أو اليوم
-          HOUR=$(date +%H)
-          DAY=$(date +%u) # 4=الخميس, 5=الجمعة
-          DOM=$(date +%d) # يوم الشهر
-
-          if [ "$DAY" -eq "4" ] || [ "$DAY" -eq "5" ]; then
-            echo "Triggering Mass Notification..."
-            curl -X GET "${{ secrets.VERCEL_URL }}/api/send-mass-notification" \
-                 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
+          if [ "$SCHEDULE" != "0 8 1-7 * *" ]; then echo "path=/api/send-mass-notification" >> "$GITHUB_OUTPUT"
+          elif [ "$(date -u +%u)" -eq 6 ]; then echo "path=/api/send-confession-notification" >> "$GITHUB_OUTPUT"
           fi
-
-          # إرسال إشعار الاعتراف في أول سبت من الشهر (كمثال ليوم محدد شهرياً)
-          if [ "$DOM" -le 7 ] && [ "$DAY" -eq "6" ]; then
-            echo "Triggering Confession Notification..."
-            curl -X GET "${{ secrets.VERCEL_URL }}/api/send-confession-notification" \
-                 -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
-          fi
+      - if: steps.which.outputs.path != ''
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - if: steps.which.outputs.path != ''
+        uses: ./.github/actions/call-route
+        with:
+          path: ${{ steps.which.outputs.path }}
+          cron-secret: ${{ secrets.CRON_SECRET }}
+          bypass-token: ${{ secrets.VERCEL_BYPASS_TOKEN }}

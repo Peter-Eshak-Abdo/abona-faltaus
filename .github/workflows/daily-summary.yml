@@ -6,11 +6,18 @@ on:
     - cron: '0 20 * * *'
   workflow_dispatch: # يتيح لك تشغيل الـ Cron يدوياً للتجربة
 
+permissions:
+  contents: read
+
 jobs:
   hit-cron-api:
     runs-on: ubuntu-latest
     steps:
-      - name: Call Cron API
-        run: |
-          curl -X GET "https://abona-faltaus.vercel.app/api/cron/daily-summary" \
-          -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}"
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/call-route
+        with:
+          path: /api/cron/daily-summary
+          cron-secret: ${{ secrets.CRON_SECRET }}
+          bypass-token: ${{ secrets.VERCEL_BYPASS_TOKEN }}

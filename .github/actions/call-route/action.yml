@@ -1,0 +1,36 @@
+name: Call a scheduled route
+description: >-
+  Calls one scheduled route of the site and FAILS when the site did not do the work: an error, or the firewall's page
+  for browsers instead of an answer (both used to pass unnoticed).
+inputs:
+  path:
+    description: Path of the route, e.g. /api/daily-verse
+    required: true
+  cron-secret:
+    description: The value of CRON_SECRET
+    required: true
+  bypass-token:
+    description: Vercel's "protection bypass for automation" token
+    required: false
+    default: ""
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        ROUTE: ${{ inputs.path }}
+        CRON_SECRET: ${{ inputs.cron-secret }}
+        BYPASS: ${{ inputs.bypass-token }}
+      run: |
+        answer=$(curl --fail-with-body -sS --retry 2 --retry-delay 5 --max-time 90 \
+          "https://abona-faltaus.vercel.app$ROUTE" \
+          -H "Authorization: Bearer $CRON_SECRET" \
+          -H "x-vercel-protection-bypass: $BYPASS" \
+          -H "User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0.0.0" \
+          -H "Referer: https://abona-faltaus.vercel.app/" \
+          -H "Accept: application/json") || { printf '%s\n' "$answer" | head -c 400; echo "::error::$ROUTE failed"; exit 1; }
+        printf '%s\n' "$answer" | head -c 400
+        case "$answer" in
+          "{"*) ;;
+          *) echo "::error::$ROUTE did not answer with JSON"; exit 1 ;;
+        esac
