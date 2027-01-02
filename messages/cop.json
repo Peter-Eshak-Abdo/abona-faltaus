@@ -3582,5 +3582,17 @@
       "c4": "Never upload children's photos or names to Gemini.",
       "studio": "Need an Arabic verse on the picture? Write it in the <link>Picture Studio</link>; the letters come out right there."
     }
+  },
+  "Concepts": {
+    "title": "Ideas for a New Home Page",
+    "intro": "Three working designs with today's real content. The present home page has not changed.",
+    "fits": "Best for",
+    "care": "Keep in mind",
+    "open": "Open the design",
+    "ask": "Which one do you prefer, and what would you change in it?",
+    "tell": "Send your opinion",
+    "others": "The other designs",
+    "time": "Try another time of day",
+    "now": "Now"
   }
 }

@@ -29,6 +29,7 @@ const withPWA = withPWAInit({
   publicExcludes: [
     "!noprecache/**/*",
     "!3zat/**/*",
+    "!images/concepts/**/*",
     "!bible-json/**/*",
     "!liturgy-data/**/*", // 34 MB of Mass/Tasbeha books: cached per book as they are opened
     "!**/*.{mp3,MP3,mp4,wav,ogg,m4a,pdf,gif}",

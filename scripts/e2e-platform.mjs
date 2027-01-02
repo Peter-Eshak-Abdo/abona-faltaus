@@ -1,5 +1,5 @@
 // scripts/e2e-platform.mjs — the feedback button on every page (send, offline, draft), the inbox, the review of a quiz,
-// and the servants' library (sources, prompts, Gemini, the plan and the lesson it becomes).
+// and the servants' library (sources, prompts, Gemini, the plan and the lesson it becomes), and the three home page ideas.
 //
 //   node scripts/e2e-platform.mjs     (E2E_ENGINE=desktop|mobile|webkit, default desktop,mobile; BASE_URL; E2E_OUT pictures;
 //                                      E2E_ONLY=part of a story's name)
@@ -21,6 +21,7 @@ const expect = (ok, message) => {
   if (!ok) throw new Error(message);
 };
 const json = (body, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
+const axe = fs.readFileSync("node_modules/axe-core/axe.min.js", "utf8");
 let failed = 0;
 
 const PAGES = ["/", "/bible", "/agpeya", "/al7an", "/liturgies", "/tasbeha", "/readings", "/exam", "/exam/quiz/dashboard", "/chat", "/studio", "/preparation", "/servants/library", "/forms", "/settings", "/about", "/privacy", "/community", "/saraha", "/auth/signin"];
@@ -217,6 +218,28 @@ for (const engine of (process.env.E2E_ENGINE || "desktop,mobile").split(",")) {
     await editor.getByRole("link", { name: "دوّر على وسيلة إيضاح للدرس" }).click();
     await page.waitForURL(/servants\/library\?q=/);
     await page.getByTestId("topic-verse").waitFor();
+  });
+
+  await story("concepts: the gallery, three ideas with today's content, and the time of day", async (page) => {
+    await page.goto(`${BASE}/design-concepts`, { waitUntil: "networkidle" });
+    expect((await page.getByTestId("concept").count()) === 3, "three ideas");
+    for (const id of ["1", "2", "3"]) {
+      await page.goto(`${BASE}/design-concepts/${id}?h=7`, { waitUntil: "networkidle" });
+      await page.getByText("صلاة باكر").first().waitFor();
+      await page.getByText("إنجيل القداس").first().waitFor();
+      await page.getByRole("button", { name: "الليل" }).click();
+      await page.getByText("نصف الليل").first().waitFor();
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(wide <= 1, `idea ${id} is ${wide}px too wide`);
+      await page.evaluate(axe);
+      const bad = await page.evaluate(() => window.axe.run({ runOnly: ["wcag2a", "wcag2aa"] }).then((r) => r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)));
+      expect(!bad.length, `idea ${id}: ${bad.join("\n")}`);
+      const dead = [];
+      for (const href of new Set(await page.locator("main a[href^='/'], [data-page-main] a[href^='/']").evaluateAll((l) => l.map((a) => a.getAttribute("href"))))) if (!(await page.request.head(BASE + href)).ok()) dead.push(href);
+      expect(!dead.length, `dead links: ${dead}`);
+    }
+    await page.getByRole("link", { name: "محراب النور" }).click();
+    await page.waitForURL(/design-concepts\/2/);
   });
 
   await browser.close();
