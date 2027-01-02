@@ -9,6 +9,7 @@ const input = JSON.parse(readFileSync(process.argv[2], "utf8"));
   const messages = JSON.parse(before);
   const merge = (to, from) => {
     for (const [key, value] of Object.entries(from)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") continue;
       if (value === null) delete to[key];
       else if (Array.isArray(value)) to[key] = value[i] ?? value[1];
       else merge((to[key] = typeof to[key] === "object" ? to[key] : {}), value);
