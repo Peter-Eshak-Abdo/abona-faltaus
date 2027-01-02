@@ -26,8 +26,8 @@ const MAIN = { "laptop 1366x768": DEVICES["laptop 1366x768"], "android 360x800":
 const ROUTES = (
   "/ /bible /bible/day /bible/favorites /agpeya /liturgies /tasbeha /readings /synaxarium /al7an /tranim /3zat /prayers /daily-verse /calendar " +
   "/chat /icon-generator /preparation /slides /exam /exam/individual-questions /exam/individual-questions/exam-individual?level=1&count=3 /exam/exam-settings /exam/exam-settings/exam-groups " +
-  "/exam/quiz/dashboard /forms /saraha /class-coordinator /articles /review /admin /auth/login /auth/signin /auth/signup /auth/forgot-password /auth/profile /settings /privacy /terms /about " +
-  "/accessibility /~offline /en /en/bible /en/agpeya /en/liturgies /en/chat /en/icon-generator /en/settings /en/privacy /en/terms /en/about /en/accessibility /en/exam /cop /cop/settings /cop/accessibility"
+  "/exam/quiz/dashboard /forms /saraha /class-coordinator /community /customize /studio /articles /review /admin /auth/login /auth/signin /auth/signup /auth/forgot-password /auth/profile /settings /privacy /terms /about " +
+  "/accessibility /~offline /en /en/bible /en/agpeya /en/liturgies /en/chat /en/icon-generator /en/settings /en/privacy /en/terms /en/about /en/accessibility /en/exam /en/class-coordinator /en/preparation /cop /cop/settings /cop/accessibility"
 ).split(" ");
 const MAIN_PAGES = ["/", "/bible", "/chat", "/icon-generator", "/settings", "/privacy", "/terms", "/about", "/accessibility"];
 const SEASONS = ["nativity", "good_friday", "great_lent"];
@@ -124,7 +124,7 @@ function inspect(atBottom) {
   if (bar) found.push("a bar of links is fixed at the bottom");
   return {
     found: [...new Set(found)].slice(0, 4),
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     h1: document.querySelectorAll("h1").length,
     main: document.querySelectorAll("main").length,
   };
@@ -210,7 +210,7 @@ const FLOWS = {
     await page.locator('input[name="liturgical-theme"][value="palm_sunday"]').check({ force: true });
     await page.locator('input[type="range"]').first().fill("4");
     await page.getByRole("switch", { name: ar.Prefs.highContrast }).click();
-    await page.getByRole("switch", { name: ar.Prefs.reducedMotion }).click();
+    await page.getByText(ar.Customize.motions.none, { exact: true }).click();
     await page.locator('input[name="reader-script"]').nth(1).check({ force: true });
     await page.waitForTimeout(300);
     const after = await root();

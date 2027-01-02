@@ -225,7 +225,7 @@ await story("US-22", "Settings: dark mode applies and persists", async () => {
 await story("US-23", "No horizontal overflow on key pages", async () => {
   for (const path of ["/", "/bible", "/exam/individual-questions", "/settings"]) {
     await go(path);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow <= 2, `${path} overflows by ${overflow}px`);
   }
 });

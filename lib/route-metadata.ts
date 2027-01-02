@@ -114,9 +114,8 @@ export const ROUTE_METADATA = {
     en: { title: "Orthodox AI Assistant", description: "Ask about Scripture, dogma, rites and church history." },
   },
   "/class-coordinator": {
-    ar: { title: "منسق فصول مدارس الأحد", description: "تنظيم فصول وخدام مدارس الأحد." },
-    en: { title: "Sunday-school class coordinator", description: "A fair rota for servants and lessons." },
-    noindex: true,
+    ar: { title: "أمين الفصل", description: "كشكول فصل مدارس الأحد: أسماء المخدومين، الغياب والحضور، الافتقاد، النقاط، التقارير وجدول الخدام. يعمل بدون إنترنت." },
+    en: { title: "Class coordinator", description: "The book of a Sunday-school class: names, attendance, visits, points, reports and the servants' rota. Works offline." },
   },
   "/exam/exam-settings": {
     ar: { title: "إعدادات امتحان المجموعات", description: "اختر الفئات وعدد المجموعات والأسئلة لامتحان المجموعات." },
@@ -163,8 +162,8 @@ export const ROUTE_METADATA = {
     noindex: true,
   },
   "/forms": {
-    ar: { title: "الاستبيانات والنماذج", description: "أنشئ استبيانات ونماذج لخدمتك واجمع الردود." },
-    en: { title: "Forms & Surveys", description: "Create forms and surveys for your ministry and collect responses." },
+    ar: { title: "استمارات الخدمة", description: "اعمل استمارة حجز رحلة أو بيانات مخدومين أو طلب افتقاد، شارك رابطها وتابع الردود في مكان واحد." },
+    en: { title: "Service forms", description: "Make a form for a trip, a class or a visit, share its link and follow the answers in one place." },
   },
   "/forms/[formId]": {
     ar: { title: "استبيان", description: "املأ هذا الاستبيان." },
@@ -172,8 +171,13 @@ export const ROUTE_METADATA = {
     noindex: true,
   },
   "/preparation": {
-    ar: { title: "تحضير الدرس", description: "مساعد ذكي لتحضير دروس مدارس الأحد والاجتماعات." },
-    en: { title: "Lesson Preparation", description: "An AI helper for preparing Sunday-school lessons and meetings." },
+    ar: { title: "نوتة التحضير", description: "حضّر دروس مدارس الأحد والاجتماعات: هدف وآية وقول أب وشرح وتطبيق، محفوظة بدون إنترنت وجاهزة للطباعة والمشاركة." },
+    en: { title: "Lesson Preparation", description: "Prepare Sunday-school lessons and meetings: goal, verse, saying, explanation and application. Kept offline, ready to print and share." },
+  },
+  "/preparation/view": {
+    ar: { title: "درس مشترك", description: "درس محضّر شاركه معك خادم." },
+    en: { title: "A shared lesson", description: "A prepared lesson that a servant shared with you." },
+    noindex: true,
   },
   "/privacy": {
     ar: { title: "سياسة الخصوصية", description: "كيف نجمع بياناتك ونستخدمها ونحميها." },
@@ -184,8 +188,8 @@ export const ROUTE_METADATA = {
     en: { title: "Daily Readings — Katameros", description: "Daily Katameros readings by the Coptic calendar." },
   },
   "/saraha": {
-    ar: { title: "صراحة — أسئلة مجهولة للخادم", description: "استقبل أسئلة واستفسارات المخدومين بدون ذكر أسمائهم." },
-    en: { title: "Saraha — anonymous questions", description: "Receive anonymous questions from the people you serve." },
+    ar: { title: "صندوق الصراحة", description: "رسايل وأسئلة المخدومين للخادم بدون اسم، والرد عليها في الخاص أو للكل." },
+    en: { title: "Question box", description: "Messages and questions to a servant without a name, answered in private or for everybody." },
   },
   "/saraha/[slug]": {
     ar: { title: "أرسل سؤالك", description: "أرسل سؤالك أو استفسارك بدون ذكر اسمك." },
@@ -264,6 +268,15 @@ export const ROUTE_METADATA = {
   "/slides": {
     ar: { title: "صانع العروض التقديمية الأرثوذكسية", description: "أداة ذكية لتوليد وتصميم عروض البوربوينت ودروس مدارس الأحد مع التصدير إلى PPTX." },
     en: { title: "Orthodox Slide Maker", description: "Generate and edit Sunday-school presentations and export them to PPTX." },
+  },
+  "/customize": {
+    ar: { title: "تخصيص الموقع", description: "رتّب الصفحة الرئيسية والاختصارات، واختار الألوان والخط والمسافات لكل قسم." },
+    en: { title: "Customize my layout", description: "Arrange the home page and shortcuts, and choose colours, font and spacing for each section." },
+    noindex: true,
+  },
+  "/studio": {
+    ar: { title: "استوديو الصور — آيات وأقوال آباء", description: "اعمل صورة جميلة لآية أو قول من أقوال الآباء بقوالب قبطية ومقاسات الستوري والمنشورات، وشاركها على واتساب. يعمل بدون إنترنت." },
+    en: { title: "Picture Studio — verses and sayings", description: "Make a picture of a verse or a saying of the Fathers with Coptic templates, ready for stories and posts. Works offline." },
   },
   "/prayers": {
     ar: { title: "الصلوات القبطية", description: "قطمارس وصلوات الكنيسة القبطية الأرثوذكسية كاملة - قداسات ومزامير وتراتيل." },

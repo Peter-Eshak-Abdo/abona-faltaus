@@ -1,6 +1,6 @@
 // Church forms (questionnaires): `church_forms` + `church_form_responses` rows as used by the app.
 
-export type FormFieldType = "text" | "paragraph" | "multiple_choice" | "rating";
+export type FormFieldType = "text" | "paragraph" | "phone" | "email" | "number" | "date" | "multiple_choice" | "checkboxes" | "rating";
 
 export interface FormField {
   id: string;
@@ -10,8 +10,8 @@ export interface FormField {
   required: boolean;
 }
 
-/** One answer: text / chosen option (string) or a 1–5 rating (number). */
-export type FormAnswer = string | number;
+/** One answer: text, a chosen option or a date (string), a number or a 1–5 rating, several options (list). */
+export type FormAnswer = string | number | string[];
 
 export interface ChurchForm {
   id: string;
@@ -29,4 +29,7 @@ export interface ChurchFormResponse {
   form_id: string;
   responses: Record<string, FormAnswer>;
   submitted_at: string;
+  /** Missing until the migration 20270102000000 is applied. */
+  status?: "new" | "seen" | "accepted" | "waiting" | "declined";
+  note?: string | null;
 }

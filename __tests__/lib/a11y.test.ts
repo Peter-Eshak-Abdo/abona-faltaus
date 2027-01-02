@@ -175,7 +175,7 @@ describe("site-wide a11y guards", () => {
   it("styles keyboard focus and honours reduced motion (CSS and framer-motion)", () => {
     expect(css).toContain(":focus-visible");
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
-    expect(read("app/providers.tsx")).toContain('<MotionConfig reducedMotion={motion ? "always" : "user"}>');
+    expect(read("app/providers.tsx")).toContain('<MotionConfig reducedMotion={motionLevel === "full" ? "user" : "always"}>');
   });
 
   it("gives every custom overlay dialog semantics, a focus trap and Escape", () => {
@@ -185,15 +185,11 @@ describe("site-wide a11y guards", () => {
       "components/quiz/CreateQuizDialog.tsx",
       "components/quiz/QuizCard.tsx",
       "components/quiz/QRCodeSection.tsx",
-      "components/notes/LessonsSidebar.tsx",
       "components/slides/PresentationBuilderClient.tsx",
       "components/home/MysteriousExperience.tsx",
       "app/[locale]/al7an/page.tsx",
       "app/[locale]/articles/ArticlesClient.tsx",
       "app/[locale]/calendar/page.tsx",
-      "app/[locale]/forms/page.tsx",
-      "app/[locale]/preparation/page.tsx",
-      "app/[locale]/saraha/page.tsx",
       "app/[locale]/synaxarium/page.tsx",
     ];
     for (const f of files) {

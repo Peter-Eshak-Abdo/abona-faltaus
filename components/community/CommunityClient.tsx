@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, LogIn, MessagesSquare, PenLine, UserPlus } from "lucide-react";
 import CareCard from "@/components/community/CareCard";
-import PostCard from "@/components/community/PostCard";
+import PostCard, { act } from "@/components/community/PostCard";
 import PostForm from "@/components/community/PostForm";
 import PillTabs from "@/components/shell/PillTabs";
 import { SurfaceCard } from "@/components/shell/PageShell";
@@ -12,9 +12,10 @@ import { EmptyState, ErrorState } from "@/components/shell/States";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Link } from "@/i18n/navigation";
-import { POST_KINDS, type FeedPage, type PostKind } from "@/lib/community";
+import { POST_KINDS, type CommunityPost, type FeedPage, type PostKind } from "@/lib/community";
 import { fetchWithTimeout } from "@/lib/fetch-timeout";
 import { supabase } from "@/lib/supabase";
+import { toast } from "@/lib/toast";
 
 type Filter = "all" | PostKind;
 type State = "loading" | "signed-out" | "not-ready" | "failed" | "ready";
@@ -24,7 +25,7 @@ export default function CommunityClient() {
   const [filter, setFilter] = useState<Filter>("all");
   const [state, setState] = useState<State>("loading");
   const [data, setData] = useState<FeedPage | null>(null);
-  const [writing, setWriting] = useState(false);
+  const [writing, setWriting] = useState<true | CommunityPost | false>(false);
   const [care, setCare] = useState(false);
   const top = useRef<HTMLDivElement>(null);
   const latest = useRef(0);
@@ -84,6 +85,8 @@ export default function CommunityClient() {
       {writing ? (
         <SurfaceCard>
           <PostForm
+            key={writing === true ? "new" : writing.id}
+            post={writing === true ? undefined : writing}
             onDone={(crisis) => {
               setWriting(false);
               setCare(crisis);
@@ -114,7 +117,7 @@ export default function CommunityClient() {
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3" data-testid="community-feed">
           {data.posts.map((p) => (
             <li key={p.id}>
-              <PostCard post={p} onDeleted={() => void load(filter, data.page)} onCare={() => setCare(true)} />
+              <PostCard post={p} onDeleted={() => void load(filter, data.page)} onCare={() => setCare(true)} onEdit={() => { setWriting(p); top.current?.scrollIntoView({ block: "start" }); }} />
             </li>
           ))}
         </ul>
@@ -122,6 +125,12 @@ export default function CommunityClient() {
         <EmptyState icon={<MessagesSquare />} title={t("none")} hint={t("noneHint")} />
       )}
 
+      {state === "ready" && !!data?.muted && (
+        <p className="flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
+          {t("hiddenMembers", { count: data.muted })}
+          <Button type="button" variant="ghost" className="min-h-11" onClick={() => void act({ action: "unmute_all" }).then((res) => void (res.ok ? load(filter, 1) : toast.error(t("notSent"))), () => toast.error(t("notSent")))}>{t("unmuteAll")}</Button>
+        </p>
+      )}
       {state === "ready" && data && data.pages > 1 && (
         <nav aria-label={t("pages")} className="flex items-center justify-center gap-3">
           <Button type="button" variant="outline" className="min-h-11 min-w-11" disabled={data.page <= 1} onClick={() => show(filter, data.page - 1)} aria-label={t("newer")}>

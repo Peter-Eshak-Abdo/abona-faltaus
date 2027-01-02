@@ -37,6 +37,7 @@ jest.mock("@/lib/supabaseAdmin", () => {
           match: (w: Row) => (Object.assign(call.where, w), q),
           insert: (row: Row) => (Object.assign(call, { op: "insert", row }), q),
           upsert: (row: Row) => (Object.assign(call, { op: "upsert", row }), q),
+          update: (row: Row) => (Object.assign(call, { op: "update", row }), q),
           delete: () => ((call.op = "delete"), q),
           maybeSingle: async () => answer(`${table}.${call.op}`),
           then: (resolve: (v: unknown) => void) => resolve(answer(`${table}.${call.op}`)),
@@ -172,11 +173,54 @@ it.each([null, {}, { ...GOOD, kind: "politics" }, { ...GOOD, title: "ا" }, { ..
 it("the admin decides and stops an account, never their own", async () => {
   user = ADMIN;
   answers.community_moderate = { data: MINA.id };
+  answers["community_posts.select"] = { data: { user_id: MINA.id, title: "عنوان" } };
   expect((await decide({ action: "rejected", target: "post", id: id(5), note: "سبب" })).status).toBe(200);
-  expect(calls[0].row).toEqual({ p_target: "post", p_id: id(5), p_status: "rejected", p_admin: ADMIN.id, p_note: "سبب" });
+  expect(calls[1].row).toEqual({ p_target: "post", p_id: id(5), p_status: "rejected", p_admin: ADMIN.id, p_note: "سبب" });
   expect((await decide({ action: "ban", user: MINA.id, days: 30 })).status).toBe(200);
-  expect(calls[1]).toMatchObject({ table: "community_bans", op: "upsert" });
+  const bans = () => calls.filter((c) => c.table === "community_bans");
+  expect(bans()[0]).toMatchObject({ op: "upsert" });
   expect((await decide({ action: "ban", user: MINA.id, days: 0 })).status).toBe(200);
-  expect(calls[2]).toMatchObject({ op: "delete", where: { user_id: MINA.id } });
+  expect(bans()[1]).toMatchObject({ op: "delete", where: { user_id: MINA.id } });
   expect((await decide({ action: "ban", user: ADMIN.id, days: 30 })).status).toBe(400);
+});
+
+it("writes every decision of the admin down, and goes on while the log does not exist yet", async () => {
+  user = ADMIN;
+  answers["community_posts.select"] = { data: { user_id: MINA.id, title: "عنوان ".repeat(60) } };
+  answers.community_moderate = { data: MINA.id };
+  expect((await decide({ action: "approved", target: "post", id: id(5) })).status).toBe(200);
+  expect((await decide({ action: "deleted", target: "post", id: id(5), note: "مخالف" })).status).toBe(200);
+  expect((await decide({ action: "ban", user: MINA.id, days: 0 })).status).toBe(200);
+  const log = calls.filter((c) => c.table === "community_audit").map((c) => c.row!);
+  expect(log.map((r) => [r.admin_id, r.action, r.target])).toEqual([[ADMIN.id, "approved", "post"], [ADMIN.id, "deleted", "post"], [ADMIN.id, "unbanned", "member"]]);
+  expect(String(log[1].excerpt)).toHaveLength(150);
+  expect(log[1].note).toBe("مخالف");
+  expect(calls.find((c) => c.table === "community_posts" && c.op === "delete")?.where).toEqual({ id: id(5) });
+  answers["community_audit.insert"] = { error: { code: "PGRST205" } };
+  expect((await decide({ action: "rejected", target: "post", id: id(5) })).status).toBe(200);
+});
+
+it("a member hides another without learning who it is, and brings everybody back", async () => {
+  answers.community_mute = { data: true };
+  const res = await act({ action: "mute", target: "post", id: id(5) });
+  expect([res.status, await res.json()]).toEqual([200, { ok: true }]);
+  expect(calls[0].row).toEqual({ p_viewer: MINA.id, p_target: "post", p_id: id(5) });
+  answers.community_mute = { data: false };
+  expect((await act({ action: "mute", target: "comment", id: id(5) })).status).toBe(404);
+  answers.community_mute = { error: { code: "PGRST202" } };
+  expect(((await (await act({ action: "mute", target: "post", id: id(5) })).json()) as { code: string }).code).toBe("not_ready");
+  expect((await act({ action: "unmute_all" })).status).toBe(200);
+  expect(calls.at(-1)).toMatchObject({ table: "community_mutes", op: "delete", where: { user_id: MINA.id } });
+});
+
+it("a changed post waits for the admin again, and only its author changes it", async () => {
+  answers["community_posts.update"] = { data: { id: id(5) } };
+  const edit = { action: "edit", id: id(5), title: "عنوان جديد", body: "نص جديد فيه كلام كفاية" };
+  expect(await (await act(edit)).json()).toMatchObject({ status: "pending" });
+  expect(calls[0]).toMatchObject({ row: { status: "pending", title: "عنوان جديد" }, where: { id: id(5), user_id: MINA.id } });
+  answers["community_posts.update"] = { data: null };
+  expect((await act(edit)).status).toBe(404);
+  calls = [];
+  expect((await act({ ...edit, body: "يا كلب يا حمار كسمك" })).status).toBe(422);
+  expect(calls).toEqual([]);
 });

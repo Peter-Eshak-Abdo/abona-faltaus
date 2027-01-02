@@ -102,11 +102,12 @@ politely when a table is missing.
 | Community | `community_posts`, `community_comments`, `community_prayers`, `community_reports`, `community_bans` | no access with the public key; `/api/community` uses the service role after checking the session |
 | Reviews | `reviews`; older `feedback` (admin page only) | one per account |
 | Accounts | `profiles`, `bible_favorites`; settings live in the auth metadata | own rows |
-| Forms, questions | `church_forms`, `church_form_responses`, `saraha_links`, `saraha_messages` | writes through routes or a database function |
+| Forms, questions | `church_forms`, `church_form_responses`, `saraha_links`, `saraha_messages` | strangers write only through database functions, which check and limit; answers are read by the owner and the named servants, messages by the box's owner |
+| Class book, lessons | `class_rooms`, `lesson_notes` | a class: its owner and the servants the owner names; lessons: own rows only |
 | Assistant | `orthodox_documents` (pgvector), `conversations`, `messages` | own rows; documents through a function |
 | Notifications | `daily_verses_pool`, dedupe ledger | server only |
 
-`scripts/db/*.test.mjs` run the policies of reviews, community and questions on a real Postgres inside Node (PGlite), as
+`scripts/db/*.test.mjs` run the policies of reviews, community, questions and the ministry tools on a real Postgres inside Node (PGlite), as
 part of `npm test`.
 
 ## A request's way through the server
@@ -136,6 +137,8 @@ AI: every call goes through `lib/ai/model-router.ts` (`docs/AI_MODEL_ROUTER.md`)
 | Account, admin, other API answers, Supabase | none | network only |
 
 - Today's Mass, praises and readings are saved ahead when a page is opened (`keepToday()`, `lib/offline/today.ts`).
+- The class book and the lesson notebook are written on the device first (`lib/kv-store.ts`) and then to the account; a class changed in two
+  places is merged record by record (`mergeClass`). The studio and the layout settings need no connection at all.
 - Settings → "Save all" downloads each section and then checks the real files (`lib/offline-library.ts`).
 - Changes made offline wait in IndexedDB (`lib/offline/background-sync.ts`) and are sent with an `Idempotency-Key`; every
   route behind `sendOrQueue` accepts the same key twice.

@@ -20,6 +20,7 @@ export function todayFiles(): string[] {
   const { month, day } = getCopticDate(egyptToday());
   return [
     "/data/daily-verses.json",
+    "/data/fathers-quotes.json",
     `/api/readings?date=${egyptIsoDate()}`,
     `/api/synaxarium?month=${month}&day=${day}`,
     "/api/exam/individual/questions?counts=1",

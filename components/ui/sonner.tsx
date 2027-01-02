@@ -1,17 +1,30 @@
 "use client"
 
+import { useSyncExternalStore } from "react"
 import { useTheme } from "next-themes"
 import { Toaster as Sonner } from "sonner"
 
 type ToasterProps = React.ComponentProps<typeof Sonner>
 
+// On a phone the lower edge belongs to the thumb: the buttons of forms and dialogs are there, and a notice over them
+// swallows the next tap. There it comes from the top, under the page header.
+const PHONE = "(max-width: 47.99rem)"
+const subscribe = (onChange: () => void) => {
+  const query = window.matchMedia(PHONE)
+  query.addEventListener("change", onChange)
+  return () => query.removeEventListener("change", onChange)
+}
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
+  const phone = useSyncExternalStore(subscribe, () => window.matchMedia(PHONE).matches, () => false)
 
   return (
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
+      position={phone ? "top-center" : "bottom-right"}
+      mobileOffset={{ top: "calc(4.25rem + env(safe-area-inset-top))" }}
       toastOptions={{
         classNames: {
           toast:

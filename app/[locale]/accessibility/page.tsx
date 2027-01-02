@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import ContactLinks from "@/components/info/ContactLinks";
 import InfoPage, { BulletList } from "@/components/info/InfoPage";
-import { ComfortSwitches, FontSizeRow, ReadingPreview, ThemeModeTabs } from "@/components/settings/ReadingPreferences";
+import { ComfortSwitches, FontSizeRow, MotionRow, ReadingPreview, ThemeModeTabs } from "@/components/settings/ReadingPreferences";
 import { SettingRow } from "@/components/settings/rows";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -32,6 +32,7 @@ export default async function AccessibilityPage() {
                 <SettingRow wide label={t("openTheme")}>
                   <ThemeModeTabs />
                 </SettingRow>
+                <MotionRow />
                 <ComfortSwitches />
               </div>
               <Button asChild variant="outline">

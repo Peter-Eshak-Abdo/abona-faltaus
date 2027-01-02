@@ -41,6 +41,7 @@ const ALL_ROUTES = [
   "/saraha", "/settings", "/slides", "/synaxarium", "/tasbeha", "/tranim",
   "/privacy", "/terms", "/review", "/prayers", "/admin/reviews",
   "/community", "/community/guidelines", "/admin/community", "/daily-verse", "/en/community", "/en/daily-verse",
+  "/customize", "/studio", "/preparation/view", "/en/customize", "/en/studio", "/en/forms", "/en/saraha", "/en/class-coordinator", "/en/preparation",
   "/~offline", "/en/bible", "/en/about", "/cop/bible",
   // dynamic routes with bogus params -> must degrade gracefully (no crash)
   "/bible/day/NOPE", "/forms/not-a-uuid", "/saraha/does-not-exist",
@@ -261,7 +262,7 @@ for (const vp of VIEWPORTS) {
       layout = await page.evaluate(() => ({
         dir: document.documentElement.dir,
         lang: document.documentElement.lang,
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         h1: document.querySelectorAll("h1").length,
         title: document.title,
         imgNoAlt: [...document.images].filter((i) => !i.hasAttribute("alt")).length,

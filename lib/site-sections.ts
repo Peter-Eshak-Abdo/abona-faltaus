@@ -3,6 +3,7 @@ import {
   BookHeart,
   BookMarked,
   BookOpen,
+  Brush,
   CalendarDays,
   Church,
   ClipboardList,
@@ -27,6 +28,8 @@ export type SectionGroup = "prayer" | "word" | "service";
 export interface SiteSection {
   /** Key under `Home.sections` in messages/*.json. */
   key: string;
+  /** One letter for saved arrangements (lib/layout-prefs.ts): never change or reuse one. */
+  code: string;
   href: string;
   icon: LucideIcon;
   group: SectionGroup;
@@ -35,25 +38,26 @@ export interface SiteSection {
 }
 
 export const SITE_SECTIONS: readonly SiteSection[] = [
-  { key: "liturgies", href: "/liturgies", icon: Church, group: "prayer", home: true },
-  { key: "tasbeha", href: "/tasbeha", icon: Music, group: "prayer", home: true },
-  { key: "agpeya", href: "/agpeya", icon: Hand, group: "prayer", home: true },
-  { key: "hymns", href: "/al7an", icon: Music, group: "prayer", home: true },
-  { key: "bible", href: "/bible", icon: BookOpen, group: "word", home: true },
-  { key: "readings", href: "/readings", icon: ScrollText, group: "word", home: true },
-  { key: "synaxarium", href: "/synaxarium", icon: Sun, group: "word", home: true },
-  { key: "calendar", href: "/calendar", icon: CalendarDays, group: "word", home: true },
-  { key: "chat", href: "/chat", icon: MessagesSquare, group: "service", home: true },
-  { key: "preparation", href: "/preparation", icon: NotebookPen, group: "service", home: true },
-  { key: "exams", href: "/exam/quiz/dashboard", icon: Trophy, group: "service", home: true },
-  { key: "coordinator", href: "/class-coordinator", icon: Users, group: "service", home: true },
-  { key: "forms", href: "/forms", icon: ClipboardList, group: "service", home: true },
-  { key: "community", href: "/community", icon: UsersRound, group: "service", home: true },
-  { key: "saraha", href: "/saraha", icon: MessageCircleHeart, group: "service", home: true },
-  { key: "dailyVerse", href: "/daily-verse", icon: BookHeart, group: "word", home: false },
-  { key: "articles", href: "/articles", icon: BookMarked, group: "word", home: false },
-  { key: "icons", href: "/icon-generator", icon: ImageIcon, group: "service", home: false },
-  { key: "slides", href: "/slides", icon: Presentation, group: "service", home: false },
+  { key: "liturgies", code: "l", href: "/liturgies", icon: Church, group: "prayer", home: true },
+  { key: "tasbeha", code: "t", href: "/tasbeha", icon: Music, group: "prayer", home: true },
+  { key: "agpeya", code: "a", href: "/agpeya", icon: Hand, group: "prayer", home: true },
+  { key: "hymns", code: "h", href: "/al7an", icon: Music, group: "prayer", home: true },
+  { key: "bible", code: "b", href: "/bible", icon: BookOpen, group: "word", home: true },
+  { key: "readings", code: "r", href: "/readings", icon: ScrollText, group: "word", home: true },
+  { key: "synaxarium", code: "s", href: "/synaxarium", icon: Sun, group: "word", home: true },
+  { key: "calendar", code: "d", href: "/calendar", icon: CalendarDays, group: "word", home: true },
+  { key: "chat", code: "c", href: "/chat", icon: MessagesSquare, group: "service", home: true },
+  { key: "preparation", code: "p", href: "/preparation", icon: NotebookPen, group: "service", home: true },
+  { key: "exams", code: "e", href: "/exam/quiz/dashboard", icon: Trophy, group: "service", home: true },
+  { key: "coordinator", code: "k", href: "/class-coordinator", icon: Users, group: "service", home: true },
+  { key: "forms", code: "f", href: "/forms", icon: ClipboardList, group: "service", home: true },
+  { key: "community", code: "m", href: "/community", icon: UsersRound, group: "service", home: true },
+  { key: "saraha", code: "o", href: "/saraha", icon: MessageCircleHeart, group: "service", home: true },
+  { key: "dailyVerse", code: "v", href: "/daily-verse", icon: BookHeart, group: "word", home: false },
+  { key: "articles", code: "n", href: "/articles", icon: BookMarked, group: "word", home: false },
+  { key: "icons", code: "i", href: "/icon-generator", icon: ImageIcon, group: "service", home: false },
+  { key: "studio", code: "u", href: "/studio", icon: Brush, group: "word", home: false },
+  { key: "slides", code: "w", href: "/slides", icon: Presentation, group: "service", home: false },
 ];
 
 export const SECTION_GROUPS: readonly SectionGroup[] = ["prayer", "word", "service"];

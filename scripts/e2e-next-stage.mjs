@@ -247,7 +247,7 @@ await story("US-28", "Verse of the Day comes from random.xls, moves by day, and 
   await until(async () => (await text()) !== today, "previous day shows the same verse");
   await button(ar.DailyVerse.nextDay).click();
   await until(async () => (await text()) === today, "coming back shows another verse");
-  await page.getByRole("button", { name: ar.DailyVerse.save, exact: true }).click();
+  await page.getByRole("button", { name: ar.DailyVerse.save, exact: true }).first().click();
   await page.reload({ waitUntil: "load" });
   await button(ar.DailyVerse.unsave).waitFor();
 });

@@ -158,12 +158,12 @@ describe("POST /api/forms", () => {
     mockGetUser.mockResolvedValue({ data: { user: null } });
     mockRpc.mockResolvedValue({ data: [{ id: FORM, is_active: true }], error: null });
     const statuses: number[] = [];
-    for (let i = 0; i < 7; i++) {
+    for (let i = 0; i < 42; i++) {
       const res = await formsPOST(post("/api/forms", { action: "submit_response", formId: FORM, responses: { a: "x" } }));
       statuses.push(res.status);
     }
-    expect(statuses.slice(0, 5).every((s) => s === 200)).toBe(true);
-    expect(statuses[6]).toBe(429);
+    expect(statuses.slice(0, 40).every((s) => s === 200)).toBe(true); // a whole class on one Wi-Fi
+    expect(statuses[41]).toBe(429);
   });
 
   it("add_admin is owner-only", async () => {
@@ -202,7 +202,7 @@ describe("/api/saraha", () => {
       post("/api/saraha", { action: "send_message", linkId: LINK, servantId: OTHER, content: "سؤال مهم" }),
     );
     expect(res.status).toBe(200);
-    expect(mockRpc).toHaveBeenCalledWith("send_saraha_message", { p_link_id: LINK, p_content: expect.any(String) });
+    expect(mockRpc).toHaveBeenCalledWith("send_saraha_message", expect.objectContaining({ p_link_id: LINK, p_content: expect.any(String) }));
     expect(JSON.stringify(mockRpc.mock.calls)).not.toContain(OTHER);
   });
 
@@ -215,10 +215,10 @@ describe("/api/saraha", () => {
   it("floods are rate limited (per IP per link, and DB-side)", async () => {
     mockRpc.mockResolvedValue({ data: true, error: null });
     const statuses: number[] = [];
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 16; i++) {
       statuses.push((await sarahaPOST(post("/api/saraha", { action: "send_message", linkId: LINK, content: `سؤال ${i}` }))).status);
     }
-    expect(statuses[5]).toBe(429);
+    expect(statuses[15]).toBe(429);
 
     __resetRateLimitsForTests();
     mockRpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "rate_limited" } });
@@ -229,5 +229,107 @@ describe("/api/saraha", () => {
   it("refuses cross-site mutations", async () => {
     const res = await sarahaPOST(post("/api/saraha", { action: "delete_message", messageId: LINK }, { origin: "https://evil.example" }));
     expect(res.status).toBe(403);
+  });
+});
+
+describe("managing a form", () => {
+  const ops = () => calls.flatMap((c) => c.ops);
+  const signedIn = () => mockGetUser.mockResolvedValue({ data: { user: { id: ME, email: "me@example.com" } } });
+
+  it("checks the answers again on the server and gives a receipt", async () => {
+    const fields = [{ id: "n", label: "الاسم", type: "text", required: true }, { id: "p", label: "التليفون", type: "phone", required: false }];
+    mockRpc.mockResolvedValue({ data: [{ id: FORM, fields, is_active: true }], error: null });
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+    const send = (responses: unknown) => formsPOST(post("/api/forms", { action: "submit_response", formId: FORM, responses }, { "idempotency-key": OTHER }));
+    const wrong = await send({ n: " ", p: "123" });
+    expect([wrong.status, (await wrong.json()).errors]).toEqual([422, { n: "required", p: "phone" }]);
+    expect(calls).toHaveLength(0);
+    const right = await send({ n: "مينا", p: "+20 100 123 4567", status: "accepted" });
+    expect([right.status, await right.json()]).toEqual([200, { success: true, id: OTHER }]);
+    expect(ops().find(([op]) => op === "insert")?.[1][0]).toEqual({ id: OTHER, form_id: FORM, responses: { n: "مينا", p: "01001234567" } });
+  });
+
+  it.each(["update_form", "set_active", "delete_form"])("%s is for the owner only", async (action) => {
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+    const body = { action, formId: FORM, title: "ع", fields: [{ id: "a", label: "س", type: "text" }], active: false };
+    expect((await formsPOST(post("/api/forms", body))).status).toBe(401);
+    signedIn();
+    nextResult = () => ({ data: null, error: null });
+    expect((await formsPOST(post("/api/forms", body))).status).toBe(404);
+    expect(ops()).toContainEqual(["eq", ["user_id", ME]]);
+    nextResult = () => ({ data: { id: FORM }, error: null });
+    expect((await formsPOST(post("/api/forms", body))).status).toBe(200);
+  });
+
+  it("marks an answer; before the migration it says that it is not ready", async () => {
+    signedIn();
+    const mark = (status: string) => formsPOST(post("/api/forms", { action: "mark_response", responseId: OTHER, status, note: "<b>دفع</b>" }));
+    nextResult = () => ({ data: { id: OTHER }, error: null });
+    expect((await mark("accepted")).status).toBe(200);
+    expect(ops().find(([op]) => op === "update")?.[1][0]).toEqual({ status: "accepted", note: "دفع" });
+    expect((await mark("owner")).status).toBe(400);
+    nextResult = () => ({ data: null, error: { code: "PGRST204" } });
+    expect((await (await mark("seen")).json()).code).toBe("not_ready");
+  });
+
+  it("lists the answers without their status while the column does not exist", async () => {
+    signedIn();
+    nextResult = (table, done) =>
+      table === "church_forms"
+        ? { data: { id: FORM, user_id: ME }, error: null }
+        : String(done.find(([op]) => op === "select")?.[1][0]).includes("status")
+          ? { data: null, error: { code: "42703" } }
+          : { data: [{ id: OTHER }], error: null };
+    const body = await (await formsGET(new Request(`${ORIGIN}/api/forms?id=${FORM}`))).json();
+    expect(body).toMatchObject({ marks: false, owner: true, responses: [{ id: OTHER }] });
+  });
+});
+
+describe("a box of questions", () => {
+  const sent = () => mockRpc.mock.calls.map(([name, args]) => [name, args]);
+  const send = (extra: object) => sarahaPOST(post("/api/saraha", { action: "send_message", linkId: LINK, content: "سؤال مهم جدًا", ...extra }));
+
+  it("refuses an insult, and lets a cry for help arrive with an answer at once", async () => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    const insult = await send({ content: "يا ابن الكلب يا حمار" });
+    expect([insult.status, (await insult.json()).code]).toEqual([422, "blocked"]);
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(await (await send({ content: "انا عايز اموت" })).json()).toMatchObject({ success: true, crisis: true });
+  });
+
+  it("sends a digest of the device, another in every box, never the device's own number", async () => {
+    mockRpc.mockResolvedValue({ data: true, error: null });
+    await send({ device: OTHER, name: "مينا" });
+    await sarahaPOST(post("/api/saraha", { action: "send_message", linkId: FORM, content: "سؤال مهم جدًا", device: OTHER }));
+    const [a, b] = sent().map(([, args]) => args as { p_sender: string; p_name: string | null });
+    expect(a.p_sender).toMatch(/^[0-9a-f]{40}$/);
+    expect(a.p_sender).not.toBe(b.p_sender);
+    expect([a.p_name, b.p_name]).toEqual(["مينا", null]);
+    expect(JSON.stringify(sent())).not.toContain(OTHER);
+  });
+
+  it("works with the functions of before the migrations", async () => {
+    mockRpc.mockImplementation(async (_name, args) => ("p_id" in args ? { data: null, error: { code: "PGRST202" } } : { data: true, error: null }));
+    expect((await send({})).status).toBe(200);
+    expect(mockRpc).toHaveBeenCalledTimes(3);
+  });
+
+  it("only the owner answers, shows, hides and blocks", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: null } });
+    for (const action of ["update_message", "block_sender", "unblock_all", "report_message", "update_link", "delete_link"])
+      expect((await sarahaPOST(post("/api/saraha", { action, messageId: OTHER, linkId: LINK, reply: "رد" }))).status).toBe(401);
+    mockGetUser.mockResolvedValue({ data: { user: { id: ME } } });
+    nextResult = () => ({ data: { id: OTHER }, error: null });
+    expect((await sarahaPOST(post("/api/saraha", { action: "update_message", messageId: OTHER, reply: " ربنا معاك ", public: true }))).status).toBe(200);
+    const ops = calls.at(-1)!.ops;
+    expect(ops.find(([op]) => op === "update")?.[1][0]).toMatchObject({ reply_text: "ربنا معاك", is_public: true, is_read: true });
+    expect(ops).toContainEqual(["eq", ["servant_id", ME]]);
+  });
+
+  it("gives a sender the answers to known ids only", async () => {
+    mockRpc.mockResolvedValue({ data: [{ id: OTHER, reply_text: "رد" }], error: null });
+    const res = await sarahaGET(new Request(`${ORIGIN}/api/saraha?replies=${OTHER},x,1`));
+    expect(await res.json()).toEqual({ success: true, replies: [{ id: OTHER, reply_text: "رد" }] });
+    expect(mockRpc).toHaveBeenCalledWith("get_saraha_replies", { p_ids: [OTHER] });
   });
 });

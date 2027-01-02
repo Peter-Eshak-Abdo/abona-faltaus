@@ -7,14 +7,18 @@ on:
     - cron: "30 15 * * *" # Cairo 17:30 / 18:30: tomorrow's feast or fast
     - cron: "0 19 * * *" # Cairo 21:00 / 22:00: compline
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   remind:
     runs-on: ubuntu-latest
     steps:
-      - name: Call the reminder route
-        env:
-          CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          ROUTE: ${{ github.event.schedule == '30 15 * * *' && 'occasion' || 'agpeya' }}
-        run: curl --fail-with-body -sS --retry 2 "https://abona-faltaus.vercel.app/api/cron/$ROUTE" -H "Authorization: Bearer $CRON_SECRET"
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/call-route
+        with:
+          path: ${{ github.event.schedule == '30 15 * * *' && '/api/cron/occasion' || '/api/cron/agpeya' }}
+          cron-secret: ${{ secrets.CRON_SECRET }}
+          bypass-token: ${{ secrets.VERCEL_BYPASS_TOKEN }}

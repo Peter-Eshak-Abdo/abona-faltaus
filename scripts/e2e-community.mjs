@@ -66,7 +66,7 @@ async function suite(name) {
     }
   };
   const shot = (page, what) => (OUT ? page.screenshot({ path: `${OUT}/${name}-${what}.png` }) : undefined);
-  const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
   await step("home", async () => {
     const { context, page } = await open(false);

@@ -19,9 +19,13 @@ export const ActionSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("pray"), id: z.uuid(), on: z.boolean() }),
   z.object({ action: z.literal("report"), ...target, reason: z.enum(REPORT_REASONS), note: text(LIMITS.note).optional() }),
   z.object({ action: z.literal("delete"), ...target }),
+  z.object({ action: z.literal("edit"), id: z.uuid(), title: text(LIMITS.title, true), body: text(LIMITS.body) }),
+  z.object({ action: z.literal("mute"), ...target }),
+  z.object({ action: z.literal("unmute_all") }),
 ]);
 export const ModerationSchema = z.discriminatedUnion("action", [
   z.object({ action: z.enum(["approved", "rejected"]), ...target, note: text(LIMITS.note).optional() }),
+  z.object({ action: z.literal("deleted"), ...target, note: text(LIMITS.note).optional() }),
   z.object({ action: z.literal("ban"), user: z.uuid(), days: z.number().int().min(0).max(3650), note: text(LIMITS.note).optional() }),
 ]);
 

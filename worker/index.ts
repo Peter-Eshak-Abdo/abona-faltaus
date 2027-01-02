@@ -125,17 +125,17 @@ async function precacheBibleStart(): Promise<void> {
   );
 }
 
-// Verse of the Day pool (same cache and URL as the runtime .json rule): today's verse opens offline.
-const DAILY_VERSES = "/data/daily-verses.json";
-async function precacheDailyVerses(): Promise<void> {
-  try {
-    const cache = await caches.open("static-json-cache");
-    // Always asked again (a small conditional request): an old copy has no English and Coptic texts.
-    const res = await fetch(DAILY_VERSES, { cache: "no-cache" });
-    if (res.ok) await cache.put(DAILY_VERSES, res);
-  } catch {
-    // offline during install
-  }
+// The verses and the sayings of the Fathers (same cache and URLs as the runtime .json rule): today's open offline.
+const DAILY_WORDS = ["/data/daily-verses.json", "/data/fathers-quotes.json"];
+async function precacheDailyWords(): Promise<void> {
+  const cache = await caches.open("static-json-cache");
+  await Promise.allSettled(
+    DAILY_WORDS.map(async (file) => {
+      // Always asked again (a small conditional request): an old copy has no English and Coptic texts.
+      const res = await fetch(file, { cache: "no-cache" });
+      if (res.ok) await cache.put(file, res);
+    }),
+  );
 }
 
 // The pages first: their answer says which language the reader uses.
@@ -144,7 +144,7 @@ const keepStart = (refresh: boolean) =>
     keepCorePages({ refresh })
       .catch(() => undefined)
       .then(precacheBibleStart),
-    precacheDailyVerses(),
+    precacheDailyWords().catch(() => undefined),
   ]);
 
 // 6. Install: at once, with the main pages ready for a start without a connection. Failures are ignored: a page that

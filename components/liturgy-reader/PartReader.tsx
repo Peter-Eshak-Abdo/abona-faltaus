@@ -172,6 +172,7 @@ export default function PartReader({ deckId, title, subtitle, note, initialSecti
       </div>
 
       <nav
+        data-bottom-bar
         aria-label={t("navigate")}
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:inset-x-auto lg:bottom-5 lg:left-1/2 lg:-translate-x-1/2 lg:rounded-full lg:border lg:px-3 lg:shadow-lg"
       >

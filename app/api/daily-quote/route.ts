@@ -2,41 +2,28 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import { verifyCronAuth } from "@/lib/api-guard";
-import { egyptIsoDate } from "@/lib/egypt-date";
-import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { pickQuote, type FathersQuote } from "@/lib/fathers-quotes";
 import { sendKey } from "@/lib/notifications/schedule";
 import { outcomeResponse, sendBroadcastOnce } from "@/lib/notifications/send";
+import file from "@/public/data/fathers-quotes.json";
 
-/** Fathers' quote notification: one per slot, the next unused quote (pool resets when exhausted). */
+/**
+ * Fathers' quote notification, one per slot. The saying is chosen by the date from the file the page reads, so the
+ * notification and the page show the same one, and no database stands between the scheduler and the reader.
+ */
 export async function GET(request: Request) {
   const denied = verifyCronAuth(request);
   if (denied) return denied;
 
-  try {
-    const pick = () =>
-      supabaseAdmin.from("fathers_quotes").select("id, author, quote").is("used_date", null).order("id").limit(1).maybeSingle();
-    let { data: quote } = await pick();
-    if (!quote) {
-      // Every quote was used: start the cycle again.
-      await supabaseAdmin.from("fathers_quotes").update({ used_date: null }).gte("id", 1);
-      ({ data: quote } = await pick());
-    }
-    if (!quote) return NextResponse.json({ error: "No quotes" }, { status: 500 });
-
-    const outcome = await sendBroadcastOnce({
-      kind: "quote",
-      key: sendKey("quote"),
-      title: "قول اليوم من الآباء",
-      body: `☦️ ${quote.quote}\n👤 ${quote.author}`,
-      path: "/",
-    });
-    // Marked with the service-role client (the anon client could not write it, so the same quote went
-    // out again on every run).
-    if (outcome.status === "sent") await supabaseAdmin.from("fathers_quotes").update({ used_date: egyptIsoDate() }).eq("id", quote.id);
-    const { body, status } = outcomeResponse(outcome);
-    return NextResponse.json(body, { status });
-  } catch (error) {
-    console.error("daily-quote:", error);
-    return NextResponse.json({ error: "حدث خطأ غير متوقع" }, { status: 500 });
-  }
+  const quote = pickQuote(file.quotes as FathersQuote[]);
+  if (!quote) return NextResponse.json({ error: "No quotes" }, { status: 500 });
+  const outcome = await sendBroadcastOnce({
+    kind: "quote",
+    key: sendKey("quote"),
+    title: "قول اليوم من الآباء",
+    body: `☦️ ${quote.quote}\n👤 ${quote.author}`,
+    path: `/daily-verse?q=${quote.id}`,
+  });
+  const { body, status } = outcomeResponse(outcome);
+  return NextResponse.json(body, { status });
 }

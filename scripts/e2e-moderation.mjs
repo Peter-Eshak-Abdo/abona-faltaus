@@ -11,7 +11,7 @@ const OUT = process.env.E2E_OUT;
 const REF = /https:\/\/([^.]+)\./.exec(process.env.NEXT_PUBLIC_SUPABASE_URL || "")?.[1];
 if (!REF) throw new Error("NEXT_PUBLIC_SUPABASE_URL is needed");
 const T = JSON.parse(fs.readFileSync("messages/ar.json", "utf8")).Community;
-const VIEWS = { laptop: { viewport: { width: 1366, height: 768 } }, android: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true } };
+const VIEWS = { laptop: { viewport: { width: 1440, height: 900 } }, android: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true } };
 const names = process.env.E2E_VIEWPORT ? [process.env.E2E_VIEWPORT] : Object.keys(VIEWS);
 const executablePath = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => p && fs.existsSync(p));
 setTimeout(() => (console.error("timeout"), process.exit(2)), 170_000).unref();
@@ -79,6 +79,12 @@ async function suite(view) {
   await post(mina, TITLE).waitFor();
   check("the author sees the post waiting", await post(mina, TITLE).getByText(T.status.pending).isVisible());
 
+  await button(post(mina, TITLE), T.edit).click();
+  await mina.locator("#post-body").fill("عندها عملية بكرة الصبح، صلوا معانا يا إخواتي.");
+  await mina.locator("form button[type=submit]").click();
+  await post(mina, TITLE).getByText("بكرة الصبح").waitFor();
+  check("the author corrects the words; the post still waits", await post(mina, TITLE).getByText(T.status.pending).isVisible());
+
   const mary = await open("مريم");
   await mary.goto(`${BASE}/community`);
   await mary.getByText(T.none).or(mary.getByTestId("community-feed")).first().waitFor();
@@ -120,6 +126,13 @@ async function suite(view) {
   await mary.reload();
   await card.waitFor();
   check("the prayer is remembered", (await button(card, T.prayed).getAttribute("aria-pressed")) === "true" && /[1١]/.test(await button(card, T.prayed).innerText()));
+
+  await button(card, T.mute).last().click();
+  await button(mary.getByRole("dialog"), T.mute).click();
+  await button(mary, T.unmuteAll).waitFor();
+  check("a hidden writer is gone for this reader", (await card.count()) === 0);
+  await button(mary, T.unmuteAll).click();
+  check("and comes back when asked", await card.waitFor().then(() => true));
 
   for (const name of ["بيشوي", "كيرلس", "دميانة"]) {
     const member = await open(name);
@@ -165,8 +178,18 @@ async function suite(view) {
   }
   check("a post written without a connection arrives once", (await sent.count()) === 1, String(await sent.count()));
 
+  await button(admin.getByTestId("moderation-queue").locator("> li").filter({ hasText: `تأمل بدون نت ${view}` }), T.delete).click();
+  await button(admin.getByRole("dialog"), T.delete).click();
+  await sent.waitFor({ state: "detached" });
+  await button(admin, T.views.log).click();
+  const log = admin.getByTestId("moderation-log");
+  await log.waitFor();
+  const lines = await log.innerText();
+  check("every decision is in the log", [T.logActions.approved, T.logActions.rejected, T.logActions.deleted].every((a) => lines.includes(a)), lines.slice(0, 200));
+  await shot(admin, "log");
+
   for (const [who, page] of [["members", mary], ["admin", admin]]) {
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${who}: nothing is wider than the screen`, over <= 0, String(over));
   }
   const real = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e));
