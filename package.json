@@ -21,6 +21,9 @@
     "@ai-sdk/google": "^4.0.18",
     "@ai-sdk/react": "^3.0.148",
     "@breezystack/lamejs": "^1.2.7",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@dnd-kit/utilities": "^3.2.2",
     "@ducanh2912/next-pwa": "^10.2.9",
     "@google/genai": "^2.19.0",
     "@google/generative-ai": "^0.24.1",
@@ -141,8 +144,9 @@
     "uuid": "^11.1.0",
     "semver@6": "^6.3.2",
     "semver@7": "^7.8.6",
-    "glob@>=7 <14.0.6": "^14.0.7",
-    "minimatch@>=7 <11.0.8": "^11.0.10",
+    "glob@>=7 <15.0.14": "^15.0.21",
+    "minimatch@>=7 <11.0.25": "^11.0.31",
+    "@isaacs/nonrecursive-glob-match": "^1.1.11",
     "parse5": "^8.1.1"
   }
 }
