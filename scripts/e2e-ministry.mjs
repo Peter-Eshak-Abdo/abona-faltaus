@@ -2,6 +2,9 @@
 // shared, refused to strangers, kept offline, deleted. Laptop + Android at the same time; the real migrations and row level
 // security run in memory behind the server (scripts/e2e-mock-ministry.mjs):
 //   NODE_OPTIONS="--import ./scripts/e2e-mock-ai.mjs" GOOGLE_GENERATIVE_AI_API_KEY=test npx next start -p 3100
+// On the real site: BASE_URL=https://… E2E_LIVE=1 SUPABASE_SERVICE_ROLE_KEY=… (from the environment, never typed here). Temporary
+// accounts are made for the run; at the end they and every row of theirs are deleted, and counted again: nothing may be left.
+// Before the newest migration is run (server with E2E_OLD_TABLES=1): E2E_ONLY=old.
 //   NEXT_PUBLIC_SUPABASE_URL=… [E2E_VIEWPORT=laptop|android] [E2E_ONLY=forms|saraha|classes|lessons] [E2E_OUT=dir] node scripts/e2e-ministry.mjs
 import { chromium } from "playwright-core";
 import fs from "node:fs";
@@ -18,9 +21,40 @@ const say = (text, values = {}) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g
 const VIEWS = { laptop: { viewport: { width: 1440, height: 900 } }, android: { viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true } };
 const views = process.env.E2E_VIEWPORT ? [process.env.E2E_VIEWPORT] : Object.keys(VIEWS);
 const executablePath = [process.env.CHROME_PATH, "C:/Program Files/Google/Chrome/Application/chrome.exe", "/usr/bin/google-chrome", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => p && fs.existsSync(p));
-setTimeout(() => (console.error("timeout"), process.exit(2)), 170_000).unref();
+if (!process.env.E2E_LIVE) setTimeout(() => (console.error("timeout"), process.exit(2)), 170_000).unref(); // a live run always reaches its clean-up
 const browser = await chromium.launch({ executablePath, headless: true });
 const results = [];
+const LIVE = !!process.env.E2E_LIVE;
+const made = []; // the temporary accounts of a live run
+const supabase = async (path, { key = process.env.SUPABASE_SERVICE_ROLE_KEY, ...init } = {}) => {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}${path}`, { ...init, headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", ...init.headers } });
+  if (!res.ok) throw new Error(`${init.method ?? "GET"} ${path.split("?")[0]}: ${res.status} ${(await res.text()).slice(0, 160)}`);
+  return res;
+};
+async function realSession(name, email) {
+  const password = crypto.randomUUID() + "aA1!";
+  const user = await (await supabase("/auth/v1/admin/users", { method: "POST", body: JSON.stringify({ email, password, email_confirm: true, user_metadata: { full_name: name } }) })).json();
+  made.push(user.id);
+  return (await supabase("/auth/v1/token?grant_type=password", { key: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, method: "POST", body: JSON.stringify({ email, password }) })).json();
+}
+/** Deletes what the accounts of this run own, then the accounts, and returns what is still there. */
+async function cleanUp() {
+  const own = { saraha_messages: "servant_id", saraha_links: "user_id", church_forms: "user_id", lesson_notes: "user_id", class_rooms: "owner_id", community_posts: "user_id", profiles: "id" };
+  const left = [];
+  const ids = `in.(${made.join(",")})`;
+  const forms = await (await supabase(`/rest/v1/church_forms?select=id&user_id=${ids}`)).json();
+  if (forms.length) await supabase(`/rest/v1/church_form_responses?form_id=in.(${forms.map((x) => x.id).join(",")})`, { method: "DELETE" });
+  for (const [table, column] of Object.entries(own)) {
+    try {
+      await supabase(`/rest/v1/${table}?${column}=${ids}`, { method: "DELETE" });
+      left.push(...(await (await supabase(`/rest/v1/${table}?select=${column}&${column}=${ids}`)).json()).map(() => table));
+    } catch (e) {
+      if (!/404/.test(e.message)) left.push(e.message);
+    }
+  }
+  for (const id of made) await supabase(`/auth/v1/admin/users/${id}`, { method: "DELETE" }).catch((e) => left.push(e.message));
+  return left;
+}
 const run = Date.now().toString(36).slice(-5);
 // Accounts and addresses of this run alone: the server keeps what an earlier run left.
 const first = Math.floor(Math.random() * 60_000) * 1000;
@@ -35,7 +69,7 @@ function bench(view, part) {
   };
   const open = async (name, email = `s${++account}-${run}@example.com`) => {
     const n = ++account;
-    const context = await browser.newContext({ ...VIEWS[view], locale: "ar-EG", serviceWorkers: "block", acceptDownloads: true, extraHTTPHeaders: { "x-forwarded-for": `10.${(first / 1000) >> 8}.${(first / 1000) & 255}.${n}` } });
+    const context = await browser.newContext({ ...VIEWS[view], locale: "ar-EG", serviceWorkers: "block", acceptDownloads: true, ...(!LIVE && { extraHTTPHeaders: { "x-forwarded-for": `10.${(first / 1000) >> 8}.${(first / 1000) & 255}.${n}` } }) });
     await context.addInitScript(() => {
       if (location.protocol === "about:") return;
       localStorage.setItem("eagle_verse", "false");
@@ -43,7 +77,12 @@ function bench(view, part) {
       Object.defineProperty(navigator, "share", { value: undefined });
       Object.defineProperty(navigator, "clipboard", { value: { writeText: async (s) => void (window.copied = s) } });
     });
-    if (name) {
+    if (name && LIVE) {
+      const session = await realSession(name, `e2e-${email}`);
+      const value = `base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}`;
+      const parts = value.match(/.{1,3180}/g);
+      await context.addCookies(parts.map((v, i) => ({ name: `sb-${REF}-auth-token${parts.length > 1 ? `.${i}` : ""}`, value: v, url: BASE })));
+    } else if (name) {
       const id = `00000000-0000-4000-8000-${String(700_000_000 + first + n).padStart(12, "0")}`;
       const user = { id, aud: "authenticated", role: "authenticated", email, user_metadata: { full_name: name }, app_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
       const exp = Math.floor(Date.now() / 1000) + 3600;
@@ -78,7 +117,7 @@ function bench(view, part) {
   };
   const button = (scope, name) => scope.getByRole("button", { name: typeof name === "string" ? say(name) : name });
   const shot = async (page, what) => {
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     if (wide > 0) check(`${what}: nothing wider than the screen`, false, `${wide}px`);
     if (OUT) await page.screenshot({ path: `${OUT}/${view}-${what}.png`, fullPage: true });
   };
@@ -482,7 +521,58 @@ const PARTS = {
   },
 };
 
-const parts = process.env.E2E_ONLY ? [process.env.E2E_ONLY] : Object.keys(PARTS);
+/** The site on the day it is published, before the owner runs the migration: what worked keeps working, the rest says so. */
+PARTS.old = async (view) => {
+  const { check, open, go, button, errors } = bench(view, "old");
+  const slug = `old-${view}-${run}`;
+  const servant = await open("مينا");
+  await go(servant, "/saraha");
+  await button(servant, S.createYourFirstLink).click();
+  await servant.getByLabel(say(S.boxTitle)).fill("أسئلة");
+  await servant.getByLabel(say(S.slug)).fill(slug);
+  await button(servant, S.createTheLink).click();
+  await servant.getByTestId("saraha-box").waitFor();
+  const guest = await open(null);
+  await go(guest, `/saraha/${slug}`);
+  await guest.getByLabel(say(S.writeYourQuestionHere)).fill("سؤال قديم");
+  await guest.getByRole("switch").click();
+  await guest.getByLabel(S.yourName, { exact: true }).fill("مارك");
+  await button(guest, S.sendSigned).click();
+  await guest.getByTestId("saraha-sent").waitFor();
+  await button(servant, S.refresh).click();
+  const message = servant.getByTestId("saraha-message");
+  await message.waitFor();
+  check("questions arrive, the name with them", (await message.innerText()).includes("مارك"));
+  await button(message, new RegExp(`${S.answer}$`)).click();
+  await servant.getByLabel(S.yourAnswer).fill("رد");
+  await button(message, S.answerInPrivate).click();
+  await message.waitFor({ state: "detached" });
+  check("and can be answered", true);
+
+  await go(servant, "/forms");
+  await button(servant, F.createYourFirstForm).click();
+  await button(servant, F.templates.opinion).click();
+  await servant.getByLabel(say(F.formTitle)).fill(`رأيك ${run}`);
+  await button(servant, F.createForm).click();
+  await servant.getByText(F.noResponsesYet).waitFor();
+  const id = (await servant.getByRole("link", { name: F.openForm }).getAttribute("href")).split("/").at(-1);
+  const form = await guest.evaluate((i) => fetch(`/api/forms?id=${i}`).then((r) => r.json()), id);
+  const answers = Object.fromEntries((form.form.schema ?? form.form.questions ?? form.form.fields).map((q) => [q.id, q.options?.[0] ?? (q.type === "rating" ? "4" : "كلام")]));
+  const sent = await guest.evaluate(([formId, a]) => fetch("/api/forms", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "submit_response", formId, responses: a, answers: a }) }).then(async (r) => [r.status, await r.text()]), [id, answers]);
+  await button(servant, F.refresh).click();
+  check("a form is made, answered and read", await servant.getByTestId("form-answer").waitFor().then(() => true, () => false), JSON.stringify(sent));
+  await go(servant, "/class-coordinator");
+  await servant.getByLabel(say(C.className)).fill("فصل");
+  await button(servant, C.createClass).click();
+  await servant.locator('[data-testid="sync"][data-state="later"]').waitFor();
+  await servant.reload();
+  await servant.locator('[data-testid="sync"][data-state="later"]').waitFor();
+  check("a class is kept on the device, and the page says so", await servant.getByText("فصل", { exact: true }).first().isVisible());
+  const real = errors.filter((e) => !/status of 503/.test(e));
+  check("no errors in the console", !real.length, real.slice(0, 3).join(" | "));
+};
+
+const parts = process.env.E2E_ONLY ? [process.env.E2E_ONLY] : Object.keys(PARTS).filter((p) => p !== "old");
 await Promise.all(
   views.flatMap((view) =>
     parts.map((part) =>
@@ -493,6 +583,11 @@ await Promise.all(
     ),
   ),
 );
+if (LIVE) {
+  const left = await cleanUp();
+  results.push(!left.length);
+  console.log(`${left.length ? "FAIL" : "PASS"} [live] ${made.length} temporary accounts and all their rows are gone${left.length ? ` — ${left.join(" | ")}` : ""}`);
+}
 await browser.close();
 console.log(`${results.filter(Boolean).length}/${results.length} passed`);
 process.exit(results.every(Boolean) ? 0 : 1);

@@ -25,6 +25,7 @@ export async function openMinistry() {
       options jsonb, extra_sources jsonb, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
     ALTER TABLE lesson_notes ENABLE ROW LEVEL SECURITY;
     CREATE POLICY "anyone" ON lesson_notes FOR ALL USING (true) WITH CHECK (true);`);
+  if (process.env.E2E_OLD_TABLES) return db; // a site whose owner has not run the newest migration yet
   const ours = sql("20270102000000_ministry_tools");
   await db.exec(ours);
   await db.exec(ours); // idempotent

@@ -124,7 +124,7 @@ function inspect(atBottom) {
   if (bar) found.push("a bar of links is fixed at the bottom");
   return {
     found: [...new Set(found)].slice(0, 4),
-    overflow: document.documentElement.scrollWidth - window.innerWidth,
+    overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     h1: document.querySelectorAll("h1").length,
     main: document.querySelectorAll("main").length,
   };

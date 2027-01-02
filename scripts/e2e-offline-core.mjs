@@ -71,7 +71,7 @@ try {
     for (let i = 0; i < 60; i++) {
       const keys = await caches.keys();
       const pages = keys.includes("pages-cache") ? await (await caches.open("pages-cache")).keys() : [];
-      if (pages.length >= 8 && reg.active) return;
+      if (pages.length >= 14 && reg.active) return;
       await new Promise((r) => setTimeout(r, 500));
     }
   });

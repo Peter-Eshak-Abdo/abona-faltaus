@@ -104,7 +104,7 @@ for (const vp of VIEWPORTS) {
           if (top && !el.contains(top) && !top.contains(el) && bars.some((b) => b.contains(top) && !b.contains(el)))
             out.push({ kind: "covered-by-fixed-bar", detail: label(el).slice(0, 50) || el.outerHTML.slice(0, 80) });
         }
-        if (document.documentElement.scrollWidth > innerWidth + 1) out.push({ kind: "horizontal-overflow", detail: `${document.documentElement.scrollWidth}px` });
+        if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1) out.push({ kind: "horizontal-overflow", detail: `${document.documentElement.scrollWidth}px` });
         // Unicode tofu / legacy Coptic in Coptic-styled text.
         for (const el of document.querySelectorAll("[lang=cop], .font-coptic, .coptic")) {
           const t = el.textContent || "";

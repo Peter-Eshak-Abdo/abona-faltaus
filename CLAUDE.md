@@ -42,6 +42,8 @@ node scripts/e2e-offline-download.mjs   # Settings → Save all → offline cold
 node scripts/e2e-community.mjs          # reviews, reports, owner e-mails (needs the test doubles; see its header)
 node scripts/e2e-moderation.mjs         # community posts, comments, queue, crisis help (same test doubles)
 node scripts/e2e-content.mjs            # Mass, praise book and readings of 26 key days + the verse picture
+node scripts/e2e-ministry.mjs           # forms, question box, class book, lesson notebook (real migrations on PGlite behind the server)
+node scripts/e2e-width.mjs              # every page at 320/360/390: compare with clientWidth, innerWidth grows with the overflow
 node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages on a slow phone
 ```
 
@@ -63,7 +65,13 @@ node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages o
 - Readings: `public/data/katameros.json` (references) + `lib/katameros/*` (rules, words from our Bibles); `docs/KATAMEROS.md`.
 - Community: `lib/community/*`, `/api/community`, `/admin/community`; posts wait for the admin, `moderate()` blocks or flags,
   a cry for help is never blocked. The words are tested against the whole Bible.
-- Verse picture: `lib/verse-card.ts` (canvas; three looks, three sizes, logo at the top left) + `components/verse-card/`.
+- Picture studio: `lib/studio/{design,draw}.ts` (canvas; 16 templates, five sizes, logo on/off) + `components/studio/`; page `/studio`, dialog
+  `StudioDialog` from a verse, a saying or an answered question. `lib/verse-card.ts` keeps the text types.
+- Site layout: `lib/layout-prefs.ts` (order, shortcuts, look per section; boot script before paint) + `/customize` (`@dnd-kit`, there only).
+- Ministry tools: `lib/church-forms.ts` + `components/forms/` (`/api/forms`), `lib/saraha.ts` + `components/saraha/` (`/api/saraha`),
+  `lib/class-room.ts` + `components/class-room/` (`/api/class-rooms`; local first, merged record by record on a 409), `lib/lessons.ts` +
+  `components/lessons/` (local first, `lesson_notes` under RLS from the browser; a shared lesson travels in the address's fragment).
+  Names of children and private questions: never the service role on these routes (tests), never in analytics or logs.
 - `docs/EDGE_CASES_200.md` and `docs/USER_STORIES_200.md` name the test behind each row; rename a test ⇒ update them.
 - Per-route SEO: `lib/route-metadata.ts` (title/description/canonical/noindex/sr-only h1) → generated
   `app/[locale]/**/layout.tsx`. New page ⇒ add it there and run `npm run routes:layouts`. The same list feeds
@@ -111,7 +119,7 @@ node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages o
 `quiz_groups`, `quiz_responses`, `answers`, `game_state`, `trashed_quizzes`, `feedback`, `articles`,
 `article_likes`, `bible_favorites`, `profiles`, `church_forms`, `church_form_responses`, `saraha_links`,
 `saraha_messages`, `content_views`, `daily_verses_pool`, `fathers_quotes`, `meeting_days`, `lesson_notes`,
-`conversations`, `messages`, `orthodox_documents` (pgvector, RPC `match_orthodox_documents`).
+`class_rooms`, `community_*`, `conversations`, `messages`, `orthodox_documents` (pgvector, RPC `match_orthodox_documents`).
 
 ## Critical invariants (do not break)
 1. **Secrets**: only `NEXT_PUBLIC_*` may reach the browser. `SUPABASE_SERVICE_ROLE_KEY` is imported only by
@@ -168,5 +176,6 @@ node scripts/perf-phone.mjs             # LCP / CLS / weight of the main pages o
 - Browser suites from one address share the app's own limits and the mocked tables: run `e2e-community` and `e2e-moderation` one at a
   time, with a fresh server for each. A 429 there is the app working.
 - A new home section must fit the ring (`.home-wheel` in `globals.css`); a test measures it.
+- Toasts on phones come from the top and let taps through (`components/ui/sonner.tsx`, `globals.css`): at the bottom they covered the next button.
 - Files read by a route: give `path.join(process.cwd(), …)` the whole literal folder. A variable right after `"public"` or `"data"` packs all of it into the
   function, and Vercel refuses one above 250 MB only when it deploys. `postbuild` (`scripts/check-function-size.mjs`) stops at 150 MB.

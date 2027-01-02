@@ -74,6 +74,8 @@ export async function ministryTables(input, init, headers) {
     });
   } catch (e) {
     console.log(`[mock-ministry] ${method} ${name}: ${e.message}`);
-    return answer({ code: e.code ?? "XX000", message: e.message, details: null, hint: null }, e.code === "23505" ? 409 : 400);
+    // PostgREST has its own codes for what it does not know.
+    const code = { "42883": "PGRST202", "42P01": "PGRST205" }[e.code] ?? e.code;
+    return answer({ code: code ?? "XX000", message: e.message, details: null, hint: null }, e.code === "23505" ? 409 : 400);
   }
 }

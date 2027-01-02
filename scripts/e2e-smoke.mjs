@@ -262,7 +262,7 @@ for (const vp of VIEWPORTS) {
       layout = await page.evaluate(() => ({
         dir: document.documentElement.dir,
         lang: document.documentElement.lang,
-        overflowX: document.documentElement.scrollWidth - window.innerWidth,
+        overflowX: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         h1: document.querySelectorAll("h1").length,
         title: document.title,
         imgNoAlt: [...document.images].filter((i) => !i.hasAttribute("alt")).length,

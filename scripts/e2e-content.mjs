@@ -76,7 +76,7 @@ async function suite(view) {
     page.on("pageerror", (e) => !/reading 'waiting'/.test(e.message) && errors.push(`${page.url()}: ${e.message}`));
     return page;
   };
-  const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+  const wide = (page) => page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
 
   const books = async (list) => {
     const page = await open();
@@ -125,7 +125,7 @@ async function suite(view) {
   const picture = async () => {
     const page = await open();
     await page.goto(`${BASE}/daily-verse`);
-    await page.getByRole("button", { name: messages.DailyVerse.picture, exact: true }).first().click();
+    await page.locator(`section[aria-labelledby="daily-verse-title"]`).getByRole("button", { name: messages.DailyVerse.picture, exact: true }).click(); // the saying below has one too
     const canvas = page.getByTestId("verse-card");
     await canvas.waitFor();
     const panel = (name) => page.getByRole("button", { name: V.panel[name], exact: true }).click();
@@ -186,7 +186,8 @@ async function suite(view) {
     check("the logo can be switched off", withLogo.left > without.left + 8, `${withLogo.left} / ${without.left}`);
     await logo.click();
     const save = async () => (await Promise.all([page.waitForEvent("download"), page.getByRole("dialog").getByRole("button", { name: V.save, exact: true }).click()]))[0];
-    check("daily: the picture is saved", (await save()).suggestedFilename() === "verse.png");
+    const saved = (await save()).suggestedFilename();
+    check("daily: the picture is saved", saved === "verse.png", saved);
     check("the page fits the screen with the studio open", !(await wide(page)));
     await page.context().close();
   };

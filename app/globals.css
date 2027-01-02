@@ -479,6 +479,11 @@ html[data-motion="calm"] *::after {
   body:has(.quick-bar):not(:has([data-bottom-bar])) { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); }
 }
 body:has([data-bottom-bar]) .quick-bar { display: none; }
+/* A notice never swallows a tap on a phone: only its own buttons take one. */
+@media (max-width: 47.99rem) {
+  [data-sonner-toast] { pointer-events: none !important; }
+  [data-sonner-toast] button { pointer-events: auto; }
+}
 
 /* 4. Base Styles */
 @layer base {

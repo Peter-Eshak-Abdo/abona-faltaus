@@ -189,7 +189,7 @@ async function suite(view) {
   await shot(admin, "log");
 
   for (const [who, page] of [["members", mary], ["admin", admin]]) {
-    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     check(`${who}: nothing is wider than the screen`, over <= 0, String(over));
   }
   const real = errors.filter((e) => !/ERR_INTERNET_DISCONNECTED|Failed to fetch/.test(e));

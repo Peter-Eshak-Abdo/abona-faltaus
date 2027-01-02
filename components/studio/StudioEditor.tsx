@@ -84,9 +84,9 @@ export default function StudioEditor({ texts, fileName = "abona-faltaus" }: { te
   };
 
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-2">
       <div className="space-y-3 lg:sticky lg:top-20 lg:self-start">
-        <div className="sticky top-0 z-10 grid place-items-center bg-popover/0 lg:static">
+        <div className="grid grid-cols-[minmax(0,1fr)] place-items-center">
           <canvas
             ref={canvas}
             role="img"
