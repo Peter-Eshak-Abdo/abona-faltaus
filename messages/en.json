@@ -1382,7 +1382,7 @@
     "collapse": "Collapse",
     "copyGospel": "Copy Gospel",
     "listenToTheGospel": "Listen to the Gospel",
-    "shareGospel": "Share Gospel",
+    "shareGospel": "Share",
     "copyLitany": "Copy litany",
     "introductionToEveryHour": "Introduction to every hour",
     "holyGospelReading": "Holy Gospel reading",
@@ -1391,7 +1391,15 @@
     "hourN": "Hour {n}",
     "speed": "Speed:",
     "psalmsOfHour": "Psalms of the hour ({count})",
-    "psalmN": "Psalm {n}"
+    "psalmN": "Psalm {n}",
+    "jump": "Jump to a part of the prayer",
+    "aloudCopAr": "The Coptic in Arabic letters is written by rule, from the church's Bohairic pronunciation, as a reading aid.",
+    "translated": "The English of this part was translated by this site and waits for a priest's review.",
+    "sources": "Where the texts come from",
+    "sourcesText": "Arabic and English: the open project coptic.io. Coptic: the Agpeya of copticplace.org; missing psalms and the gospels from the site's Bohairic Bible. Gospels: the site's Bibles.",
+    "unmark": "Remove the mark",
+    "noHour": "For monks and priests",
+    "alsoIn": "Our source has no Coptic for this part, so it is shown in the language of the site."
   },
   "HymnPlayer": {
     "hymnSheetFullScreen": "Hymn sheet, full screen",
@@ -3183,5 +3191,14 @@
     "brokenLink": "This link is not complete",
     "brokenLinkHint": "Ask whoever sent it to send all of it again.",
     "keepCopy": "Keep a copy in my notebook"
+  },
+  "Parallel": {
+    "languages": "Text languages",
+    "ar": "عربي",
+    "cop": "Coptic",
+    "copAr": "Coptic in Arabic letters",
+    "en": "English",
+    "columns": "Side by side",
+    "noCoptic": "We have no source yet for the Coptic of this part."
   }
 }

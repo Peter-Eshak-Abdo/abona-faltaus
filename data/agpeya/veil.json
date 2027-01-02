@@ -1,0 +1,160 @@
+{
+ "about": "The prayer of the Veil. Arabic: the site's text. English: translated by the site from the Arabic and the Coptic (January 2027), to be read by a priest before it is called final. Order: copticplace.org, Veil2.pdf. Psalm 50: the parish's deck of the Agpeya.",
+ "order": [
+  "opening",
+  "veil-hour-intro",
+  "thanksgiving-prayer",
+  "psalm-50",
+  "prime-psalm-4",
+  "psalm-6",
+  "psalm-12",
+  "prime-psalm-15",
+  "prime-psalm-24",
+  "prime-psalm-26",
+  "prime-psalm-66",
+  "psalm-69",
+  "terce-psalm-22",
+  "terce-psalm-29",
+  "terce-psalm-42",
+  "sext-psalm-56",
+  "psalm-85",
+  "psalm-90",
+  "none-psalm-96",
+  "none-psalm-109",
+  "none-psalm-114",
+  "none-psalm-115",
+  "psalm-120",
+  "psalm-128",
+  "psalm-129",
+  "psalm-130",
+  "compline-psalm-131",
+  "psalm-132",
+  "psalm-133",
+  "psalm-136",
+  "psalm-140",
+  "psalm-145",
+  "veil-psalm-118",
+  "veil-gospel",
+  "gospel-conclusion",
+  "veil-litany",
+  "trisagion",
+  "lords-prayer",
+  "hail-to-you",
+  "creed-introduction",
+  "creed",
+  "kyrie41",
+  "holy-holy-holy",
+  "lords-prayer",
+  "veil-absolution",
+  "conclusion-of-every-hour",
+  "lords-prayer"
+ ],
+ "psalm50": [
+  "ارحمني يا الله كعظيم رحمتك، ومثل كثرة رأفتك تمحو إثمي.",
+  "اغسلني كثيرا من إثمي ومن خطيتي طهرني، لأني أنا عارف بإثمي وخطيتي أمامي في كل حين.",
+  "لك وحدك أخطأت، والشر قدامك صنعت.",
+  "لكي تتبرر في أقوالك.",
+  "وتغلب إذا حوكمت.",
+  "لأني هاأنذا بالإثم حبل بي، وبالخطايا ولدتني أمي.",
+  "لأنك هكذا قد أحببت الحق، إذ أوضحت لي غوامض حكمتك ومستوراتها.",
+  "تنضح على بزوفاك فأطهر، تغسلني فأبيض أكثر من الثلج.",
+  "تسمعني سرورا وفرحا، فتبتهج عظامي المنسحقة.",
+  "اصرف وجهك عن خطاياي، وامح كل آثامي.",
+  "قلبا نقيا اخلق في يا الله، وروحا مستقيما جدده في أحشائي.",
+  "لا تطرحني من قدام وجهك وروحك القدوس لا تنزعه منى.",
+  "امنحني بهجة خلاصك، وبروح رئاسي عضدني فأعلم الأثمة طرقك والمنافقون إليك يرجعون، نجني من الدماء يا الله إله خلاصي، فيبتهج لساني بعدلك.",
+  "يا رب افتح شفتي، فيخبر فمي بتسبيحك.",
+  "لأنك لو آثرت الذبيحة لكنت الآن أعطي، ولكنك لا تسر بالمحرقات، فالذبيحة لله روح منسحق.",
+  "القلب المنكسر والمتواضع لا يرذله الله، أنعم يا رب بمسرتك على صهيون، ولتبن أسوار أورشليم.",
+  "حينئذ تسر بذبائح البر قربانا ومحرقات ويقربون على مذابحك العجول.",
+  "هلليلويا."
+ ],
+ "sections": [
+  {
+   "id": "veil-hour-intro",
+   "kind": "hour-intro",
+   "translated": true,
+   "title": {
+    "ar": "بدء صلاة الستار",
+    "en": "The Beginning of the Prayer of the Veil"
+   },
+   "content": [
+    {
+     "ar": "تسبحة الستار أقدمها للمسيح ملكي وإلهي، وأرجوه أن يغفر لنا خطايانا.",
+     "en": "The praise of the Veil I offer to Christ my King and my God, and I hope in Him to forgive us our sins."
+    }
+   ]
+  },
+  {
+   "id": "veil-gospel",
+   "kind": "gospel",
+   "title": {
+    "ar": "الإنجيل المقدس",
+    "en": "Gospel"
+   },
+   "book": "John",
+   "chapter": 6,
+   "startVerse": 15,
+   "endVerse": 23,
+   "content": []
+  },
+  {
+   "id": "veil-litany",
+   "kind": "litany",
+   "translated": true,
+   "title": {
+    "ar": "القطع",
+    "en": "Litanies"
+   },
+   "content": [
+    {
+     "ar": "يارب أنت تعرف يقظة أعدائي، وضعف طبيعتي أنت تعلمه يا خالقي. لأني هاأنذا أضع روحي في يديك، فاسترني بأجنحة صلاحك لئلا أنام إلى الموت. أضئ عيني بعظمة أقوالك، وأنهضني في كل حين لتمجيدك، لأنك صالح وحدك ومحب البشر.",
+     "en": "O Lord, You know how watchful my enemies are, and You know the weakness of my nature, O my Creator. Behold, I place my spirit in Your hands: cover me with the wings of Your goodness, lest I sleep unto death. Enlighten my eyes with the greatness of Your words, and raise me up at all times to glorify You, for You alone are good and the Lover of mankind."
+    },
+    {
+     "ar": {
+      "text": "المجد للآب والابن والروح القدس",
+      "isResponse": true
+     },
+     "en": {
+      "text": "Glory to the Father and the Son and the Holy Spirit.",
+      "isResponse": true
+     }
+    },
+    {
+     "ar": "يارب إن دينونتك لمرهوبة، إذ تحشر الناس وتقف الملائكة، وتفتح الأسفار وتكشف الأعمال وتفحص الأفكار. أية إدانة تكون إدانتي أنا المضبوط بالخطايا؟ من يطفئ لهيب النار عني؟ من يضيء ظلمتي إن لم ترحمني أنت يارب؟ لأنك متعطف على البشر.",
+     "en": "O Lord, Your judgment is fearful, when the people are gathered and the angels stand, when the books are opened, the deeds are revealed and the thoughts are examined. What will my condemnation be, who am held fast by sins? Who will quench the flame of the fire for me, who will lighten my darkness, unless You have mercy on me, O Lord? For You are compassionate toward mankind."
+    },
+    {
+     "ar": {
+      "text": "الآن وكل أوان وإلى دهر الدهور آمين.",
+      "isResponse": true
+     },
+     "en": {
+      "text": "Now and forever and unto the age of all ages. Amen.",
+      "isResponse": true
+     }
+    },
+    {
+     "ar": "يا والدة الإله إذ قد وثقنا بك فلا نخزى بل نخلص، وإذ قد اقتنينا معونتك ووساطتك أيتها الطاهرة الكاملة فلا نخاف بل نطرد أعداءنا فنبددهم، ونتخذ لنا ستر معونتك القوية في كل شيء نظير الترس. ونسأل ونتضرع إليك هاتفين يا والدة الإله لكي تخلصينا بشفاعتك وتنهضينا من النوم المظلم إلى التمجيد بقوة الإله المتجسد منك.",
+     "en": "O Mother of God, since we have trusted in you we shall not be put to shame, but shall be saved; and since we have gained your help and your intercession, O pure and perfect one, we shall not fear, but shall drive away our enemies and scatter them. We take for ourselves the shelter of your help, mighty in everything, as a shield. We ask and entreat you, crying out, O Mother of God: save us by your intercessions, and raise us from the darkness of sleep to praise, by the power of the God who took flesh from you."
+    }
+   ]
+  },
+  {
+   "id": "veil-absolution",
+   "kind": "conclusion",
+   "translated": true,
+   "title": {
+    "ar": "تحليل صلاة الستار",
+    "en": "Absolution of the Veil"
+   },
+   "content": [
+    {
+     "ar": "أيها السيد الرب يسوع المسيح إلهنا، أعطنا راحة في نومنا، ونياحاً في أجسادنا، وطهارة في أنفسنا، واحفظنا من ظلمة الخطية المدلهمة. ولتسكن حركات الآلام، ولتنطفئ حرارة الجسد، وأبطل شغب الجسم، وامنحنا عقلاً مستيقظاً، وفكراً متواضعاً، وسيرة مملوءة فضيلة، وفراشاً غير دنس، ومضجعاً نقياً. وأنهضنا لتسبيح الليل وباكر، ثابتين في وصاياك وحافظين في ذواتنا على الدوام ذكر أحكامك. وهب لنا تمجيداً في الليل كله، لنبارك اسمك القدوس المملوء مجداً وبهاء، مع أبيك الصالح والروح القدس المحيي، الآن وكل أوان وإلى دهر الدهور. آمين.",
+     "en": "O Master, Lord Jesus Christ our God, give us rest in our sleep, repose in our bodies and purity in our souls, and keep us from the gloomy darkness of sin. Let the stirrings of the passions be still, let the heat of the body be quenched, and bring to nothing the risings of the flesh. Grant us a watchful mind, a humble thought, a life full of virtue, an undefiled bed and a pure rest. Raise us up for the praise of the night and of the morning, steadfast in Your commandments and keeping always within us the remembrance of Your judgments. Grant us to glorify You all the night, that we may bless Your holy name, full of glory and all beauty, with Your good Father and the life-giving Holy Spirit, now and ever and unto the ages of ages. Amen."
+    }
+   ]
+  }
+ ]
+}

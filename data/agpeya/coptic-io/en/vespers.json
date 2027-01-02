@@ -1,0 +1,57 @@
+{
+	"id": "vespers",
+	"language": "en",
+	"name": "Vespers",
+	"englishName": "Eleventh Hour",
+	"traditionalTime": "6:00 PM",
+	"introduction": "We pray the Eleventh Hour commemorating the taking down of our Lord from the Cross and His burial.",
+	"psalmsIntro": "From the Psalms of our father David the prophet and king, may his blessings be upon us all. Amen.",
+	"sections": [
+		{
+			"id": "vespers-hour-intro",
+			"kind": "hour-intro",
+			"title": "The Beginning of the Vespers Prayer",
+			"content": [
+				"The praise of the blessed Vespers, I offer to Christ my King and my God, beseeching Him to forgive me my sins."
+			]
+		},
+		{
+			"id": "vespers-gospel",
+			"kind": "gospel",
+			"title": "Gospel",
+			"book": "Luke",
+			"chapter": 4,
+			"startVerse": 38,
+			"endVerse": 41,
+			"rubric": "Glory to You, O our God. Holy, holy, holy. A reading from the Gospel according to our teacher Saint Luke the Evangelist. May his blessings be with us all. Amen."
+		},
+		{
+			"id": "vespers-litany",
+			"kind": "litany",
+			"title": "Litanies",
+			"content": [
+				"If the righteous one is hardly saved, where shall I, a sinner, appear?! The burden and the heat of the day I could not bear because of the weakness of my human nature. But, O merciful God, count me among the laborers of the eleventh hour. For behold, I was brought forth in iniquities, and in sin my mother conceived me. Therefore, I dare not lift my eyes unto heaven. But rather I rely on the abundance of Your mercy and love-of-mankind, crying to You and saying, “Lord, forgive me, a sinner, and have mercy on me.”",
+				{
+					"text": "Glory to the Father and the Son and the Holy Spirit.",
+					"isResponse": true,
+					"coptic": "Ⲇⲟⲝⲁ Ⲡⲁⲧⲣⲓ ⲕⲉ Ⲩ̀ⲓⲱ ⲕⲉ Ⲁ̀ⲅⲓⲱ Ⲡ̀ⲛⲉⲩⲙⲁⲧⲓ:"
+				},
+				"O my Savior, hasten to open Your fatherly bosom to me. For I have wasted my life in worldly desires and pleasures, whereas the day has been consumed and far spent. Therefore, now I rely on the abundance of Your infinite compassion. So, then, do not disregard my revering heart which is exceedingly in need of Your mercy. For I cry out to You, O Lord, with reverence, saying, “Father, I have sinned against heaven and in Your sight, and am no longer worthy to be called Your son, make me like one of Your hired servants.”",
+				{
+					"text": "Now and forever and unto the age of all ages. Amen.",
+					"isResponse": true,
+					"coptic": "ⲕⲉ ⲛⲩⲛ ⲕⲉ ⲁ̀ⲓ̀ ⲕⲉ ⲓⲥ ⲧⲟⲩⲥ ⲉ̀ⲱ̀ⲛⲁⲥ ⲧⲱⲛ ⲉ̀ⲱ̀ⲛⲱⲛ. Ⲁ̀ⲙⲏⲛ."
+				},
+				"With full awareness and enthusiasm did I pursue every transgression, with all eagerness and diligence did I commit every sin, and of all judgment and torment I deserve. Hence, I beseech you, our Lady the Virgin, to lead me to repentance. For to you I plead and through you I seek intercession, and upon you I call to help me that I should not be put to shame. And when my soul departs from my body, please be present and attend to me, and defeat the conspiracies of the enemies, and shut the gates of Hades, lest they might swallow my soul. O you bride without blemish of the true Bridegroom."
+			]
+		},
+		{
+			"id": "vespers-absolution",
+			"kind": "conclusion",
+			"title": "Absolution",
+			"content": [
+				"We thank You, our compassionate king, for You have granted us to pass this day in peace, and brought us to the evening thankfully, and made us worthy to behold daylight until evening. Lord, accept our glorification which is offered now, and save us from the trickeries of the adversary, and abolish all the snares which are set against us. Grant us, in this coming night, peace without pain, or anxiety, or unrest, or illusion; so that we may pass it in peace and chastity, and rise up for praises and prayers. And thus, at all times and everywhere, we glorify Your holy name, together with the Father, who is incomprehensible and without beginning, and the Holy Spirit, the Life-Giver, Who is in one essence with You, now and at all times, and unto the ages of all ages. Amen."
+			]
+		}
+	]
+}
