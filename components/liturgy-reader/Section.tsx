@@ -55,6 +55,7 @@ export default function Section({ section, prefs, anchored = false, headingLevel
     <section
       id={anchored ? sectionAnchor(section.id) : undefined}
       data-section={section.id}
+      data-place={rawTitle || undefined}
       data-role={section.speaker}
       aria-labelledby={title ? titleId : undefined}
       className={`relative my-3 scroll-mt-32 rounded-xl border-s-4 border-[var(--role)] bg-[var(--role-bg)] px-4 pb-4 pt-2 lg:px-6 ${

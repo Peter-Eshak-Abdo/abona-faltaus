@@ -2,11 +2,11 @@
 import { copyWithToast } from "@/lib/share";
 import { dateLocale } from "@/lib/date-locale";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { useState } from "react";
 import { Quiz } from "@/types/quiz";
 import { Button } from "@/components/ui/button";
-import { Play, Edit3, Trash2, Clock, Eye, X, Check, Calendar } from "lucide-react";
+import { ListChecks, Play, Edit3, Trash2, Clock, Eye, X, Check, Calendar } from "lucide-react";
 import { useModalA11y } from "@/lib/use-modal-a11y";
 
 // مكون مصغر لعرض المراجعة السريعة
@@ -162,6 +162,11 @@ export function QuizCard({ quiz, onEdit, onDelete, index }: QuizCardProps) {
         >
           <Play size={16} className="fill-current" /> {tx("startQuiz")}
         </Button>
+        {quiz.created_by && quiz.created_by !== "guest" && (
+          <Button asChild variant="outline" className="mt-2 w-full">
+            <Link href={`/exam/quiz/quiz/${quiz.id}/review`}><ListChecks aria-hidden /> {tx("reviewResult")}</Link>
+          </Button>
+        )}
       </div>
 
       {showPreview && <QuickPreviewModal quiz={quiz} onClose={() => setShowPreview(false)} />}

@@ -33,6 +33,7 @@ import { Providers } from "../providers";
 import { routing, htmlLang, isRtlLocale } from "@/i18n/routing";
 import AuthReturn from "@/components/auth/AuthReturn";
 import { LocaleSync } from "@/components/LocaleSync";
+import { FeedbackHost } from "@/components/feedback/FeedbackButton";
 import { ReportIssueHost } from "@/components/errors/ReportIssue";
 
 const vazirmatn = Vazirmatn({
@@ -268,6 +269,7 @@ export default async function LocaleLayout({ children, params }: Props) {
           )}
           <Toaster />
           <ReportIssueHost locale={locale} />
+          <FeedbackHost />
           <GlobalSearchShortcut />
           <AudioCoordinatorBoot />
           <PwaLifecycle />

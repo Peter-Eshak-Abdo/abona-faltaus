@@ -39,6 +39,11 @@ export const ROUTE_METADATA = {
     en: { title: "Community review", description: "Posts and comments waiting for a decision, and reports." },
     noindex: true,
   },
+  "/admin/feedback": {
+    ar: { title: "صندوق الملاحظات", description: "ملاحظات الزوار واقتراحاتهم." },
+    en: { title: "Feedback inbox", description: "Notes and suggestions from visitors." },
+    noindex: true,
+  },
   "/admin/hymns": {
     ar: { title: "توقيت الألحان", description: "تحديد وقت كل كلمة في تسجيلات الألحان." },
     en: { title: "Hymn timing", description: "Mark when every word of a hymn is sung." },
@@ -148,6 +153,11 @@ export const ROUTE_METADATA = {
   "/exam/quiz/quiz/[quizId]/host": {
     ar: { title: "إدارة المسابقة", description: "شاشة المسؤول لإدارة المسابقة المباشرة." },
     en: { title: "Host a quiz", description: "Run a live quiz." },
+    noindex: true,
+  },
+  "/exam/quiz/quiz/[quizId]/review": {
+    ar: { title: "مراجعة نتيجة المسابقة", description: "راجع الأسئلة والدرجات قبل اعتماد النتيجة." },
+    en: { title: "Review the quiz result", description: "Look at the questions and the scores before the result is final." },
     noindex: true,
   },
   "/exam/quiz/quiz/[quizId]/join": {

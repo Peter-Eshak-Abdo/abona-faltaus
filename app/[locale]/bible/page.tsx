@@ -407,6 +407,7 @@ function Reader({ books, start, startFavourites }: { books: ReaderBook[]; start:
 
         <article
           id="reading-canvas"
+          data-place={`${book.name} ${chapter + 1}${selected.length ? `: ${verseRanges(selected, "، ")}` : ""}`}
           aria-label={tx("chapterText")}
           style={lookStyle(look)}
           onTouchStart={(e) => {

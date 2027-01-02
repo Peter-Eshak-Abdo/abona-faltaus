@@ -82,7 +82,7 @@ export default function HymnsPage({ hymns, open, fromSlide = false }: { hymns: H
         </div>
 
         {open ? (
-          <section aria-labelledby="hymn-name" className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card text-card-foreground lg:rounded-2xl lg:border lg:border-border">
+          <section aria-labelledby="hymn-name" data-place={open.name.ar} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-card text-card-foreground lg:rounded-2xl lg:border lg:border-border">
             <div className="flex items-center gap-2 px-3 py-2">
               <div className="min-w-0 flex-1">
                 <h2 id="hymn-name" className="font-heading truncate text-lg font-bold sm:text-2xl">{nameOf(open)}</h2>

@@ -1,5 +1,6 @@
 "use client"
 import CopticLoader from "@/components/loading/CopticLoader";
+import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { useState, useEffect, useEffectEvent, useRef } from "react"
@@ -120,6 +121,8 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
     } else stopAllMusic();
   }, [gs.phase, isIntro]);
 
+  const beforeResult = gs.phase === 'result' && gs.current_question_index >= quiz.questions.length - 1 && Boolean(quiz.created_by) && quiz.created_by !== 'guest';
+
   const goToPhase = async (newPhase: GamePhase, nextIndex?: number) => {
     const updateData: Partial<GameState> = { phase: newPhase, current_question_index: nextIndex ?? gs.current_question_index };
     const { data } = await supabase.from("game_state").update(updateData).eq("quiz_id", quiz.id).select().single();
@@ -181,13 +184,14 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
 
   // الانتقال التلقائي بعد 5 ثواني للـ Result و Scoreboard
   useEffect(() => {
-    if (gs.phase === 'result' || gs.phase === 'scoreboard') {
+    // After the last question of a quiz with an owner, the host chooses: announce, or look at the result first.
+    if ((gs.phase === 'result' && !beforeResult) || gs.phase === 'scoreboard') {
       const autoSkip = setTimeout(() => {
         onPhaseEnd();
       }, 5000); // 5 ثواني وتنتقل للمرحلة اللي بعدها
       return () => clearTimeout(autoSkip);
     }
-  }, [gs.phase]);
+  }, [gs.phase, beforeResult]);
 
   // جلب إحصائيات الإجابات في مرحلة النتيجة
   useEffect(() => {
@@ -195,31 +199,13 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
       const fetchDistribution = async () => {
         const { data } = await supabase
           .from('answers')
-          .select('selected_option')
+          .select('answer_index')
           .eq('quiz_id', quiz.id)
           .eq('question_id', String(gs.current_question_index));
 
         if (data) {
           const dist = [0, 0, 0, 0];
-          data.forEach((ans) => {
-            let optionIndex = -1;
-            // 1. لو الإجابة محفوظة كرقم (Number) أو رقم جوه نص (String Number)
-            if (ans.selected_option !== null && !isNaN(ans.selected_option)) {
-              optionIndex = Number(ans.selected_option);
-            }
-            // 2. لو الإجابة محفوظة كنص الإجابة نفسه (Text) وليس الـ Index
-            else if (typeof ans.selected_option === 'string' && currentQuestion) {
-              optionIndex = currentQuestion.choices.indexOf(ans.selected_option);
-            }
-
-            // إضافة الإجابة للمصفوفة إذا كانت صحيحة ومن 0 لـ 3
-            if (optionIndex >= 0 && optionIndex < 4) {
-              dist[optionIndex]++;
-            }
-            // if (ans.selected_option !== null && ans.selected_option < 4) {
-            //   dist[ans.selected_option]++;
-            // }
-          });
+          for (const { answer_index } of data) if (answer_index in dist) dist[answer_index]++;
           setAnswerDistribution(dist);
         }
       };
@@ -418,10 +404,15 @@ export default function QuizHostGame({ quiz, groups, gameState: initialGS }: Qui
                 )
               })}
             </div>
-            <div className="p-4 flex justify-start">
+            <div className="p-4 flex flex-wrap justify-start gap-4">
               <Button onClick={handlePhaseEnd} className="h-[6vh] px-4 text-[3vh] font-black bg-card text-foreground hover:bg-muted rounded-full shadow-sm">
-                {tx("next")}
+                {tx(beforeResult ? "announce" : "next")}
               </Button>
+              {beforeResult && (
+                <Button asChild className="h-[6vh] px-4 text-[3vh] font-black bg-card text-foreground hover:bg-muted rounded-full shadow-sm">
+                  <Link href={`/exam/quiz/quiz/${quiz.id}/review`}>{tx("reviewFirst")}</Link>
+                </Button>
+              )}
             </div>
           </motion.div>
         )}

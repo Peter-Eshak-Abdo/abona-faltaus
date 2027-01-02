@@ -12,7 +12,7 @@ const CHANNEL = "abona-outbox";
 const DB = "abona-outbox";
 const STORE = "requests";
 
-export const SYNC_KINDS = ["review", "quiz", "settings", "bookmark", "form", "saraha", "report", "community"] as const;
+export const SYNC_KINDS = ["review", "quiz", "settings", "bookmark", "form", "saraha", "report", "feedback", "community"] as const;
 export type SyncKind = (typeof SYNC_KINDS)[number];
 
 export interface OutboxEntry {

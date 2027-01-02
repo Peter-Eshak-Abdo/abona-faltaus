@@ -17,13 +17,15 @@ const inserts: Array<{ table: string; rows: unknown }> = [];
 const mockGetUser = jest.fn();
 const mockGetAnswerKey = jest.fn();
 
-function builder(table: string) {
+const updates: Array<{ table: string; row: unknown; admin: boolean }> = [];
+
+function builder(table: string, admin = false) {
   const res = () => tables[table] ?? {};
   const b: Record<string, unknown> = {};
   const chain = () => b;
   Object.assign(b, {
     select: chain, eq: chain, in: chain, order: chain, limit: chain,
-    update: chain,
+    update: (row: unknown) => { updates.push({ table, row, admin }); return b; },
     insert: (rows: unknown) => { inserts.push({ table, rows }); return b; },
     maybeSingle: async () => ({ data: res().single ?? null, error: null }),
     single: async () => ({ data: res().single ?? null, error: res().single ? null : { message: "none" } }),
@@ -38,6 +40,7 @@ jest.mock("@/lib/supabase/server", () => ({
     from: (t: string) => builder(t),
   })),
 }));
+jest.mock("@/lib/supabaseAdmin", () => ({ supabaseAdmin: { from: (t: string) => builder(t, true) } }));
 jest.mock("@/lib/quiz-answers-server", () => ({
   getAnswerKey: (...a: unknown[]) => mockGetAnswerKey(...a),
 }));
@@ -60,6 +63,7 @@ beforeEach(() => {
   __resetRateLimitsForTests();
   for (const k of Object.keys(tables)) delete tables[k];
   inserts.length = 0;
+  updates.length = 0;
   mockGetUser.mockResolvedValue({ data: { user: null } });
   mockGetAnswerKey.mockResolvedValue([2, 0]);
 });
@@ -124,6 +128,11 @@ describe("POST /api/quizzes/:id/submit-answer", () => {
   it("grades a wrong answer and awards no points", async () => {
     const json = await (await submit({ teamId: TEAM_ID, questionIndex: 1, choiceIndex: 1, timeTaken: 1 })).json();
     expect(json).toMatchObject({ isCorrect: false, pointsAwarded: 0 });
+  });
+
+  it("writes the score with the service role: the database refuses a player's own session", async () => {
+    await submit({ teamId: TEAM_ID, questionIndex: 0, choiceIndex: 2, timeTaken: 0 });
+    expect(updates).toEqual([{ table: "quiz_groups", row: { score: 1100 }, admin: true }]);
   });
 
   it("never leaks the correct answer in the response", async () => {

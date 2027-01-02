@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Home, Menu, Paintbrush } from "lucide-react";
+import { Home, Menu, MessageSquarePlus, Paintbrush } from "lucide-react";
+import FeedbackButton, { openFeedback } from "@/components/feedback/FeedbackButton";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -14,6 +15,7 @@ import { cn } from "@/lib/utils";
 export default function SiteMenu({ className }: { className?: string }) {
   const t = useTranslations("Shell");
   const tSection = useTranslations("Home.sections");
+  const tFeedback = useTranslations("Feedback");
   const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -27,6 +29,8 @@ export default function SiteMenu({ className }: { className?: string }) {
   const current = (href: string) => (pathname === href ? ("page" as const) : undefined);
 
   return (
+    <>
+    <FeedbackButton />
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
         aria-label={t("menu")}
@@ -87,6 +91,17 @@ export default function SiteMenu({ className }: { className?: string }) {
             <Link href="/customize" onClick={close} aria-current={current("/customize")} className={item("/customize")}>
               <Paintbrush aria-hidden className="size-5 shrink-0 text-primary-readable" /> {t("customize")}
             </Link>
+            <button
+              type="button"
+              className={cn(item(""), "w-full text-start")}
+              onClick={() => {
+                close();
+                // After the menu has gone and given the focus back.
+                setTimeout(openFeedback, 350);
+              }}
+            >
+              <MessageSquarePlus aria-hidden className="size-5 shrink-0 text-primary-readable" /> {tFeedback("open")}
+            </button>
             <LanguageSwitcher className="mt-2 w-full justify-between" />
             <ul className="mt-3 flex flex-wrap gap-x-4 px-3 text-sm text-muted-foreground">
               {INFO_LINKS.map((l) => (
@@ -101,5 +116,6 @@ export default function SiteMenu({ className }: { className?: string }) {
         </nav>
       </SheetContent>
     </Sheet>
+    </>
   );
 }

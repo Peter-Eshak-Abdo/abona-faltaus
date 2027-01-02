@@ -150,7 +150,7 @@ export default function AgpeyaReader({ start }: { start: AgpeyaHourText }) {
         <div className="space-y-3 rounded-2xl bg-primary p-4 text-primary-foreground shadow-sm sm:p-6">
           <div className={cn(!clockKnown && "invisible")}>
             <p className="text-sm font-bold">{tx("hourN", { n: meta.order })} · {meta.time ?? tx("noHour")}</p>
-            <h2 className="font-heading text-2xl font-bold leading-snug sm:text-3xl">{name(meta)}</h2>
+            <h2 data-place={name(meta)} className="font-heading text-2xl font-bold leading-snug sm:text-3xl">{name(meta)}</h2>
             <p className="mt-1 min-h-[3.25rem] text-base leading-relaxed sm:min-h-0">{home === "ar" ? meta.themeAr : meta.themeEn}</p>
           </div>
           <div className="flex flex-wrap gap-2">
